@@ -10,15 +10,19 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
+	"time"
 
 	"example.com/app/shared/common/modelkeys"
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/worker/daemon/checkpoint"
+	"example.com/app/worker/daemon/coordinator"
 	"example.com/app/worker/daemon/desktops"
 	"example.com/app/worker/daemon/doors"
 	"example.com/app/worker/daemon/link"
 	"example.com/app/worker/daemon/logins"
 	"example.com/app/worker/daemon/runenv"
+	"example.com/app/worker/daemon/utils/again"
 )
 
 // Config is what this computer has for its agents.
@@ -42,7 +46,11 @@ type Config struct {
 	Assets func(project string) string
 	// Stage puts a file an agent left in its staging folder, whose SHA-256 is sum, in this computer's staging folder in
 	// the bucket as p of project for thread: its name there and its size.
-	Stage func(ctx context.Context, project, thread, p, path, sum string) (key string, size int64, err error)
+	Stage func(ctx context.Context, project, thread string, dir *os.Root, p, sum string) (key string, size int64, err error)
+	// Coordinator has what a project's coordinator needs here (coordinator.go).
+	Coordinator *coordinator.Service
+	// Beat is another in tests (again.Beat).
+	Beat time.Duration
 }
 
 // Places are those of the agents that are here.
@@ -55,12 +63,15 @@ type Places struct {
 
 	mu   sync.Mutex
 	here []*Place
-	// clones holds a lock per clone this computer keeps, by its folder: one clone or fetch of it at a time.
+	// clones holds the clones that this computer keeps, by their folders (gitclone.Shared).
 	clones sync.Map
 }
 
 // New has none yet.
 func New(cfg Config, log *slog.Logger, signIns *logins.Service, desks *desktops.Set, l *link.Link) *Places {
+	if cfg.Beat == 0 {
+		cfg.Beat = again.Beat
+	}
 	return &Places{cfg: cfg, log: log, logins: signIns, desks: desks, link: l}
 }
 
@@ -80,14 +91,13 @@ func (d *Places) httpClient() (*http.Client, string, error) { return d.link.HTTP
 
 // Stream is where an agent's work is shown.
 type Stream struct {
+	// There asks the project side for a word about the run: what it answers over the link says that it is there.
+	There func(ctx context.Context) error
 	// Tell adds something to it that is done here, as a step on the agent's desktop.
 	Tell func(ev *pb.StreamEvent)
-	// Settle waits a moment until the broker has what is in it: what a tool then posts comes after.
-	Settle func()
 }
 
-// Place is that of one agent, for one stay here. To start its program: Folder, SyncDown, Lease, Doors, FromBase and
-// Program, in this order.
+// Place is that of one agent, for one stay here. To start its program: Ready, then Doors, FromBase and Program.
 type Place struct {
 	d      *Places
 	a      *pb.RunAssigned
@@ -97,8 +107,10 @@ type Place struct {
 	cwd string
 	// src is the checkout the thread's worktree comes from (a -repo one or this computer's own clone); "" without one.
 	src string
-	// making is the thread's worktree while it is made here: it is whole once it is moved to its base branch.
+	// making is the thread's worktree while it is made here: it is whole once it is moved to its base branch. based: it
+	// starts there.
 	making     *checkpoint.Making
+	based      bool
 	restoreErr string
 
 	files *projFiles // the agent's copy of the project's files; nil for scripts and agents that use the mount
@@ -118,15 +130,17 @@ type Place struct {
 	hide  *runenv.Redactor
 	known [][]byte // secret values the agent was given; checkpoints leave out files holding them
 	login string
+	early memory
 
-	ckMu sync.Mutex
+	pushing sync.Mutex
+	sent    atomic.Value // what the folder was like when it was sent last (checkpoint.Meta.Same)
 }
 
 // Open is the place for an assigned stay. Nothing is made yet.
 func (d *Places) Open(a *pb.RunAssigned, s Stream) *Place {
 	p := &Place{d: d, a: a, id: a.Run.Id, stream: s, login: "subscription"}
 	switch {
-	case a.Run.Harness == "script":
+	case a.Run.Harness == "script" || p.coordinates():
 	case strings.HasPrefix(a.Desktop, "host:") && d.cfg.HostScreen:
 		p.desk, p.host = d.desks.Get(a.Desktop, ""), true
 		p.desk.Lend(p.id)
@@ -139,8 +153,44 @@ func (d *Places) Open(a *pb.RunAssigned, s Stream) *Place {
 	return p
 }
 
+// Ready does all at once that has to be asked for before a program can start: the folder, what the agent's connections
+// give, the project's files, and what the project remembers. try does what is not to fail, again if it has to.
+func (p *Place) Ready(ctx context.Context, try func(ctx context.Context, do func() error) error) (err error) {
+	began := time.Now()
+	if p.coordinates() {
+		p.SyncDown(ctx, began)
+		p.cwd, err = p.d.cfg.Coordinator.Office()
+		return err
+	}
+	var beside sync.WaitGroup
+	defer beside.Wait()
+	ctx, stop := context.WithCancel(ctx)
+	defer stop()
+	if p.copies() {
+		p.files = p.copyOfFiles()
+		beside.Go(func() { p.SyncDown(ctx, began) })
+	}
+	beside.Go(func() { p.remember(ctx) })
+	leased := make(chan error, 1)
+	beside.Go(func() { leased <- try(ctx, func() error { return p.Lease(ctx) }) })
+	if err := try(ctx, func() error { return p.folder(ctx) }); err != nil {
+		return err
+	}
+	if err := <-leased; err != nil {
+		return err
+	}
+	p.SyncDown(ctx, began)
+	beside.Wait()
+	return nil
+}
+
 // Close ends the stay: the desktop goes, the folder stays. Closed again it does nothing.
-func (p *Place) Close() {
+func (p *Place) Close() { p.leave((*desktops.Set).Drop) }
+
+// Leave is Close for a stay that goes on with the next daemon: its desktop stays as it is.
+func (p *Place) Leave() { p.leave((*desktops.Set).Leave) }
+
+func (p *Place) leave(desk func(d *desktops.Set, k *desktops.Desktop)) {
 	p.d.mu.Lock()
 	n := len(p.d.here)
 	p.d.here = slices.DeleteFunc(p.d.here, func(o *Place) bool { return o == p })
@@ -153,7 +203,7 @@ func (p *Place) Close() {
 	if p.host {
 		p.desk.Release(p.id)
 	} else if p.desk != nil {
-		p.d.desks.Drop(p.desk)
+		desk(p.d.desks, p.desk)
 	}
 }
 
@@ -169,7 +219,7 @@ type Kept struct {
 	Login   string `json:"login,omitempty"`
 }
 
-// Kept is that of this place, after Folder and again after Program.
+// Kept is that of this place, after Ready and again after Program.
 func (p *Place) Kept() *Kept {
 	return &Kept{Cwd: p.cwd, Src: p.src, Restore: p.restoreErr, Files: p.files != nil, Assets: p.assets, Staging: p.staging, Login: p.Login()}
 }
@@ -190,7 +240,7 @@ func (p *Place) Back(k *Kept) {
 	}
 }
 
-// Cwd is the folder the agent works in, after Folder.
+// Cwd is the folder the agent works in, after Ready.
 func (p *Place) Cwd() string { return p.cwd }
 
 // RestoreError is why the thread's work from the last computer is not in the folder, if it is not.

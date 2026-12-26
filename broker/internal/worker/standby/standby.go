@@ -38,7 +38,7 @@ type Service struct {
 	// Gone says a project was deleted: a copy of it is dropped wherever it is kept. Backed says a backup of it is
 	// kept, which a project of a removed computer can be restored from. Both are set once, before the first pass.
 	Gone   func(ctx context.Context, project string) bool
-	Backed func(ctx context.Context, project string) bool
+	Backed func(ctx context.Context, project string) (bool, error)
 }
 
 func New(h *homes.Service, c *clock.Clock, every, after time.Duration, online func(string) bool, open func(context.Context, string), logger *slog.Logger) *Service {

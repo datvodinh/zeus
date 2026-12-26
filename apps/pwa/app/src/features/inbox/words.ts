@@ -1,8 +1,8 @@
 import type { ApprovalVm, LoginVm } from "@app/client";
 import { nice } from "../../lib/format.ts";
-import { harnessName } from "../../lib/names.ts";
+import { loginName } from "../../lib/names.ts";
 
-export interface StepWords {
+interface StepWords {
   q: string;
   says?: string;
   told?: string;
@@ -15,7 +15,6 @@ export interface StepWords {
 
 const effects: Record<string, string> = {
   push: "Publish outside the machine?",
-  push_branch: "Push this branch?",
   file_write: "Write this file?",
   file_read: "Read outside the project?",
   network: "Reach this address?",
@@ -59,20 +58,6 @@ export function stepWords(a: ApprovalVm): StepWords {
       return { q, cmd: a.detail && a.detail !== a.why ? a.detail : undefined, ...allow };
     }
   }
-}
-
-export function loginName(h: string): string {
-  return (
-    {
-      codex: "ChatGPT",
-      opencode: "ChatGPT in OpenCode",
-      "claude-code": "Claude",
-      "gemini-cli": "Google",
-      "grok-build": "Grok",
-    }[h] ??
-    harnessName[h] ??
-    h
-  );
 }
 
 export const loginWords = (l: LoginVm): string =>

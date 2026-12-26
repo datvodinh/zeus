@@ -15,7 +15,7 @@ export function size(b: number): string {
 }
 
 const named: Record<string, string> = {
-  "": "All Files",
+  "": "Files",
   outputs: "Outputs",
   uploads: "Uploads",
   memory: "Memory",
@@ -42,8 +42,6 @@ export const isDir = (e: FileEntry) => e.kind === "dir";
 export const madeBy = (e: FileEntry) => (e.conflictOf ? line(["Conflict copy", who(e.by)]) : who(e.by));
 
 export const madeAt = (e: FileEntry, now = Date.now()) => when(Number(e.modifiedMs), now);
-
-export const count = (n: number) => (n === 1 ? "1 file" : `${n} files`);
 
 function link(what: string, project: string, path: string, version = 0): string {
   const q = new URLSearchParams({ path });

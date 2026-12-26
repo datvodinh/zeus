@@ -16,7 +16,7 @@ function show() {
     },
   }));
   const threads = [
-    threadVm({ id: "t1", title: "Fix the Login page", state: "needs_you", updatedMs: 2 }),
+    threadVm({ id: "t1", title: "Fix the Login page", active: true, updatedMs: 2 }),
     threadVm({ id: "t2", title: "Write docs", goal: "Explain the login flow", updatedMs: 1 }),
   ];
   c.chats.set("p1", chatView({ threads }));
@@ -37,13 +37,13 @@ test("the field is ready to type in, and the page is blank until you do", async 
   expect(location.pathname).toBe("/");
 });
 
-test("it finds projects, threads and files; a thread that asks shows its Glass, any other its time", async () => {
+test("it finds projects, threads and files; a thread at work shows its Glass, any other its time", async () => {
   await userEvent.type(show(), "login");
   expect((await screen.findByTestId("search-file")).textContent).toContain("login.csv");
   expect(screen.getByTestId("search-project").textContent).toContain("Login service");
-  const [asks, quiet] = screen.getAllByTestId("search-thread");
-  expect(asks?.querySelector<HTMLElement>("[data-testid=glass]")?.dataset.mood).toBe("ask");
+  const [works, quiet] = screen.getAllByTestId("search-thread");
+  expect(works?.querySelector<HTMLElement>("[data-testid=glass]")?.dataset.mood).toBe("work");
   expect(quiet?.querySelector("[data-testid=glass]")).toBeNull();
-  await userEvent.click(asks as HTMLElement);
+  await userEvent.click(works as HTMLElement);
   expect(location.pathname).toBe("/t/t1");
 });

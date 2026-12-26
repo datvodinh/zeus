@@ -24,8 +24,6 @@ import (
 type Broker struct {
 	// Answer answers a request; nil is a yes with nothing in it. After Link it is changed by Answers.
 	Answer func(req *pb.Request) (*pb.Response, error)
-	// Ack says up to which event a batch is taken; nil takes all of it.
-	Ack func(ev *pb.RunEvents) uint64
 	// HTTP has the routes beside the socket.
 	HTTP http.Handler
 	URL  string
@@ -85,17 +83,10 @@ func (b *Broker) serve(_ context.Context, req *pb.Request) (*pb.Response, error)
 	case b.seen <- struct{}{}:
 	default:
 	}
-	if ev := req.GetRunEvents(); ev != nil {
-		upto := ev.GetFirstDseq() + uint64(len(ev.GetEvents())) - 1
-		if b.Ack != nil {
-			upto = b.Ack(ev)
-		}
-		return &pb.Response{Ok: true, Result: &pb.Response_RunEventsAck{RunEventsAck: &pb.RunEventsAck{UptoDseq: upto}}}, nil
+	if answer == nil {
+		return nil, nil
 	}
-	if answer != nil {
-		return answer(req)
-	}
-	return nil, nil
+	return answer(req)
 }
 
 // Answers changes what it answers from now on.

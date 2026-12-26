@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"strconv"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/stdlib"
@@ -123,20 +122,9 @@ func openDB(dsn, schema string) (*sql.DB, error) {
 	return stdlib.OpenDB(*cfg), nil
 }
 
-// upTo, when set at link time (-X example.com/app/shared/db.upTo=48), is the newest records' version Up goes to.
-// Only an end-to-end test sets it, to run a daemon as it was before the migrations after that version.
-var upTo string
-
 // upRecords runs the frozen set, the control set and the records set, the frozen and records sets only up to version
 // when it is not 0, and returns the records' version.
 func upRecords(conn *sql.DB, version int64) (int64, error) {
-	if version == 0 && upTo != "" {
-		v, err := strconv.ParseInt(upTo, 10, 64)
-		if err != nil {
-			return 0, err
-		}
-		version = v
-	}
 	v, err := up(conn, frozen, min(version, Frozen))
 	if err != nil || (version != 0 && version <= Frozen) {
 		return v, err

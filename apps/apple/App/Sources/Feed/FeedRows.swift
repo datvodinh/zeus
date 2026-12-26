@@ -1,20 +1,32 @@
 import AppRules
 import ClientKit
 import CoreFFI
+import DesignSystem
 import Foundation
 
 enum Turn: Identifiable, Equatable {
     case item(Item)
     case calls(id: String, entries: [CallEntry])
     case threads(id: String, threads: [ThreadVm])
-    case time(id: String, at: Int64, first: Bool)
+    case time(of: String, at: Int64, first: Bool)
     case post(Outbox.Item)
 
     var id: String {
         switch self {
         case .item(let it): it.itemId
-        case .calls(let id, _), .threads(let id, _), .time(let id, _, _): id
+        case .calls(let id, _), .threads(let id, _): id
+        case .time(let of, _, _): "time:\(of)"
         case .post(let post): post.id
+        }
+    }
+
+    /// How much there is to read in it. The arrow says New by it, so a turn that only ended is nothing new.
+    var size: Int {
+        switch self {
+        case .time: 0
+        case .calls(_, let entries): entries.count
+        case .threads(_, let threads): threads.count
+        case .item, .post: 1
         }
     }
 
@@ -44,6 +56,31 @@ enum Turn: Identifiable, Equatable {
     }
 }
 
+extension [Item] {
+    /// Without the words a failed thread's card says under them.
+    func without(_ reason: String) -> [Item] {
+        guard !reason.isEmpty else { return self }
+        return map { it in
+            guard case .finished(let id, let ts, reason, true, let outputs) = it else { return it }
+            return .finished(id: id, tsMs: ts, summary: "", failed: true, outputs: outputs)
+        }
+    }
+
+    func afterStep(inTurn: Bool) -> Set<String> {
+        Set(self[AfterStep.waits(map(\.kind), inTurn: inTurn)].filter { $0.kind == .yours }.map(\.itemId))
+    }
+}
+
+extension Item {
+    fileprivate var kind: AfterStep.Kind {
+        switch self {
+        case .you(_, _, _, _, let author, _, _): author == "coordinator" ? .told : .yours
+        case .agent, .tool, .thought: .work
+        default: .other
+        }
+    }
+}
+
 enum FeedRows {
     private static let gap: Int64 = {
         #if DEBUG
@@ -52,12 +89,15 @@ enum FeedRows {
         return 3_600_000
     }()
 
-    static func list(_ items: [Item], inThread: Bool, held: (String) -> Bool) -> [Turn] {
+    static func list(_ items: [Item], posts: [Outbox.Item], inThread: Bool, held: (String) -> Bool) -> [Turn] {
         var out: [Turn] = []
         var at: Int64 = -1
+        func comes(_ id: String, _ ts: Int64) {
+            if at < 0 ? !inThread : ts - at > gap { out.append(.time(of: id, at: ts, first: out.isEmpty)) }
+            at = max(at, ts)
+        }
         for row in Feed.rows(items, inThread: inThread) where draws(row, inThread: inThread, held: held) {
-            if at < 0 ? !inThread : row.tsMs - at > gap { out.append(.time(id: "time:\(row.id)", at: row.tsMs, first: out.isEmpty)) }
-            at = max(at, row.tsMs)
+            comes(row.id, row.tsMs)
             switch row {
             case .calls(let id, let entries): out.append(.calls(id: id, entries: entries))
             case .item(.thread(let id, _, let thread)):
@@ -68,6 +108,10 @@ enum FeedRows {
                 }
             case .item(let it): out.append(.item(it))
             }
+        }
+        for post in posts {
+            comes(post.id, post.at)
+            out.append(.post(post))
         }
         return out
     }

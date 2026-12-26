@@ -3,7 +3,7 @@ import { TableView } from "../../../components/artifacts/index.ts";
 import { markdown } from "../../../feed/Markdown.tsx";
 import { useClient } from "../../../hooks/useClient.ts";
 
-export function chunks(text: string): { line: number; text: string }[] {
+function chunks(text: string): { line: number; text: string }[] {
   const out: { line: number; text: string }[] = [];
   let cur: string[] = [];
   let start = 1;

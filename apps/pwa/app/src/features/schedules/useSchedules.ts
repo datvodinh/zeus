@@ -1,3 +1,4 @@
+import type { Client } from "@app/client";
 import type { Schedule } from "@app/protocol";
 import { useClient, useLoad, useView } from "../../hooks/useClient.ts";
 import { later, useLater } from "../../lib/later.ts";
@@ -11,6 +12,14 @@ export interface Schedules {
   remove: (id: string) => void;
 }
 
+const read = (project: string) => (c: Client) => c.call("scheduleList", { project }, "schedules");
+const kept = (project: string) => `schedules:${project}`;
+
+/** Reads the Agenda, or a project's Schedules, before it is opened, so it is whole in its first frame. */
+export function useSchedulesAhead(project = "") {
+  useLoad(read(project), [project], kept(project));
+}
+
 export function useSchedules(projects: string[], project = ""): Schedules {
   const c = useClient();
   const out = useLater();
@@ -22,7 +31,7 @@ export function useSchedules(projects: string[], project = ""): Schedules {
       .map((at) => at.sinceSeq)
       .join(),
   );
-  const { data, reload } = useLoad((x) => x.call("scheduleList", { project }, "schedules"), [project, moved]);
+  const { data, reload } = useLoad(read(project), [project, moved], kept(project));
   const act = async (id: string, action: string) => {
     try {
       await c.request("scheduleAct", { id, action });
@@ -38,7 +47,7 @@ export function useSchedules(projects: string[], project = ""): Schedules {
       await c.request("scheduleAct", { id, action: "delete" });
       reload();
     });
-  const list = (data?.schedules ?? []).filter((s) => !out(s.id));
+  const list = (data?.schedules ?? []).filter((s) => !out.has(s.id));
   return { list, loaded: !!data, reload, act, remove };
 }
 

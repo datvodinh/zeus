@@ -18,7 +18,7 @@ struct DeskSidebar: View {
             #if os(iOS)
                 HStack(spacing: 0) {
                     Spacer(minLength: 0)
-                    SideToggle().buttonStyle(BarIcon())
+                    SideToggle(inside: true).buttonStyle(BarIcon())
                 }
                 .frame(height: 48, alignment: .top)
                 .padding(.trailing, Self.edge)
@@ -47,7 +47,8 @@ struct DeskSidebar: View {
             .toolbar {
                 if nav.sideShown {
                     ToolbarSpacer(.flexible, placement: .primaryAction)
-                    ToolbarItem(placement: .primaryAction) { SideToggle().buttonStyle(BarIcon()).offset(x: 4) }.sharedBackgroundVisibility(.hidden)
+                    ToolbarItem(placement: .primaryAction) { SideToggle(inside: true).buttonStyle(BarIcon()).offset(x: 4).modifier(Dims()) }
+                    .sharedBackgroundVisibility(.hidden)
                 }
             }
         #endif
@@ -97,7 +98,7 @@ struct DeskSidebar: View {
                 .accessibilityIdentifier("new-project")
         }
         .padding(.leading, Kit.pick(12, pad: 12, mac: 11))
-        .padding(.trailing, 2)
+        .padding(.trailing, Kit.pick(2, pad: 0, mac: 2))
         .padding(.bottom, Kit.pick(0, pad: 0, mac: 2))
         .frame(height: Kit.pick(48, pad: 48, mac: 38), alignment: .bottom)
     }
@@ -141,6 +142,12 @@ struct DeskSidebar: View {
     }
 }
 
+struct SideBack: View {
+    static let edge: CGFloat = 8
+
+    var body: some View { Color.clear.panel(Kit.pick(26, pad: 26, mac: 18)) }
+}
+
 private struct SidePanel: ViewModifier {
     @Environment(\.deskTop) private var top
 
@@ -148,18 +155,15 @@ private struct SidePanel: ViewModifier {
         #if os(macOS)
             if #available(macOS 27, *) {
                 content
-                    .padding(.leading, 8)
-                    .padding(.bottom, 8)
-                    .background { back.padding(.top, 8).padding(.leading, 8).padding(.bottom, 8).background(Theme.bg).ignoresSafeArea() }
+                    .padding([.leading, .bottom], SideBack.edge)
+                    .background { SideBack().padding([.leading, .vertical], SideBack.edge).background(Theme.bg).ignoresSafeArea() }
             } else {
                 content.background { Rectangle().fill(Theme.panel).ignoresSafeArea() }
             }
         #else
-            content.background { back }.padding(.top, top).padding(.leading, 8).padding(.bottom, 8).ignoresSafeArea(edges: .bottom)
+            content.background { SideBack() }.padding(.top, top).padding([.leading, .bottom], SideBack.edge).ignoresSafeArea(edges: .bottom)
         #endif
     }
-
-    private var back: some View { Color.clear.panel(Kit.pick(26, pad: 26, mac: 18)) }
 }
 
 private struct SideLine<Mark: View, Words: View>: View {
@@ -221,6 +225,7 @@ private struct SideProject: View {
         } label: {
             SideLine {
                 Face(project.look, mood: project.mood, size: Kit.pick(32, pad: 32, mac: 24)).offset(y: -1.5).opacity(project.muted ? 0.55 : 1)
+                    .readiesPages(of: project)
             } words: {
                 Text(project.name)
                     .fontWeight(project.asks ? .bold : .medium)

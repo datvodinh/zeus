@@ -10,7 +10,7 @@ def places(broker):
 
 def inbox(app):
     app.click("side-inbox")
-    app.see("inbox-list")
+    app.click("inbox-row", "Billing web")
     app.shot("inbox", 3)
     app.tree("inbox")
 

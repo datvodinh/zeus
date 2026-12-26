@@ -38,6 +38,8 @@ function dayWord(d: Date, now: number): string {
 
 export const nice = (words: string) => words.replaceAll("'", "’");
 
+export const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+
 export const midway = (when: string) => when.replace(/^(Today|Tomorrow|Yesterday)\b/, (w) => w.toLowerCase());
 
 export function plainTime(time: string): string {
@@ -58,6 +60,12 @@ export function readTime(text: string): string | undefined {
 
 export function dayTime(ms: number, now = Date.now()): string {
   return ms ? `${dayWord(new Date(ms), now)} ${clock(ms)}` : "";
+}
+
+export function doneAt(ms: number, now = Date.now()): string {
+  if (!ms) return "Done";
+  const d = new Date(ms);
+  return sameDay(d, new Date(now)) ? `Done at ${clock(ms)}` : `Done ${midway(dayWord(d, now))}`;
 }
 
 export function minutesLeft(ms: number, now = Date.now()): string {

@@ -15,7 +15,7 @@ export function Segmented<T extends string>({
   onChange: (value: T) => void;
   label?: string;
   testIds?: (value: T) => string;
-  place?: "low" | "wide" | "tabs";
+  place?: "top" | "wide" | "tabs";
   names?: (value: T) => string;
 }) {
   const box = useRef<HTMLDivElement>(null);

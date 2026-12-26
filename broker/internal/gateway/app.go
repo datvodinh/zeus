@@ -60,7 +60,6 @@ type Project interface {
 	FromMachine(ctx context.Context, d *computers.Machine, req *pb.Request) (res *pb.Response, ok bool, err error)
 	MachineOnline(ctx context.Context, d *computers.Machine)
 	MachineGone(ctx context.Context, machine string)
-	MachineLost(ctx context.Context, machine, why string)
 }
 
 // Host is what the app socket needs from the rest of the broker: the requests no feature owns yet.

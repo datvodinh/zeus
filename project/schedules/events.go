@@ -4,6 +4,9 @@ import (
 	"context"
 	"time"
 
+	"google.golang.org/protobuf/proto"
+
+	"example.com/app/shared/db/gen/store"
 	"example.com/app/shared/db/pgval"
 	"example.com/app/shared/eventlog"
 	pb "example.com/app/shared/gen/protocolv1"
@@ -53,35 +56,34 @@ func (s *Service) scheduleChanged(ctx context.Context, kind string, sc *pb.Sched
 	})
 }
 
-// scheduleRunChanged puts a run's state on its project's schedules stream (its log stays on the run's thread).
-func (s *Service) scheduleRunChanged(ctx context.Context, runID, kind string) {
-	r, err := s.q.GetScheduleRun(ctx, runID)
-	if err != nil {
-		return
-	}
-	row, err := s.q.GetSchedule(ctx, r.ScheduleID)
-	if err != nil {
-		return
-	}
-	sc := Of(row)
+// shown is what the apps are shown of a run as it stands (its log stays on the run's thread).
+func (s *Service) shown(ctx context.Context, sc *pb.Schedule, r store.ScheduleRun) *pb.StreamEvent {
+	sc = proto.CloneOf(sc)
 	sc.LastState, sc.LastRunMs = r.State, pgval.Ms(r.ForAt)
-	run := &pb.ScheduleRun{
-		Id: r.ID, Schedule: r.ScheduleID, ForMs: pgval.Ms(r.ForAt), StartedMs: pgval.Ms(r.StartedAt), EndedMs: pgval.Ms(r.EndedAt),
-		MachineName: s.host.MachineName(ctx, pgval.Text(r.MachineID)), State: r.State, ExitCode: r.ExitCode, Attempt: r.Attempt, Thread: pgval.Text(r.ThreadID),
+	return &pb.StreamEvent{
+		Id: "run:" + r.ID, Kind: kindOf(r),
+		Body: &pb.StreamEvent_ScheduleEvent{ScheduleEvent: &pb.ScheduleEvent{Schedule: sc, Run: runPB(r, s.host.MachineName(ctx, pgval.Text(r.MachineID)))}},
 	}
-	s.host.Emit(ctx, eventlog.SchedulesStream(sc.Project), &pb.StreamEvent{
-		Id: "run:" + r.ID, Kind: kind,
-		Body: &pb.StreamEvent_ScheduleEvent{ScheduleEvent: &pb.ScheduleEvent{Schedule: sc, Run: run}},
-	})
 }
 
-// finishedKind names the event for a run's end state.
-func finishedKind(state string) string {
-	switch state {
-	case "succeeded":
-		return "schedule.run_finished"
-	case "timed_out":
-		return "schedule.run_timed_out"
+func runPB(r store.ScheduleRun, machine string) *pb.ScheduleRun {
+	return &pb.ScheduleRun{
+		Id: r.ID, Schedule: r.ScheduleID, ForMs: pgval.Ms(r.ForAt), StartedMs: pgval.Ms(r.StartedAt), EndedMs: pgval.Ms(r.EndedAt),
+		MachineName: machine, State: r.State, ExitCode: r.ExitCode, Attempt: r.Attempt, Thread: pgval.Text(r.ThreadID),
 	}
-	return "schedule.run_failed"
+}
+
+// kindOf names the event for how a run stands.
+func kindOf(r store.ScheduleRun) string {
+	switch {
+	case r.State == "running" && r.ThreadID.Valid:
+		return "schedule.run_started"
+	case r.State == "succeeded":
+		return "schedule.run_finished"
+	case r.State == "failed", r.State == "timed_out":
+		return "schedule.run_" + r.State
+	case r.State == "missed":
+		return "schedule.missed"
+	}
+	return "schedule.fired"
 }

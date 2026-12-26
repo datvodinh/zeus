@@ -39,13 +39,18 @@ type Program struct {
 	Binary, Home, Brief string
 	Env                 map[string]string
 	Timeout             time.Duration
-	// Tools are for an agent that has no tool server: CallTool answers them.
+	// Tools are for the agent that is our own code and needs no tool server for them.
 	Tools []harness.ToolDef
+	// Allowed are the tools it may use, by its own names. Nil is all of them.
+	Allowed []string
 }
 
 // Program waits until the agent is signed in, however long that takes. session is the one it goes on with, file where
 // its doors put the values of its connections, if they do.
 func (p *Place) Program(ctx context.Context, model, session, file string) (Program, error) {
+	if p.coordinates() {
+		return p.asCoordinator(model)
+	}
 	h := p.a.Run.Harness
 	prog := Program{
 		Binary: p.d.cfg.HarnessBins[h], Brief: p.brief(ctx, file), Env: map[string]string{},
@@ -92,12 +97,7 @@ func (p *Place) brief(ctx context.Context, file string) string {
 	if s := p.a.ProjectInstructions; s != "" {
 		add("Project instructions:\n" + s)
 	}
-	if !p.script() {
-		// The project's shared memory and what is happening now, the same text on every harness.
-		if res, err := p.d.call(ctx, &pb.Request{Params: &pb.Request_AgentTool{AgentTool: &pb.AgentToolCall{Run: p.id, Tool: "memory_brief"}}}); err == nil {
-			add(res.GetAgentToolResult().GetResultJson())
-		}
-	}
+	add(p.remembered(ctx))
 	p.mu.Lock()
 	lease := p.lease
 	p.mu.Unlock()
@@ -125,6 +125,49 @@ func (p *Place) brief(ctx context.Context, file string) string {
 	return strings.Join(parts, "\n\n")
 }
 
+// memory is the project's shared memory and what is happening now, the same text on every harness.
+type memory struct {
+	text string
+	at   time.Time // when it was asked for
+}
+
+// recent is how old what was asked for ahead of a program or of a turn may be.
+const recent = time.Minute
+
+// remember asks for it ahead of the program that is to start.
+func (p *Place) remember(ctx context.Context) {
+	m := memory{at: time.Now()}
+	if m.text = p.recall(ctx); m.text == "" {
+		return
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.early = m
+}
+
+// remembered is it for a program that starts now.
+func (p *Place) remembered(ctx context.Context) string {
+	p.mu.Lock()
+	m := p.early
+	p.early = memory{}
+	p.mu.Unlock()
+	if time.Since(m.at) < recent {
+		return m.text
+	}
+	return p.recall(ctx)
+}
+
+func (p *Place) recall(ctx context.Context) string {
+	if p.script() {
+		return ""
+	}
+	res, err := p.d.call(ctx, &pb.Request{Params: &pb.Request_AgentTool{AgentTool: &pb.AgentToolCall{Run: p.id, Tool: "memory_brief"}}})
+	if err != nil {
+		return ""
+	}
+	return res.GetAgentToolResult().GetResultJson()
+}
+
 func (p *Place) filesBrief() string {
 	switch {
 	case p.files != nil:
@@ -145,13 +188,4 @@ func (p *Place) filesBrief() string {
 			"reference file committed to the project's .zeus/files/. To remove one, use file_propose with delete."
 	}
 	return s
-}
-
-// Prompt is the first text of a stay. It says so when the thread's work from the last computer is not in the folder.
-func (p *Place) Prompt(text string) string {
-	if p.restoreErr == "" {
-		return text
-	}
-	return "Note: the work from the last computer could not be restored (" + p.restoreErr + "), so this folder starts " +
-		"from the base branch. Redo what the checklist and summary below say was done.\n\n" + text
 }

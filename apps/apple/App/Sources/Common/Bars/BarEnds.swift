@@ -10,19 +10,20 @@ extension EnvironmentValues {
 }
 
 #if os(macOS)
-    struct BarLead: ToolbarContent {
-        let closes: Bool
+    struct BarLead<Title: View>: ToolbarContent {
         let side: Bool
+        let title: Title
 
         var body: some ToolbarContent {
-            if closes {
-                ToolbarItem(placement: .navigation) { CloseButton() }
-                ToolbarSpacer(.fixed, placement: .navigation)
+            ToolbarItem(placement: .navigation) {
+                HStack(spacing: 7) {
+                    if side { SideToggle().buttonStyle(BarIcon()) }
+                    title
+                }
+                .offset(x: side ? -7 : 0)
+                .modifier(Dims())
             }
-            if side {
-                ToolbarItem(placement: .navigation) { SideToggle() }
-                ToolbarSpacer(.fixed, placement: .navigation)
-            }
+            .sharedBackgroundVisibility(.hidden)
         }
     }
 
@@ -41,31 +42,36 @@ extension EnvironmentValues {
 struct SideToggle: View {
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
+    var inside = false
 
     var body: some View {
-        let shown = nav.sideShown
-        let what = shown ? "Hide Sidebar" : "Show Sidebar"
-        let waiting = shown ? 0 : client.inbox().waiting
-        Button {
-            withAnimation(.travel) { nav.showSide(!shown) }
-        } label: {
-            Image(systemName: "sidebar.left").overlay(alignment: .topTrailing) {
-                if waiting > 0 {
-                    Badge(waiting)
-                        .fixedSize()
-                        .padding(2)
-                        .background(Theme.bg, in: .capsule)
-                        .alignmentGuide(.trailing) { $0.width * 0.42 }
-                        .alignmentGuide(.top) { $0.height * 0.62 }
-                        .accessibilityHidden(true)
-                }
+        let what = inside ? "Hide Sidebar" : "Show Sidebar"
+        let waiting = inside ? 0 : client.inbox().waiting
+        if !inside || nav.sideShown || !Kit.pointer {
+            Button {
+                withAnimation(.travel) { nav.showSide(!inside) }
+            } label: {
+                Image(systemName: "sidebar.left")
             }
+            .overlay(alignment: .topTrailing) { if waiting > 0 { Waiting(count: waiting) } }
+            .help("\(what) (\u{2303}\u{2318}S)")
+            .accessibilityLabel(what)
+            .accessibilityValue(waiting > 0 ? "\(waiting) waiting" : "")
+            .accessibilityIdentifier(inside ? "hide-sidebar" : "show-sidebar")
         }
-        .modifier(Dims())
-        .help("\(what) (\u{2303}\u{2318}S)")
-        .accessibilityLabel(what)
-        .accessibilityValue(waiting > 0 ? "\(waiting) waiting" : "")
-        .accessibilityIdentifier(shown ? "hide-sidebar" : "show-sidebar")
+    }
+
+    private struct Waiting: View {
+        let count: Int
+
+        var body: some View {
+            Badge(count)
+                .fixedSize()
+                .background { if !Kit.pointer { Capsule().fill(Theme.bg).padding(-2) } }
+                .offset(x: Kit.pick(3, pad: 3, mac: 8), y: Kit.pick(-3, pad: -3, mac: -6))
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
     }
 }
 

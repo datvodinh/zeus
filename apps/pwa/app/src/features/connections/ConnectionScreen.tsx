@@ -1,12 +1,11 @@
 import type { CredentialInfo } from "@app/protocol";
-import { Row, Rows } from "@app/ui";
+import { Row, Rows, useDesk } from "@app/ui";
 import { useState } from "react";
 import { Gone } from "../../components/chrome/Gone.tsx";
 import { Page } from "../../components/chrome/Page.tsx";
 import { SavedWords } from "../../components/form/SavedField.tsx";
 import { WordRows } from "../../components/form/WordRows.tsx";
 import { MachinesSheet, machineWords } from "../../components/machines/MachinesSheet.tsx";
-import { useWideWindow } from "../../hooks/page/useWide.ts";
 import { useClient } from "../../hooks/useClient.ts";
 import { connectionId, credentials, useConnections } from "../../hooks/useConnections.ts";
 import { later } from "../../lib/later.ts";
@@ -21,7 +20,7 @@ const HOME = "/machines/connections";
 type Patch = Partial<Pick<CredentialInfo, "description" | "hosts" | "machines">>;
 
 export function ConnectionScreen({ name }: { name: string }) {
-  const wide = useWideWindow();
+  const wide = useDesk();
   const { list, loaded } = useConnections();
   const c = list.find((x) => x.name === name);
   const back = wide ? undefined : HOME;
@@ -79,6 +78,7 @@ function Body({ c }: { c: CredentialInfo }) {
             label={k.key}
             value={<span className="num">{`••••${k.hint}`}</span>}
             mono
+            go
             onClick={() => setKey(k.key)}
             testId="conn-key-row"
           />

@@ -40,12 +40,6 @@ ORDER BY l.issued_at;
 -- name: RevokeLeases :many
 UPDATE leases SET revoked_at = now() WHERE kind = $1 AND name = $2 AND revoked_at IS NULL RETURNING run_id;
 
--- name: RevokeRunLeases :exec
-UPDATE leases SET revoked_at = now() WHERE run_id = $1 AND revoked_at IS NULL;
-
--- name: LeaseRevoked :one
-SELECT count(*)::int FROM leases WHERE run_id = $1 AND revoked_at IS NOT NULL AND kind = $2 AND name = $3;
-
 -- name: SetCredentialDescription :exec
 UPDATE credentials SET description = $3 WHERE kind = $1 AND name = $2;
 

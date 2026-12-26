@@ -12,8 +12,8 @@ struct MachinesScreen: View {
     }
 
     var body: some View {
-        Turning(key: nav.part, index: MachinesPart.allCases.firstIndex(of: nav.part) ?? 0) {
-            switch nav.part {
+        Turning(key: nav.part, keys: MachinesPart.allCases) { part in
+            switch part {
             case .machines: MachineGrid()
             case .agents: AgentsList()
             case .connections: ConnectionsList()
@@ -95,14 +95,19 @@ private struct MachineGrid: View {
 
 struct MachineTiles<Tiles: View>: View {
     @ViewBuilder let tiles: Tiles
+    @State private var fit = Kit.wide ? 3 : 2
 
     var body: some View {
-        LazyVGrid(columns: columns, alignment: .leading, spacing: Kit.pick(20, pad: 22, mac: 22)) { tiles }
-    }
-
-    private var columns: [GridItem] {
-        if Kit.wide { return [GridItem(.adaptive(minimum: 250), spacing: 18, alignment: .top)] }
-        return Array(repeating: GridItem(.flexible(), spacing: 12, alignment: .top), count: TextScale.shared.roomy ? 1 : 2)
+        let across = TextScale.shared.roomy && !Kit.wide ? 1 : fit
+        LazyVGrid(
+            columns: Array(repeating: GridItem(.flexible(), spacing: Kit.pick(12, pad: 18, mac: 18), alignment: .top), count: across),
+            alignment: .leading, spacing: Kit.pick(20, pad: 22, mac: 22)
+        ) { tiles }
+        .onGeometryChange(for: Int.self) {
+            max(2, Int(($0.size.width + 18) / 268))
+        } action: {
+            fit = $0
+        }
     }
 }
 

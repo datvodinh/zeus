@@ -28,6 +28,7 @@ import {
 } from "./pane.ts";
 import { usePaneMove } from "./paneMove.ts";
 import { type MacPlace, useMacRoute } from "./routes.tsx";
+import { Swap } from "./Swap.tsx";
 import { clampSide, setSideHidden, setSideWidth, sideHidden, sideWidth } from "./side.ts";
 import { useWindowTitle } from "./title.ts";
 
@@ -130,7 +131,9 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
       />
       {slid && tucked && <div className="outside" aria-hidden="true" onPointerDown={() => setSlid(false)} />}
       <main className="stage" data-testid="main">
-        <PlaceContext.Provider value="main">{main}</PlaceContext.Provider>
+        <PlaceContext.Provider value="main">
+          <Swap>{main}</Swap>
+        </PlaceContext.Provider>
         {side && (
           <IconButton
             icon="sidebar"
@@ -149,7 +152,9 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
       {pane && (
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the arrow keys move between its rows
         <aside className="pane panel slim rim" data-testid="pane" inert={!r.pane} onKeyDown={paneArrowKeys}>
-          <PlaceContext.Provider value="pane">{pane}</PlaceContext.Provider>
+          <PlaceContext.Provider value="pane">
+            <Swap>{pane}</Swap>
+          </PlaceContext.Provider>
         </aside>
       )}
       {r.pane && (

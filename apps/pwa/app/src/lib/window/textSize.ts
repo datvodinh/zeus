@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { store, useStore } from "../store.ts";
 
 /** Settings > Text size: the iPhone's five Dynamic Type sizes over its default, applied as `zoom` on <html>. Kept in
  * this browser's localStorage like Appearance; index.html applies it before the first paint. */
@@ -19,45 +19,33 @@ const read = (): string | null => {
   }
 };
 
-let step = stepOf(read());
-const listeners = new Set<() => void>();
+const step = store(stepOf(read()));
 
-function apply() {
-  const z = textSizes[step] ?? 1;
+function apply(next: number) {
+  step.set(next);
+  const z = textSizes[next] ?? 1;
   document.documentElement.style.zoom = z === 1 ? "" : String(z);
 }
 
 /** Called once at start: another tab's change follows here too. */
 export function startTextSize() {
-  apply();
+  apply(step.get());
   addEventListener("storage", (e) => {
-    if (e.key !== key) return;
-    step = stepOf(read());
-    apply();
-    for (const l of listeners) l();
+    if (e.key === key) apply(stepOf(read()));
   });
 }
 
 export function setTextSize(next: number) {
-  step = stepOf(String(next));
+  const n = stepOf(String(next));
   try {
-    localStorage.setItem(key, String(step));
+    localStorage.setItem(key, String(n));
   } catch {
     // Private windows may refuse storage: the size then lasts for this visit.
   }
-  apply();
-  for (const l of listeners) l();
+  apply(n);
 }
 
-export function useTextSize(): number {
-  return useSyncExternalStore(
-    (l) => {
-      listeners.add(l);
-      return () => listeners.delete(l);
-    },
-    () => step,
-  );
-}
+export const useTextSize = (): number => useStore(step);
 
 /** The root's zoom. Pointer and box coordinates are on the screen's scale while a fixed element's left and top are
  * multiplied by the zoom, so what is placed at a pointer divides by it (spike S2). */

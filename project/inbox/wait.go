@@ -30,10 +30,11 @@ func (s *Service) Wait(ctx context.Context, runID, call string, t store.Thread, 
 	ch := s.waiter(card.ID)
 	if made {
 		s.out.Lock()
-		s.Publish(ctx, ap, t)
+		// The apps show the question in place of its step: it comes before the step does, and goes after it.
 		if ap.Question != "" {
 			s.confirmQuestion(ctx, ap, runID)
 		}
+		s.Publish(ctx, ap, t)
 		s.out.Unlock()
 	}
 	d, err := s.await(ctx, call, card.ID, ch)

@@ -3,12 +3,13 @@ import { cx, Icon, Unfold } from "@app/ui";
 import { useEffect } from "react";
 import { unfolding } from "../../hooks/page/useStickToBottom.ts";
 import { type CallsRow, toolsOf } from "./group.ts";
+import { runsOf } from "./runs.ts";
 import { StepBody } from "./StepBody.tsx";
-import { StepRow } from "./StepRow.tsx";
+import { StepRow, StepRun } from "./StepRow.tsx";
 import type { StepsOf } from "./useSteps.ts";
 import { type Live, lineWords, shown } from "./words.ts";
 
-export interface StepsProps {
+interface StepsProps {
   row: CallsRow;
   live: Live;
   counted: boolean;
@@ -53,9 +54,15 @@ export function Steps({ row, live, counted, open, onToggle, steps, thread }: Ste
           </div>
         ) : (
           <div className="card steps" data-testid="calls-list">
-            {entries.map((e) => (
-              <StepRow key={e.id} entry={e} step={stepOf(e.id)} live={live} thread={thread} />
-            ))}
+            {runsOf(entries, live).map((run) => {
+              const [first] = run;
+              if (!first) return null;
+              return run.length > 1 ? (
+                <StepRun key={`run:${first.id}`} entries={run} {...{ stepOf, live, thread }} />
+              ) : (
+                <StepRow key={first.id} entry={first} {...{ stepOf, live, thread }} />
+              );
+            })}
           </div>
         )}
       </Unfold>

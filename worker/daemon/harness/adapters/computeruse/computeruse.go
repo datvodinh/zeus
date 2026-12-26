@@ -89,11 +89,15 @@ func (Adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, erro
 		client: anthropic.NewClient(opts...), spec: s, model: model, dir: dir,
 		items: make(chan harness.Item, 256), inbox: make(chan string, 16), done: make(chan struct{}),
 	}
-	p.ctx, p.cancel = context.WithCancel(context.WithoutCancel(ctx)) //nolint:gosec // G118: Close calls p.cancel
 	p.session = s.Resume
 	if p.session == "" || !p.load() {
+		if s.Resume != "" {
+			// Whoever resumes one tells a new session more than a message.
+			return nil, fmt.Errorf("there is no session %s on this computer", s.Resume)
+		}
 		p.session = ids.New("cus")
 	}
+	p.ctx, p.cancel = context.WithCancel(context.WithoutCancel(ctx))
 	for _, t := range s.Tools {
 		p.tools = append(p.tools, anthropic.BetaToolUnionParam{OfTool: &anthropic.BetaToolParam{
 			Name: t.Name, Description: anthropic.String(t.Description),
@@ -101,9 +105,6 @@ func (Adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, erro
 		}})
 	}
 	p.tools = append(p.tools, toolset())
-	if s.Prompt != "" {
-		p.inbox <- s.Prompt
-	}
 	go p.run()
 	return p, nil
 }

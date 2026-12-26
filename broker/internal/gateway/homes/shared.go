@@ -17,7 +17,7 @@ func (s *Service) share(ctx context.Context, machine, stream string, ev *pb.Stre
 	if s.deletedEvent(ctx, ev) {
 		return false
 	}
-	stranger := origin != 0 && s.strangerMachine(ctx, ev)
+	stranger := origin != 0 && (s.strangerMachine(ctx, ev) || s.elsewhere(ctx, machine, aboutProject(ev)))
 	s.sharing.Lock()
 	defer s.sharing.Unlock()
 	if origin != 0 {

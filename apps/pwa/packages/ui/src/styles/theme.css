@@ -132,9 +132,9 @@
   --knob: var(--native-color-knob);
   --knob-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
   --page-canvas: #fff;
-  --screen: var(--native-color-always-bg);
-  --on-picture: var(--native-color-always-text);
-  --picture-scrim: color-mix(in srgb, var(--native-color-always-bg) 60%, transparent);
+  --screen: var(--native-picture-bg);
+  --on-picture: var(--native-picture-text);
+  --picture-scrim: color-mix(in srgb, var(--native-picture-bg) 60%, transparent);
 }
 :root[data-accent="mint"] {
   --accent-dark: var(--native-accent-mint-dark);
@@ -160,23 +160,23 @@
   --c: var(--page-canvas);
 }
 [data-tone="honey"] {
-  --c: #ffb700;
+  --c: var(--native-project-honey);
 }
 [data-theme="light"] [data-tone="honey"] {
-  --c: #ffa200;
+  --c: var(--native-project-honey-light);
 }
 [data-tone="coral"] {
-  --c: #ff4a22;
+  --c: var(--native-project-coral);
 }
 [data-tone="rose"] {
-  --c: #ff2f9a;
+  --c: var(--native-project-rose);
 }
 [data-tone="grape"] {
-  --c: #8f46ff;
+  --c: var(--native-project-grape);
 }
 [data-tone="sky"] {
-  --c: #0f8bff;
+  --c: var(--native-project-sky);
 }
 [data-tone="mint"] {
-  --c: #00d596;
+  --c: var(--native-project-mint);
 }

@@ -2,16 +2,8 @@ import CoreFFI
 import Foundation
 import Wire
 
-/// A thread's steps list (contract 15): the pages `thread.steps` answered, with the live steps of its stream.
+/// Paging a thread's steps list (contract 15).
 extension Client {
-    public func steps(_ thread: String) -> StepsView {
-        track(Streams.thread(thread))
-        if let v = views.steps[thread] { return v }
-        let v = core.steps(thread: thread)
-        views.steps[thread] = v
-        return v
-    }
-
     /// Pages the next `thread.steps` of a thread into the core; the thread's stream then counts as changed.
     public func pageSteps(_ thread: String) async throws {
         var q = Protocol_V1_ThreadSteps()

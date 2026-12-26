@@ -8,7 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
-	"os"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -58,8 +58,6 @@ type Config struct {
 	// PullPoll is how often an open pull request is asked about while an app shows a chat that names it, PullIdle
 	// otherwise.
 	PullPoll, PullIdle time.Duration
-	// Core is the core that the agents of a new project use: 1 for the durable one (docs/projects/durable-core).
-	Core int32
 }
 
 // WithDefaults fills what is unset with the usual timings and limits.
@@ -81,9 +79,6 @@ func (c Config) WithDefaults() Config {
 	if c.CheckpointMaxBytes == 0 {
 		c.CheckpointMaxBytes = 200 << 20
 	}
-	if c.Core == 0 && os.Getenv("AGENT_CORE") == "1" {
-		c.Core = 1
-	}
 	return c
 }
 
@@ -92,7 +87,6 @@ func (c Config) WithDefaults() Config {
 type Control interface {
 	seam.Certs
 	MachineView(ctx context.Context, m store.Machine) *pb.Machine
-	Machines(ctx context.Context) ([]*pb.Machine, error)
 	DecideMachine(ctx context.Context, who who.Identity, id, decision string) error
 	// MachinesChanged sends these computers' rows to the apps again (empty ids are skipped).
 	MachinesChanged(ctx context.Context, machines ...string)
@@ -175,17 +169,20 @@ type Side struct {
 	// elsewhere is nil where no other place holds records.
 	elsewhere Elsewhere
 	// lastMemoryTick throttles the memory pass, lastFilesUpkeep the hourly files pass, lastFilesSync the files'
-	// pass over the bucket folders, lastCompact the event compaction, lastOutbox the outbox's (Tick's goroutine only).
-	lastMemoryTick, lastFilesUpkeep, lastFilesSync, lastCompact, lastOutbox time.Time
+	// pass over the bucket folders, lastCompact the event compaction, lastOutbox the outbox's, lastStrays the threads'
+	// that nobody works on (Tick's goroutine only).
+	lastMemoryTick, lastFilesUpkeep, lastFilesSync, lastCompact, lastOutbox, lastStrays time.Time
 	// retention is cfg's Retention, which Follow changes.
 	retention atomic.Int64
 	// filesEvery is how often files follow the bucket folders: cfg's PullPoll, which Follow changes, at most 2 minutes.
 	filesEvery atomic.Int64
+	// away are the computers that are waited for no more (StayAway).
+	away atomic.Pointer[[]string]
 }
 
 // New builds the project side.
 func New(cfg Config, d Deps) *Side {
-	s := &Side{cfg: cfg, pool: d.Pool, q: d.Q, log: d.Log, online: d.Online, logger: d.Logger, control: d.Control, stepUp: d.StepUp, blobs: d.Blobs, elsewhere: d.Elsewhere}
+	s := &Side{cfg: cfg, pool: d.Pool, q: d.Q, log: d.Log, online: d.Online, logger: d.Logger, control: d.Control, stepUp: d.StepUp, blobs: d.Blobs, elsewhere: d.Elsewhere, lastStrays: time.Now()}
 	q, pool, online := d.Q, d.Pool, d.Online
 	// The state writer reaches GitHub through Forge, which it asks for only when it writes.
 	s.State = state.New(q, d.Logger, stateHost{s})
@@ -201,8 +198,8 @@ func New(cfg Config, d Deps) *Side {
 	s.Inbox = inbox.New(inbox.Config{ApprovalTTL: cfg.ApprovalTTL, QuestionWait: cfg.QuestionWait}, pool, q, d.Logger, inboxHost{s})
 	s.Inbox.UsePolicyFiles(s.State)
 	s.keepers()
-	s.Projects = projects.New(q, d.Log, projectsHost{s}, cfg.Core)
-	s.Agents = agents.New(q, agentsHost{s})
+	s.Projects = projects.New(q, d.Log, projectsHost{s})
+	s.Agents = agents.New(pool, q, agentsHost{s})
 	s.Covers = threads.NewCovers(q, d.Blobs, d.Logger)
 	s.Steps = steps.New(q, d.Log, d.Blobs, d.Logger)
 	s.Checkpoints = threads.NewCheckpoints(threads.CheckpointConfig{MaxBytes: cfg.CheckpointMaxBytes, Keep: cfg.CheckpointKeep}, q, d.Log, d.Blobs, d.Control, online, d.Logger, threadsHost{s})
@@ -217,7 +214,7 @@ func New(cfg Config, d Deps) *Side {
 	s.Sessions = sessions.New(q, d.Log, s.Hub, s.Nodes, s.Inbox, sessionsHost{hubHost{threadsHost{s}}})
 	s.Messages = chat.NewMessages(q, d.Log, s.Hub, s.Forge, hubHost{threadsHost{s}})
 	s.Coordinator = chat.NewCoordinator(q, d.Log, online, d.Logger, chat.Parts{
-		Hub: s.Hub, Messages: s.Messages, Sessions: s.Sessions,
+		Hub: s.Hub, Journals: s.Journals, Messages: s.Messages, Sessions: s.Sessions,
 		Memory: s.Memory, Inbox: s.Inbox, Files: s.Files, Artifacts: s.Artifacts, Schedules: s.Schedules, State: s.State, Logins: d.Logins,
 	}, chatHost{hubHost{threadsHost{s}}})
 	s.Late = late.New(pool, q, lateHost{hubHost{threadsHost{s}}}, d.Logger)
@@ -243,9 +240,10 @@ func (s *Side) Follow(c Config) {
 	}
 }
 
-// Start requeues what a stop interrupted and runs the coordinator's loop and the pull requests' until ctx ends.
+// Start runs the coordinator's loop and the pull requests' until ctx ends.
 func (s *Side) Start(ctx context.Context) {
-	_ = s.q.RequeueRunningWakes(ctx)
+	s.Hub.AwaitResets(ctx)
+	go s.Hub.ShowThreads(ctx)
 	go s.Coordinator.Loop(ctx)
 	go s.Forge.Poll(ctx, s.cfg.PullPoll, s.cfg.PullIdle)
 	// The state writer asks the git host again as often as an open pull request is asked about.
@@ -256,8 +254,12 @@ func (s *Side) Start(ctx context.Context) {
 	go s.Inbox.PolicyLoop(ctx, s.cfg.PullPoll)
 }
 
+// straysEvery is how often threads that nobody works on are looked for, or only a computer that is gone. After a start
+// that leaves the computers time to come back, so that a thread goes on where it was.
+const straysEvery = 20 * time.Second
+
 // Tick is the project side's housekeeping, called every second: approvals that ran out, schedules that are due,
-// memory and files upkeep, old checkpoints and old events, messages waiting for other projects.
+// memory and files upkeep, old checkpoints and old events, messages waiting for other projects, threads left behind.
 func (s *Side) Tick(ctx context.Context) {
 	if now := time.Now(); now.Sub(s.lastOutbox) >= chat.OutboxEvery {
 		s.lastOutbox = now
@@ -265,9 +267,16 @@ func (s *Side) Tick(ctx context.Context) {
 		go s.Coordinator.SendOutbox(ctx, now)
 	}
 	s.Inbox.Expire(ctx)
-	s.Schedules.Tick(ctx)
+	go s.Schedules.Tick(ctx)
 	s.memoryTick(ctx)
 	s.Checkpoints.Sweep(ctx)
+	if time.Since(s.lastStrays) > straysEvery {
+		s.lastStrays = time.Now()
+		go func() {
+			s.leaveAway(ctx)
+			s.Hub.PlaceStrays(ctx)
+		}()
+	}
 	if time.Since(s.lastCompact) > time.Hour {
 		s.lastCompact = time.Now()
 		s.compactEvents(ctx)
@@ -296,21 +305,24 @@ var jsonIn = protojson.UnmarshalOptions{DiscardUnknown: true}
 
 // Emit appends an event to a stream; a chat event also refreshes its project's row.
 func (s *Side) Emit(ctx context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent {
-	if err := s.emitWith(ctx, stream, ev, nil); err != nil {
+	if err := s.emitWith(ctx, stream, []*pb.StreamEvent{ev}, nil); err != nil {
 		s.logger.Error("append event", "stream", stream, "err", err)
 	}
 	return ev
 }
 
-// emitWith is Emit with what also writes: both are stored or neither.
-func (s *Side) emitWith(ctx context.Context, stream string, ev *pb.StreamEvent, also func(*store.Queries) error) error {
-	if _, err := s.log.AppendManyWith(ctx, stream, []*pb.StreamEvent{ev}, also); err != nil {
+// emitWith is Emit for some events with what also writes: all of it is stored or nothing.
+func (s *Side) emitWith(ctx context.Context, stream string, evs []*pb.StreamEvent, also func(*store.Queries) error) error {
+	if _, err := s.log.AppendManyWith(ctx, stream, evs, also); err != nil {
 		return err
 	}
-	if project, ok := strings.CutPrefix(stream, "chat:"); ok && ev.GetPullRequestChanged() == nil {
+	project, chat := strings.CutPrefix(stream, "chat:")
+	if chat && slices.ContainsFunc(evs, func(ev *pb.StreamEvent) bool { return ev.GetPullRequestChanged() == nil }) {
 		s.Projects.Changed(ctx, project, false)
 	}
-	s.Forge.Seen(ctx, stream, ev)
+	for _, ev := range evs {
+		s.Forge.Seen(ctx, stream, ev)
+	}
 	return nil
 }
 

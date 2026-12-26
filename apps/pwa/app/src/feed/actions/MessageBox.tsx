@@ -6,7 +6,7 @@ import { toast } from "../../lib/toast.ts";
 import { actions, firstLine, useActions } from "./actions.ts";
 import { BoxLine } from "./BoxLine.tsx";
 
-export function useMessageBox(stream: string, send: (text: string, replyTo: string) => Promise<void>) {
+function useMessageBox(stream: string, send: (text: string, replyTo: string) => Promise<void>) {
   const c = useClient();
   const a = useActions();
   const editing = a.editing?.stream === stream ? a.editing : null;
@@ -94,6 +94,7 @@ export function MessageBox({
   return (
     <Composer
       {...rest}
+      grows
       onSend={box.onSend}
       text={box.text}
       onText={box.onText}

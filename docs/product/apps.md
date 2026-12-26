@@ -13,7 +13,7 @@ web app on a desktop for focus (defining a project, reading designs and diffs, d
 
 | App | Code | Status |
 | --- | --- | --- |
-| iPhone and iPad | `apps/apple` (SwiftUI, Tuist), target `App`, plus `Widgets` | On TestFlight at every version that changes the app |
+| iPhone and iPad | `apps/apple` (SwiftUI, Tuist), target `App`, plus `Widgets` | On TestFlight at the versions the owner has uploaded |
 | Mac | `apps/apple`, target `AppMac`: the same `App` sources for macOS 26, with what only a Mac has in `App/Sources/App/Mac` | A DMG on each GitHub release ([Apple apps](#apple-apps)). Compiled by every run of `apple.yml`, and seen in the pictures a hosted Mac takes (`docs/engineering/ci.md`, The Mac app's pictures) |
 | Web | `apps/pwa/app` (Vite + React), on a web server of its own behind the broker's `/` | Full flows; the desktop app runs it from the broker it chose |
 | Windows and Linux desktop | `apps/pwa/desktop/src-tauri` (Tauri 2) | A shell with one page of its own, Server: it opens the broker you choose and runs the web build that broker serves ([The desktop app](#the-desktop-app)); built, no installer released with it yet |
@@ -123,6 +123,11 @@ the same columns at a finger's sizes, and the web draws the same window in the b
   column. A button at the end of the toolbar shows and hides it ("Show Threads" in a chat, else "Show Details").
 - **Every place keeps its own pane**: whether it is open, and the pages in it. A thread, a file or a change opened
   from anywhere lands on its project's chat with that page in the pane.
+- **A narrow window with the pane open** (under 1,000 px, on an iPad under 1,100 pt) has no room for three columns:
+  the sidebar tucks away and comes back when the pane closes. Its button then starts the main column's bar and carries
+  the Inbox's count. On an iPad and on the web it brings the sidebar over the page, and a press beside it or a choice
+  in it puts it away again. On the Mac it closes the pane. The Agenda's table leaves out Repeats and then the day as
+  its column gets narrower, so the names keep their room.
 - **What is remembered**: the last project, whether the pane was open, the sidebar and every width. The Apple apps
   keep it on the device, the web in the browser (each place's pane only for the visit).
 - With no project yet the main column is the first step: "Start your first project", New Project and
@@ -157,10 +162,14 @@ Four tabs, Projects, Inbox, Agenda and Machines, and a round Search button besid
 keeps its name for VoiceOver and the tests.
 
 - **iPhone** (`App/Sources/App/Phone`): the system's tab bar and one `NavigationStack` a tab. Only the tab pages have
-  the bar, and every page reads that from one place (`Nav.barHidden`), so going back brings it in as the page starts
-  to move. Each tab is built once behind a cover when the app opens, so its first visit draws at once (`Warm.swift`).
+  the bar, and every page reads that from one place (`Nav.barHidden`): it glides away as a page comes and glides back
+  as soon as the last one goes. Each tab is built once behind a cover when the app opens, so its first visit draws at once (`Warm.swift`).
+  What a list opens grows out of its row (`Nav.open(_:from:)`, `.zooms(from:)`), and the app asks for 120 frames a second
+  (`CADisableMinimumFrameDurationOnPhone`).
   `TransitionTests` walks these moves with a probe that notes in every frame which bars are on screen
-  (`Services/ChromeProbe.swift`), and fails on a bar that blinks, ends wrong or comes late.
+  (`Services/ChromeProbe.swift`), and fails on a bar that blinks, ends wrong or comes late. The probe also follows the
+  chat: how long it stood away from its end as it opened (`ChatGestureTests`), its way with the keyboard
+  (`KeyboardRideTests`), and whether the ones you left are gone from memory (`ThreadOpenTests`).
 - **Web** (`app/PhoneTabs.tsx`, `app/phoneRoutes.tsx`): the same tabs and pages, drawn by the web. Pages move with
   view transitions (`lib/router.ts`), and a swipe from the edge goes back (`useEdgeBack`).
 
@@ -209,6 +218,7 @@ one at a time, so the last one on the stream is the newest. A row is:
 - `unread` (posts that are not yours after the read mark; `project.read {project, seq}` only moves it forward),
   `open_questions`, `active_threads`, and `pinned`, `muted`, `archived` (`project.flags`, each optional). A row shows
   no counts: its name is bold while a question is open, and its Mochi works while a thread does.
+- `closed`: the cards in its chat you closed for good (`project.flags {close}`), which no app shows again.
 
 ## Conversations
 
@@ -222,53 +232,106 @@ in [Chat and thread parts](design/design_system/04_components_and_assets.md#chat
   many threads are at work; else "On X until Y is back" while the standby runs the project; else the repository.
 - **Under your last message** stands what holds it: "Sends when X is back", or "Sends after the restore".
 - **The coordinator's work** is one quiet line that unfolds ("Read 2 files, ran 1 command"), without what the chat shows
-  itself: a thread it started, a question, a message it passed on. While its turn runs, the last line says what it does
-  now.
+  itself: a thread it started, a question, a message it passed on. While its turn runs, the last line is Mochi with what
+  it does now; when the turn ends, both leave and the chat keeps its place.
 - **A thread it started** is a row under the message that started it, with the row's own live state. Links to threads,
   pull requests, commits and files are links in the words.
 - **A new chat** has the project's Mochi and name over three first messages ("Look around the code", "Run the tests",
-  "What changed this week?"). A project with no repository yet shows the search for one there ("Choose a repository").
+  "What changed this week?"). A project with no repository yet shows the search for one there ("Choose a repository"). Its
+  x closes the card for good, on every device, and Code in the project's settings opens the same search
+  (`ChooseRepository`, `Common/Repository`). All of it stands over the box and the keyboard, in one movement with
+  them: Mochi gets smaller where the room is short and comes back with it (`Yields`, `--fit` on the web).
 - **When the project's machine is away** and the app holds none of its messages, the page is Mochi asleep over "Its
   messages are on X, which is offline." A project lost with its machine (`lost_with`) can be read but not written to:
   the box gives way to what happened and "Archive P" (`Lost.tsx`, `Lost.swift`).
 - **The box** ([The message box](design/design_system/04_components_and_assets.md#the-message-box)) keeps what you
-  typed for each chat and thread. Files upload at once (`POST /v1/files/{project}/upload`), a ring on each; a message
+  typed for each chat and thread. On a phone it has one row at rest and two while you write, the second with the model's
+  name (`BarLayout`). Files upload at once (`POST /v1/files/{project}/upload`), a ring on each; a message
   sent while one still goes up waits as Sending, then goes out as `chat.send` with `attachments`. A file that did not
   go up says so and can be tried again.
+- **The plus** on an iPhone and an iPad opens a sheet (`AttachSheet`): your latest photos, once you let the app see
+  them (`RecentPhotos`), Camera, Photos, Files, Project Files, and New Schedule. On the Mac and the web it is a menu.
 - **The model** in the box is the coordinator's first choice: a pick puts that agent at the head of its order, with
   the others behind it as fallbacks. In a thread it is the thread's own (`thread.set_model`), in a new thread it goes
   with the first message. A script and a resolved thread have none. The list is `models.list`, by agent, with the
   names the agent gives them.
 
-Opening a chat or a thread shows its end. A short one is laid out whole and a long one as you scroll (`FeedLaying` in
-`AppRules`, `useStickToBottom`), and it stays at the end while you are there.
+Opening a chat or a thread shows its end, and it stays there while you are there: when a message comes, when the box or
+the keyboard rises, while a column opens beside it, or when the window changes its width (`useStickToBottom` on the
+web). In Swift a feed of up to 24 rows is laid out whole, and a longer one is a single lazy stack, its end included
+(`FeedLaying` in `AppRules`, `FeedStack`): what you read stands still on the way up and when a message comes in. The
+rules of the rest are in `Feed/Scroll`: `FeedStand` knows where you are, `Rides` moves the rows, and `Glide` moves the
+feed itself to its end from the round button. From far up it first looks for the end, behind a picture of the page you
+leave: a lazy stack only guesses where its end is until the last rows are drawn. The button says New once there is more
+to read than when you left the end: a message, a step, a thread. An agent that starts or stops working is nothing new
+(`Turn.size`, `sizeOf` in `feed/rows.ts`).
+
+What comes, goes or grows moves the rows of a conversation as one page (`FeedRide` in `AppRules`, `lib/window/rides.ts`
+on the web). Each starts where it stood and what came starts right under the row above it, then all go the same way at
+the same time: no gap opens between two rows and none lies over another. The line of what runs comes in with your message
+as the last of the rows. Once there it keeps its place, and an answer shows only above it. What comes while the others are
+still on their way joins them where they are. An answer longer than the page comes in as its last page, and the rest of
+it takes its room above, where nobody sees it. A way of more than half a page takes 0.46 s, as from the round button, any
+other settle; one of more than a page and a half is no movement any more, and all of it stands in place at once. In Swift
+the rows wait until what came is laid out, 0.12 s at most (`FeedArrivals`), since a lazy stack makes room for a row a few
+frames before it draws it.
+
+In Swift the rows move only while the page stands at its very end. Up to 80 points above it, what comes takes the page
+itself to its end instead.
+
+On an iPhone and an iPad the system takes a feed along with the keyboard, in step with the box, as long as nothing else
+about the feed changes in that step. So a feed is at least as high as the page over the box, and keeps that height while
+the keyboard is up (`FeedLaying.least`, `FeedFloor`): a chat of two lines goes along like one of many screens, also one
+that was made under the keyboard by its first message. A lower height it takes on only while its page stands still on
+screen: in a page that still opens, the system leaves a feed that got lower past its end for a few frames.
+`Glide.follows` takes a feed that stood a little above its end the rest of the way.
+
+A page that opens with a movement moves as a whole: nothing inside its feed is animated until the feed has come to rest,
+0.4 s after it opened at the earliest and once none of its rows has moved for 0.25 s. Both are counted on a clock that
+runs only while the app has time to draw, so a slow device never gets ahead of its own page. The feed looks six times in
+its first 0.7 s whether it stands at its end. One that still comes to rest away from it, with nobody having touched it,
+goes there by itself after 0.6 s. A chat or a thread that Search or a report opens at a message stands at that message,
+and nothing takes it on to its end until you go there (`RevealScroll`, `FeedLaying.stays`).
+
+The rest of such a page is there from its first picture too. Mochi in its bar and in a new chat is drawn before you open
+the page (`readiesPages`). On an iPhone the shade under the bar stays all the way in and out: the system lays it over the
+feed only once a page stands still, and `TopDim` does it until then. It covers as much at each height as the system does
+there, in the dark and in the light look, so the top of the screen does not change as the system takes over.
 
 ### Threads, files and schedules
 
 The Overview (`app/Overview.tsx`, `Features/Overview`) is the project's second page: Threads, Files and Schedules,
 with a plus that follows the tab (New Thread, Add File, New Schedule). On the desk it is the first page of the pane,
-on a phone the button at the chat's top right opens it.
+on a phone the button at the chat's top right opens it. Each tab keeps where you were in it. What a page shows is read
+before you open it, so it is whole in its first frame: Files and Schedules with the Overview, the Agenda with the app.
 
-Threads are in one list: those that need you or failed, those at work, then the finished ones. A row is the name, one
-line of what happens or happened, and at the end its live picture while it drives a screen, else its Mochi, else the
-time (`components/thread/ThreadRow.tsx`, `Common/Threads/ThreadRow.swift`).
+Threads are in three groups, each with its number: Needs you (they ask, or failed), Working, and Done, of which five
+show at first (`ThreadGroup` in `AppRules`, `features/threads/groups.ts`). A row is a mark in front, the name, and in
+two lines at most what happens or happened (`components/thread/ThreadRow.tsx`, `Common/Threads/ThreadRow.swift`). While
+it works its plan's count ("2/4") stands before the step; one that asks says "Waits for you", or which sign-in it needs.
+The groups are one list of lines (`ThreadGroup.lines`): a thread that goes from one to another stays the same row, and
+its words go with it.
+Under it stands what the thread made: the live picture of its screen, its artifacts and its files, as small chips that
+open them (`ThreadMade`).
 
 ### A thread
 
 `features/thread`, `Features/Thread`. A page in the pane on the desk, a pushed page on a phone.
 
-- **The title** has how far the plan is ("2/5") and where the thread stands under it. Pressing it opens the plan over
-  the page (`PlanPanel`), or the details when there is no plan.
+- **The title** has how far the plan is ("2/5"). Pressing it opens the plan over the page (`PlanPanel`, on a phone
+  `PlanCard`), or the details when there is no plan. Under it one line says how the thread is: the step in hand, what it
+  waits for, or how it ended (`ThreadStatus`, `ThreadIs` in `AppRules`).
+- **The screen it works on** stands in a strip under that line and opens the [live page](#live-screens) (`ScreenStrip`).
+- **What it needs from you** is a card at the end of the conversation, with the box under it: the question, or why it
+  failed with Details and Run Again (`FailedCard`).
 - **The conversation** starts with who started the thread, your own words if you did, and the brief. What the agent
   does between its words is one line that unfolds in place into its steps, and a step into its command, output, lines
   or picture (`feed/calls`, `Feed/Calls`; the words are `CallWords` in `AppRules`). A computer thread's step shows the
   screen as it was (`Client.steps`, contract 15).
 - **At the end** stands what waits: "Sign In" while the agent has no sign-in where it runs, "Resolve" when the work is
-  ready for review. A failed thread asks in the box's place, "Run it again?", with why it failed, Resolve and Run
-  Again, or you tell it what to do.
-- **A thread that drives a screen** ends on its live picture, which opens the [live page](#live-screens). Leaving a
-  thread while its picture is live floats it over the app (`pip.ts`, `PipScreen`, on the Mac `MacPip`): a press opens
-  the thread, a drag puts it in a corner.
+  ready for review.
+- **The picture of its screen** can float over the app (`pip.ts`, `PipScreen`, on the Mac `MacPip`): from the live page's
+  menu, on the web also by itself when you leave the thread. A press opens the thread, a drag puts it in a corner.
 - **The "…" menu**: Pause or Resume, New Thread, Details, Resolve or Reopen, and Stop while a turn runs, which ends
   that turn only. The web adds Open VS Code, the iPhone Follow on Lock Screen, the Mac and the iPad Open Screen in New
   Window. The chat has no Stop.
@@ -281,18 +344,20 @@ time (`components/thread/ThreadRow.tsx`, `Common/Threads/ThreadRow.swift`).
 
 ### Messages
 
-Holding a message, or a right click, opens its menu; under a pointer React, Reply, Copy and More stand at its corner
-(`feed/actions`, `Feed/Actions`). It has five reactions, then Reply, Copy, Edit (yours), Forward and Delete. On the
-iPhone a swipe to the right replies too. A reply, an edit and a line of a file stand in the box above your words.
+Holding a message, or a right click, opens its menu; under a pointer React, Reply, Copy and More stand beside it, or
+over the corner of what can fill the width: an agent's plain words, and an answer in the pane (`feed/actions`,
+`Feed/Actions`). It has five reactions, then Reply, Copy, Edit (yours), Forward and Delete. On the iPhone a swipe to the
+right replies too. A reply, an edit and a line of a file stand in the box above your words.
 Forward opens a sheet with the project's threads. Reactions, "Edited" and who it was forwarded to stand under the
 message (`message.react`, `message.edit`, `message.forward`, `message.delete`, contract 19).
 
 ### Questions
 
 One question looks the same wherever it is asked: in the chat, in its thread, in the [Inbox](#the-inbox) and in the
-Mac's menu bar (`feed/question`, `Feed/Question`). In a chat and a thread it takes the place of the box, and Fold puts
-the box back. What each kind shows is in [Questions](design/design_system/04_components_and_assets.md#questions); how
-an answer reaches the agent is in [agents/approvals.md](agents/approvals.md#questions).
+Mac's menu bar (`feed/question`, `Feed/Question`). In a chat it takes the place of the box, and Fold puts the box back;
+on a thread's page it is a card at the end of the conversation. What each kind shows is in
+[Questions](design/design_system/04_components_and_assets.md#questions); how an answer reaches the agent is in
+[agents/approvals.md](agents/approvals.md#questions).
 
 - An answer is held for five seconds with Undo, then sent as `question.answer`. Always Allow for a machine asks for
   your passkey first (`stepped`) and has no Undo.
@@ -309,13 +374,15 @@ the sidebar, on the app's icon and in the menu bar (`count.ts`, `Client.inbox`).
   box, so what led to it is right above it. An item that belongs to no thread shows the question alone.
 - **On a phone** the newest item is an open card you answer in place, the others are rows under it.
 - **Answering or deleting** opens the next item, and Undo brings the last one back. Delete closes a question without
-  an answer and does not allow a step. A sign-in has no Delete: it goes when it is done or its code runs out.
+  an answer and does not allow a step.
 - **What a step says** depends on it (`words.ts`, `StepWords` in `AppRules`): a command with its facts; a machine that
   wants to join with the code it prints ("Does linux-02 show this code?"); a thread that writes to another; a schedule
   that runs on its own; a change someone made to the project outside the app. "Ask Why" writes the question to the
   thread and opens it.
 - **A sign-in** shows the code and opens the page it is typed on. An agent signs in on its machine; nothing here takes
-  a key or a password.
+  a key or a password. Its age counts from when it was last asked for, not from the first code. It goes when it is done or
+  its code runs out, or when you close it, with the x on its card or Delete (`sign.in_close`): then it returns only when
+  you press Sign In or a new run needs it ([infrastructure/harnesses.md](infrastructure/harnesses.md#device-sign-in-on-the-worker)).
 
 What needs an answer is also a push, a line on the Lock Screen and in the widgets ([Apple apps](#apple-apps)). A
 project's row and a thread's row say only that something waits.
@@ -413,8 +480,13 @@ the desk has a table with what is left of each plan this session and this week.
   asking, and where it is signed in.
 - **"If it is busy"** is the order of the agents that run your projects. The first runs them, the next steps in while
   it is at its limit, and the first comes back after.
-- **Sign in** happens on the machine: the sheet has the command to run there, or the code to type
-  (`components/agents`, `Common/Agents`). The broker keeps nothing of it, and a change shows here within a minute.
+- **Sign in** happens on the machine. For Codex, OpenCode's ChatGPT and Grok Build the sheet starts it there
+  (`sign.in_start`) and shows the code, the page to confirm it on and that it is done, in one sheet that keeps its size
+  (`components/agents/signin`, `Common/Agents`; which step shows is `SignInStep` in `AppRules` and `step.ts`). It asks
+  for a code as long as it is open: a code that ran out is replaced in its place, and one that did not start shows the
+  CLI's own words, the command and Try Again. For Claude Code, and on a machine whose daemon is too old, it has the
+  command to run there. The broker keeps nothing of the sign-in, and what changed on the machine itself shows here within
+  a minute.
 - **An agent installed on no machine** says how to get it: "Install X on a machine and it shows here within a minute."
   One that is there but not allowed on its machine says so, with Allow.
 
@@ -441,9 +513,13 @@ keeps it until it is done; the page takes it back. A new one needs a name, what 
 
 ## Files
 
-`features/files`, `Features/Files`. The tab in the Overview shows the newest files and [artifacts](#artifacts), on a
-phone as cards with what is in them, on the desk as lines. "All Files" has the folders, every file, the pull requests,
-the links the threads reported, and what was deleted.
+`features/files`, `Features/Files`. The tab in the Overview is the project's folder. It starts with Recent, the four
+newest files of the whole project, then come its folders, the [artifacts](#artifacts), five at first, the files that are
+in no folder, the pull requests and the links the threads reported, and what was deleted (`FileOrder` in `AppRules`,
+`components/files/order.ts`). Over eight things it has a search of its own on top. Each is a row with an icon for its
+kind, its name, who made it and when (`FileKind` in `AppRules`, `components/files/kind.ts`); no list shows what is in a
+file. A folder opens as a page of the same rows (`FolderList`), and one that has just come in is lit for two seconds.
+Project Files in the message box's plus has the same groups.
 
 - **A file's page** draws Markdown, code, text, PDF and pictures. Its title renames it and lists its versions; the "…"
   menu has Versions, Rename, Move, Download and Delete. On a phone a box at the foot asks about it, on the desk the
@@ -456,16 +532,16 @@ the links the threads reported, and what was deleted.
 ## Artifacts
 
 What threads publish ([artifacts.md](artifacts.md)), drawn from the core's records: `ChatView.artifacts` (newest
-first), a message's `artifacts`, and the thread's `artifact` item where it published. The cards are
-`components/artifacts` and `Common/Artifacts`, the page `features/artifacts` and `Features/Artifacts`, the words
-`ArtifactWords` in `AppRules`.
+first), a message's `artifacts`, and the thread's `artifact` item where it published. The page is `features/artifacts`
+and `Features/Artifacts`, the words and icons `components/artifacts/words.ts` and `ArtifactWords` in `AppRules`.
 
-- An artifact stands as a card under the message that made it, and among the newest files.
+- An artifact stands as a row under the message that made it, under its thread in the Overview, and in the project's
+  Files.
 - **Its page** shows it at once: a doc in the app's own Markdown, a chart, a table, a deck, or a page that runs in a
   frame at a signed address the app asks for (`/open`). The title lists its versions; the "…" menu has the thread that
   made it, Edit, and What It Can Reach.
 - **Comments** sit on the part they are about, and "Tell the agent" sends one to its thread.
-- Which versions you opened is kept on the device, so the dot for a new one is per device.
+- Which versions you opened is kept on the device, so what marks a new one is per device.
 
 ## Pull requests and changes
 
@@ -490,7 +566,7 @@ it is set to.
 | Approvals | What agents ask before ([agents/approvals.md](agents/approvals.md)); whether this phone may answer; messages between threads; what you always allowed, each to take back |
 | Network | Hosts that are always blocked, and "Only listed hosts". A host is saved as you add it, and one that is not a host is refused with the line under it. Cloud metadata and link-local addresses are always blocked |
 | Backup | "A sealed copy of every project" and the recovery phrase ([Backup](#backup)) |
-| Advanced | Threads at once, what API keys may spend a day, the model of new threads, the time zone |
+| Advanced | Threads at once, what API keys may spend a day, the model of new threads, the time zone. Until you pick one it is your device's: the app that first loads the settings writes it (`HomeZone` in `AppRules`, `lib/settings/zone.ts`), and quiet hours, the times a coordinator goes by and new schedules follow it |
 
 ### Backup
 
@@ -527,9 +603,10 @@ visit after the one that saw all five done; the device remembers that, not the a
 
 The packages are `apps/pwa/packages/protocol` (generated types), `packages/tokens` (CSS variables from
 `design/tokens.json`), `packages/client` (the socket, auth helpers and the wasm core behind one TypeScript API) and
-`packages/ui` (React components generated against `design/components.json`; it never imports `@app/client`, an Oxlint
-rule). The app's own code is `apps/pwa/app/src`: `features/<name>` (one page or sheet a file), what several pages
-share in `components`, `feed`, `hooks` and `lib`, and the two shells in `app`.
+`packages/ui` (the shared React parts,
+[named here](design/design_system/04_components_and_assets.md#the-component-set); it never imports `@app/client`, an
+Oxlint rule). The app's own code is `apps/pwa/app/src`: `features/<name>` (one page or sheet a file), what several
+pages share in `components`, `feed`, `hooks` and `lib`, and the two shells in `app`.
 
 - **One connection.** The socket is `wss://<same origin>/v1/ws` with the session cookie: requests with ids, refcounted
   stream subscriptions, and reconnect with backoff from the core's cursors. Passkeys use the browser's WebAuthn
@@ -537,8 +614,11 @@ share in `components`, `feed`, `hooks` and `lib`, and the two shells in `app`.
 - **Addresses.** Every page has one, so a tab opens where it was: `/p/<id>` a chat, `/p/<id>/threads`, `/files` and
   `/schedules` its Overview, `/t/<id>` a thread, `/inbox`, `/schedules`, `/machines`, `/machines/agents`,
   `/machines/connections`, `/settings/<page>`, `/search`. A file, an artifact, a change and a live screen have one
-  more that shows them alone (`…/full`, `…/files`). Old addresses open the page they named (`movedTo` in
-  `app/mac/routes.tsx`).
+  more that shows them alone (`…/full`, `…/files`). Old addresses open the page they named (`app/movedTo.ts`).
+- **State.** What the broker knows is read from the core (`useView`), or asked for (`useLoad`; `kept` where a change
+  shows before it is sent). What only this browser knows and several parts share, like the open menu, the toast or a
+  quote waiting to be sent, is a `store` of its own (`lib/store.ts`). What you delete, answer or merge waits its five
+  seconds in one place, `lib/later.ts`, which also sends what still waits when the page goes away.
 - **Text size** (Settings > Appearance, `lib/window/textSize.ts`) is one of five steps of the iPhone's Dynamic Type,
   set as `zoom` on `<html>`, so the whole app follows at once. It is kept in this browser, and `index.html` applies it
   before the first paint. The pointer's position comes on the screen's scale while a fixed element's place is zoomed,
@@ -589,21 +669,22 @@ The Windows and Linux app (`apps/pwa/desktop/src-tauri`, Tauri 2) is the web app
 ## Apple apps
 
 Structure, look and navigation are in `apps/apple/README.md`. The iPhone and iPad apps reach people through
-TestFlight, uploaded by each release that changes them. The Mac app is a DMG on each GitHub release: download it, open
-it and drag the app to Applications; it is signed with the team's Developer ID and notarized, so Gatekeeper opens it
-with no warning (`apps/apple/mac-release.sh`, the `apple` job of `release.yml`; not yet run: no Developer ID
-certificate in the repository secrets). A build for one Mac from a checkout is `apps/apple/mac-install.sh`. The
-targets need iOS 26 and macOS 26, and bundle ids come from `product.json` (`bundleIdPrefix`; the widgets add
-`.widgets`).
+TestFlight, at the versions the owner chooses to upload (`mise run testflight`); a release uploads none. The Mac app is
+a DMG on each GitHub release: download it, open it and drag the app to Applications; it is signed with the team's
+Developer ID and notarized, so Gatekeeper opens it with no warning (`apps/apple/mac-release.sh`, the `apple` job of
+`release.yml`; not yet run: no Developer ID certificate in the repository secrets). A build for one Mac from a checkout
+is `apps/apple/mac-install.sh`. The targets need iOS 26 and macOS 26, and bundle ids come from `product.json`
+(`bundleIdPrefix`; the widgets add `.widgets`).
 
 - **Transport:** `Shared/Sources/ClientKit/Client.swift` (with `Client*.swift` beside it for sign-ins, view models and
   live screens) owns one `URLSessionWebSocketTask` to `/v1/ws`. Frames are encoded and decoded with SwiftProtobuf
   types generated from `proto/` (`Shared/Sources/Wire/gen`, `mise run //apps/apple:gen`); every stream event is passed
-  to the Rust core as JSON, and screens read the core's views. On returning to the foreground the app reconnects and
-  resubscribes from the cursors.
+  to the Rust core as JSON, and screens read the core's views, which are built again off the main thread when their
+  stream changes. On returning to the foreground the app reconnects and resubscribes from the cursors.
 - **Cache first:** the core can write its folded streams out (`snapshot`) and read them back (`restore`), so the app
-  opens on the last screens from disk before the socket is up. Chat sends wait in an outbox while offline, and each
-  try carries the message's own id so the chat posts it once. See "Screen states" in `apps/apple/README.md`.
+  opens on the last screens from disk before the socket is up. It writes them at most every 15 seconds while things
+  change, and when it leaves. Chat sends wait in an outbox while offline, and each try carries the message's own id so
+  the chat posts it once. See "Screen states" in `apps/apple/README.md`.
 - **Sign-in:** the same endpoints as the web. Provider sign-in runs in `ASWebAuthenticationSession`, and the callback
   hands the app a one-time redeem code on its URL scheme. Passkeys run natively for the hosts listed at build time
   (`brokerHosts` in `Project.swift`, associated domains `webcredentials:` and `applinks:`); for any other broker the
@@ -641,7 +722,7 @@ outside the app once you keep it, and an object put in the bucket folder by hand
 ([storage.md](infrastructure/storage.md#one-writer)). Git is such a project's history: `file.versions`, `file.restore`
 and `conflict.resolve` are refused, and a delete removes the file for good. A project with no repository keeps the
 folder as below, with kept versions, what was deleted and conflict copies. The apps' pages follow the project: in one
-with a repository a file's menu has no Versions, its title only renames it, and All Files has no Recently Deleted.
+with a repository a file's menu has no Versions, its title only renames it, and Files has no Recently Deleted.
 
 Each project's files (the folder every run gets, [agents/agents.md](agents/agents.md#worker-sessions)) are open to the
 apps too. Code: `project/files` (`app.go`, `http.go`).
@@ -728,5 +809,5 @@ shows the live picture itself.
 ## Design system
 
 The look and the rules every screen follows are in [design/](design/README.md): principles, colors and type, layout,
-components, interaction and states, and the checklist. `design/tokens.json`, `design/components.json` and
+components, interaction and states, and the checklist. `design/tokens.json`, `design/avatars.json` and
 `design/icons.json` generate the code side (`mise run gen`).

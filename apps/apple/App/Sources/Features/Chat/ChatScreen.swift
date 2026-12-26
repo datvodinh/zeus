@@ -17,7 +17,7 @@ struct ChatScreen: View {
     var body: some View {
         let chat = client.chat(project)
         let p = model.project(project)
-        let facts = ChatFacts(p, fleet: client.fleet(), threads: chat.threads)
+        let facts = ChatFacts(p, fleet: client.fleet(), threads: chat.threads, asking: chat.items.asking)
         let posts = client.outbox.pending(project)
         let ready = chat.loaded || !posts.isEmpty
         let found = nav.found?.step(chat: project, loaded: chat.loaded, ids: chat.items.map(\.itemId))
@@ -27,7 +27,7 @@ struct ChatScreen: View {
                     if let p { NewChat(project: p, facts: facts, send: send).transition(.opacity) }
                 } else {
                     FeedScroll(
-                        stream: Streams.chat(project), items: chat.items, last: last(chat, posts),
+                        stream: Streams.chat(project), items: chat.items, last: last(chat, posts), sent: posts.last?.id ?? "",
                         reveal: { if case .show(let id)? = found { id } else { nil } }(), revealed: { nav.found = nil }
                     ) {
                         FeedView(
@@ -39,7 +39,7 @@ struct ChatScreen: View {
                                 Under { Text(facts.restoring ? "Sends after the restore" : "Sends when \(facts.machine) is back") }
                                     .accessibilityIdentifier("chat-waits")
                             }
-                            if let p, p.lostWith.isEmpty { ChooseRepository(project: p) }
+                            if let p { ChooseRepository(project: p) }
                         } aside: {
                         }
                     }
@@ -63,7 +63,7 @@ struct ChatScreen: View {
         .bar(title(p)) {
             ChatLine(facts: facts)
         } buttons: {
-            if let inbox { inbox.menu } else if !Kit.wide { ThreadsButton(project: project) }
+            if let inbox { inbox.menu } else if !Kit.wide { ThreadsButton(project: project, busy: facts.busy) }
         }
         .region("chat-feed")
         .onChange(of: chat.working) { was, now in if was, !now { model.haptic(.turnDone) } }
@@ -84,10 +84,9 @@ struct ChatScreen: View {
     }
 
     private func now(_ chat: ChatView, _ facts: ChatFacts, _ posts: [Outbox.Item]) -> Now {
-        let now = Now.chat(
-            chat, asks: !chat.items.openQuestions.isEmpty, offline: !online, failed: posts.contains { $0.state == .failed }, listens: listens)
-        guard let trouble = facts.trouble, online else { return now }
-        return Now(mood: .sleep, words: trouble.words)
+        if let trouble = facts.trouble, online { return Now(words: trouble.words) }
+        let sends = online && posts.contains { $0.state == .sent || $0.state != .failed && $0.files.isEmpty }
+        return .chat(chat, sends: sends, listens: listens)
     }
 
     private func last(_ chat: ChatView, _ posts: [Outbox.Item]) -> String {
@@ -100,15 +99,9 @@ struct ChatScreen: View {
     }
 }
 
-extension Item {
-    fileprivate var isYours: Bool {
-        if case .message(_, _, let author, _, _, _, _, _, _, _, _, _, _) = self { author == "human" } else { false }
-    }
-}
-
 struct ChatBones: View {
     var body: some View {
-        VStack(alignment: .trailing, spacing: FeedStack<EmptyView>.gap) {
+        VStack(alignment: .trailing, spacing: FeedStand.gap) {
             Spacer(minLength: 0)
             Bone(width: 226, height: 44, radius: 22)
             Bone(height: 106, radius: Kit.now.radius.card)

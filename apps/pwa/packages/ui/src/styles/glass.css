@@ -81,20 +81,24 @@
 }
 .edge.top {
   top: -2px;
-  height: calc(var(--navt) + 68px);
-  background: linear-gradient(
-    180deg,
-    var(--ground, var(--page)) 45%,
-    color-mix(in srgb, var(--ground, var(--page)) 90%, transparent) 57%,
-    color-mix(in srgb, var(--ground, var(--page)) 70%, transparent) 70%,
-    color-mix(in srgb, var(--ground, var(--page)) 38%, transparent) 84%,
-    color-mix(in srgb, var(--ground, var(--page)) 12%, transparent) 94%,
-    transparent
-  );
+  height: calc(var(--navt) + 68px + var(--top, 0px));
+  background:
+    linear-gradient(
+      180deg,
+      var(--ground, var(--page)) 45%,
+      color-mix(in srgb, var(--ground, var(--page)) 90%, transparent) 57%,
+      color-mix(in srgb, var(--ground, var(--page)) 70%, transparent) 70%,
+      color-mix(in srgb, var(--ground, var(--page)) 38%, transparent) 84%,
+      color-mix(in srgb, var(--ground, var(--page)) 12%, transparent) 94%,
+      transparent
+    )
+    bottom / 100% calc(var(--navt) + 68px) no-repeat,
+    linear-gradient(var(--ground, var(--page)) 0 0) top / 100% var(--top, 0px) no-repeat;
 }
 .edge.bottom {
-  bottom: -2px;
+  bottom: calc(var(--keys, 0px) - 2px);
   height: calc(var(--low) + 86px);
+  transition: bottom var(--settle);
   background: linear-gradient(
     0deg,
     var(--ground, var(--page)) 14%,

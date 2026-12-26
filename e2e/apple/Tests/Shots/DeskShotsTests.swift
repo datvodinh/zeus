@@ -9,9 +9,8 @@ final class DeskShotsTests: WorldCase {
     }
 
     private func overview(_ tab: String = "threads") {
-        if !one("overview").exists {
-            if one("pane-back").exists { go("pane-back") } else { go("open-threads") }
-        }
+        for _ in 0..<4 where !one("overview").exists && one("pane-back").exists { go("pane-back") }
+        if !one("overview").exists { go("open-threads") }
         go("overview-\(tab)")
     }
 
@@ -37,14 +36,18 @@ final class DeskShotsTests: WorldCase {
         go("thread-capsule")
         shot("plan")
         go("plan-close")
+        thread("Check the checkout screen")
+        shot("threadScreen", after: 2)
+        thread("Match the receipts")
+        shot("threadFailed", after: 2)
         go("pane-back")
-        go("new-thread")
+        turn("new-thread", to: "new-thread-page")
         shot("newThread", after: 2)
         go("pane-back")
         go("project-name-capsule")
         shot("projectSettings", after: 2)
         outside()
-        go("side-search")
+        turn("side-search", to: "palette-field")
         shot("palette")
         if one("palette-field").exists {
             app.typeText("refund")
@@ -66,6 +69,11 @@ final class DeskShotsTests: WorldCase {
         if go("machine-card", "mac-studio") { shot("machine", after: 2) }
         go("machines-tab-agents")
         if go("agent-row", "Claude") { shot("agents", after: 2) }
+        if go("agent-row", "Codex"), go("agent-sign-in") {
+            comes("sign-in-code")
+            shot("signIn", after: 2)
+            outside()
+        }
         go("machines-tab-connections")
         shot("connections")
         go("side-account")
@@ -91,6 +99,8 @@ final class DeskShotsTests: WorldCase {
         try await billing("light")
         overview("files")
         shot("files-light", after: 2)
+        go("file-folder", "Outputs")
+        shot("folder-light")
         if go("file-row", "refund-plan") {
             shot("file-light", after: 3)
             if go("file-window") {
@@ -112,5 +122,73 @@ final class DeskShotsTests: WorldCase {
         go("composer")
         skipKeyboardIntro()
         shot("typing-light", after: 2)
+    }
+
+    /// A sheet is as high as what it holds, and lower only beside the keyboard.
+    func test5Sheets() async throws {
+        try await billing()
+        await film("sheets") {
+            sheet("new-project", "newProject")
+            go("side-schedules")
+            sheet("new-schedule", "newSchedule")
+            go("side-machines")
+            go("machines-tab-machines")
+            sheet("add-machine", "addMachine")
+            go("machines-tab-connections")
+            sheet("add-connection", "newConnection")
+        }
+    }
+
+    private func sheet(_ button: String, _ board: String) {
+        go(button)
+        comes("sheet-close")
+        skipKeyboardIntro()
+        shot(board, after: 2)
+        go("sheet-close")
+        rest(1.5)
+    }
+
+    func test6TheDeskOnFilm() async throws {
+        try await billing()
+        rest(3)
+        await film("places") {
+            for name in ["Docs site", "Billing web"] { visits("project-row", name) }
+            for place in ["side-inbox", "side-schedules", "side-machines"] { visits(place) }
+            visits("project-row", "Data reports")
+            visits("open-threads")
+            for page in ["files", "schedules", "threads"] { visits("overview-\(page)") }
+            visits("open-threads")
+        }
+        await film("typing") {
+            for _ in 0..<2 {
+                visits("composer")
+                skipKeyboardIntro()
+                keyboardAway()
+                rest(1.5)
+            }
+            go("composer")
+            app.typeText("How many people signed up?")
+            go("send")
+            rest(4)
+            keyboardAway()
+            for _ in 0..<2 { app.swipeDown() }
+            rest(1)
+            go("scroll-to-bottom", "", 3)
+            rest(2)
+        }
+        go("project-row", "Billing web")
+        thread("Prepare refunds")
+        await film("threadSlow", slow: true) {
+            go("composer")
+            skipKeyboardIntro()
+            rest(6)
+            keyboardAway()
+            rest(5)
+        }
+    }
+
+    private func visits(_ id: String, _ label: String = "") {
+        go(id, label)
+        rest(1.5)
     }
 }

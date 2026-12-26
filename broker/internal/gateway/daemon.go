@@ -38,8 +38,6 @@ type Daemons struct {
 type DaemonConfig struct {
 	HeartbeatEvery time.Duration
 	OfflineAfter   time.Duration
-	// MoveAfter is how long a computer may be gone before its runs move.
-	MoveAfter time.Duration
 }
 
 // DaemonHost is what the daemon socket needs from the rest of the broker.
@@ -118,7 +116,7 @@ func (s *Daemons) hello(ctx context.Context, d *computers.Machine, pub ed25519.P
 		Apps: f.Apps, Harnesses: f.Harnesses, Repos: f.Repos, Secrets: old.Secrets, Capacity: old.Capacity,
 		Sandbox: f.Sandbox, Desktops: f.GetScreen().GetSandbox(), HostScripts: old.HostScripts, HostScreen: f.GetScreen().GetHost(), HostOn: old.HostOn,
 		AgentsOnHost: old.AgentsOnHost, Commands: computers.CheckedCommands(m.Role, f.Commands),
-		Hardware: computers.CheckedHardware(f.Hardware), Description: old.Description, Labels: old.Labels, Editor: f.Editor, Agents: f.Agents, SignIns: old.SignIns,
+		Hardware: computers.CheckedHardware(f.Hardware), Description: old.Description, Labels: old.Labels, Editor: f.Editor, AllAgents: f.AllAgents, SignIns: old.SignIns,
 		SettingsSaid: computers.CheckedSettings(f.Settings),
 		Remote:       f.GetScreen().GetRemote() != nil, RemoteCodecs: checkedCodecs(f.GetScreen().GetRemote().GetCodecs()), RemoteOn: old.RemoteOn,
 		Snapshots: f.GetScreen().GetSnapshots().GetState() == "off", SnapshotsWhy: snapshotsWhy(f.GetScreen().GetSnapshots()), SnapshotsOn: old.SnapshotsOn, SnapshotsStillMs: old.SnapshotsStillMs,
@@ -164,15 +162,7 @@ func (s *Daemons) gone(ctx context.Context, d *computers.Machine) {
 	s.Editor.MachineGone(d.ID)
 	s.Project.MachineGone(ctx, d.ID)
 	s.Homes.MachineGone(ctx, d)
-	go s.Homes.Sync(context.WithoutCancel(ctx))
-	// Runs on it move once it has been away for MoveAfter without a break. A computer that came back and left again
-	// meanwhile is waited for from its latest leaving, by that leaving's own timer.
-	go func() { //nolint:gosec // G118: outlives the connection that ended, so it cannot use its context
-		time.Sleep(s.cfg.MoveAfter)
-		if away, ok := s.online.AwayFor(d.ID); ok && away >= s.cfg.MoveAfter {
-			s.Project.MachineLost(context.Background(), d.ID, "the machine went offline")
-		}
-	}()
+	go s.Homes.Sync(context.WithoutCancel(ctx)) // and once it stays away, every mirror names it (homes.snapshot)
 }
 
 func (s *Daemons) CheckHeartbeats(_ context.Context) {

@@ -1,7 +1,7 @@
 import type { Machine } from "@app/protocol";
 
 /** The settings the page changes, by the names a daemon uses for them. */
-export type Setting = "editor" | "desktops" | "idle";
+type Setting = "editor" | "desktops" | "idle";
 
 /** How a machine's row for a setting stands: yours to change, on its way, or not from here. */
 export type Standing = "open" | "applying" | "offline" | "failed" | "local" | "locked";

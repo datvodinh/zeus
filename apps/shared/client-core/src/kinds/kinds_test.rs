@@ -81,6 +81,15 @@ fn a_csv_table_reads_quotes_and_finds_its_numeric_columns() {
 }
 
 #[test]
+fn a_table_with_tabs_in_its_first_line_is_cut_at_them() {
+    let out = artifact_body("table", "data.csv", "Name\tOwed\nDoe, Jane\t12.5\n");
+    let t = out.table.expect("a table");
+    assert_eq!(t.columns[1].label, "Owed");
+    assert!(t.columns[1].numeric);
+    assert_eq!(t.rows[0].cells, ["Doe, Jane", "12.5"]);
+}
+
+#[test]
 fn a_chart_works_out_round_ticks_once_for_every_app() {
     let chart = json!({"type": "bar", "labels": ["Mon", "Tue", "Wed"], "prefix": "$",
         "series": [{"name": "New", "values": [12, 87.5, 40]}, {"name": "Lost", "values": [3, null, 9]}]});

@@ -20,6 +20,7 @@ so the repo keeps none.
 | **Property** | The rule a fixed bug broke, against generated inputs ([property-tests.md](property-tests.md)) | The same | With the unit tests |
 | **Integration** | Two or more packages of one module wired together, where no flow crosses: a handler and its store, the egress proxy and an upstream, a feature screen and a faked client | Only what lies outside the module | With the unit tests when it runs in process; `mise run integration` when it needs Postgres |
 | **End-to-end** | A flow across modules: real broker, real daemons, a fake harness CLI, a real app ([e2e/README.md](../../e2e/README.md)) | The harness CLIs and nothing between the modules | `mise run e2e:go`, `mise run e2e:web`, `apple.yml` |
+| **Real programs** | What the fakes cannot tell: that the agents' own CLIs go on after a restart, a power cut, an update, a switch and the loss of their computer, many at once, and refuse a step that nobody could be asked about ([below](#the-agents-own-programs)) | Nothing | `mise run e2e:real`, by hand |
 | **Speed** | The paths people wait on ([performance.md](performance.md)) | Nothing | `mise run perf`, by hand |
 | **Checked model** | Every order of events in the parts where order decides what is right: runs, delivery, subscriptions ([formal/README.md](formal/README.md)) | The code: a TLA+ model of its design | `mise run formal`, and in `mise run verify` when a model changed |
 
@@ -65,6 +66,14 @@ inside calls to a database or another computer, the decisions move into small fu
 - A test that reads what a background pass also writes stops the pass and runs it when it wants its result. The
   daemon's project side moves a project's memory and text files into git a second after it opens, so the tests that
   compare its records stop its passes (`records` in `worker/daemon/host`) and call `Tick` themselves.
+- Another machine is slower: GitHub's Windows took four times as long for the agents' tests as the one on the server, and
+  a test that waited two seconds for a program failed there by chance. What should come has a minute to come, and
+  nothing counts on what was done by some moment. A fifth of a core shows such a test before GitHub does:
+
+  ```sh
+  cd worker/daemon/agents && go test -c -o /tmp/agents.test .
+  GOMAXPROCS=4 systemd-run --user --scope -q -p CPUQuota=20% /tmp/agents.test -test.v
+  ```
 - A test's name states the behavior it pins (`TestRunIsLostAfterHeartbeatsInARowWithoutIt`).
 - A new test must be able to fail: break the code by hand once and see it fail.
 - A test file follows the lint and comment rules like any other file and is at most 500 lines. Test files do not
@@ -90,7 +99,8 @@ and drops its own database. `mise run //<lane>:check` runs the lane's unit tests
 
 `dbtest.New(t)` (`shared/db/dbtest`) makes a database with a random name on the Postgres at `E2E_DATABASE_URL`
 (default: the one `e2e/compose.yaml` publishes on 127.0.0.1:54329), applies every migration and drops it when the
-test ends. A test never shares a database with another, so they are safe side by side and beside an end-to-end run.
+test ends. Its commits do not wait for the disk. A test never shares a database with another, so they are safe side by
+side and beside an end-to-end run.
 OpenBao and SeaweedFS are not started for these tests: a package that talks to one fakes it at its own
 boundary, and the real ones are driven by `e2e/go`.
 
@@ -100,3 +110,28 @@ They are chosen by what the product does ([e2e/README.md](../../e2e/README.md)):
 gets one, at the layer that owns it (`e2e/go` for the broker and daemons, `apps/pwa/e2e` for the web app, `e2e/apple`
 for the Apple apps). Do not add a unit test for what an end-to-end test already pins; do add an end-to-end test when a
 change crosses a module boundary.
+
+### The agents' own programs
+
+`mise run e2e:real` runs `e2e/go/real` with the agent CLIs that are installed on this computer, signed in as you are:
+
+| Test | What happens |
+| --- | --- |
+| One thread, every agent | A restart and a power cut in the middle of a command of each, a switch from one to the next, and in the end its computer is gone |
+| Many agents at once | Two of each program at a command, while the daemons, the broker, the project's computer and the line go away and come back; then each switches to another program in the middle of a command, back again, and to another model; then one of two computers is gone |
+| Agents that ask each other | One waits for the answer of another program's agent while their daemon restarts |
+| An agent at a screen | A restart between two steps, and a power cut |
+| A long talk | Longer than an agent is told word for word: the one that takes over looks up what it was not told |
+| A coordinator | A restart, a power cut, a long text and a switch to every agent; a thread on every agent at once, while its own computer has a power cut and theirs is gone |
+| One computer for everything | The broker, the project and its agents lose their power together, while a coordinator and its threads work |
+| A step that nobody could be asked about | It is not taken |
+
+It is no part of `mise run verify`, because it costs some of your subscription (short prompts to each one's smallest
+model, some 30 minutes for all) and a model's words differ from run to run. Run it before a release that changes how
+agents run, or after one of the CLIs got a new version.
+
+- `REAL=claude-code,opencode mise run e2e:real` takes only those agents, and `-- -run TestManyAgentsAtOnce` only that test.
+- `FROM=<path>` names an older daemon. The computers have it at first, and this version's from the first restart on.
+- `CODEX_HOME=<path>` is where Codex is signed in, when that is not `~/.codex`.
+
+What is left out, and why, is in its first lines, and an agent that is at its limit fails its test: leave it out then.

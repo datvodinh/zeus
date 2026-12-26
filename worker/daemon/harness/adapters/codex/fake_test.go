@@ -2,6 +2,7 @@ package codex
 
 import (
 	"bufio"
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -325,7 +326,20 @@ func fakeSpec(t *testing.T, mode string) (harness.Spec, string) {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
-	return harness.Spec{Binary: exe, Cwd: dir, Prompt: "hello", Env: map[string]string{fakeMode: mode, fakeRecord: dir}}, dir
+	return harness.Spec{Binary: exe, Cwd: dir, Env: map[string]string{fakeMode: mode, fakeRecord: dir}}, dir
+}
+
+// begin starts a session and says text to it.
+func begin(t *testing.T, s harness.Spec, text string) harness.Process {
+	t.Helper()
+	p, err := Adapter{}.Start(context.Background(), s)
+	if err == nil {
+		err = p.Send(context.Background(), text)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	return p
 }
 
 // fakeEnv makes the fake's mode part of this test's environment, for the calls that take no Spec.

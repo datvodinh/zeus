@@ -18,6 +18,7 @@ import (
 	"example.com/app/shared/common/ids"
 	"example.com/app/shared/common/text"
 	"example.com/app/shared/db/gen/store"
+	"example.com/app/shared/db/patient"
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
@@ -35,7 +36,7 @@ const (
 
 // Log is the event log.
 type Log struct {
-	pool  *pgxpool.Pool
+	pool  patient.Reads
 	mu    sync.Mutex
 	locks map[string]*sync.Mutex
 	smu   sync.RWMutex
@@ -60,7 +61,7 @@ func NewSub(n int) *Sub {
 
 // New returns a log over the pool.
 func New(pool *pgxpool.Pool) *Log {
-	return &Log{pool: pool, locks: map[string]*sync.Mutex{}, subs: map[string]map[*Sub]struct{}{}}
+	return &Log{pool: patient.New(pool), locks: map[string]*sync.Mutex{}, subs: map[string]map[*Sub]struct{}{}}
 }
 
 func (l *Log) lock(stream string) *sync.Mutex {
@@ -244,6 +245,19 @@ func (l *Log) Last(ctx context.Context, stream string, kinds []string, n int) ([
 	return decode(rows)
 }
 
+// Item is the last event of one item of a stream, nil when the stream has none.
+func (l *Log) Item(ctx context.Context, stream, id string) (*pb.StreamEvent, error) {
+	rows, err := store.New(l.pool).EventsByID(ctx, store.EventsByIDParams{Stream: stream, ID: id})
+	if err != nil || len(rows) == 0 {
+		return nil, err
+	}
+	evs, err := decode(rows[len(rows)-1:])
+	if err != nil {
+		return nil, err
+	}
+	return evs[0], nil
+}
+
 // Steps is a page of a thread stream's steps: those after the first after, at most limit.
 func (l *Log) Steps(ctx context.Context, stream string, after, limit int) ([]*pb.StreamEvent, error) {
 	rows, err := store.New(l.pool).StepEvents(ctx, store.StepEventsParams{Stream: stream, After: int32(after), Lim: int32(limit)})
@@ -333,35 +347,19 @@ func (l *Log) publish(ev *pb.StreamEvent) {
 	}
 }
 
-// Fold merges events that share an id the way the apps fold a stream: a streamed append adds its text, any other
-// event with the id replaces the body (a message re-sent with its reactions, edit or delete). Events keep the place
-// and time of their id's first event.
+// Fold merges events that share an id the way the apps fold a stream: a streamed append adds its text, a tool call
+// sets the fields it carries, and any other event with the id replaces the body (a message re-sent with its reactions,
+// edit or delete). Events keep the place and time of their id's first event.
 func Fold(evs []*pb.StreamEvent) []*pb.StreamEvent {
 	var out []*pb.StreamEvent
 	at := map[string]int{}
 	for _, ev := range evs {
-		i, seen := at[ev.Id]
-		if !seen || ev.Id == "" {
-			at[ev.Id] = len(out)
-			out = append(out, proto.Clone(ev).(*pb.StreamEvent))
+		if i, seen := at[ev.Id]; seen && ev.Id != "" {
+			merge(out[i], ev)
 			continue
 		}
-		old := out[i]
-		switch b := ev.Body.(type) {
-		case *pb.StreamEvent_ChatMessage:
-			if a := old.GetChatMessage(); a != nil && b.ChatMessage.Append {
-				a.Text += b.ChatMessage.Text
-				continue
-			}
-		case *pb.StreamEvent_AgentMessage:
-			if a := old.GetAgentMessage(); a != nil && b.AgentMessage.Append {
-				a.Text += b.AgentMessage.Text
-				continue
-			}
-		}
-		ts := old.TsMs
-		out[i] = proto.Clone(ev).(*pb.StreamEvent)
-		out[i].TsMs = ts
+		at[ev.Id] = len(out)
+		out = append(out, proto.CloneOf(ev))
 	}
 	return out
 }

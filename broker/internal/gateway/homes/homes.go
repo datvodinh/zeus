@@ -17,6 +17,7 @@ import (
 	"example.com/app/shared/common/tunnel"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/computers"
+	"example.com/app/shared/db/patient"
 	"example.com/app/shared/eventlog"
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/shared/seam/remote"
@@ -24,7 +25,7 @@ import (
 
 // Service keeps the tunnels.
 type Service struct {
-	pool   *pgxpool.Pool
+	pool   patient.Reads
 	online *computers.Online
 	logger *slog.Logger
 
@@ -68,6 +69,8 @@ type Service struct {
 	MachinesChanged func(ctx context.Context, machines ...string)
 	// Paces are what the broker was started with that the computers that hold projects follow. Set once, at start.
 	Paces Paces
+	// MoveAfter is how long a computer is waited for before what runs on it moves. Set once, at start.
+	MoveAfter time.Duration
 	// OtherWorkspaces is the project of another workspace of this broker whose repository repo is, "" for none; nil
 	// asks none. Set once, at start.
 	OtherWorkspaces func(ctx context.Context, repo string) (string, error)
@@ -103,7 +106,7 @@ type home struct {
 // answers the questions a computer's project side asks.
 func New(pool *pgxpool.Pool, online *computers.Online, log *eventlog.Log, inbox, projects string, control *remote.Server, logger *slog.Logger) *Service {
 	s := &Service{
-		pool: pool, online: online, log: log, sharedStreams: map[string]bool{}, control: control, logger: logger,
+		pool: patient.New(pool), online: online, log: log, sharedStreams: map[string]bool{}, control: control, logger: logger,
 		shared: kept.New(kept.Postgres{Pool: pool}),
 		homes:  map[string]*home{}, readied: make(chan struct{}), owners: map[string]string{}, rows: map[string]*pb.Project{}, subs: map[string]map[*eventlog.Sub]struct{}{}, moving: map[string]bool{}, shown: map[string]bool{}, gone: map[string]bool{}, giving: map[string]bool{},
 	}
@@ -205,8 +208,8 @@ func (s *Service) serve(ctx context.Context, h *home, f *pb.HostFrame) ([]byte, 
 	}
 }
 
-// toMachine passes an event from a computer's project side on to another of your computers, and remembers the run
-// or the coordinator turn it starts there, so that computer's answers find their way back.
+// toMachine passes an event from a computer's project side on to another of your computers, and remembers the run it
+// starts there, so that computer's answers find their way back.
 func (s *Service) toMachine(ctx context.Context, h *home, f *pb.HostFrame) error {
 	ev := &pb.Event{}
 	if err := proto.Unmarshal(f.Body, ev); err != nil {
@@ -219,8 +222,6 @@ func (s *Service) toMachine(ctx context.Context, h *home, f *pb.HostFrame) error
 	switch k := ev.Kind.(type) {
 	case *pb.Event_RunAssigned:
 		s.remember("run", k.RunAssigned.GetRun().GetId(), h.d.ID)
-	case *pb.Event_Wake:
-		s.remember("wake", k.Wake.GetId(), h.d.ID)
 	case *pb.Event_DiffGet:
 		// The computer's answer (DiffReport) names only the question.
 		s.remember("diff", k.DiffGet.GetId(), h.d.ID)

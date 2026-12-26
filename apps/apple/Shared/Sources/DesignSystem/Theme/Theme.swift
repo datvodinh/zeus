@@ -41,21 +41,21 @@ public enum Theme {
         Color(light: Tokens.nativeLightChart5, dark: Tokens.nativeColorChart5), Color(light: Tokens.nativeLightChart6, dark: Tokens.nativeColorChart6)
     ]
 
-    public static let alwaysBg = Tokens.nativeColorAlwaysBg
-    public static let onPicture = Tokens.nativeColorAlwaysText
-    public static let pictureScrim = Tokens.nativeColorAlwaysBg.opacity(0.6)
+    public static let alwaysBg = Tokens.nativePictureBg
+    public static let onPicture = Tokens.nativePictureText
+    public static let pictureScrim = Tokens.nativePictureBg.opacity(0.6)
     public static let mask = Tokens.nativeColorShadow
     public static let paper = Color(hex: "#FFFFFF")
 
     public static func tone(_ color: String) -> Color { tones[color] ?? text3 }
 
     private static let tones = [
-        "honey": Color(light: Color(hex: "#FFA200"), dark: Color(hex: "#FFB700")),
-        "coral": Color(hex: "#FF4A22"),
-        "rose": Color(hex: "#FF2F9A"),
-        "grape": Color(hex: "#8F46FF"),
-        "sky": Color(hex: "#0F8BFF"),
-        "mint": Color(hex: "#00D596")
+        "honey": Color(light: Tokens.nativeProjectHoneyLight, dark: Tokens.nativeProjectHoney),
+        "coral": Tokens.nativeProjectCoral,
+        "rose": Tokens.nativeProjectRose,
+        "grape": Tokens.nativeProjectGrape,
+        "sky": Tokens.nativeProjectSky,
+        "mint": Tokens.nativeProjectMint
     ]
 }
 

@@ -19,7 +19,7 @@ struct AnswerField: View {
                 .focused($focused)
                 .disabled(dictation.on)
                 .padding(.vertical, WordsField.side(role, in: high))
-                .padding(.leading, 14)
+                .padding(.leading, Kit.pick(14, pad: 16, mac: 14))
                 .padding(.trailing, 6)
             Ends(
                 dictation: dictation, full: dictation.on || !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, busy: false, off: off, small: true, hear: hear,

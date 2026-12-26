@@ -18,7 +18,7 @@ test("a machine's page: its hardware and load, the description you gave when add
   broker,
 }) => {
   await broker.project("Billing web");
-  await app.goto(`${broker.url}/workers/new`);
+  await app.goto(`${broker.url}/machines/new`);
   await expect(app.getByTestId("command")).toContainText("install.sh");
   await broker.pair((await app.getByTestId("command").innerText()).trim(), "build-mac");
   const host = hostname();
@@ -79,6 +79,6 @@ test("a machine's page: its hardware and load, the description you gave when add
   const names = async () =>
     (await broker.do<About>({ machineList: {} })).machines.machines?.map((x) => x.name);
   await expect.poll(names).toContain("Build Mac");
-  await app.goto(`${broker.url}/workers`);
+  await app.goto(`${broker.url}/machines`);
   await expect(app.getByTestId("machine-card").filter({ hasText: "Build Mac" })).toHaveCount(1);
 });

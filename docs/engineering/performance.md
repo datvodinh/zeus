@@ -18,9 +18,9 @@ and compare medians: a busy machine moves the small numbers by 10 to 30 percent.
 | Test | What it times |
 | --- | --- |
 | `TestSpeedOpenLongThread` | A new device opening a long thread: `subscribe` from seq 0 until the answer, over a seeded thread (default 20,064 events: streamed thoughts and answers, tool calls with output). `open_thread.fold_print` is a fingerprint of the folded result; a change to replay must leave it the same |
-| `TestSpeedIngest` | The broker taking in live output on the coordinator socket: one event per call (a streaming reply) and 200 per call (a burst) |
+| `TestSpeedIngest` | The project taking in an agent's live output as its computer sends it: one line of its journal per call (a streaming reply) and 200 per call (a burst) |
 | `TestSpeedChatSend` | Your message: `chat.send` until it is back on the chat stream |
-| `TestSpeedFirstWords` | Your message until the coordinator's first words: the wake, the host process starting, its tools connecting, the text streaming back |
+| `TestSpeedFirstWords` | Your message until the coordinator's first words: the wake, the text streaming back. Of its ten messages only the first starts the host's program |
 | `TestSpeedStartThread` | Your message until the thread exists, and until its agent's first words on a paired machine |
 | `TestSpeedStartup` | The broker from start until `/v1/health` answers, on a migrated database |
 
@@ -69,9 +69,9 @@ have, so it is not used.
 ## Where the time is
 
 - The system's own share of a turn is small: about 30 to 45 ms before a reply's first words and under 200 ms before a new
-  thread's. What you wait for in practice is the model and the harness CLI starting (the coordinator starts its host
-  process again for every wake, see [agents/coordinator.md](../product/agents/coordinator.md#wakes)). Keeping that process warm between wakes is the
-  one change left that a person would feel on every message; it is not built.
+  thread's. What you wait for in practice is the model, and the harness CLI where it has to start: for a new thread, and
+  for your first message to a coordinator after a while. Between your messages its program stays open
+  ([agents/coordinator.md](../product/agents/coordinator.md#wakes)).
 - A single write (one event, one chat message) is one Postgres commit with a disk flush: 2 to 6 ms. Turning the flush
   off would make it sub-millisecond and lose the last moments of a stream in a crash; it stays on.
 - Opening a thread costs about 18 µs per stored event, and a stream stores every delta of every streamed message
@@ -117,8 +117,8 @@ Three things in the feed (`apps/apple/App/Sources/Feed`) cost work on every scro
 A fourth cost sat under the feed, in the client (`ClientKit`): every time the chat was drawn the core folded the
 whole chat stream again and copied it out, and every thread post or tagged reply that scrolled on screen asked the
 core for the project's whole thread list. That work grows with the chat and with the number of threads, so a long
-project paid most. The client now keeps the chat, thread and thread-list views it last got (`ViewCache`) and drops
-all of them on any event.
+project paid most. The client now keeps the chat, thread and thread-list views it last got. How it builds them is
+[below](#the-apple-apps-do-not-wait-for-the-core-2026-12-25).
 
 The cost that grew with the chat was in the feed's stack. Each row of the feed drew none, one or two views (a time
 mark, a folded run of notes, a row that shows nothing), so to place the rows on screen the lazy stack walked every
@@ -135,12 +135,115 @@ The same swipes at the end of a chat of 2,000 items (`testScrollingAVeryLongChat
 | CPU time of the app | 3.71 s | 3.38 s | 9% less |
 
 After it the long chat costs what the 80-message chat costs (13.16 billion instructions): the work no longer grows
-with the chat. Keeping the core's views (`ViewCache`) changed nothing these tests can see.
+with the chat. Keeping the core's views changed nothing these tests can see.
 
-The stack is lazy only for a feed of more than 24 rows (`FeedLaying`): a lazy stack places the rows it has not drawn
-by a guess from the ones it has, and a thread of a few rows of very different heights opened on an empty stretch.
-The feeds these tests scroll are long, so they are lazy as before.
+A feed of up to 24 rows is laid out whole (`FeedLaying`). A lazy stack places the rows it has not drawn by a guess from
+the ones it has, and a thread of a few rows of very different heights opened on an empty stretch. A longer feed is one
+lazy stack, its end included. Two other ways were built and measured on a MacBook, going up a chat of 90 messages from
+its end in 90 equal steps right after a start, and both are gone again:
+
+| | Steps in which the page moved by itself | A message that comes while you read further up |
+| --- | --- | --- |
+| One lazy stack | 0 | moves nothing |
+| The last screens laid out whole, the older rows lazy: SwiftUI guesses the height anew in lumps | 5, by up to 180 points | moves the text |
+| A layout of our own that knows every row's height | 57 | |
 
 For the 80-message chat alone it was a small gain: in this test the feed was already drawn lazily and the app used about 15 percent of one core while
 scrolling. Not changed, and the next place to look: while a reply streams, its whole text is laid out again on every
 frame to pulse the dot at its end (`StreamingText`), and the activity line animates the same way.
+
+### The Apple apps do not wait for the core (2026-12-25)
+
+Two things held up the main thread of the iPhone, iPad and Mac apps for longer the more they had folded, and no test
+world is large enough to show it:
+
+- The disk cache was written two seconds after every change, and the core was locked while it became JSON. A page that
+  asked for a view in that time stood still until it was done. A snapshot now shares the core's events (`Core::keep`)
+  and becomes text after the lock is let go. It is written at most every 15 seconds while things change, and at once
+  when the app leaves.
+- Every change built the chat or thread on screen again on the main thread. The client now builds what a page has read
+  beside it and tells the page once it is there (`Reads`). A page builds a view itself only the first time it asks.
+  Changes are gathered for 30 ms, or for twice as long as the last build took.
+
+Measured on the development server through the Swift binding, release build, with messages of 115 to 575 characters. The
+phone writes the cache on its slow cores, where the old wait was several times longer:
+
+| The app holds | | Before | After |
+| --- | --- | --- | --- |
+| 33,000 events: 6 projects of 1,000 messages, 30 threads each | A page that asks while the cache is written waits | 121 ms | 0 |
+| | Writing the cache (8.4 MB) | 118 ms every 2 s | 10 ms every 15 s |
+| | Reading it at launch | 44 ms | 29 ms |
+| | The main thread's work for a change in a chat | 8.5 ms | 0.5 ms |
+| 112,000 events: 8 projects of 2,000 messages, 60 threads each | A page that asks while the cache is written waits | 469 ms | 0 |
+| | Writing the cache (27 MB) | 403 ms every 2 s | 33 ms every 15 s |
+| | Reading it at launch | 111 ms | 94 ms |
+| | The main thread's work for a change in a chat | 14 ms | 1 ms |
+
+In a browser the core runs on the page's own thread, and every draw of the chat folded it again: 4 to 7 ms with 1,000
+messages, 16 ms with 2,000. `@app/client` keeps each view until the core takes something new, so only a change costs that.
+
+### The Mac's conversation passes under the pointer for nothing (2026-12-25)
+
+The conversation on the Mac scrolled visibly less smoothly than other apps on the same display. Measured on a MacBook
+with a 120 Hz display: optimized builds, a chat of 90 messages in a window of 1,512 by 949 points, the same synthetic
+wheel for every app, 9 s a run, the app in the background so that nobody's work is disturbed. Only the time in which
+the page moves counts (gaps over 100 ms are left out), and a frame is late after 12.5 ms:
+
+| | Frames a second | Late frames | The longest 5% of the gaps | Processor while scrolling |
+| --- | --- | --- | --- | --- |
+| 1.30.0 | 72 | 36 to 46% | 32 ms | 52% |
+| Now | 90 | 18% | 20 ms | 32% |
+| A plain SwiftUI list of 90 rows, for comparison | 92 | 15% | | 9% |
+| The same rows in AppKit's own scroll view | 92 | 17% | | 6% |
+| Claude's desktop app, a page in Chromium | 99 | | 17 ms | 38% |
+
+At rest the app used 15% of a processor for Mochi in motion and uses none now, since Core Animation plays it. What had
+cost the frames:
+
+- **What came for a message under the pointer.** The page moves under a pointer that rests, so every message that
+  passed it built its row of buttons, with menus and glass, and threw it away again. That was the largest part, about
+  20 points of the processor. The buttons and the selection of a message's words come now once the pointer has rested
+  on it and the page stands (`Pointed`, `Selects`).
+- **Text that can be selected** is a view of AppKit's own for each text, with areas for the cursor that the window
+  goes through on every frame.
+- **Gradients.** A card's edge was a gradient stroke, which the processor draws. It is a plain stroke now, with a mask
+  for the light on its upper edge.
+- **What a message says was read again each time it came on screen**, on the iPhone and the iPad too. A pattern written
+  in a computed property or inside a function is built anew on every use: a line with two links took 1.4 ms and takes
+  0.08 ms, a long answer with a list, a table and code 3 ms and now 0.5 ms (both on a Linux server under load). The
+  patterns are built once (`Names`, `MarkdownParse`), and the finished words of the last 2,048 lines are kept
+  (`InlineWords`, `Recent`). Before, all of them went once 512 were there.
+
+Leaving out single parts of what is left (the way rows ride up, the menus, the anchors, the glass, the shadows, all
+that answers the pointer) added no frames, and neither did a list of AppKit's own, so the conversation stays a SwiftUI
+list, and a lazy one: a stack that lays every row out at once was slower (55% of the processor). GitHub's Macs draw too
+few frames for such a measurement; what they can tell is how much of the main thread a scroll takes (`sample`).
+
+A chat of 60 messages, half of them answers of 1,100 to 1,900 characters with lists, tables and code, on the same MacBook:
+
+| | Frames a second | Late frames | The longest 5% of the gaps | Processor while scrolling |
+| --- | --- | --- | --- | --- |
+| 1.30.0 | 64 | 46% | 40 ms | 49% |
+| Now | 88 | 18% | 23 ms | 34% |
+
+### The durable core (2026-12-25)
+
+Each step of an agent is on disk before anything acts on it: what is said to it in the journal, the order to its program,
+the lines that come back. On the way to the first words that is a few disk flushes more than before, and none of it grows
+with the thread. The two cores of 1.30.0 on the same server, before the old one was deleted, as medians while the disk had
+little else to do (a chat message took 3 ms):
+
+| Path | Old core | Durable core |
+| --- | --- | --- |
+| First words of a reply | 14 ms | 16 to 17 ms |
+| Start a thread, to the thread | 17 ms | 23 ms |
+| Start a thread, to its first words | 81 ms | 90 to 98 ms |
+| Open a 20,064-event thread | 97 to 109 ms | 96 to 100 ms, with the same `open_thread.fold_print` |
+
+With a busy disk (a chat message took 10 ms) both cores took two to three times as long, and a new thread's first words
+came after 125 to 320 ms on either.
+
+What it saves is not in this table, because the harness of these tests starts at once. A coordinator's program is not
+started again for each message, and a thread's agent begins before its folder is there: behind a slow line after 3.2 s, and
+not after 23.4 s (`TestAThreadStartsAtOnce`).
+

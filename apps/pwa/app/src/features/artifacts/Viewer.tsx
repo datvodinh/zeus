@@ -1,5 +1,5 @@
 import type { ArtifactVm, ThreadVm } from "@app/client";
-import { Composer } from "@app/ui";
+import { Composer, useDesk } from "@app/ui";
 import { useEffect, useMemo, useState } from "react";
 import { type At, anchorsOf, artifactPath, useBody } from "../../components/artifacts/index.ts";
 import { Dock } from "../../components/chrome/Dock.tsx";
@@ -7,9 +7,9 @@ import { MoreMenu } from "../../components/chrome/MoreMenu.tsx";
 import { NavButton } from "../../components/chrome/NavButton.tsx";
 import { Page } from "../../components/chrome/Page.tsx";
 import { usePlace } from "../../hooks/page/usePlace.ts";
-import { useWideWindow } from "../../hooks/page/useWide.ts";
 import { useClient, useView } from "../../hooks/useClient.ts";
 import { useLook } from "../../hooks/useLook.ts";
+import { count } from "../../lib/format.ts";
 import { backTo, navigate } from "../../lib/router.ts";
 import { AboutSheet } from "./About.tsx";
 import { Failed, PageView } from "./Body.tsx";
@@ -20,7 +20,7 @@ import { AddPin, Pin } from "./Pin.tsx";
 import { useSent } from "./useSent.ts";
 import { openVersions } from "./versions.ts";
 
-export interface ViewerProps {
+interface ViewerProps {
   a: ArtifactVm;
   live: ArtifactVm;
   picked: boolean;
@@ -32,7 +32,7 @@ export interface ViewerProps {
 export function Viewer({ a, live, picked, threads, home, onShow }: ViewerProps) {
   const { project, name } = a;
   const c = useClient();
-  const wide = useWideWindow();
+  const wide = useDesk();
   const alone = usePlace() === "main" && wide;
   const look = useLook(project);
   const page = a.kind === "html";
@@ -63,15 +63,15 @@ export function Viewer({ a, live, picked, threads, home, onShow }: ViewerProps) 
   const pinOr = (anchor: string, label: string) =>
     made(anchor, label) ?? <AddPin at={{ anchor, label }} onOpen={setAt} />;
 
-  const count = said.comments.length;
-  const comments = (wide || count > 0) && (
+  const n = said.comments.length;
+  const comments = (wide || n > 0) && (
     <NavButton
       icon="chat"
-      label={count ? `${count} ${count === 1 ? "comment" : "comments"}` : "Comment"}
+      label={n ? count(n, "comment") : "Comment"}
       onClick={(e) => setAt({ anchor: "", label: a.title, from: e.currentTarget })}
       testId="artifact-comments"
     >
-      {count > 0 && <span className="tally num">{count}</span>}
+      {n > 0 && <span className="tally num">{n}</span>}
     </NavButton>
   );
   const more = (
@@ -90,7 +90,7 @@ export function Viewer({ a, live, picked, threads, home, onShow }: ViewerProps) 
           : []),
         { label: "Open Thread", onClick: () => navigate(`/t/${a.thread}`), testId: "artifact-thread" },
         ...(editable(a.kind) && !newer
-          ? [{ label: "Edit", onClick: () => setOver("edit" as const), testId: "artifact-edit-open" }]
+          ? [{ label: "Edit…", onClick: () => setOver("edit" as const), testId: "artifact-edit-open" }]
           : []),
         ...(page
           ? [
@@ -119,7 +119,7 @@ export function Viewer({ a, live, picked, threads, home, onShow }: ViewerProps) 
           {version}, {thread}
         </>
       }
-      extra={version}
+      extra={wide ? undefined : version}
       capsule
       late={late}
       onTitle={(e) => void openVersions(c, a, live, e.currentTarget, onShow)}

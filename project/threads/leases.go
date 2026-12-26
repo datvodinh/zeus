@@ -3,10 +3,15 @@ package threads
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+
 	"example.com/app/project/agents"
+	"example.com/app/project/journals"
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db/gen/store"
 	"example.com/app/shared/db/pgval"
@@ -22,19 +27,21 @@ func (s *Hub) RunLease(ctx context.Context, d *computers.Machine, req *pb.LeaseG
 	if err != nil {
 		return nil, err
 	}
+	t, err := s.q.GetThread(ctx, r.ThreadID)
+	if err != nil {
+		return nil, err
+	}
+	// Only the connections a person allowed this thread, or its schedule names (D16, D17).
+	var approved []string
+	for _, name := range NeedsFromJSON(t.Needs).Secrets {
+		if s.Inbox.ConnectorApproved(ctx, t.ID, name) {
+			approved = append(approved, name)
+		}
+	}
+	s.noteAllowed(ctx, t, approved)
 	l := &pb.Lease{Env: map[string]string{}}
-	if t, err := s.q.GetThread(ctx, r.ThreadID); err == nil {
-		// Only the connections a person allowed this thread, or its schedule names (D16, D17).
-		var approved []string
-		for _, name := range NeedsFromJSON(t.Needs).Secrets {
-			if s.Inbox.ConnectorApproved(ctx, t.ID, name) {
-				approved = append(approved, name)
-			}
-		}
-		s.noteAllowed(ctx, t, approved)
-		if err := s.Credentials.LeaseSecrets(ctx, d, r, t.Title, approved, l); err != nil {
-			return nil, err
-		}
+	if err := s.Credentials.LeaseSecrets(ctx, d, r, t.Title, approved, l); err != nil {
+		return nil, err
 	}
 	s.host.Audit(ctx, d.ID, "lease.get", map[string]string{"run": r.ID})
 	l.ExpiresMs = time.Now().Add(time.Hour).UnixMilli()
@@ -102,6 +109,65 @@ func (s *Hub) UsageReport(ctx context.Context, u *pb.UsageReport) {
 	}
 }
 
+// limited: the sign-in or key the run was on ran out mid-turn. The thread pauses until the reset and then resumes
+// in the same session; nothing else is tried in its place.
+func (s *Hub) limited(ctx context.Context, r store.Run, t store.Thread) {
+	reset := time.Now().Add(time.Hour)
+	if u, err := s.q.GetUsage(ctx, r.Harness+":"+s.runOn(ctx, r)); err == nil && u.ResetsAt.Valid {
+		reset = u.ResetsAt.Time
+	}
+	paused := store.MoveThreadParams{
+		ID: t.ID, State: "paused", InTurn: pgtype.Bool{Valid: true},
+		Reason: "Waiting for the limit reset at " + reset.Format("15:04"), Fix: "It goes on by itself when the limit resets",
+	}
+	r, err := s.endRun(ctx, r, runEnd{state: "finished", summary: s.LastAgentText(ctx, t.ID, r.ID)}, func(q *store.Queries) error {
+		_, err := q.MoveThread(ctx, paused)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil // it was put to rest meanwhile
+		}
+		return err
+	})
+	if err != nil {
+		return
+	}
+	if d := s.online.Get(pgval.Text(r.MachineID)); d != nil {
+		_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: r.ID, Reason: "limit"}}})
+	}
+	s.EmitState(ctx, t)
+	s.replaceAt(reset)
+}
+
+func (s *Hub) replaceAt(reset time.Time) {
+	time.AfterFunc(time.Until(reset)+time.Second, func() { s.ReplacePaused(context.Background()) })
+}
+
+// AwaitResets has the threads that wait for a limit go on when that resets, also when the project's side was started
+// again since they paused.
+func (s *Hub) AwaitResets(ctx context.Context) {
+	us, _ := s.q.ListUsage(ctx)
+	for _, u := range us {
+		if u.Status == "limited" && u.ResetsAt.Valid && u.ResetsAt.Time.After(time.Now()) {
+			s.replaceAt(u.ResetsAt.Time)
+		}
+	}
+}
+
+// runOn is what a run is on, subscription or api_key: what its computer said with its usage, else what that
+// computer's daemon found for the harness (a key in its environment is api_key).
+func (s *Hub) runOn(ctx context.Context, r store.Run) string {
+	if v, ok := s.runLogin.Load(r.ID); ok && v == "api_key" {
+		return "api_key"
+	} else if ok {
+		return "subscription"
+	}
+	if m, err := s.q.GetMachine(ctx, pgval.Text(r.MachineID)); err == nil {
+		if computers.SignIn(computers.FactsOf(m).SignIns, r.Harness).GetKind() == "api_key" {
+			return "api_key"
+		}
+	}
+	return "subscription"
+}
+
 // AgentTool runs a session's agent MCP tool call (P1: message_coordinator, post_progress, report_output). One that is in
 // its agent's journal is carried out once, however often it is sent.
 func (s *Hub) AgentTool(ctx context.Context, d *computers.Machine, c *pb.AgentToolCall) (*pb.AgentToolResult, error) {
@@ -110,7 +176,12 @@ func (s *Hub) AgentTool(ctx context.Context, d *computers.Machine, c *pb.AgentTo
 		return nil, err
 	}
 	if c.Call != "" {
-		return s.Journals.Call(ctx, r.ThreadID, r.ID, c.Call, c.Line, func(ctx context.Context) (string, error) { return s.agentTool(ctx, d, r, c) })
+		return s.Journals.Call(ctx, r.ThreadID, r.ID, c.Call, c.Line, func(ctx context.Context, again bool) (string, error) {
+			if again && c.Tool != "ask_user" { // which finds its question
+				return "", journals.ErrUnknown
+			}
+			return s.agentTool(ctx, d, r, c)
+		})
 	}
 	out, err := s.agentTool(ctx, d, r, c)
 	if err != nil {
@@ -132,7 +203,7 @@ func (s *Hub) agentTool(ctx context.Context, d *computers.Machine, r store.Run, 
 		_ = json.Unmarshal([]byte(c.ArgsJson), &args)
 		return s.Nodes.Call(ctx, d, r, t, args)
 	}
-	return s.host.RunAgentTool(ctx, r, t, c.Tool, c.ArgsJson)
+	return s.host.RunAgentTool(ctx, r, t, c)
 }
 
 func (s *Hub) MachineName(ctx context.Context, id string) string {
@@ -140,6 +211,61 @@ func (s *Hub) MachineName(ctx context.Context, id string) string {
 		return m.Name
 	}
 	return ""
+}
+
+func isOver(r store.Run) bool { return r.State == "finished" || r.State == "failed" }
+
+// runEnd is how a run ended.
+type runEnd struct{ state, summary string }
+
+// endRun ends a run with what becomes of its thread: both are so, or neither. A thread that is in a turn after it has to
+// be placed again, by whoever ended the run or, when that one is stopped before, by PlaceStrays.
+func (s *Hub) endRun(ctx context.Context, r store.Run, end runEnd, becomes func(q *store.Queries) error) (store.Run, error) {
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) (err error) {
+		q := s.q.WithTx(tx)
+		if err := q.SetRunSummary(ctx, store.SetRunSummaryParams{ID: r.ID, Summary: end.summary}); err != nil {
+			return err
+		}
+		if r, err = q.SetRunState(ctx, store.SetRunStateParams{ID: r.ID, State: end.state}); err != nil {
+			return err
+		}
+		return becomes(q)
+	})
+	if err == nil {
+		s.MachineChanged(ctx, pgval.Text(r.MachineID))
+		s.emitRun(ctx, r, s.MachineName(ctx, pgval.Text(r.MachineID)))
+	}
+	return r, err
+}
+
+// closeRun ends the thread's live process, if any, with what becomes of the thread (endRun). why is for the run's computer.
+func (s *Hub) closeRun(ctx context.Context, t store.Thread, why string, becomes func(q *store.Queries) (store.Thread, error)) (store.Thread, error) {
+	r, err := s.q.ActiveRunForThread(ctx, t.ID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) (err error) { t, err = becomes(s.q.WithTx(tx)); return err })
+		return t, err
+	} else if err != nil {
+		return t, err
+	}
+	r, err = s.endRun(ctx, r, runEnd{state: "finished", summary: s.LastAgentText(ctx, t.ID, r.ID)}, func(q *store.Queries) (err error) { t, err = becomes(q); return err })
+	if err != nil {
+		return t, err
+	}
+	s.sendMail(ctx, r) // its agent hears of it before it leaves
+	s.StopRun(ctx, pgval.Text(r.MachineID), r.ID, why)
+	return t, nil
+}
+
+// StopRun tells a run's computer to end it.
+func (s *Hub) StopRun(ctx context.Context, machine, run, why string) {
+	if d := s.online.Get(machine); d != nil {
+		_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: run, Reason: why}}})
+	}
+}
+
+// emitRun shows a run on its thread as it stands.
+func (s *Hub) emitRun(ctx context.Context, r store.Run, machine string) {
+	s.host.Emit(ctx, eventlog.ThreadStream(r.ThreadID), &pb.StreamEvent{Id: "run:" + r.ID, Body: &pb.StreamEvent_RunPlaced{RunPlaced: &pb.RunPlaced{Run: RunPB(r, machine)}}})
 }
 
 // SetRunState moves a run and tells the fleet when its machine starts or stops working.

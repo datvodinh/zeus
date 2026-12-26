@@ -80,7 +80,7 @@ runs `MacUITests` on the self-hosted Mac.
 ## P5: sign-ins, workers, Connections and hardware
 
 - [ ] T.22 P5, e2e/apple: a sign-in shows while the page is open.
-      `AgentSignInTests.testASignInShowsWhileThePageIsOpen`,
+      `AgentSignInTests.testSignInShowsTheCodeAndSaysWhenItIsDone`,
       `gh workflow run apple.yml --ref main -f only=AppUITests/AgentSignInTests`. Result: parked 2026-12-11: written;
       no Xcode on this machine, so it waits for that dispatch.
 - [ ] T.23 P5, e2e/apple: the existing `AgentSignInTests` and the Signed in group and Open Sign In tests, same command.

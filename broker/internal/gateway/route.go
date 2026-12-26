@@ -14,7 +14,6 @@ import (
 	"example.com/app/broker/internal/gateway/relay"
 	"example.com/app/broker/pkg/auth"
 	"example.com/app/project/desktops"
-	"example.com/app/shared/common/tunnel"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/computers"
 	"example.com/app/shared/eventlog"
@@ -122,24 +121,19 @@ func params(req *pb.Request) protoreflect.Message {
 	return r.Get(fd).Message()
 }
 
-// madeBy is what a computer's request is about: a run, a coordinator turn (a wake), or a question it was asked.
+// madeBy is what a computer's request is about: a run, a coordinator's wake, or a question it was asked.
 func madeBy(req *pb.Request) (kind, id string) {
 	switch p := req.Params.(type) {
-	case *pb.Request_WakeDone:
-		return "wake", p.WakeDone.GetWake()
-	case *pb.Request_CoordTool:
-		return "wake", p.CoordTool.GetWake()
-	case *pb.Request_CoordEvents:
-		return "wake", p.CoordEvents.GetWake()
 	case *pb.Request_DiffReport:
 		return "diff", p.DiffReport.GetId()
 	case *pb.Request_CapabilityResult:
 		return "capability", p.CapabilityResult.GetCall()
 	case *pb.Request_LoginReport:
-		// A run's sign-in is the control side's to handle, whoever holds the run; a coordinator turn's goes with it.
-		if !strings.HasPrefix(p.LoginReport.GetRun(), "wk_") {
-			return "", ""
+		// A run's sign-in is the control side's to handle, whoever holds the run; a coordinator's goes with its wake.
+		if wake := p.LoginReport.GetRun(); strings.HasPrefix(wake, "wk_") {
+			return "wake", wake
 		}
+		return "", ""
 	case *pb.Request_GitCredentialGet:
 		// The computer that keeps a project's clone asks for its credential: the project's records answer.
 		if project := p.GitCredentialGet.GetProject(); project != "" {
@@ -158,11 +152,7 @@ func madeBy(req *pb.Request) (kind, id string) {
 	if fd == nil || fd.Kind() != protoreflect.StringKind {
 		return "", ""
 	}
-	id = m.Get(fd).String()
-	if strings.HasPrefix(id, "wk_") {
-		return "wake", id
-	}
-	return "run", id
+	return "run", m.Get(fd).String()
 }
 
 func (r *Routed) Request(ctx context.Context, who auth.Identity, viewer desktops.Viewer, req *pb.Request) (*pb.Response, bool, error) {
@@ -249,7 +239,7 @@ func (r *Routed) request(ctx context.Context, who auth.Identity, viewer desktops
 	}
 	owner := r.Homes.Owner(ctx, kind, id)
 	if owner == "" {
-		return nil, true, notFound(kind)
+		return nil, true, r.nowhere(ctx, kind, id)
 	}
 	project := ""
 	if kind == "project" {
@@ -373,7 +363,7 @@ func (r *Routed) ViewerGone(viewer desktops.Viewer) { r.Local.ViewerGone(viewer)
 
 // heartbeat gives each computer that holds projects its own part of what a computer runs: it cancels a run it does not
 // know and takes one it does not hear of for lost. A run nobody holds is cancelled only once every one of them said so
-// (homes.Whose). A turn nobody is found for goes to each: the one that knows it must not take it for lost.
+// (homes.Whose).
 func (r *Routed) heartbeat(ctx context.Context, d *computers.Machine, hb *pb.Heartbeat) (*pb.Response, bool, error) {
 	theirs := map[string][]string{}
 	for _, run := range hb.GetRuns() {
@@ -384,16 +374,8 @@ func (r *Routed) heartbeat(ctx context.Context, d *computers.Machine, hb *pb.Hea
 			_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: run, Reason: "moved"}}})
 		}
 	}
-	wakes := map[string][]*pb.RunningWake{}
-	for _, w := range hb.GetWakes().GetWakes() {
-		owner, _ := r.Homes.Whose(ctx, "wake", w.GetWake())
-		wakes[owner] = append(wakes[owner], w)
-	}
 	for _, home := range r.Homes.RunningHomes() {
 		part := &pb.Heartbeat{Runs: theirs[home]}
-		if hb.Wakes != nil {
-			part.Wakes = &pb.MachineWakes{Wakes: slices.Concat(wakes[home], wakes[""])}
-		}
 		go func() {
 			hctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 			defer cancel()
@@ -423,8 +405,8 @@ func (r *Routed) FromMachine(ctx context.Context, d *computers.Machine, req *pb.
 	return r.Local.FromMachine(ctx, d, req)
 }
 
-// nowhere is the answer about a thing no connected computer holds. An agent keeps what it has to say until its project
-// hears it, so it is told whether the project can still come back.
+// nowhere is the answer about a thing no connected computer holds. A person and an agent are told whether its project can
+// still come back: an agent keeps what it has to say until then.
 func (r *Routed) nowhere(ctx context.Context, kind, id string) error {
 	if _, nobodys := r.Homes.Whose(ctx, kind, id); !nobodys {
 		return &wire.Error{Code: "unavailable", Message: "the project's machine is offline", Reason: "away"}
@@ -441,11 +423,6 @@ func (r *Routed) MachineOnline(ctx context.Context, d *computers.Machine) {
 }
 
 func (r *Routed) MachineGone(ctx context.Context, machine string) { r.Local.MachineGone(ctx, machine) }
-
-func (r *Routed) MachineLost(ctx context.Context, machine, why string) {
-	r.Local.MachineLost(ctx, machine, why)
-	r.Homes.Tell(ctx, &pb.HostFrame{Kind: tunnel.KindMachineLost, Machine: machine, Body: []byte(why)})
-}
 
 // Streams is where the app socket reads and follows streams.
 type Streams interface {

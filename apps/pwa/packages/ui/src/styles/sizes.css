@@ -28,6 +28,9 @@
   --press: var(--native-phone-press);
   --btn: var(--native-phone-button);
   --row: var(--native-phone-row);
+  --lead: 26px;
+  --lead-gap: 12px;
+  --lead-icon: 19px;
   --navt: calc(env(safe-area-inset-top, 0px) + 8px);
   --low: max(14px, calc(env(safe-area-inset-bottom, 0px) - 10px));
   --under: calc(var(--navt) + 58px);
@@ -66,6 +69,9 @@
   --btn: var(--native-mac-button);
   --press: var(--native-mac-control);
   --row: 34px;
+  --lead: 20px;
+  --lead-gap: 8px;
+  --lead-icon: 15px;
   --bar: var(--native-mac-bar);
   --side-row: var(--native-mac-row);
 }

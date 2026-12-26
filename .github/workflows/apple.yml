@@ -13,7 +13,7 @@ on:
         type: boolean
         default: false
       only:
-        description: "XCUITest filter (-only-testing), e.g. AppUITests/InboxTests"
+        description: "XCUITest filters (-only-testing) with spaces between them, e.g. AppUITests/InboxTests"
         required: false
       shots:
         description: "Capture the design-review screenshots instead of running the tests"
@@ -182,7 +182,7 @@ jobs:
       IN_ONLY: ${{ github.event.inputs.only }}
       IN_SHOTS: ${{ github.event.inputs.shots }}
       IN_MAC_PICTURES: ${{ github.event.inputs.mac_pictures }}
-      SHOTS_ONLY: -only-testing:AppUITests/PhoneShotsTests -only-testing:AppUITests/StateShotsTests -only-testing:AppUITests/FirstRunShotsTests -only-testing:AppUITests/DeskShotsTests
+      SHOTS_ONLY: -only-testing:AppUITests/PhoneShotsTests -only-testing:AppUITests/StateShotsTests -only-testing:AppUITests/FirstRunShotsTests -only-testing:AppUITests/FilmShotsTests -only-testing:AppUITests/DeskShotsTests
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - name: Mac pictures need agent-desktop (a GitHub runner starts without it)
@@ -349,25 +349,22 @@ jobs:
           fi
           only="$ONLY"
           limits="$LIMITS"
+          # A pictures test walks a dozen boards and a speed test repeats its swipes: more than a test's four minutes.
+          if [ "$IN_SHOTS" = "true" ] || [ "$SPEED_ON" = "1" ]; then
+            limits="${LIMITS/allowance 240/allowance 900}"; limits="${limits/allowance 300/allowance 900}"
+          fi
           if [ "$IN_SHOTS" = "true" ]; then
             [ -z "$only" ] && only="$SHOTS_ONLY"
-            # A pictures test walks a dozen boards: more than this runner does in a test's four minutes.
-            limits="${LIMITS/allowance 240/allowance 900}"; limits="${limits/allowance 300/allowance 900}"
             mkdir -p "$RUNNER_TEMP/shots"
-            # 4 s recordings, each started when a test prints RECORD:<board> (headless simulator only). A script's
-            # background job ignores SIGINT without `set -m`, and simctl writes a film's end only on SIGINT.
-            (seen=" "; for i in $(seq 1 4800); do
-               for n in $(grep -o "RECORD:[A-Za-z]*" "$RUNNER_TEMP/test-phone.log" 2>/dev/null | cut -d: -f2); do
-                 case "$seen" in *" $n "*) continue ;; esac
-                 seen="$seen$n "
-                 (set -m; xcrun simctl io "$PHONE" recordVideo --codec=h264 --force "$RUNNER_TEMP/shots/P$n.mov" & r=$!
-                  sleep 4; kill -INT $r; wait $r) &
-               done
-               grep -q "\*\* TEST" "$RUNNER_TEMP/test-phone.log" 2>/dev/null && break
-               sleep 0.25
-             done) &
+            # The films show what people see: a runner's simulator may have less motion.
+            xcrun simctl spawn "$PHONE" defaults write com.apple.Accessibility ReduceMotionEnabled -bool false || true
+            # The message box's plus shows the newest photos. Without this the system's own question stands over them.
+            xcrun simctl privacy "$PHONE" grant photos "$bundle" || true
           fi
           run() { # <name of the log and the result bundle> <tests>
+            if [ "$IN_SHOTS" = "true" ]; then
+              python3 "$GITHUB_WORKSPACE/e2e/apple/films.py" "$RUNNER_TEMP/test-$1.log" "$PHONE" "$RUNNER_TEMP/shots" P &
+            fi
             # shellcheck disable=SC2086 # one word a test or a limit
             TEST_RUNNER_E2E_WEB_STACK="$STACK" TEST_RUNNER_E2E_SHOTS="$SHOTS_ON" TEST_RUNNER_E2E_SPEED="$SPEED_ON" xcodebuild test-without-building -workspace App.xcworkspace -scheme App \
               -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/dd-ios" -resultBundlePath "$RUNNER_TEMP/$1.xcresult" \
@@ -388,17 +385,18 @@ jobs:
           # macOS unmounts the simulator runtimes nobody uses a while after the first simctl call. When that lands as
           # the tests install or launch, the simulator dies and no test starts: boot it again and run once more.
           if grep -q "^Test Case" "$RUNNER_TEMP/test-phone.log"; then
-            if [ "$IN_SHOTS" != "true" ] && again; then exit 0; fi
+            if again; then exit 0; fi
             exit 1
           fi
           echo "::warning::The simulator died before any test started: booting it and running the tests once more"
-          rm -rf "$RUNNER_TEMP/phone.xcresult"
+          rm -rf "$RUNNER_TEMP/phone.xcresult" "$RUNNER_TEMP/test-phone.log"
           xcrun simctl shutdown "$PHONE" 2>/dev/null || true
           xcrun simctl bootstatus "$PHONE" -b > /dev/null || true
           run phone "$only" && exit 0
-          [ "$IN_SHOTS" != "true" ] && again
+          again
+      # Its own classes are the same in every part, so the last one runs them.
       - name: UI tests on iPad
-        if: always() && steps.stack.outcome == 'success' && env.PAD != '' && github.event.inputs.pad == 'true' && github.event.inputs.mac_pictures != 'true'
+        if: always() && steps.stack.outcome == 'success' && env.PAD != '' && github.event.inputs.pad == 'true' && github.event.inputs.mac_pictures != 'true' && (github.event.inputs.only != '' || matrix.shard == fromJSON(needs.plan.outputs.count))
         working-directory: apps/apple
         run: |
           set -o pipefail
@@ -412,8 +410,14 @@ jobs:
           limits="$LIMITS"
           if [ "$IN_SHOTS" = "true" ]; then
             limits="${LIMITS/allowance 240/allowance 900}"; limits="${limits/allowance 300/allowance 900}"
+            mkdir -p "$RUNNER_TEMP/shots"
+            xcrun simctl spawn "$PAD" defaults write com.apple.Accessibility ReduceMotionEnabled -bool false || true
+            xcrun simctl privacy "$PAD" grant photos "$(jq -r .bundleIdPrefix "$GITHUB_WORKSPACE/product.json")" || true
           fi
           run() {
+            if [ "$IN_SHOTS" = "true" ]; then
+              python3 "$GITHUB_WORKSPACE/e2e/apple/films.py" "$RUNNER_TEMP/test-pad.log" "$PAD" "$RUNNER_TEMP/shots" D &
+            fi
             # shellcheck disable=SC2086 # one word a test or a limit
             TEST_RUNNER_E2E_WEB_STACK="$STACK" TEST_RUNNER_E2E_WIDE=1 TEST_RUNNER_E2E_SHOTS="$SHOTS_ON" xcodebuild test-without-building \
               -workspace App.xcworkspace -scheme App -destination "id=$PAD" -derivedDataPath "$RUNNER_TEMP/dd-ios" \
@@ -435,6 +439,12 @@ jobs:
           id=$(displayplacer list | awk '/^Persistent screen id:/{print $4; exit}')
           displayplacer "id:$id res:1920x1080" || displayplacer "id:$id res:1600x900" || true
           system_profiler SPDisplaysDataType | grep Resolution || true
+      - name: Mac pictures want the glass and the motion people have (a runner has both turned down)
+        if: always() && steps.stack.outcome == 'success' && github.event.inputs.mac_pictures == 'true'
+        run: |
+          for what in reduceTransparency reduceMotion; do
+            defaults write com.apple.universalaccess "$what" -bool false
+          done
       - name: Mac pictures (agent-desktop, the app in the background)
         if: always() && steps.stack.outcome == 'success' && github.event.inputs.mac_pictures == 'true'
         run: |
@@ -449,7 +459,7 @@ jobs:
       - name: Export the screenshots
         if: always() && github.event.inputs.shots == 'true'
         run: |
-          for d in phone pad; do
+          for d in phone phone-again pad; do
             [ -d "$RUNNER_TEMP/$d.xcresult" ] || continue
             mkdir -p "$RUNNER_TEMP/shots/$d"
             xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$d.xcresult" --output-path "$RUNNER_TEMP/shots/$d" || true

@@ -15,27 +15,30 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// coordTool executes one coordinator MCP tool for the wake's project, as part of turn t.
-func (s *Coordinator) coordTool(ctx context.Context, t *wakeTurn, call *pb.CoordToolCall) (string, error) {
-	project := call.Project
-	if w, err := s.q.GetWake(ctx, call.Wake); err == nil {
-		project = w.ProjectID
-	}
+// coordTool carries out one of the coordinator's MCP tools, in its turn on w.
+func (s *Coordinator) coordTool(ctx context.Context, w *store.Wake, tool, argsJSON string) (string, error) {
+	project := w.ProjectID
 	var args map[string]any
-	if call.ArgsJson != "" {
-		if err := json.Unmarshal([]byte(call.ArgsJson), &args); err != nil {
+	if argsJSON != "" {
+		if err := json.Unmarshal([]byte(argsJSON), &args); err != nil {
 			return "", bad("args are not JSON")
 		}
 	}
 	str := func(k string) string { v, _ := args[k].(string); return v }
 	out := func(v any) (string, error) { b, err := json.Marshal(v); return string(b), err }
-	if err := t.budget(call); err != nil {
+	// A coordinator works in its own project only: any other thread is unknown to it.
+	if id := str("thread"); id != "" {
+		if th, err := s.q.GetThread(ctx, id); err != nil || th.ProjectID != project {
+			return "", wire.Errf("not_found", "no such thread")
+		}
+	}
+	if err := s.budget(ctx, w, tool); err != nil {
 		return "", err
 	}
-	if call.Tool == "files_write" && len(str("text")) > noteMax {
+	if tool == "files_write" && len(str("text")) > noteMax {
 		return "", bad("files_write is for short notes, up to 4 KB; start a thread to write a document")
 	}
-	switch call.Tool {
+	switch tool {
 	case "post_message":
 		msg := strings.TrimSpace(str("text"))
 		if msg == "" {
@@ -66,8 +69,8 @@ func (s *Coordinator) coordTool(ctx context.Context, t *wakeTurn, call *pb.Coord
 			}
 			cm.Artifacts = append(cm.Artifacts, ref)
 		}
-		if t != nil && postIsReply(pointsAtThreads, len(cm.Files)+len(cm.Artifacts)) {
-			t.replied()
+		if postIsReply(pointsAtThreads, len(cm.Files)+len(cm.Artifacts)) {
+			_ = s.q.SetCoordinatorReply(ctx, store.SetCoordinatorReplyParams{ProjectID: project, Wake: w.ID, Reply: 1})
 		}
 		ev := s.host.Emit(ctx, eventlog.ChatStream(project), &pb.StreamEvent{Body: &pb.StreamEvent_ChatMessage{ChatMessage: cm}})
 		return out(map[string]string{"message": ev.Id})
@@ -79,7 +82,7 @@ func (s *Coordinator) coordTool(ctx context.Context, t *wakeTurn, call *pb.Coord
 		}
 		t, err := s.Hub.Start(ctx, threads.StartArgs{
 			Project: project, Title: str("title"), Goal: str("goal"), Needs: needs, Harness: str("harness"), Model: str("model"),
-			By: "coordinator", From: s.startedFrom(ctx, project, call.Wake, anyStrings(args["messages"])),
+			By: "coordinator", From: s.startedFrom(ctx, project, w.ID, anyStrings(args["messages"])),
 		})
 		if err != nil {
 			return "", err
@@ -109,17 +112,14 @@ func (s *Coordinator) coordTool(ctx context.Context, t *wakeTurn, call *pb.Coord
 	case "list_projects":
 		return s.listProjects(ctx, project)
 	case "message_project":
-		return s.messageProject(ctx, t, project, str("project"), str("text"))
+		return s.messageProject(ctx, w.Kind == "chat.message", project, str("project"), str("text"))
 	case "list_threads":
-		ts, err := s.q.ListThreads(ctx, store.ListThreadsParams{ProjectID: project, Column2: str("state")})
+		st, err := s.now(ctx, project)
 		if err != nil {
 			return "", err
 		}
-		var list []map[string]string
-		for _, t := range ts {
-			list = append(list, map[string]string{"thread": t.ID, "title": t.Title, "state": t.State, "latest": t.Latest})
-		}
-		return out(map[string]any{"threads": list})
+		in := str("state")
+		return out(map[string]any{"threads": slices.DeleteFunc(st.threads, func(t threadNow) bool { return in != "" && t.State != in })})
 	case "read_thread":
 		return s.readThread(ctx, str("thread"), uint64(num(args["since"])))
 	case "request_decision":
@@ -153,9 +153,9 @@ func (s *Coordinator) coordTool(ctx context.Context, t *wakeTurn, call *pb.Coord
 		}
 		return out(map[string]string{"state": t.State})
 	case "merge_pull_request":
-		return s.Messages.forge.CoordinatorMerge(ctx, project, call.ArgsJson), nil
+		return s.Messages.forge.CoordinatorMerge(ctx, project, argsJSON), nil
 	case "pull_request_files":
-		return s.Messages.forge.CoordinatorFiles(ctx, project, call.ArgsJson)
+		return s.Messages.forge.CoordinatorFiles(ctx, project, argsJSON)
 	case "reopen_thread":
 		t, err := s.Hub.Reopen(ctx, str("thread"))
 		if err != nil {
@@ -167,7 +167,7 @@ func (s *Coordinator) coordTool(ctx context.Context, t *wakeTurn, call *pb.Coord
 		if err != nil {
 			return "", wire.Errf("not_found", "no such thread")
 		}
-		s.Hub.Place(ctx, t, nil, "")
+		s.Hub.Place(ctx, t, nil)
 		return out(map[string]bool{"ok": true})
 	case "memory_read":
 		return outErr(s.Memory.Read(ctx, project, str("path")))
@@ -182,7 +182,7 @@ func (s *Coordinator) coordTool(ctx context.Context, t *wakeTurn, call *pb.Coord
 	case "memory_supersede":
 		return outErr(s.Memory.Supersede(ctx, project, args))
 	case "files_list", "files_read", "files_write", "files_delete", "files_search", "files_review":
-		return outErr(s.Files.Tool(ctx, project, call.Tool, args))
+		return outErr(s.Files.Tool(ctx, project, tool, args))
 	case "artifact_review":
 		return outErr(s.Artifacts.Review(ctx, project, args))
 	case "artifact_retract":
@@ -195,11 +195,14 @@ func (s *Coordinator) coordTool(ctx context.Context, t *wakeTurn, call *pb.Coord
 		b, _ := jsonOut.Marshal(&pb.Usages{Usages: us})
 		return string(b), nil
 	case "fleet":
-		ms, err := s.host.Machines(ctx)
+		st, err := s.now(ctx, project)
 		if err != nil {
 			return "", err
 		}
-		return outErr(s.Inbox.FleetFor(ctx, project, ms))
+		return out(map[string]any{
+			"machines": st.machines,
+			"how":      "access always: threads run there. once: one thread may. ask: closed to this project; request_machine asks the person, and a thread that fits nowhere else asks by itself.",
+		})
 	case "request_machine":
 		return outErr(s.Inbox.RequestMachines(ctx, project, anyStrings(args["machines"])))
 	case "connections":
@@ -223,9 +226,9 @@ func (s *Coordinator) coordTool(ctx context.Context, t *wakeTurn, call *pb.Coord
 			"how":         "Name a connection in start_thread's needs.secrets: its values reach the thread's run as these variables, once a person allows the connection for that thread. The run's brief names the used_at hosts; the thread's run can read the values, and its transcript shows them redacted.",
 		})
 	case "schedule_create", "schedule_update", "schedule_list", "schedule_runs", "schedule_run_now", "schedule_pause":
-		return s.Schedules.Tool(ctx, project, call.Tool, args)
+		return s.Schedules.Tool(ctx, project, tool, args)
 	}
-	return "", wire.Errf("not_found", "unknown tool %s", call.Tool)
+	return "", wire.Errf("not_found", "unknown tool %s", tool)
 }
 
 // readThread summarizes a thread's events for the coordinator (summary detail: messages, plan, tool titles, state).

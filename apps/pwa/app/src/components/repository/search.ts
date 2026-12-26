@@ -8,9 +8,9 @@ export type Reachable = {
 
 export type Repository = Reachable["repositories"][number];
 
-export type Piece = { at: number; text: string; found: boolean; owner: boolean };
+type Piece = { at: number; text: string; found: boolean; owner: boolean };
 
-export type Group = { head: string; items: Repository[] };
+type Group = { head: string; items: Repository[] };
 
 export type Made = { owner: string; name: string };
 

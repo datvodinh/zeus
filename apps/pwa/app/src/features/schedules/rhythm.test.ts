@@ -50,7 +50,8 @@ test.each([
   ["1h", "hour"],
   ["2h", "2 hours"],
   ["15m", "15 min"],
-  ["1h30m", "1 hours 30 min"],
+  ["1h30m", "1 hour 30 min"],
+  ["2h5m", "2 hours 5 min"],
   ["later", "later"],
 ])("every %s reads %s", (every, want) => {
   expect(spanWords(every)).toBe(want);

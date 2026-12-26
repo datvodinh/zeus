@@ -82,6 +82,40 @@
   --s: 32px;
 }
 
+.page:has(> .below) {
+  --under: calc(var(--navt) + 48px + var(--top, 60px));
+}
+.below {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--navt) + 44px);
+  z-index: 14;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px 6px;
+  pointer-events: none;
+}
+.below > * {
+  pointer-events: auto;
+}
+.below > .seg {
+  margin: 8px 0 2px;
+}
+.below:empty {
+  display: none;
+}
+[data-desk] .below {
+  top: var(--bar);
+  padding: 4px 12px 6px;
+}
+[data-desk] .at-pane > .below {
+  top: 48px;
+  padding: 4px 10px 6px;
+}
+
 .bar {
   position: absolute;
   left: 16px;
@@ -143,6 +177,7 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+  transition: bottom var(--settle);
 }
 
 .light {
@@ -162,6 +197,7 @@
   text-align: left;
   background: var(--glass-menu);
   animation: light-in var(--travel);
+  transition: bottom var(--settle);
 }
 .light.plain {
   left: 0;
@@ -268,6 +304,15 @@
     background-color 0.12s,
     filter 0.12s,
     opacity var(--fade);
+}
+.ttl .name {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+.ttl .name > .num {
+  flex: none;
 }
 .ttl.k-face {
   padding-left: 6px;

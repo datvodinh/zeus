@@ -9,6 +9,7 @@ enum AskPlace: String { case chat, inbox, thread }
 extension QuestionVm {
     var isMachineAsk: Bool { action == "machine" && !machines.isEmpty && machines.count == items.count }
     var isConfirm: Bool { from == "policy" && !isMachineAsk && items.count == 1 && items[0].options.count == 2 }
+    @MainActor var line: String { Plain.firstLine(Fmt.nice(items.first?.prompt ?? "")) }
     var kind: AnswerRules.Kind { isMachineAsk ? .machine : isConfirm ? .confirm : .choice }
     var blank: [AnswerVm] { items.map { _ in AnswerVm(chosen: [], text: "") } }
 
@@ -41,7 +42,7 @@ final class Answers {
     func isHeld(_ id: String) -> Bool { Later.shared.isOut(Self.key(id)) }
     func waits(_ id: String) -> Bool { Later.shared.waits(Self.key(id)) }
     func held(_ id: String) -> [AnswerVm]? { isHeld(id) ? given[id] : nil }
-    func undo(_ id: String) { withAnimation(.settle) { Later.shared.undo(Self.key(id)) } }
+    func undo(_ id: String) { withTransaction(.page) { Later.shared.undo(Self.key(id)) } }
     func stands(_ id: String?, in project: String) { if front[project] != id { front[project] = id } }
 
     func give(
@@ -53,7 +54,7 @@ final class Answers {
         }
         model.haptic(.success)
         given[q.id] = answers
-        withAnimation(.settle) {
+        withTransaction(.page) {
             Later.shared.hold(Self.key(q.id), from == .inbox ? q.outcome(answers) : "", model: model, onUndo: undone) {
                 try await model.stepped(Self.request(q.id, answers, from: from))
             }

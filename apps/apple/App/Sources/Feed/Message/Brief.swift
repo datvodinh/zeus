@@ -6,6 +6,7 @@ struct Brief: View {
     @Environment(\.reading) private var given
     let text: String
     var mine = false
+    var by = ""
     var id = "coordinator-note"
     var moreId = "note-more"
     @State private var whole: CGFloat = 0
@@ -30,6 +31,7 @@ struct Brief: View {
                 if long { more }
             }
             .environment(\.onCard, true)
+            .environment(\.hugs, true)
             .environment(\.ink, mine ? Theme.onAccent : Theme.text)
             .padding(.horizontal, Kit.pick(16, pad: 16, mac: 14))
             .padding(.vertical, Kit.pick(9.5, pad: 9.5, mac: 8))
@@ -37,6 +39,7 @@ struct Brief: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(id)
+        if !by.isEmpty { Under { Text(by) }.accessibilityIdentifier("bubble-label") }
     }
 
     private func fade(_ cut: Bool) -> some View {

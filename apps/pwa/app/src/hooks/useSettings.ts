@@ -9,7 +9,7 @@ export type Save = (patch: Partial<Settings>) => void;
 
 const settings = kept((c) => c.call("settingsGet", {}, "settings"));
 
-export async function putSettings(c: Client, patch: Partial<Settings>) {
+async function putSettings(c: Client, patch: Partial<Settings>) {
   const next = { ...(settings.now(c) ?? (await settings.read(c))), ...patch };
   await settings.change(c, next, () => c.request("settingsSet", next));
 }

@@ -1,3 +1,4 @@
+import AppRules
 import ClientKit
 import DesignSystem
 import SwiftUI
@@ -27,33 +28,39 @@ private struct TrayTile: View {
     let item: Attachments.Item
 
     var body: some View {
-        let shown = item.preview.flatMap { PlatformImage(data: $0) }
-        let names = shown == nil && !(item.isImage && !item.path.isEmpty)
-        VStack(spacing: 4) {
-            ZStack {
-                Theme.fill
-                art(shown).opacity(item.state == .ready ? 1 : 0.5)
-                over
-            }
-            .frame(width: 92, height: 69)
+        Group { if item.isImage { picture } else { file } }
             .pictured(17)
             .overlay(alignment: .topTrailing) { remove }
-            if names { Text(item.name).words(.small).foregroundStyle(Theme.text2).lineLimit(1).truncationMode(.middle).frame(width: 88) }
-        }
-        .frame(width: 92)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(item.name)
-        .accessibilityIdentifier(id)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(item.name)
+            .accessibilityIdentifier(id)
     }
 
-    @ViewBuilder private func art(_ shown: PlatformImage?) -> some View {
-        if let shown {
-            Image(platform: shown).resizable().scaledToFill().frame(width: 92, height: 69).accessibilityHidden(true)
-        } else if item.path.isEmpty {
-            Paper { BlankPaper(name: item.name) }
-        } else {
-            FileArt(project: project, path: item.path, mime: item.mime, size: item.size)
+    private var picture: some View {
+        ZStack {
+            Theme.fill
+            TrayPicture(project: project, item: item).opacity(item.state == .ready ? 1 : 0.5)
+            over
         }
+        .frame(width: 92, height: 69)
+    }
+
+    private var file: some View {
+        HStack(spacing: 10) {
+            ZStack {
+                RowIcon(FileKind.icon(item.name, mime: item.mime)).opacity(item.state == .ready ? 1 : 0)
+                over
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                Text(verbatim: item.name).words(.sub).foregroundStyle(Theme.text).lineLimit(1).truncationMode(.middle)
+                Text(verbatim: FileWords.size(item.size)).words(.small).monospacedDigit().foregroundStyle(Theme.text2)
+            }
+        }
+        .padding(.leading, 12)
+        .padding(.trailing, 34)
+        .frame(maxWidth: 220, minHeight: 69, maxHeight: 69)
+        .fixedSize(horizontal: true, vertical: false)
+        .background(Theme.fill)
     }
 
     @ViewBuilder private var over: some View {
@@ -75,8 +82,8 @@ private struct TrayTile: View {
                 Image(systemName: "arrow.clockwise")
                     .font(.system(size: 17, weight: .bold))
                     .foregroundStyle(Theme.text)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .contentShape(Rectangle())
+                    .frame(minWidth: 26, maxWidth: item.isImage ? .infinity : 26, maxHeight: .infinity)
+                    .contentShape(Rectangle().inset(by: item.isImage ? 0 : -12))
             }
             .buttonStyle(.press)
             .accessibilityLabel("Upload failed, try again")
@@ -108,5 +115,23 @@ private struct TrayTile: View {
         case .failed: "tray-failed"
         case .ready: "tray-item"
         }
+    }
+}
+
+private struct TrayPicture: View {
+    @Environment(Client.self) private var client
+    let project: String
+    let item: Attachments.Item
+    @State private var image: PlatformImage?
+
+    var body: some View {
+        Color.clear
+            .frame(width: 92, height: 69)
+            .overlay { if let image { Image(platform: image).resizable().scaledToFill() } }
+            .accessibilityHidden(true)
+            .onAppear { if image == nil, let preview = item.preview { image = PlatformImage(data: preview) } }
+            .task(id: item.path) {
+                if image == nil, !item.path.isEmpty { image = await PlatformImage.ready(from: FileLink.thumb(client.base, project, item.path)) }
+            }
     }
 }

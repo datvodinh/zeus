@@ -7,7 +7,16 @@ import { hideToast, takeToastAction, useToast } from "../../lib/toast.ts";
 import { FakeClient } from "../../test/fakeClient.ts";
 import { item } from "../../test/feedItems.ts";
 import { renderScreen, type Shell } from "../../test/render.tsx";
-import { chatView, desktopVm, fleetView, questionVm, threadView, threadVm } from "../../test/vm.ts";
+import {
+  chatView,
+  desktopVm,
+  fleetView,
+  inboxView,
+  loginVm,
+  questionVm,
+  threadView,
+  threadVm,
+} from "../../test/vm.ts";
 import { ThreadScreen } from "./ThreadScreen.tsx";
 
 afterEach(() => {
@@ -71,10 +80,10 @@ const offered = async () => {
 
 describe("the menu", () => {
   test.each([
-    ["at work", {}, ["Pause", "New Thread", "Details", "Resolve", "Stop"]],
-    ["waiting for its turn", { active: false }, ["New Thread", "Details", "Resolve"]],
-    ["paused", { state: "paused" as const }, ["Resume", "New Thread", "Details", "Resolve"]],
-    ["done", { state: "done" as const }, ["New Thread", "Details", "Reopen"]],
+    ["at work", {}, ["Pause", "New Thread…", "Details", "Resolve", "Stop"]],
+    ["waiting for its turn", { active: false }, ["New Thread…", "Details", "Resolve"]],
+    ["paused", { state: "paused" as const }, ["Resume", "New Thread…", "Details", "Resolve"]],
+    ["done", { state: "done" as const }, ["New Thread…", "Details", "Reopen"]],
   ])("of a thread %s", async (_, over, want) => {
     show(client(over));
     expect(await offered()).toEqual(want);
@@ -112,49 +121,65 @@ describe("the title", () => {
     { text: "Run the tests", state: "todo", doneMs: 0 },
   ];
 
-  test("says the step and the machine, and opens the plan; Escape closes it", async () => {
-    show(client({}, { plan }), { wide: true });
-    expect(screen.getByTestId("thread-status").textContent).toBe("Step 2 of 3 on Studio");
-    await userEvent.click(screen.getByTestId("thread-capsule"));
-    expect(screen.getAllByTestId("plan-step").map((s) => [s.textContent, s.dataset.state])).toEqual([
-      ["Read the form", "done"],
-      ["Write the fix", "now"],
-      ["Run the tests", "todo"],
-    ]);
-    await userEvent.keyboard("{Escape}");
-    expect(screen.queryByTestId("plan-panel")).toBeNull();
-  });
+  test.each([false, true])(
+    "stands over the step in hand, says how far it is and opens the plan; Escape closes it (wide %s)",
+    async (wide) => {
+      show(client({}, { plan }), { wide });
+      expect(screen.getByTestId("thread-status").textContent).toBe("Write the fix");
+      expect(screen.getByTestId("plan-count").textContent).toBe("2/3");
+      await userEvent.click(screen.getByTestId("thread-capsule"));
+      expect(screen.getAllByTestId("plan-step").map((s) => [s.textContent, s.dataset.state])).toEqual([
+        ["Read the form", "done"],
+        ["Write the fix", "now"],
+        ["Run the tests", "todo"],
+      ]);
+      await userEvent.keyboard("{Escape}");
+      expect(screen.queryByTestId("plan-panel")).toBeNull();
+    },
+  );
 
-  test("without a plan it says only the machine and opens the details", async () => {
-    show(client(), { wide: true });
-    expect(screen.getByTestId("thread-status").textContent).toBe("On Studio");
+  test("without a plan it stands over what the agent does, and opens the details", async () => {
+    show(client({ latest: "Reading app.ts" }), { wide: true });
+    expect(screen.getByTestId("thread-status").textContent).toBe("Reading app.ts");
+    expect(screen.queryByTestId("plan-count")).toBeNull();
     await userEvent.click(screen.getByTestId("thread-capsule"));
     expect(screen.getByTestId("details")).toBeTruthy();
+  });
+
+  test("a finished thread has its whole plan done", async () => {
+    show(client({ state: "done", active: false }, { plan }));
+    expect(screen.getByTestId("thread-status").textContent).toBe("Done");
+    await userEvent.click(screen.getByTestId("thread-capsule"));
+    expect(screen.getAllByTestId("plan-step").map((s) => s.dataset.state)).toEqual(["done", "done", "done"]);
   });
 });
 
 describe("the box", () => {
-  test("a failed thread says why and what helps, and runs again", async () => {
-    const over = {
-      state: "failed" as const,
-      active: false,
-      reason: "The disk is full",
-      fix: "Free some space",
-    };
-    const c = show(client(over));
-    expect(screen.getByTestId("thread-failed").textContent).toContain("The disk is full");
-    expect(screen.getByTestId("thread-failed").textContent).toContain("Free some space");
-    await userEvent.click(screen.getByTestId("retry"));
-    expect(acts(c)).toEqual(["retry"]);
-  });
+  const broke = {
+    state: "failed" as const,
+    active: false,
+    reason: "The disk is full",
+    fix: "Free some space",
+  };
 
-  test("told what to do instead, a failed thread gets the words", async () => {
-    const c = show(client({ state: "failed", active: false, reason: "It broke" }));
-    await userEvent.type(screen.getByTestId("failed-text"), "Try the other host{Enter}");
-    await waitFor(() =>
-      expect(c.sentOf("threadSend")).toMatchObject([{ thread: "t1", text: "Try the other host" }]),
-    );
-  });
+  test.each([false, true])(
+    "a failed thread says in the chat why and what helps, runs again, and the box stays free (wide %s)",
+    async (wide) => {
+      const end = item("finished", { summary: broke.reason, failed: true, outputs: [] });
+      const c = show(client(broke, { items: [end] }), { wide });
+      const card = within(screen.getByTestId("thread-feed")).getByTestId("thread-failed");
+      expect(screen.getAllByText("The disk is full")).toEqual([within(card).getByText("The disk is full")]);
+      expect(card.textContent).toContain("Free some space");
+      await userEvent.click(screen.getByTestId("retry"));
+      expect(acts(c)).toEqual(["retry"]);
+      await userEvent.type(screen.getByRole("textbox", { name: "Message" }), "Try the other host{Enter}");
+      await waitFor(() =>
+        expect(c.sentOf("threadSend")).toMatchObject([{ thread: "t1", text: "Try the other host" }]),
+      );
+      await userEvent.click(screen.getByTestId("failed-details"));
+      expect(screen.getByTestId("details")).toBeTruthy();
+    },
+  );
 
   test("the lines you asked about go with your message and leave the box; refused, both stay", async () => {
     const quote = { path: "src/main.ts", startLine: 3, endLine: 9, side: "new" as const, text: "let a" };
@@ -171,26 +196,48 @@ describe("the box", () => {
     expect(c.sentOf("threadSend").at(-1)).toMatchObject({ text: "Why?", quote });
   });
 
+  const signIn = "login:codex:m1";
+  const waits = (login?: string) => {
+    const c = client({ state: "needs_you", signIn });
+    c.inbox = inboxView({ logins: login ? [loginVm({ id: login })] : [] });
+    return c;
+  };
+
   test("a thread that waits for a sign-in opens it in the Inbox", async () => {
-    show(client({ state: "needs_you", signIn: "l 1" }));
+    const c = show(waits(signIn));
     await userEvent.click(screen.getByTestId("open-sign-in"));
-    expect(location.pathname).toBe("/inbox/l%201");
+    expect(location.pathname).toBe("/inbox/login%3Acodex%3Am1");
+    expect(c.sentOf("signInStart")).toEqual([]);
   });
 
-  test("on the desk it moves the thread to another model, and to another agent by name", async () => {
-    const c = show(client({ model: "opus" }), { wide: true });
-    await userEvent.click(await screen.findByRole("button", { name: "Model: Opus" }));
-    await userEvent.click(await screen.findByRole("radio", { name: /Sonnet/ }));
-    await userEvent.click(screen.getByTestId("model-capsule"));
-    await userEvent.selectOptions(screen.getByTestId("model-agent"), "codex");
-    await userEvent.click(await screen.findByRole("radio", { name: /Sonnet/ }));
-    await waitFor(() =>
-      expect(c.sentOf("threadSetModel")).toEqual([
-        { thread: "t1", model: "sonnet", harness: "" },
-        { thread: "t1", model: "sonnet", harness: "codex" },
-      ]),
-    );
+  test("a sign-in you closed is asked for again, and what stops it is said", async () => {
+    const c = show(waits().fail("signInStart", "unavailable", "Studio is offline"));
+    await userEvent.click(screen.getByTestId("open-sign-in"));
+    await waitFor(() => expect(said()).toBe("Studio is offline"));
+    expect(location.pathname).toBe("/");
+    c.on("signInStart", () => undefined);
+    await userEvent.click(screen.getByTestId("open-sign-in"));
+    await waitFor(() => expect(location.pathname).toBe("/inbox/login%3Acodex%3Am1"));
+    expect(c.sentOf("signInStart").at(-1)).toEqual({ machine: "m1", harness: "codex" });
   });
+
+  test.each([true, false])(
+    "it moves the thread to another model, and to another agent by name (wide %s)",
+    async (wide) => {
+      const c = show(client({ model: "opus" }), { wide });
+      await userEvent.click(await screen.findByRole("button", { name: "Model: Opus" }));
+      await userEvent.click(await screen.findByRole("radio", { name: /Sonnet/ }));
+      await userEvent.click(screen.getByTestId("model-capsule"));
+      await userEvent.selectOptions(screen.getByTestId("model-agent"), "codex");
+      await userEvent.click(await screen.findByRole("radio", { name: /Sonnet/ }));
+      await waitFor(() =>
+        expect(c.sentOf("threadSetModel")).toEqual([
+          { thread: "t1", model: "sonnet", harness: "" },
+          { thread: "t1", model: "sonnet", harness: "codex" },
+        ]),
+      );
+    },
+  );
 
   test.each([
     ["a done thread", { state: "done" }],
@@ -232,12 +279,18 @@ describe("its screen", () => {
   });
 });
 
-test("a question it asks takes the box, and the last line waits for you", () => {
-  const ask = item("question", { question: questionVm({ thread: "t1" }) });
-  show(client({}, { items: [ask] }));
-  expect(screen.getByTestId("item-title").textContent).toBe("Which database?");
-  expect(screen.getByTestId("tail").dataset.mood).toBe("ask");
-});
+test.each([false, true])(
+  "a question it asks stands in the chat, the box stays free and the last line is gone (wide %s)",
+  (wide) => {
+    const ask = item("question", { question: questionVm({ thread: "t1" }) });
+    show(client({}, { items: [ask] }), { wide });
+    expect(within(screen.getByTestId("thread-feed")).getByTestId("item-title").textContent).toBe(
+      "Which database?",
+    );
+    expect(screen.getByRole("textbox", { name: "Message" })).toBeTruthy();
+    expect(screen.queryByTestId("tail")).toBeNull();
+  },
+);
 
 test("a thread that is not there says so", () => {
   const c = new FakeClient();

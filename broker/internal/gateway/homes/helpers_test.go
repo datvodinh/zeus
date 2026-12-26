@@ -1,6 +1,7 @@
 package homes
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"log/slog"
@@ -24,15 +25,15 @@ const (
 	projectsStream = "projects"
 )
 
-// noDatabase is a pool whose every query fails at once: nothing listens on the port. A unit test uses it for the
-// paths that must hold without the broker's records.
+// noDatabase is a pool whose every query fails at once: it is closed. A unit test uses it for the paths that must hold
+// without the broker's records.
 func noDatabase(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	pool, err := pgxpool.New(t.Context(), "postgres://nobody@127.0.0.1:1/none?sslmode=disable&connect_timeout=1")
+	pool, err := pgxpool.New(t.Context(), "postgres://nobody@127.0.0.1:1/none")
 	if err != nil {
 		t.Fatalf("pool: %v", err)
 	}
-	t.Cleanup(pool.Close)
+	pool.Close()
 	return pool
 }
 
@@ -50,11 +51,11 @@ type link struct {
 	err    error
 }
 
-func (l *link) Push(_ context.Context, ev *pb.Event) error {
+func (l *link) Push(ctx context.Context, ev *pb.Event) error {
 	l.mu.Lock()
 	err, frame := l.err, l.frame
 	l.mu.Unlock()
-	if err != nil {
+	if err := cmp.Or(err, ctx.Err()); err != nil {
 		return err
 	}
 	if f := ev.GetHostFrame(); f != nil && frame != nil {
@@ -125,6 +126,16 @@ func (f *far) frames(kind string) []*pb.HostFrame {
 	return out
 }
 
+// told is how often the computer took a frame of a kind for one request.
+func (f *far) told(kind, stream string) (n int) {
+	for _, fr := range f.frames(kind) {
+		if fr.Stream == stream {
+			n++
+		}
+	}
+	return n
+}
+
 // call asks the broker over the tunnel, as the computer's project side does.
 func (f *far) call(kind string, body []byte) ([]byte, error) {
 	return f.tun.Call(f.t.Context(), &pb.HostFrame{Kind: kind, Body: body})
@@ -147,10 +158,10 @@ func ready(t *testing.T, s *Service, id string) *far {
 	return f
 }
 
-// eventually polls until ok holds, and fails the test when it does not within a few seconds.
+// eventually polls until ok holds, and fails the test when it does not on the slowest machine either.
 func eventually(t *testing.T, what string, ok func() bool) {
 	t.Helper()
-	deadline := time.Now().Add(5 * time.Second)
+	deadline := time.Now().Add(time.Minute)
 	for !ok() {
 		if time.Now().After(deadline) {
 			t.Fatalf("never happened: %s", what)

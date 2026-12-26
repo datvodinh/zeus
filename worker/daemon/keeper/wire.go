@@ -12,6 +12,7 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/worker/daemon/agents/agent"
 	"example.com/app/worker/daemon/doors"
+	"example.com/app/worker/daemon/harness"
 )
 
 // told is a line from the daemon. One of its fields is set, and Opening beside an Order that starts a program. Fields
@@ -59,6 +60,10 @@ type Opening struct {
 	Jail     doors.Jail  `json:"jail,omitzero"`
 	Given    doors.Given `json:"given,omitzero"`
 	File     bool        `json:"file,omitempty"`
+	// Only are the tools of a program that reaches nothing else.
+	Only *doors.Server `json:"only,omitempty"`
+	// Offers are our tools for a harness that has them from the keeper itself: it takes no server.
+	Offers []harness.ToolDef `json:"offers,omitempty"`
 	// Push is the socket where the daemon takes what git sends to the push gate.
 	Push string `json:"push,omitempty"`
 	// Refused is why there cannot be this program. It is over before it begins then.

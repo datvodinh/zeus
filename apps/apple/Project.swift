@@ -25,7 +25,7 @@ let baseSettings: SettingsDictionary = [
     "DEVELOPMENT_TEAM": .string(teamId),
     "CODE_SIGN_STYLE": "Automatic",
     // CI overrides CURRENT_PROJECT_VERSION with the next TestFlight build number.
-    "MARKETING_VERSION": "1.29.0",
+    "MARKETING_VERSION": "1.30.0",
     "CURRENT_PROJECT_VERSION": "1",
 ]
 
@@ -55,7 +55,7 @@ let appInfo: [String: Plist.Value] = [
     // The chat composer's + takes a photo to send; live screens only play video and never turn the camera on.
     "NSCameraUsageDescription": "The camera is on only while you take a photo to send in a chat.",
     // The chat composer's + picks photos to send, through the system's own picker.
-    "NSPhotoLibraryUsageDescription": "The photos you pick are sent in the chat.",
+    "NSPhotoLibraryUsageDescription": "Your recent photos show in the chat\u{2019}s + so you can send them.",
     // Dictation in the chat composer.
     "NSMicrophoneUsageDescription": "The microphone is on only while you dictate a message.",
     "NSSpeechRecognitionUsageDescription": "Dictation turns what you say into the message you send.",
@@ -85,6 +85,8 @@ let project = Project(
                 "UIAppFonts": ["JetBrainsMonoNL-Medium.ttf", "JetBrainsMonoNL-Bold.ttf"],
                 "PasskeyHosts": .array(brokerHosts.map { .string($0) }),
                 "NSSupportsLiveActivities": true,
+                // Without it an iPhone holds the app's own animations at 60 frames a second on a 120 Hz screen.
+                "CADisableMinimumFrameDurationOnPhone": true,
             ]) { _, new in new }),
             sources: sources,
             resources: resources,

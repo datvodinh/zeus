@@ -16,23 +16,22 @@ struct SegmentBar<Value: Hashable, Buttons: View>: ViewModifier {
 
     func body(content: Content) -> some View {
         if place.draws(host) {
-            content.modifier(DeskBar(hasButtons: adds, title: Segments(id, place: place == .pane ? .pane : .tabs, options: options, selection: $selection), buttons: buttons))
+            content.modifier(DeskBar(hasButtons: adds, title: segments, buttons: buttons))
         } else {
             content.modifier(BarWords(name: Kit.pointer ? name : "")).inlineTitle().toolbar { if !covered { items } }
         }
     }
 
+    private var segments: some View {
+        Segments(id, place: !Kit.wide ? .bar : place == .pane ? .pane : .tabs, tight: nav.mainTight, options: options, selection: $selection)
+    }
+
     #if os(macOS)
         @ToolbarContentBuilder private var items: some ToolbarContent {
             if place == .pane {
-                PaneItems(
-                    room: room, back: nil, hasButtons: adds, title: Segments(id, place: .pane, options: options, selection: $selection), buttons: buttons)
+                PaneItems(room: room, back: nil, hasButtons: adds, title: segments, buttons: buttons)
             } else {
-                BarLead(closes: false, side: host == .column && !nav.sideShown)
-                ToolbarItem(placement: .navigation) {
-                    Segments(id, place: .tabs, options: options, selection: $selection).padding(.leading, 4).modifier(Dims())
-                }
-                .sharedBackgroundVisibility(.hidden)
+                BarLead(side: host == .column && !nav.sideShown, title: segments.padding(.leading, 4))
                 DeskBarCenter()
                 if adds { ToolbarItem(placement: .primaryAction) { buttons.modifier(Dims()) } }
                 BarTail(pane: host == .column && nav.hasPane && !nav.paneShown)
@@ -40,7 +39,7 @@ struct SegmentBar<Value: Hashable, Buttons: View>: ViewModifier {
         }
     #else
         @ToolbarContentBuilder private var items: some ToolbarContent {
-            ToolbarItem(placement: .principal) { Segments(id, options: options, selection: $selection) }.sharedBackgroundVisibility(.hidden)
+            ToolbarItem(placement: .principal) { segments }.sharedBackgroundVisibility(.hidden)
             if adds { ToolbarItem(placement: .primaryAction) { buttons } }
         }
     #endif

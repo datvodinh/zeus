@@ -17,6 +17,7 @@ import (
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db/gen/store"
+	"example.com/app/shared/db/patient"
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
@@ -27,16 +28,19 @@ type Host interface {
 	Settings(ctx context.Context) *pb.Settings
 	// AgentRules are the policy rules your agents carry.
 	AgentRules(ctx context.Context) []policy.Rule
-	// Wake wakes the project's coordinator with an event envelope.
+	// Wake wakes the project's coordinator with an event envelope. QueueWake has q store that, and KickWakes has it begin
+	// once it is so.
 	Wake(ctx context.Context, project, kind, env string)
+	QueueWake(ctx context.Context, q *store.Queries, project, kind, env string) error
+	KickWakes()
 	SetThreadState(ctx context.Context, id, state, reason, fix string) store.Thread
-	// Deliver sends a message into a thread's run.
-	Deliver(ctx context.Context, thread, msg, trust string, steer bool)
+	// DeliverWith sends a person's words into a thread's run, with ev on its page, if any, and with what also writes: all of
+	// it is stored, or nothing.
+	DeliverWith(ctx context.Context, thread, msg string, ev *pb.StreamEvent, also func(*store.Queries) error) error
 	// SaveRule adds an "always allow" rule (its JSON) to the workspace's saved rules, which the control side holds.
 	SaveRule(ctx context.Context, rule []byte) error
 	PushApproval(ap *pb.Approval)
 	PushQuestion(q *pb.Question)
-	PushDecided(ctx context.Context, ap *pb.Approval, allowed bool)
 	// PeerDecided follows up a decided peer-message approval.
 	PeerDecided(ctx context.Context, ap *pb.Approval, allowed bool, scope string)
 	// ConnectionAllowed tells the control side a person allowed a connection in a thread, for its page.
@@ -54,8 +58,6 @@ type Host interface {
 	// SteppedUp says the person confirmed with their passkey a moment ago; approving a computer needs it.
 	SteppedUp(ctx context.Context, id who.Identity) bool
 	MachineView(ctx context.Context, m store.Machine) *pb.Machine
-	// AllowMachine lets the project use a machine: always (no thread), or for that thread until it is resolved.
-	AllowMachine(ctx context.Context, project, thread, machine string)
 	// MachinesChanged places the project's threads that wait for a machine again: an ask about one was answered.
 	MachinesChanged(ctx context.Context, project string)
 	// OwnRun is a run, when it is on that computer.
@@ -71,7 +73,7 @@ type Config struct {
 type Service struct {
 	// cfg is read and set under mu: a computer takes the broker's waits from its mirror (SetWaits).
 	cfg    Config
-	pool   *pgxpool.Pool
+	pool   patient.Reads
 	q      *store.Queries
 	logger *slog.Logger
 	host   Host
@@ -85,6 +87,10 @@ type Service struct {
 	// asks is held while a question finds its card: the one that it waited on before, or that others wait on, or a new one.
 	asks sync.Mutex
 
+	// machines is held by who asks for a machine or takes an Allow Once: threads that begin in one moment ask once for it, and
+	// one of them has it.
+	machines sync.Mutex
+
 	// out is held while a card and its question go out, and while its end does. A card can be answered the moment it is
 	// there, and the answer has to be the last that the apps hear of both.
 	out sync.Mutex
@@ -92,7 +98,7 @@ type Service struct {
 
 func New(cfg Config, pool *pgxpool.Pool, q *store.Queries, logger *slog.Logger, host Host) *Service {
 	return &Service{
-		cfg: cfg, pool: pool, q: q, logger: logger, host: host,
+		cfg: cfg, pool: patient.New(pool), q: q, logger: logger, host: host,
 		approvals: map[string]chan *pb.ApprovalDecision{}, hostsSeen: map[string]bool{}, questionWaits: map[string]chan *pb.Question{},
 	}
 }

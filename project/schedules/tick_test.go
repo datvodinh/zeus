@@ -1,12 +1,12 @@
 package schedules
 
 import (
-	"context"
+	"fmt"
 	"testing"
 	"time"
 
 	"example.com/app/project/cronexpr"
-	"example.com/app/shared/eventlog"
+	"example.com/app/shared/db/gen/store"
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
@@ -67,7 +67,35 @@ func TestLatestWithinIsTheLastMissedTimeStillInTheWindow(t *testing.T) {
 	}
 }
 
-func TestNotifySchedulePostsInChatAsTheSettingSays(t *testing.T) {
+func TestARunOnTheHourWaitsALittleAndAlwaysAsLong(t *testing.T) {
+	t.Parallel()
+	hour := time.Date(2026, 3, 1, 8, 0, 0, 0, time.UTC)
+	daily := func(id string) *pb.Schedule { return &pb.Schedule{Id: id, Cron: "0 8 * * *"} }
+	s := New(Config{Jitter: time.Minute}, nil, nil, nil, newHost(), nil, quiet())
+	waits := map[time.Duration]bool{}
+	for i := range 50 {
+		id := fmt.Sprintf("sch_%d", i)
+		d := s.spread(daily(id), hour)
+		if d < 0 || d >= time.Minute || d != s.spread(daily(id), hour) {
+			t.Errorf("%s waits %v, and then %v", id, d, s.spread(daily(id), hour))
+		}
+		waits[d] = true
+	}
+	if len(waits) < 40 {
+		t.Errorf("50 schedules begin at %d times", len(waits))
+	}
+	for name, d := range map[string]time.Duration{
+		"off the hour": s.spread(daily("sch_1"), hour.Add(time.Minute)),
+		"every hour":   s.spread(&pb.Schedule{Id: "sch_1", Every: "1h"}, hour),
+		"no jitter":    newService(newHost()).spread(daily("sch_1"), hour),
+	} {
+		if d != 0 {
+			t.Errorf("%s: it waits %v", name, d)
+		}
+	}
+}
+
+func TestTheChatHearsOfARunAsTheSettingSays(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
 		name, notify, state string
@@ -87,22 +115,16 @@ func TestNotifySchedulePostsInChatAsTheSettingSays(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
-			h := newHost()
-			s := newService(h)
-			s.notifySchedule(context.Background(), &pb.Schedule{Id: "sch_1", Project: "p1", Name: "Nightly", Notify: c.notify, TimeoutS: 90}, "sr_1", c.state, c.exit)
-			evs := h.on(eventlog.ChatStream("p1"))
+			ev := notice(&pb.Schedule{Id: "sch_1", Project: "p1", Name: "Nightly", Notify: c.notify, TimeoutS: 90}, store.ScheduleRun{ID: "sr_1", State: c.state, ExitCode: c.exit})
 			if c.want == "" {
-				if len(h.events) != 0 {
-					t.Fatalf("posted %v, want nothing", h.events)
+				if ev != nil {
+					t.Fatalf("posts %v, want nothing", ev)
 				}
 				return
 			}
-			if len(evs) != 1 {
-				t.Fatalf("chat events = %d, want 1", len(evs))
-			}
-			m := evs[0].GetChatMessage()
-			if evs[0].Id != "sched:sr_1" || m.GetText() != c.want || m.GetAuthor() != "coordinator" {
-				t.Errorf("message = %v", evs[0])
+			m := ev.GetChatMessage()
+			if ev.GetId() != "sched:sr_1" || m.GetText() != c.want || m.GetAuthor() != "coordinator" {
+				t.Errorf("message = %v", ev)
 			}
 			if len(m.GetOutputs()) != 1 || m.Outputs[0].Url != "schedule:sch_1:sr_1" || m.Outputs[0].Kind != "log" {
 				t.Errorf("outputs = %v, want a link to the run's log", m.GetOutputs())

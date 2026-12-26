@@ -1,49 +1,69 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import { endOf, gliding, stopGlide, stops } from "../../lib/window/glide.ts";
+import { Rows, watchRows } from "../../lib/window/rows.ts";
+import { sized } from "../../lib/window/sized.ts";
 
 const HOLDS = 600;
 const ROOM = 70;
+const RESTS = 400;
+const NEAR = 80;
 
 export function unfolding(from: Element) {
   from.dispatchEvent(new CustomEvent("unfolds", { bubbles: true }));
 }
 
-export function useStickToBottom(dep: unknown) {
+export function useStickToBottom(dep: unknown, loaded = true) {
   const ref = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
-  const pressed = useRef<{ line: Element; until: number } | null>(null);
+  const opened = useRef(Number.POSITIVE_INFINITY);
+  const rows = useRef<Rows>(null);
+  const pressed = useRef<{ line: Element; until: number; ends: boolean } | null>(null);
+  const follow = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    const p = pressed.current;
+    const unfolds = !!p && performance.now() < p.until && p.line.isConnected;
+    if (unfolds && p.ends) {
+      stopGlide(el);
+      const box = el.getBoundingClientRect();
+      const zoom = box.height / el.offsetHeight || 1;
+      const line = el.scrollTop + (p.line.getBoundingClientRect().top - box.top) / zoom;
+      el.scrollTop = Math.min(endOf(el), line - ROOM);
+    } else if (!unfolds && atBottom.current && !gliding(el)) el.scrollTop = el.scrollHeight;
+    const column = el.firstElementChild;
+    if (!(column instanceof HTMLElement)) return;
+    const rests = performance.now() - opened.current > RESTS;
+    rows.current ??= new Rows();
+    rows.current.go(el, column, atBottom.current, rests && !unfolds && !gliding(el));
+  }, []);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     const scrolled = () => {
-      atBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+      if (!gliding(el)) atBottom.current = endOf(el) - el.scrollTop < NEAR;
+      rows.current?.sees(el);
     };
+    const lands = () => rows.current?.lands();
     const unfolds = (e: Event) => {
-      if (e.target instanceof Element && atBottom.current)
-        pressed.current = { line: e.target, until: performance.now() + HOLDS };
-    };
-    const follow = () => {
-      const p = pressed.current;
-      if (p && performance.now() < p.until && p.line.isConnected) {
-        const box = el.getBoundingClientRect();
-        const zoom = box.height / el.offsetHeight || 1;
-        const line = el.scrollTop + (p.line.getBoundingClientRect().top - box.top) / zoom;
-        el.scrollTop = Math.min(el.scrollHeight - el.clientHeight, line - ROOM);
-      } else if (atBottom.current) el.scrollTop = el.scrollHeight;
+      if (e.target instanceof Element)
+        pressed.current = { line: e.target, until: performance.now() + HOLDS, ends: atBottom.current };
     };
     el.addEventListener("scroll", scrolled, { passive: true });
     el.addEventListener("unfolds", unfolds);
-    const sized = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(follow);
-    sized?.observe(el);
-    if (el.firstElementChild) sized?.observe(el.firstElementChild, { box: "border-box" });
+    for (const s of stops) el.addEventListener(s, lands, { passive: true });
+    const column = el.firstElementChild;
+    const off = [sized(el, follow), column ? watchRows(column, follow) : undefined];
     return () => {
+      stopGlide(el);
       el.removeEventListener("scroll", scrolled);
       el.removeEventListener("unfolds", unfolds);
-      sized?.disconnect();
+      for (const s of stops) el.removeEventListener(s, lands);
+      for (const stop of off) stop?.();
     };
-  }, []);
+  }, [follow]);
   useLayoutEffect(() => {
-    const el = ref.current;
-    if (el && atBottom.current) el.scrollTop = el.scrollHeight;
-  }, [dep]);
+    if (loaded) opened.current = performance.now();
+  }, [loaded]);
+  useLayoutEffect(follow, [follow, dep]);
   return ref;
 }

@@ -9,7 +9,6 @@ struct ArtifactMediaItem: View {
     @Environment(Client.self) private var client
     let item: MediaItemVm
     let a: ArtifactVm
-    var still = false
 
     private var name: String { item.caption.isEmpty ? item.label : item.caption }
 
@@ -17,8 +16,7 @@ struct ArtifactMediaItem: View {
         VStack(alignment: .leading, spacing: 8) {
             if let url = ArtifactWords.raw(client.base, a.project, a.name, version: a.version, path: item.file) {
                 switch item.media {
-                case "video":
-                    if still { VideoStill(url: url) } else { ArtifactVideo(url: url) }
+                case "video": ArtifactVideo(url: url)
                 case "sound": ArtifactSound(url: url, title: name)
                 default: picture(url)
                 }
@@ -48,25 +46,6 @@ struct ArtifactMediaItem: View {
 
     static func asset(_ url: URL) -> AVURLAsset {
         AVURLAsset(url: url, options: [AVURLAssetHTTPCookiesKey: HTTPCookieStorage.shared.cookies(for: url) ?? []])
-    }
-}
-
-private struct VideoStill: View {
-    let url: URL
-    @State private var image: CGImage?
-
-    var body: some View {
-        Color.clear
-            .aspectRatio(16 / 9, contentMode: .fit)
-            .overlay {
-                if let image { Image(decorative: image, scale: 1).resizable().scaledToFit() } else { Theme.well }
-            }
-            .pictured()
-            .task(id: url) {
-                let maker = AVAssetImageGenerator(asset: ArtifactMediaItem.asset(url))
-                maker.appliesPreferredTrackTransform = true
-                image = try? await maker.image(at: .zero).image
-            }
     }
 }
 

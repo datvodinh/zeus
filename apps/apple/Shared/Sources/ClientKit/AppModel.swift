@@ -1,3 +1,4 @@
+import AppRules
 import CoreFFI
 import Foundation
 import Observation
@@ -38,6 +39,7 @@ public final class AppModel {
     public private(set) var projectsError: String?
     public private(set) var settings: AppSettings?
     @ObservationIgnored private var settingsSent: Task<String?, Never>?
+    @ObservationIgnored private var tookZone = false
     /// Design-review states from the `-state` launch argument (Debug builds): cold (skeletons stay), slow (every
     /// first load takes `-slow` seconds, 3 by default), offline, error, failing (sends, approvals and new projects refused).
     public let debugState: String
@@ -132,18 +134,14 @@ public final class AppModel {
         }
     }
 
-    /// The broker can be briefly out of reach at launch (a VPN coming up, the network waking), so a failed connection
-    /// is tried a few more times before the app asks for the server.
+    /// The broker can be briefly out of reach at launch (a VPN coming up, the network waking, the server starting again), so
+    /// a failed connection is tried a few more times before the app asks for the server.
     private func stateRetrying(_ auth: AuthAPI) async throws -> AuthState {
-        let transient: Set<URLError.Code> = [
-            .cannotConnectToHost, .networkConnectionLost, .notConnectedToInternet, .timedOut,
-            .cannotFindHost, .dnsLookupFailed
-        ]
         var wait = 0.5
         for _ in 0..<4 {
             do {
                 return try await auth.state()
-            } catch let e as URLError where transient.contains(e.code) {
+            } catch let e where Self.isNetwork(e) {
                 try? await Task.sleep(for: .seconds(wait))
                 wait *= 2
             }
@@ -216,6 +214,7 @@ public final class AppModel {
         archived = []
         projectsLoaded = false
         settings = nil
+        tookZone = false
     }
 
     @ObservationIgnored private var pendingReload: Task<Void, Never>?
@@ -255,6 +254,8 @@ public final class AppModel {
     }
 
     static func isNetwork(_ error: any Error) -> Bool {
+        // What is in front of a server that starts again answers with a 5xx, and so does one whose database is away.
+        if let e = error as? BrokerError { return e.code.hasPrefix("http_5") }
         guard let e = error as? URLError else { return false }
         return [
             .notConnectedToInternet, .networkConnectionLost, .timedOut, .cannotConnectToHost, .cannotFindHost,
@@ -269,7 +270,7 @@ public final class AppModel {
 
     /// A failed load's cause in one line.
     public static func cause(_ error: any Error) -> String {
-        if let e = error as? BrokerError, e.code == "unavailable" { return "The server isn\u{2019}t responding." }
+        if let e = error as? BrokerError, e.code == "unavailable" || isNetwork(e) { return "The server isn\u{2019}t responding." }
         if let e = error as? URLError {
             switch e.code {
             case .notConnectedToInternet, .networkConnectionLost: return "You\u{2019}re offline."
@@ -294,6 +295,15 @@ public final class AppModel {
         guard let got, settings == shown else { return }
         settings = got
         cache?.writeMessage("settings.pb", got)
+        await takeZone(for: got)
+    }
+
+    private func takeZone(for got: AppSettings) async {
+        guard !tookZone, let zone = HomeZone.taken(by: got.timeZone, here: TimeZone.current.identifier) else { return }
+        tookZone = true
+        var next = got
+        next.timeZone = zone
+        await saveSettings(next, refusal: true)
     }
 
     /// Saves the whole Settings message. A refusal is a toast, or with `refusal` the caller's to show in place.
@@ -333,13 +343,14 @@ public final class AppModel {
 
     /// Pin, mute or archive a project row; the row comes back as the broker has it.
     @discardableResult
-    public func setFlags(_ id: String, pinned: Bool? = nil, muted: Bool? = nil, archived: Bool? = nil) async -> Bool {
+    public func setFlags(_ id: String, pinned: Bool? = nil, muted: Bool? = nil, archived: Bool? = nil, close: String = "") async -> Bool {
         guard let client else { return false }
         var f = Protocol_V1_ProjectFlags()
         f.id = id
         if let pinned { f.pinned = pinned }
         if let muted { f.muted = muted }
         if let archived { f.archived = archived }
+        f.close = close
         do {
             try await client.send(.projectFlags(f))
             if archived == true { projects.removeAll { $0.id == id } }
@@ -396,11 +407,11 @@ public final class AppModel {
         }
     }
 
-    public func show(_ text: String, action: String? = nil, onAction: (@MainActor () -> Void)? = nil) {
+    public func show(_ text: String, action: String? = nil, seconds: Double? = nil, onAction: (@MainActor () -> Void)? = nil) {
         toast = Toast(text: text, action: action, onAction: onAction)
         let id = toast?.id
         Task { [weak self] in
-            try? await Task.sleep(for: .seconds(action == nil ? 4 : 5))
+            try? await Task.sleep(for: .seconds(seconds ?? (action == nil ? 4 : 5)))
             if self?.toast?.id == id { self?.toast = nil }
         }
     }

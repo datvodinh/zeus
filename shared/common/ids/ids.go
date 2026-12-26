@@ -3,6 +3,7 @@ package ids
 
 import (
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/base32"
 	"encoding/binary"
 	"strings"
@@ -17,6 +18,12 @@ func New(prefix string) string {
 	binary.BigEndian.PutUint64(b[:8], uint64(time.Now().UnixMilli())<<16)
 	_, _ = rand.Read(b[6:])
 	return prefix + "_" + strings.ToLower(enc.EncodeToString(b[:]))
+}
+
+// Of returns the one id that these names make, of the same form.
+func Of(prefix string, names ...string) string {
+	sum := sha256.Sum256([]byte(strings.Join(names, "\x00")))
+	return prefix + "_" + strings.ToLower(enc.EncodeToString(sum[:10]))
 }
 
 // Token returns n random bytes, base32, for codes and secrets.

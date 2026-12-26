@@ -55,11 +55,9 @@ func TestAHostOpensItsRecordsWhenItFirstHostsAProject(t *testing.T) {
 		t.Fatalf("the records were made just now: %v", rec)
 	}
 	// Its project side runs on them: the records have the newest schema, the last migration in shared/db.
-	versions := stack.RecordsVersions(t)
-	newest := []string{strconv.FormatInt(versions[len(versions)-1], 10)}
 	tables := b.Strings(`SELECT table_name::text FROM information_schema.tables WHERE table_schema LIKE 'records\_%' AND table_name IN ('projects', 'threads', 'events')`)
-	if rec.Schema == 0 || len(newest) != 1 || strconv.FormatInt(rec.Schema, 10) != newest[0] || len(tables) != 3 {
-		t.Fatalf("the records' schema: %d, the newest is %v, with tables %v", rec.Schema, newest, tables)
+	if newest := stack.RecordsVersion(t); rec.Schema != newest || len(tables) != 3 {
+		t.Fatalf("the records' schema: %d, the newest is %d, with tables %v", rec.Schema, newest, tables)
 	}
 	// The same records after a restart: the day they were made does not change.
 	host.Proc.Stop()
@@ -95,9 +93,18 @@ func postmaster(state string) int {
 	return pid
 }
 
+// stopPostgres ends the Postgres that a daemon left in its state folder.
+func stopPostgres(state string) {
+	if pid := postmaster(state); pid != 0 {
+		if p, err := os.FindProcess(pid); err == nil && p.Signal(syscall.SIGQUIT) != nil {
+			_ = p.Kill()
+		}
+	}
+}
+
 // With no database given, the daemon runs its own Postgres in its state folder: the pinned build, this computer
-// only, with a password nothing else has. It stops with the daemon, comes back with the same records, and a
-// daemon that died takes over the one it left running.
+// only, with a password nothing else has. It stops with the daemon, comes back with the same records, a daemon that
+// died takes over the one it left running, and one that ends while the daemon runs is started again.
 func TestADaemonRunsItsOwnPostgresForItsRecords(t *testing.T) {
 	if os.Geteuid() == 0 {
 		t.Skip("Postgres does not run as root")
@@ -106,13 +113,7 @@ func TestADaemonRunsItsOwnPostgresForItsRecords(t *testing.T) {
 	_, app := b.Owner()
 	app.Subscribe("fleet")
 	host := b.Pair(app, stack.MachineOpts{Name: "host", Role: "code", OwnRecords: true})
-	t.Cleanup(func() {
-		if pid := postmaster(host.State); pid != 0 {
-			if p, err := os.FindProcess(pid); err == nil && p.Signal(syscall.SIGQUIT) != nil {
-				_ = p.Kill()
-			}
-		}
-	})
+	t.Cleanup(func() { stopPostgres(host.State) })
 	id := machineNamed(t, app, "host")
 	pr := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Billing", CoordinatorMachine: id}}).GetProject().GetProject()
 	rec := records(t, app, pr.Id)
@@ -161,4 +162,19 @@ func TestADaemonRunsItsOwnPostgresForItsRecords(t *testing.T) {
 	if now := postmaster(host.State); now == 0 || now == left {
 		t.Fatalf("the next daemon should run its own Postgres: was %d, now %d", left, now)
 	}
+
+	// Its Postgres is killed and the daemon lives on.
+	answers := func() bool {
+		_, err := app.Try(&pb.Request_ScheduleList{ScheduleList: &pb.ScheduleList{Project: pr.Id}})
+		return err == nil
+	}
+	stack.Eventually(t, time.Minute, "the project answers", answers)
+	left = postmaster(host.State)
+	if p, err := os.FindProcess(left); err != nil || p.Kill() != nil {
+		t.Fatalf("its Postgres %d could not be killed (%v)", left, err)
+	}
+	stack.Eventually(t, time.Minute, "the project answers again", func() bool {
+		now := postmaster(host.State)
+		return now != 0 && now != left && answers()
+	})
 }

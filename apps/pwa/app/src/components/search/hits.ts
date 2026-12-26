@@ -6,6 +6,7 @@ import { when } from "../../lib/format.ts";
 import { lastAt, lastWords, moodOf as moodOfProject } from "../../lib/project.ts";
 import { base, isDir, line, size, trail } from "../files/words.ts";
 import type { Mood } from "../glass/index.ts";
+import { stateOf } from "../thread/state.ts";
 import { preview } from "./preview.ts";
 
 export interface Hit {
@@ -21,7 +22,7 @@ export interface Hit {
   file?: FileOpen;
 }
 
-export interface Sources {
+interface Sources {
   projects: Project[];
   threads: ThreadVm[];
   chats: ChatView[];
@@ -29,10 +30,9 @@ export interface Sources {
   now?: number;
 }
 
-const moodOf = (t: ThreadVm): Mood | undefined =>
-  t.state === "needs_you" ? "ask" : t.active ? "work" : undefined;
+const moodOf = (t: ThreadVm): Mood | undefined => (stateOf(t) === "busy" ? "work" : undefined);
 
-export const projectHit = (p: Project): Hit => ({
+const projectHit = (p: Project): Hit => ({
   id: `p:${p.id}`,
   kind: "project",
   title: p.name,

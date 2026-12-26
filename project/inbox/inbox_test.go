@@ -28,6 +28,7 @@ type call struct{ name, a, b, c string }
 
 // fakeHost records what the inbox asks of the rest of the broker.
 type fakeHost struct {
+	q        *store.Queries
 	mu       sync.Mutex
 	events   []emitted
 	calls    []call
@@ -136,9 +137,20 @@ func (h *fakeHost) SetThreadState(ctx context.Context, id, state, _, _ string) s
 	return store.Thread{ID: id, State: state}
 }
 
-func (h *fakeHost) Deliver(ctx context.Context, thread, msg, trust string, _ bool) {
+func (h *fakeHost) QueueWake(ctx context.Context, _ *store.Queries, project, kind, env string) error {
+	h.Wake(ctx, project, kind, env)
+	return nil
+}
+
+func (*fakeHost) KickWakes() {}
+
+func (h *fakeHost) DeliverWith(ctx context.Context, thread, msg string, _ *pb.StreamEvent, also func(*store.Queries) error) error {
 	h.live(ctx, "deliver")
-	h.record("deliver", thread, msg, trust)
+	if err := also(h.q); err != nil {
+		return err
+	}
+	h.record("deliver", thread, msg, "human")
+	return nil
 }
 
 func (h *fakeHost) SaveRule(_ context.Context, rule []byte) error {
@@ -165,11 +177,6 @@ func (h *fakeHost) savedRules(t *testing.T) []policy.Rule {
 
 func (h *fakeHost) PushApproval(ap *pb.Approval) { h.pushed <- "approval:" + ap.Id }
 func (h *fakeHost) PushQuestion(q *pb.Question)  { h.pushed <- "question:" + q.Id }
-
-func (h *fakeHost) PushDecided(ctx context.Context, ap *pb.Approval, allowed bool) {
-	h.live(ctx, "push_decided")
-	h.record("push_decided", ap.Id, yes(allowed), "")
-}
 
 func (h *fakeHost) ConnectionAllowed(_ context.Context, ap *pb.Approval) {
 	h.record("connection_allowed", ap.Id, ap.Thread, ap.Detail)
@@ -207,10 +214,6 @@ func (h *fakeHost) SteppedUp(context.Context, who.Identity) bool {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	return !h.notStepped
-}
-
-func (h *fakeHost) AllowMachine(_ context.Context, project, thread, machine string) {
-	h.record("allow_machine", project, thread, machine)
 }
 
 func (h *fakeHost) MachinesChanged(_ context.Context, project string) {

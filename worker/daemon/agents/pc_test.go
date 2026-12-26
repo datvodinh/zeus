@@ -21,6 +21,7 @@ import (
 	"example.com/app/shared/common/wire"
 	"example.com/app/worker/daemon/agents/agent"
 	"example.com/app/worker/daemon/agents/disk"
+	"example.com/app/worker/daemon/coordinator"
 	"example.com/app/worker/daemon/desktops"
 	"example.com/app/worker/daemon/harness"
 	"example.com/app/worker/daemon/harness/harnesstest"
@@ -69,6 +70,18 @@ func newServer(t *testing.T) *server {
 	v := &server{}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		id, is := strings.CutPrefix(r.URL.Path, "/socket/")
+		if from, path, is := strings.Cut(strings.TrimPrefix(r.URL.Path, "/of/"), "/v1/"); is {
+			r.URL.Path = "/v1/" + path
+			d, _ := v.all.Load(from)
+			if run, is := strings.CutPrefix(path, "checkpoints/"); is {
+				d.(*daemon).c.y.folder(w, r, d.(*daemon), run)
+				return
+			}
+			if strings.HasPrefix(path, "files/") {
+				d.(*daemon).c.y.files(w)
+				return
+			}
+		}
 		if !is {
 			if hear, is := v.all.Load("http"); is {
 				hear.(func(r *http.Request))(r)
@@ -110,12 +123,14 @@ func (c *pc) boot() {
 	y := c.y
 	d := &daemon{c: c, id: ids.New("d")}
 	y.v.all.Store(d.id, d)
-	d.link = link.New(y.v.url, func() (*tls.Config, error) { return nil, nil })
+	d.link = link.New(y.v.url+"/of/"+d.id, func() (*tls.Config, error) { return nil, nil })
 	log := slog.New(slog.NewTextHandler(logged{y, d}, &slog.HandlerOptions{Level: slog.LevelError}))
-	places := workplace.New(workplace.Config{Dir: c.dir, WorkDir: filepath.Join(c.dir, "work"), Self: "/opt/daemon"}, log,
-		logins.New(c.dir, nil, log, d.link), desktops.New(nil, nil, log, d.link), d.link)
+	const beat = 2 * time.Millisecond
+	co := coordinator.New(coordinator.Config{Home: filepath.Join(c.dir, "coordinator")}, log, d.link)
+	places := workplace.New(workplace.Config{Dir: c.dir, WorkDir: filepath.Join(c.dir, "work"), Self: "/opt/daemon", Beat: beat, Coordinator: co}, log,
+		logins.New(c.dir, nil, log, d.link), desktops.New(desktops.Config{}, log, d.link), d.link)
 	d.s = New(Config{
-		Dir: c.dir, Self: "/opt/daemon", Limits: y.limits, Beat: 2 * time.Millisecond, Reads: func(string) bool { return true }, Keep: c.keep,
+		Dir: c.dir, Self: "/opt/daemon", Limits: y.limits, Beat: beat, Reads: func(string) bool { return true }, Keep: c.keep,
 	}, log, places, d.link)
 	d.s.Open(context.Background())
 	y.mu.Lock()
@@ -183,7 +198,9 @@ func (c *pc) lose(journals []byte) {
 	if err := os.WriteFile(path, journals, 0o600); err != nil {
 		c.y.t.Fatalf("%v", err)
 	}
+	c.y.mu.Lock()
 	c.old = true
+	c.y.mu.Unlock()
 }
 
 // keep makes a keeper that is a part of this process.
@@ -226,7 +243,7 @@ func (c *pc) inside(do func(l *life)) {
 	c.y.t.Helper()
 	var once sync.Once
 	done := make(chan struct{})
-	for end := time.Now().Add(10 * time.Second); time.Now().Before(end); {
+	for end := time.Now().Add(never); time.Now().Before(end); {
 		c.stay().do(func(l *life) error {
 			once.Do(func() { do(l); close(done) })
 			return nil

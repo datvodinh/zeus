@@ -10,7 +10,7 @@ Every color is a token with a dark and a light value, and no screen writes a col
 
 ```mermaid
 flowchart LR
-  T["design/tokens.json<br/>native.color (dark), native.light, native.accent"] -->|mise run gen| S["Tokens.gen.swift"]
+  T["design/tokens.json<br/>native.color (dark), native.light, native.accent,<br/>native.picture, native.project"] -->|mise run gen| S["Tokens.gen.swift"]
   T -->|mise run gen| C["tokens.gen.css"]
   S --> P["Tokens/Palette.swift<br/>Color(light:dark:), AccentChoice, AppearanceStore"]
   P --> TH["DesignSystem/Theme<br/>Theme.bg, Theme.accent, Theme.hover"]
@@ -22,9 +22,10 @@ flowchart LR
   L -.-> WS
 ```
 
-`native.color` holds the dark values, `native.light` the light value of the same name and `native.accent` the five
-accent choices in both modes. Swift pairs them in `Theme`, so a view reads `Theme.bg` and the mode on screen picks.
-The web maps them to short variables under `[data-theme="dark"]` and `[data-theme="light"]`.
+`native.color` holds the dark values, `native.light` the light value of the same name, `native.accent` the five accent
+choices in both modes, `native.picture` what lies on a picture in either and `native.project` the colors of glass.
+Swift pairs them in `Theme`, so a view reads `Theme.bg` and the mode on screen picks. The web maps them to short
+variables under `[data-theme="dark"]` and `[data-theme="light"]`.
 
 ### Grounds and text
 
@@ -41,7 +42,6 @@ The web maps them to short variables under `[data-theme="dark"]` and `[data-them
 | `text` | `Theme.text` | `--t1` | `#f5f5f7` | `#111113` | Words |
 | `text-2` | `Theme.text2` | `--t2` | `#ebebf5` at 70% | `#3c3c43` at 88% | Second lines |
 | `text-3` | `Theme.text3` | `--t3` | `#ebebf5` at 53% (56% on the desk) | `#3c3c43` at 76% | Quiet words: labels, times, placeholders |
-| `text-4` | `Theme.text4` | `--t4` | `#ebebf5` at 28% | `#3c3c43` at 36% | A mark that is off |
 | `sep` | `Theme.sep` | `--faint` | white at 9% | `#3c3c43` at 13% | The hairline between rows |
 | `fill`, `fill-card`, `fill-pane` | the same names | the same names | white at 13%, 7%, 7% | black at 7%, white, `#f1f1f4` | A button on a card or sheet; a field and a group on a sheet; the same in the pane |
 | `hover`, `down`, `lens` | the same names | the same names | white at 7%, 12%, 16% | black at 4%, 8%, 7% | Under the pointer; pressed; the chosen part of a segment and a lit row |
@@ -78,7 +78,7 @@ marks a state, a link or anything destructive.
 | Token | Dark | Light | Only for |
 | --- | --- | --- | --- |
 | `danger` | `#ff5b50` | `#d70015` | What failed, and what removes or stops something |
-| A project's color | `design/avatars.json` | the same | Its Glass, and nothing beside it ([mascot.md](../mascot.md)) |
+| A project's color (`native.project`) | Six, one a name | the same, but honey is `#ffa200` | Its Glass, and nothing beside it ([mascot.md](../mascot.md)) |
 
 There is no green for good and no color for a pull request or a diff. A changed line says itself with its sign and
 its ground, a pull request with its word. Charts are six grays (`chart-1` to `chart-6`).

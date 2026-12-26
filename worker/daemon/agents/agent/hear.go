@@ -77,7 +77,7 @@ func (a *Agent) said(l *Line, ev *pb.StreamEvent) {
 }
 
 // end is the end of the turn. One that is over without a word is given once more before that counts as a failure, and
-// the apps do not hear of the first.
+// the apps do not hear of the first. A coordinator may have nothing to say.
 func (a *Agent) end(l *Line, ev *pb.StreamEvent) {
 	s, e := a.s, ev.GetTurnEnd()
 	l.Kind, l.Takes, l.Outcome = KindEnd, s.Drops, Done
@@ -91,7 +91,7 @@ func (a *Agent) end(l *Line, ev *pb.StreamEvent) {
 		l.Outcome = Limited
 	case reason == "error":
 		l.Outcome = Failed
-	case !blank:
+	case !blank || a.opt.Coordinates:
 	case s.Empties == 0:
 		l.Outcome, l.Event = Empty, nil
 	default:

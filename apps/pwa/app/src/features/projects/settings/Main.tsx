@@ -1,11 +1,13 @@
 import type { Project } from "@app/protocol";
 import { Row, Rows, Toggle } from "@app/ui";
+import { useState } from "react";
 import { Popup } from "../../../components/form/Popup.tsx";
 import { SavedTitle, SavedWords } from "../../../components/form/SavedField.tsx";
 import { Face } from "../../../components/glass/index.ts";
 import { countWord } from "../../../components/machines/ApproveGroups.tsx";
 import { accessOf } from "../../../components/machines/machineAccess.ts";
 import { flagProject } from "../../../components/menu/rows.ts";
+import { RepositorySheet } from "../../../components/repository/RepositorySheet.tsx";
 import { useClient, useView } from "../../../hooks/useClient.ts";
 import { useProjects } from "../../../hooks/useProjects.ts";
 import { navigate } from "../../../lib/router.ts";
@@ -31,6 +33,7 @@ export function Main({
 }) {
   const c = useClient();
   const { reload } = useProjects();
+  const [choosing, setChoosing] = useState(false);
   const { machines } = useView(["fleet"], (x) => x.core.fleet());
   const computers = machines.filter((m) => m.status === "approved" && m.role !== "capability");
   const open = computers.filter((m) => accessOf(p, m.id) === "always").length;
@@ -38,6 +41,7 @@ export function Main({
   const code =
     p.repository ||
     (p.repos.length === 1 ? p.repos[0] : p.repos.length ? `${p.repos.length} repositories` : "None");
+  const asks = !p.repository && !p.lostWith;
   return (
     <>
       <div className="who">
@@ -64,7 +68,13 @@ export function Main({
         testId="project-instructions"
       />
       <Rows>
-        <Row label="Code" value={code} testId="project-code" />
+        <Row
+          label="Code"
+          value={code}
+          go={asks}
+          onClick={asks ? () => setChoosing(true) : undefined}
+          testId="project-code"
+        />
         <Row label="Runs on" value={host} go onClick={() => onOpen("host")} testId="project-coordinator" />
         {computers.length > 0 && (
           <Row
@@ -111,6 +121,7 @@ export function Main({
           testId="project-archive"
         />
       </Rows>
+      {choosing && <RepositorySheet project={p} onClose={() => setChoosing(false)} />}
     </>
   );
 }

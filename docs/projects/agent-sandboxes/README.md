@@ -1,11 +1,13 @@
 # Agent sandboxes
 
-> Status, 2026-12-10: Designing. The owner answered D1 to D7 on 2026-12-10; findings and the design are written;
-> nothing is built. D8 and D9 are open and settled in the plan.
+> Status, 2026-12-24: Dropped by the owner, and nothing of it is built. Every thread works in a worktree or a new folder on
+> a branch of its own, which is enough; a container for each makes the code more complicated. The desktops that agents
+> work on stay as they are ([desktops.md](../../product/infrastructure/desktops.md)). This page stays as it was designed
+> on 2026-12-10.
 > Scope: `worker/daemon` (runner, desktops, sandbox), `worker/sandbox`, `project/threads` (placement, needs), `proto/`,
 > the apps (a computer's switches), `deploy/` (install); contract change yes (`needs.runtime` for agents, a computer's
 > host-runs switch); migration none.
-> Plan: not written yet (stage 3, after the spec is approved).
+> Plan: none.
 
 | Doc | What it holds |
 | --- | --- |

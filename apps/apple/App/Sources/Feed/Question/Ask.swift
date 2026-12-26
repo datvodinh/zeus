@@ -29,7 +29,6 @@ struct Ask: View {
         if q.items.indices.contains(now) {
             content(q.items[now], now)
                 .padding(Kit.pick(10, pad: 12, mac: 12))
-                .overlay(alignment: .topTrailing) { if let tuck { TuckButton(action: tuck) } }
                 .environment(\.ground, .card)
                 .onAppear { if picked.count != q.items.count { picked = q.blank } }
                 .answerKeys(OpenAsk(id: q.id, createdMs: q.createdMs, options: q.isConfirm ? 0 : q.items[now].options.count), on: takesKeys && !connecting) { key in
@@ -50,7 +49,7 @@ struct Ask: View {
         return VStack(alignment: .leading, spacing: 0) {
             AskWords(
                 question: Fmt.nice(item.prompt), look: look, who: who, step: q.items.count > 1 ? "\(now + 1) of \(q.items.count)" : "", at: at,
-                tucks: tuck != nil
+                corner: .tuck(tuck)
             ) {
                 if let machine { MachineLine(machine: machine) }
             }
@@ -69,15 +68,31 @@ struct Ask: View {
 
     private var keyed: Bool { takesKeys && Kit.wide && AnswerKeys.shared.keyboard }
 
-    private var confirm: some View {
-        HStack(alignment: .bottom, spacing: 8) {
-            if Kit.wide {
-                if q.allowText { field } else { Spacer(minLength: 0) }
+    @ViewBuilder private var confirm: some View {
+        if Kit.wide, q.allowText {
+            let least = Kit.pick(CGFloat(0), pad: 174, mac: 140).grown
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .bottom, spacing: 8) {
+                    field.frame(minWidth: least, idealWidth: least, maxWidth: .infinity)
+                    pair
+                }
+                VStack(alignment: .trailing, spacing: 8) {
+                    field
+                    HStack(spacing: 8) { pair }
+                }
             }
-            AskPair(narrow: width <= 420, keys: keyed, pick: choose)
-                .environment(\.asksInRow, Kit.wide)
-                .disabled(connecting)
+        } else {
+            HStack(spacing: 8) {
+                if Kit.wide { Spacer(minLength: 0) }
+                pair
+            }
         }
+    }
+
+    private var pair: some View {
+        AskPair(narrow: width <= 420, keys: keyed, pick: choose)
+            .environment(\.asksInRow, Kit.wide)
+            .disabled(connecting)
     }
 
     private func choices(_ item: QuestionItemVm, _ now: Int) -> some View {

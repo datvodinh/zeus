@@ -12,6 +12,7 @@ struct ThreadScreen: View {
     @Environment(\.slim) private var slim
     let id: String
     var inbox: InInbox?
+    @State private var wide: CGFloat = 402
 
     private var details: Bool { nav.threadDetails == id && inbox == nil }
 
@@ -25,18 +26,23 @@ struct ThreadScreen: View {
                     page(tv)
                         .opacity(details && Kit.wide ? 0 : 1)
                         .allowsHitTesting(!details || !Kit.wide)
-                        .accessibilityHidden(details && Kit.wide)
+                        .accessibilityHidden(true, isEnabled: details && Kit.wide)
                     if details, Kit.wide {
                         Page { DetailRows(tv: tv) }.transition(.offset(x: 24).combined(with: .opacity)).region("details")
                     }
                 }
                 .animation(.settle, value: details)
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.size.width
+                } action: {
+                    wide = $0
+                }
                 .bar(title(tv)) {
                     line(tv)
                 } buttons: {
                     if let inbox { inbox.menu } else if tv.thread != nil, !details || !Kit.wide { ThreadMore(id: id) }
                 }
-                .sheet(isPresented: Binding(get: { details && !Kit.wide }, set: { if !$0 { nav.threadDetails = nil } })) {
+                .sheetOverKeyboard(isPresented: Binding(get: { details && !Kit.wide }, set: { if !$0 { nav.threadDetails = nil } })) {
                     SheetPage("Details") { DetailRows(tv: client.thread(id)) }.region("details")
                 }
             }
@@ -55,10 +61,10 @@ struct ThreadScreen: View {
 
     private func page(_ tv: ThreadView) -> some View {
         let t = tv.thread
-        let questions = tv.items.openQuestions
-        let front = questions.first
+        let front = tv.items.openQuestions.first
         let beside = slim && front != nil && Answers.shared.front[t?.project ?? ""] == front?.id
         let asks = front != nil
+        let inFeed = inbox == nil
         let target = nav.target?.step(thread: id, loaded: tv.loaded, candidates: nav.target?.candidates(tv.items) ?? [])
         return Loading(ready: tv.loaded, failed: client.loadFailure("this thread", loaded: tv.loaded, model: model)) {
             FeedScroll(
@@ -70,9 +76,16 @@ struct ThreadScreen: View {
                     FeedView(
                         items: tv.items, stream: Streams.thread(id), project: t.project, look: model.look(t.project),
                         now: .thread(tv, t, asks: asks, beside: beside), live: FeedLive(inTurn: t.active || asks, blocked: asks), loaded: tv.loaded,
-                        thread: t, threads: client.threads(t.project), pulls: tv.pulls
+                        thread: t, threads: client.threads(t.project), pulls: tv.pulls,
+                        endId: inFeed ? t.phase() == .failed ? "failed" : beside ? "" : front?.id ?? "" : ""
                     ) {
-                        if t.phase(asked: asks) != .done { LiveHero(tv: tv) }
+                        if !inFeed {
+                            if t.phase(asked: asks) != .done { LiveHero(tv: tv) }
+                        } else if t.phase() == .failed {
+                            FailedCard(id: id, tv: tv)
+                        } else if let front, !beside {
+                            Ask(q: front, from: .thread).card(Kit.now.radius.ask)
+                        }
                     } aside: {
                         ThreadAside(t: t)
                     }
@@ -81,17 +94,16 @@ struct ThreadScreen: View {
         } skeleton: {
             ThreadBlocks()
         }
+        .modifier(ThreadTop(id: id, tv: tv, asks: asks, on: inFeed))
+        .accessibilityHidden(nav.threadPlan == id && !tv.plan.isEmpty)
+        .overlay(alignment: .top) { PlanOver(id: id, tv: tv, asks: asks) }
         .lower {
             if let inbox {
                 Dock(asks: true) { inbox.ask }
             } else {
-                ThreadDock(id: id, tv: tv, question: beside ? nil : front)
+                ThreadDock(id: id, tv: tv)
             }
         }
-        .overlay(alignment: .top) {
-            if Kit.wide, nav.threadPlan == id, !tv.plan.isEmpty { PlanPanel(tv: tv, look: model.look(t?.project ?? "")) { nav.threadPlan = nil } }
-        }
-        .animation(.settle, value: nav.threadPlan)
         .screen()
         .region("thread-feed")
         .onChange(of: target == .drop, initial: true) { _, drop in if drop { nav.target = nil } }
@@ -103,7 +115,8 @@ struct ThreadScreen: View {
         if details, Kit.wide { return BarName(name: "Details", action: { press(tv) }, back: { nav.threadDetails = nil }) }
         return BarName(
             name: tv.thread?.title ?? "", look: Kit.wide && inbox == nil ? nil : model.look(tv.thread?.project ?? ""), extra: tv.step?.short ?? "",
-            id: "thread-capsule", action: { press(tv) }, back: inbox?.back)
+            says: Kit.wide && inbox == nil ? tv.status(asks: tv.items.openQuestions.first != nil) : "",
+            id: "thread-capsule", action: { press(tv) }, back: inbox?.back, width: inbox == nil ? min(480, max(120, wide - 136)) : nil)
     }
 
     @ViewBuilder private func line(_ tv: ThreadView) -> some View {
@@ -112,8 +125,8 @@ struct ThreadScreen: View {
             Text([project, tv.machine.isEmpty ? "" : "on \(tv.machine)"].filter { !$0.isEmpty }.joined(separator: ", "))
         } else if details, Kit.wide {
             Text(tv.thread?.title ?? "")
-        } else if !tv.place.isEmpty {
-            Text(tv.place).contentTransition(.numericText()).accessibilityIdentifier("thread-status")
+        } else if tv.thread != nil {
+            ThreadStatus(tv: tv, asks: tv.items.openQuestions.first != nil)
         }
     }
 
@@ -130,18 +143,17 @@ struct ThreadScreen: View {
             nav.threadDetails = id
             return
         }
-        withAnimation(.travel) { nav.threadPlan = nav.threadPlan == id ? nil : id }
+        nav.threadPlan = nav.threadPlan == id ? nil : id
     }
 }
 
 private struct ThreadAside: View {
     @Environment(AppModel.self) private var model
-    @Environment(Nav.self) private var nav
     let t: ThreadVm
 
     var body: some View {
         if t.state == "needs_you", !t.signIn.isEmpty {
-            Button("Sign In") { nav.open(.inboxItem(t.signIn)) }.buttonStyle(.main.small).accessibilityIdentifier("open-sign-in")
+            OpenSignIn(card: t.signIn)
         } else if t.state == "review_ready" {
             Button("Resolve") { Task { await model.act(t.id, "resolve") } }.buttonStyle(.quiet.small).accessibilityIdentifier("resolve-capsule")
         }

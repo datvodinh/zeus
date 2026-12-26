@@ -1,11 +1,10 @@
-import { Button, Row, Rows, Sheet, useLeave } from "@app/ui";
+import { Button, Row, Rows, Sheet, useDesk, useLeave } from "@app/ui";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Page } from "../../components/chrome/Page.tsx";
 import { Popup } from "../../components/form/Popup.tsx";
 import { Face } from "../../components/glass/index.ts";
 import { LookPicker, LookSheet } from "../../components/look/index.ts";
 import { RepositoryPicker } from "../../components/repository/RepositoryPicker.tsx";
-import { useWideWindow } from "../../hooks/page/useWide.ts";
 import { type Draft, useNewProject } from "./useNewProject.ts";
 
 type Part = "code" | "look";
@@ -22,7 +21,7 @@ export function NewProject({
   later?: boolean;
 }) {
   const draft = useNewProject(onCreated);
-  const wide = useWideWindow();
+  const wide = useDesk();
   const [part, setPart] = useState<Part>();
   const back = () => setPart(undefined);
   const start = (
@@ -143,7 +142,7 @@ function Choices({
         </p>
       )}
       <Rows>
-        <Row label="Code" value={draft.code} onClick={onCode} testId="project-code" />
+        <Row label="Code" value={draft.code} go onClick={onCode} testId="project-code" />
         {hosts.length === 0 ? (
           <Row
             label="Runs on"

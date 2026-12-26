@@ -6,12 +6,15 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net/http"
-	"strings"
+	"os"
+	"strconv"
 	"sync"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"google.golang.org/protobuf/encoding/protojson"
 
 	"example.com/app/project/blob"
@@ -38,7 +41,7 @@ type CheckpointConfig struct {
 	Keep     time.Duration
 }
 
-// Checkpoints keeps a thread's work at each turn end, so a run can go on from it on another computer.
+// Checkpoints keeps a thread's work, so a run can go on from it on another computer.
 type Checkpoints struct {
 	cfg     CheckpointConfig
 	q       *store.Queries
@@ -64,7 +67,8 @@ func NewCheckpoints(cfg CheckpointConfig, q *store.Queries, log *eventlog.Log, b
 // keepCheckpoints is how many checkpoints a thread keeps; older ones are deleted as new ones arrive.
 const keepCheckpoints = 3
 
-// Put takes a thread's work at a turn end from the machine running it, sealed with the project's key.
+// Put takes a thread's work from the machine running it, sealed with the project's key: at a turn end, or midway in a turn
+// that lasts. Nobody sees anything of that one unless the machine does not come back.
 func (s *Checkpoints) Put(w http.ResponseWriter, r *http.Request) {
 	mid, code, why := s.pairing.CertMachine(r)
 	if code != 0 {
@@ -87,19 +91,28 @@ func (s *Checkpoints) Put(w http.ResponseWriter, r *http.Request) {
 		Kind    string   `json:"kind"`
 		Pushed  string   `json:"pushed"`
 		Dropped []string `json:"dropped"`
+		// Line is the last one in the journal of the thread's agent whose work this has.
+		Line   int64 `json:"line"`
+		Midway bool  `json:"midway"`
 		// Counts are what the work changes; a checkpoint whose work went to a branch has none.
 		Files     int32 `json:"changed_files"`
 		Additions int32 `json:"additions"`
 		Deletions int32 `json:"deletions"`
 	}
-	if json.Unmarshal(raw, &meta) != nil || (meta.Kind != "git" && meta.Kind != "files") {
+	if json.Unmarshal(raw, &meta) != nil || (meta.Kind != "git" && meta.Kind != "files") || meta.Line < 0 {
 		http.Error(w, "bad checkpoint meta", http.StatusBadRequest)
 		return
 	}
 	id := ids.New("ck")
 	n, err := s.blobs.Put(t.ProjectID, id, r.Body, s.limits().MaxBytes)
+	if err == nil && r.ContentLength >= 0 && n != r.ContentLength {
+		// A broker of an earlier version passes an upload that broke off on as if it were whole.
+		err = errors.Join(fmt.Errorf("%d bytes came of %d", n, r.ContentLength), s.blobs.Delete(id))
+	}
 	if errors.Is(err, blob.ErrTooBig) {
-		s.tooBig(context.WithoutCancel(ctx), t, run, meta.Kind)
+		if !meta.Midway {
+			s.tooBig(context.WithoutCancel(ctx), t, run, meta.Kind)
+		}
 		http.Error(w, "checkpoint is over the size limit", http.StatusRequestEntityTooLarge)
 		return
 	}
@@ -113,15 +126,12 @@ func (s *Checkpoints) Put(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "could not keep the checkpoint", http.StatusInternalServerError)
 		return
 	}
-	if meta.Kind == "git" && meta.Pushed == "" {
+	rows, _ := s.q.ListCheckpoints(ctx, t.ID)
+	if len(rows) > 0 && rows[0].ID == id && meta.Kind == "git" && meta.Pushed == "" && !meta.Midway {
 		s.keepChanges(ctx, t, &pb.Changes{Files: meta.Files, Additions: meta.Additions, Deletions: meta.Deletions, AsOfMs: time.Now().UnixMilli()})
 	}
-	if rows, err := s.q.ListCheckpoints(ctx, t.ID); err == nil {
-		for i, c := range rows {
-			if i >= keepCheckpoints {
-				s.drop(ctx, c)
-			}
-		}
+	for _, c := range rows[min(keepCheckpoints, len(rows)):] {
+		s.drop(ctx, c)
 	}
 	s.host.Audit(ctx, mid, "checkpoint.put", map[string]any{"thread": t.ID, "run": run.ID, "bytes": n, "kind": meta.Kind, "pushed": meta.Pushed, "left_out": len(meta.Dropped)})
 	w.Header().Set("Content-Type", "application/json")
@@ -169,20 +179,45 @@ func (s *Checkpoints) Get(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "this thread has no checkpoint", http.StatusNotFound)
 		return
 	}
+	// Whoever gets less of it than this knows that it is not whole.
 	w.Header().Set("Content-Type", "application/gzip")
-	if err := s.blobs.Get(t.ProjectID, c.ID, w); err != nil {
+	w.Header().Set("Content-Length", strconv.FormatInt(c.Size, 10))
+	sent := &begun{Writer: w}
+	if err := s.blobs.Get(t.ProjectID, c.ID, sent); err != nil {
 		s.logger.Error("checkpoint get", "checkpoint", c.ID, "err", err)
+		switch {
+		case sent.has:
+		case errors.Is(err, os.ErrNotExist):
+			http.Error(w, "the checkpoint is not there any more", http.StatusNotFound)
+		default:
+			http.Error(w, "could not read the checkpoint", http.StatusInternalServerError)
+		}
+		return
 	}
 	s.host.Audit(ctx, mid, "checkpoint.get", map[string]string{"thread": t.ID, "run": run.ID, "checkpoint": c.ID})
 }
 
+// begun says whether something was written.
+type begun struct {
+	io.Writer
+	has bool
+}
+
+func (b *begun) Write(p []byte) (int, error) {
+	b.has = true
+	return b.Writer.Write(p)
+}
+
 // For is the checkpoint a new run restores: the latest one, when it was made on another machine.
-func (s *Checkpoints) For(ctx context.Context, t store.Thread, run store.Run) *pb.Checkpoint {
+func (s *Checkpoints) For(ctx context.Context, t store.Thread, run store.Run) (*pb.Checkpoint, error) {
 	c, err := s.q.LatestCheckpoint(ctx, t.ID)
-	if err != nil || pgval.Text(c.MachineID) == pgval.Text(run.MachineID) {
-		return nil
+	switch {
+	case errors.Is(err, pgx.ErrNoRows), err == nil && c.MachineID == run.MachineID:
+		return nil, nil
+	case err != nil:
+		return nil, err
 	}
-	return &pb.Checkpoint{Id: c.ID, MetaJson: string(c.Meta), Size: c.Size, FromMachine: s.host.MachineName(ctx, pgval.Text(c.MachineID))}
+	return &pb.Checkpoint{Id: c.ID, MetaJson: string(c.Meta), Size: c.Size, FromMachine: s.host.MachineName(ctx, pgval.Text(c.MachineID))}, nil
 }
 
 func (s *Checkpoints) drop(ctx context.Context, c store.Checkpoint) {
@@ -224,7 +259,7 @@ func (s *Checkpoints) limits() CheckpointConfig {
 }
 
 // tooBig: the work is over the size a move carries. A git worktree goes to origin as a work branch (a
-// branch of its own, never the default one), so a move fetches it; plain folders say a move starts from the summary.
+// branch of its own, never the default one), so a move fetches it; plain folders say that a move leaves them behind.
 func (s *Checkpoints) tooBig(ctx context.Context, t store.Thread, run store.Run, kind string) {
 	maxBytes := s.limits().MaxBytes
 	limit := fmt.Sprintf("%d MB", maxBytes>>20)
@@ -233,7 +268,7 @@ func (s *Checkpoints) tooBig(ctx context.Context, t store.Thread, run store.Run,
 	}
 	if kind != "git" {
 		s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "cktoobig:" + t.ID, Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{
-			Text: "The work is over " + limit + ", too big to carry to another machine; a move would start from the summary",
+			Text: "The work is over " + limit + ", too big to carry to another machine; a move would leave it behind",
 		}}})
 		return
 	}
@@ -252,38 +287,4 @@ func (s *Checkpoints) tooBig(ctx context.Context, t store.Thread, run store.Run,
 	if d := s.online.Get(pgval.Text(run.MachineID)); d != nil {
 		_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunPushBranch{RunPushBranch: &pb.RunPushBranch{Run: run.ID, Branch: branch}}})
 	}
-}
-
-// PushDecided: an older Inbox card for pushing the work branch was allowed; the machine running the thread pushes it.
-func (s *Checkpoints) PushDecided(ctx context.Context, ap *pb.Approval, allowed bool) {
-	if !allowed {
-		return
-	}
-	branch := ""
-	for _, f := range ap.Facts {
-		if v, ok := strings.CutPrefix(f, "branch "); ok {
-			branch = v
-		}
-	}
-	run, err := s.q.ActiveRunForThread(ctx, ap.Thread)
-	if err != nil || branch == "" {
-		s.host.Emit(ctx, eventlog.ThreadStream(ap.Thread), &pb.StreamEvent{Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{Text: "The work branch is pushed at the next turn end, when the thread runs again"}}})
-		return
-	}
-	if d := s.online.Get(pgval.Text(run.MachineID)); d != nil {
-		_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunPushBranch{RunPushBranch: &pb.RunPushBranch{Run: run.ID, Branch: branch}}})
-	}
-}
-
-// ChecklistText is the thread's latest checklist, for a run that continues elsewhere.
-func (s *Checkpoints) ChecklistText(ctx context.Context, thread string) string {
-	evs, err := s.log.Last(ctx, eventlog.ThreadStream(thread), []string{"plan"}, 1)
-	if err != nil || len(evs) == 0 {
-		return ""
-	}
-	var b strings.Builder
-	for _, st := range evs[0].GetPlan().GetSteps() {
-		fmt.Fprintf(&b, "- [%s] %s\n", st.State, st.Text)
-	}
-	return strings.TrimSpace(b.String())
 }

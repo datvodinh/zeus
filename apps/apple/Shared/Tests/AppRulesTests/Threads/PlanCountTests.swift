@@ -15,7 +15,7 @@ struct PlanCountTests {
 
     @Test("before its steps have loaded, the thread's own count stands in")
     func ownCount() {
-        #expect(PlanCount(steps: [], done: false, now: 0, total: 5)?.words == "Step 1 of 5")
+        #expect(PlanCount(steps: [], done: false, now: 0, total: 5)?.short == "1/5")
         #expect(PlanCount(steps: [], done: false, now: 0, total: 0) == nil)
     }
 

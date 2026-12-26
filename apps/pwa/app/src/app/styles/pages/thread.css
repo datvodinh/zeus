@@ -1,3 +1,72 @@
+.nav > .mid:has(> .fills) {
+  width: min(480px, calc(100% - 136px));
+  max-width: none;
+}
+.cap.fills {
+  width: 100%;
+}
+.fills > .one {
+  flex: 1;
+  text-align: left;
+}
+.fills > .t2 {
+  color: var(--t3);
+}
+.status {
+  max-width: 100%;
+  min-height: 22px;
+  color: var(--t2);
+  text-align: center;
+  transition: opacity var(--fade);
+}
+.status.off {
+  opacity: 0;
+}
+.standing {
+  animation: title-in var(--fade);
+}
+.standing.loud {
+  color: var(--t1);
+  font-weight: 600;
+}
+.strip {
+  width: 100%;
+  max-width: 480px;
+  animation: menu-in var(--settle);
+  transform-origin: 50% 0;
+}
+.strip > button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 18px 8px 8px;
+  border-radius: 22px;
+}
+.strip > button:disabled {
+  opacity: 1;
+}
+.strip .pic {
+  flex: none;
+  width: 90px;
+  height: 56px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--screen);
+  transition: opacity var(--fade);
+}
+.strip .pic.off {
+  opacity: 0.4;
+}
+[data-desk] .strip > button {
+  padding: 6px 14px 6px 6px;
+  border-radius: 16px;
+}
+[data-desk] .strip .pic {
+  width: 64px;
+  height: 40px;
+  border-radius: 10px;
+}
 .page > .dim {
   position: absolute;
   z-index: 15;
@@ -6,7 +75,7 @@
   position: absolute;
   left: 16px;
   right: 16px;
-  top: var(--navt);
+  top: calc(var(--navt) + 54px);
   z-index: 25;
   max-width: 480px;
   max-height: 60vh;
@@ -33,14 +102,30 @@
   align-items: center;
   gap: 12px;
   min-height: 44px;
-  padding: 8px 20px;
+  padding: 10px 18px;
+}
+.plan .mark {
+  display: grid;
+  place-items: center;
+  align-self: flex-start;
+  flex: none;
+  width: 24px;
+  height: 23px;
+}
+.plan .mark > i {
+  width: 17px;
+  height: 17px;
+  border: 1.6px solid var(--t3);
+  border-radius: 50%;
 }
 .plan .now {
   font-weight: 600;
 }
+.plan .now > .mark > i {
+  border-color: var(--t1);
+}
 .plan .face {
-  --s: 34px;
-  margin: -6px -4px -6px 0;
+  --s: 30px;
 }
 [data-desk] .glass.plan {
   z-index: 45;
@@ -71,6 +156,7 @@
 }
 [data-desk] .plan .face {
   --s: 24px;
+  margin: -6px -4px -6px 0;
 }
 
 .i.count {

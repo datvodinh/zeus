@@ -1,12 +1,13 @@
 # Persistent agents
 
-> Status, 2026-12-10: Designing. Findings, research and the design are written and all 30 questions answered; the
-> prototype waits for the owner's review; the [code audit](audit_code_2026-12-10.md) orders the work; nothing built.
+> Status, 2026-12-24: Dropped by the owner, and nothing of it is built. Agents are ephemeral: one is there for its thread
+> and ends with it. The coordinator keeps the project's progress and memory and hands them to the agent of each new
+> thread. This page stays as it was designed on 2026-12-10.
 > Scope: `proto/`, `project/` (a new agents package, sessions, threads, placement, memory brief), `worker/daemon`
 > (the brief, the debrief), outside events waking an agent, the apps (agents in a project, Settings > Harnesses),
 > `docs/product/`; contract change: yes (an agent with a role, a thread's agent and requester, a pinned worker);
 > migration: likely (a thread's agent), settled in the plan.
-> Plan: not written yet (stage 3, after the spec is approved).
+> Plan: none.
 
 | Doc | What it holds |
 | --- | --- |

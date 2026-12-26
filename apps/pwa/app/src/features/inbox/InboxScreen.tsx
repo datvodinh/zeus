@@ -1,5 +1,5 @@
-import { type ApprovalVm, stepped } from "@app/client";
-import { cx, SwipeDelete } from "@app/ui";
+import { type ApprovalVm, type Client, stepped } from "@app/client";
+import { cx, SwipeDelete, useDesk } from "@app/ui";
 import { type KeyboardEvent, type ReactNode, useEffect } from "react";
 import { type MoreItem, MoreMenu } from "../../components/chrome/MoreMenu.tsx";
 import { NavButton } from "../../components/chrome/NavButton.tsx";
@@ -10,7 +10,6 @@ import { outcome } from "../../feed/question/answers.ts";
 import { undoAnswer } from "../../feed/question/held.ts";
 import type { InInbox } from "../../feed/question/inInbox.tsx";
 import { PlaceContext } from "../../hooks/page/usePlace.ts";
-import { useWideWindow } from "../../hooks/page/useWide.ts";
 import { useClient } from "../../hooks/useClient.ts";
 import { useLook } from "../../hooks/useLook.ts";
 import { useNow } from "../../hooks/useNow.ts";
@@ -30,13 +29,24 @@ export interface Place extends InInbox {
   thread: string;
 }
 
+function refuse(c: Client, it: Item) {
+  switch (it.kind) {
+    case "question":
+      return c.request("questionAnswer", { id: it.id, answers: [], from: "inbox", dismiss: true });
+    case "step":
+      return c.request("approvalResolve", { id: it.id, decision: "deny", scope: "once" });
+    case "login":
+      return c.request("signInClose", { machine: it.l.machine, harness: it.l.harness });
+  }
+}
+
 const pathOf = (it: Item | undefined) => (it ? `/inbox/${encodeURIComponent(it.id)}` : "/inbox");
 
 const go = (it: Item | undefined) => navigate(pathOf(it), true);
 
 export function InboxScreen({ id, beside }: { id?: string; beside?: (p: Place) => ReactNode }) {
   const c = useClient();
-  const wide = useWideWindow();
+  const wide = useDesk();
   const now = useNow(30_000);
   const { items, loaded } = useItems();
   const found = id ? named(items, id) : undefined;
@@ -50,16 +60,14 @@ export function InboxScreen({ id, beside }: { id?: string; beside?: (p: Place) =
     const i = items.indexOf(it);
     if (it === shown) go(items[i + 1] ?? items[i - 1]);
   };
-  const remove = (it: Item) => {
-    if (it.kind === "login") return undefined;
-    return () => {
-      pass(it);
-      const send =
-        it.kind === "question"
-          ? () => c.request("questionAnswer", { id: it.id, answers: [], from: "inbox", dismiss: true })
-          : () => c.request("approvalResolve", { id: it.id, decision: "deny", scope: "once" });
-      later(it.id, "Deleted", send, () => go(it));
-    };
+  const remove = (it: Item) => () => {
+    pass(it);
+    later(
+      it.id,
+      "Deleted",
+      () => refuse(c, it),
+      () => go(it),
+    );
   };
   const decide = async (
     it: Item,
@@ -95,6 +103,7 @@ export function InboxScreen({ id, beside }: { id?: string; beside?: (p: Place) =
         });
       }}
       decide={(decision, scope = "once") => it.kind === "step" && void decide(it, it.a, decision, scope)}
+      onClose={remove(it)}
     />
   );
   const keys = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -103,30 +112,23 @@ export function InboxScreen({ id, beside }: { id?: string; beside?: (p: Place) =
     const rows = [...e.currentTarget.querySelectorAll<HTMLElement>(".irow")];
     const at = rows.indexOf(document.activeElement as HTMLElement);
     const it = items[at];
-    const out = it && remove(it);
-    if (!out) return;
+    if (!it) return;
     e.preventDefault();
     (rows[at + 1] ?? rows[at - 1])?.focus();
-    out();
+    remove(it)();
   };
   const clear = loaded && items.length === 0;
-  const rows = items.map((it) => {
-    const out = remove(it);
-    const row =
-      it === shown && !wide ? (
-        <OpenCard key={it.id} it={it} now={now} onDelete={out}>
+  const rows = items.map((it) => (
+    <SwipeDelete key={it.id} onDelete={remove(it)}>
+      {it === shown && !wide ? (
+        <OpenCard it={it} now={now} onDelete={remove(it)}>
           {ask}
         </OpenCard>
       ) : (
-        <ItemRow it={it} on={wide && it === shown} now={now} onOpen={() => go(it)} onDelete={out} />
-      );
-    if (!out) return <div key={it.id}>{row}</div>;
-    return (
-      <SwipeDelete key={it.id} onDelete={out}>
-        {row}
-      </SwipeDelete>
-    );
-  });
+        <ItemRow it={it} on={wide && it === shown} now={now} onOpen={() => go(it)} onDelete={remove(it)} />
+      )}
+    </SwipeDelete>
+  ));
   const list = (
     <Page
       kind="list"
@@ -145,7 +147,6 @@ export function InboxScreen({ id, beside }: { id?: string; beside?: (p: Place) =
     </Page>
   );
   if (!wide || !shown) return list;
-  const out = remove(shown);
   const { project, thread, from } = aboutOf(shown);
   const menu: MoreItem[] = [
     ...(thread
@@ -153,9 +154,7 @@ export function InboxScreen({ id, beside }: { id?: string; beside?: (p: Place) =
       : project
         ? [{ label: "Open Project", onClick: () => navigate(`/p/${project}`), testId: "item-project" }]
         : []),
-    ...(out
-      ? [{ label: "Delete", danger: true, divider: !!project, onClick: out, testId: "item-delete" }]
-      : []),
+    { label: "Delete", danger: true, divider: !!project, onClick: remove(shown), testId: "item-delete" },
   ];
   const left = (
     <NavButton icon="chevL" label="Inbox" className="to-list" onClick={() => navigate("/inbox", true)} />
@@ -211,7 +210,7 @@ function OpenCard({
 }: {
   it: Item;
   now: number;
-  onDelete?: () => void;
+  onDelete: () => void;
   children: (
     it: Item,
     from: { who: ReactNode; at: ReactNode; look?: ReturnType<typeof useLook> },
@@ -219,14 +218,10 @@ function OpenCard({
 }) {
   const { from, project, thread } = aboutOf(it);
   const look = useLook(project);
-  const hold = useHold(() =>
-    onDelete
-      ? {
-          testId: "inbox-menu",
-          items: [{ label: "Delete", danger: true, onSelect: onDelete, testId: "hold-delete-inbox" }],
-        }
-      : null,
-  );
+  const hold = useHold(() => ({
+    testId: "inbox-menu",
+    items: [{ label: "Delete", danger: true, onSelect: onDelete, testId: "hold-delete-inbox" }],
+  }));
   const to = thread ? `/t/${thread}` : project && `/p/${project}`;
   const who = to ? (
     <button type="button" className="press one" onClick={() => navigate(to)} data-testid="item-from">

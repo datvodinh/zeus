@@ -1182,6 +1182,10 @@ pub struct Project {
     /// Machines (Machine ids) one of the project's open threads may use, and no other thread: an Allow Once.
     #[prost(string, repeated, tag="34")]
     pub machines_once: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// The cards in the project's chat you closed (v1.101): `repository`, which asks for the project's repository. No
+    /// app shows a closed one again; what it offered stays in the project's settings.
+    #[prost(string, repeated, tag="35")]
+    pub closed: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 /// LastMessage is a project row's preview. The apps write the prefix ("You: ", "Fix currency: ").
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1238,7 +1242,7 @@ pub struct Thread {
     /// Set when a schedule started it ("Scheduled · daily 8 AM").
     #[prost(string, tag="16")]
     pub schedule_label: ::prost::alloc::string::String,
-    /// When paused: user (you paused it; Resume carries the last summary) | no_computer (nothing fits; reason and fix say why).
+    /// When paused: user (you paused it; Resume goes on with what was left open) | no_computer (nothing fits; reason and fix say why).
     #[prost(string, tag="17")]
     pub pause_reason: ::prost::alloc::string::String,
     /// Messages from other threads: accept | ask | refuse. Empty inherits Settings.inbound.
@@ -1364,16 +1368,18 @@ pub struct Machine {
     /// Twelve characters in three groups ("K7QF 2MXD 9RTA") from its public key; the daemon prints the same while it pairs.
     #[prost(string, tag="29")]
     pub fingerprint: ::prost::alloc::string::String,
-    /// What is left to finish on it, as its daemon found at start and each hour (v1.72): kept in memory while it is
-    /// online, so empty while it is offline, once all is done, or from a daemon too old to say.
+    /// What is left to finish on it, as its daemon found at start and each hour (v1.72). Empty while offline or once done.
     #[prost(message, repeated, tag="30")]
     pub setup: ::prost::alloc::vec::Vec<SetupItem>,
     /// What you set for it on its page. Unset for a daemon too old to take any.
     #[prost(message, optional, tag="31")]
     pub settings: ::core::option::Option<MachineSettingsState>,
-    /// Its daemon keeps the journals of its agents itself (v1.96): see AgentStay.
+    /// Its daemon keeps the journals of all its agents itself (v1.98): see AgentStay. Nobody reads `agents`, v1.96's word.
+    #[deprecated]
     #[prost(bool, tag="32")]
     pub agents: bool,
+    #[prost(bool, tag="33")]
+    pub all_agents: bool,
 }
 /// SetupItem is one thing to finish on a computer, in its daemon's words. key: service | linger | autologin | harness.
 /// command is what fixes it, to copy and run there; empty when it is a setting to change by hand.
@@ -1389,7 +1395,7 @@ pub struct SetupItem {
     pub command: ::prost::alloc::string::String,
 }
 /// MachineSignIn is whether one agent's CLI is signed in on a computer. The broker stores this and nothing of the
-/// sign-in itself: no token, no key.
+/// sign-in itself: no token, no key. starts (v1.100): an app can start that sign-in there, see SignInStart.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct MachineSignIn {
     #[prost(string, tag="1")]
@@ -1405,6 +1411,8 @@ pub struct MachineSignIn {
     pub account: ::prost::alloc::string::String,
     #[prost(string, tag="5")]
     pub plan: ::prost::alloc::string::String,
+    #[prost(bool, tag="6")]
+    pub starts: bool,
 }
 /// MachineHardware is what a computer has, as its daemon reads it. A field it could not read is empty or 0.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1757,6 +1765,315 @@ pub struct RuleInfo {
     #[prost(int64, tag="9")]
     pub created_ms: i64,
 }
+/// ModelInfo is one model a harness's own CLI lists for its sign-in (never a list kept in this repo).
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ModelInfo {
+    /// What the CLI takes as its model (--model, model/list id, ACP modelId).
+    #[prost(string, tag="1")]
+    pub id: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub name: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub description: ::prost::alloc::string::String,
+    /// The model's maker, for harnesses that take any provider (OpenCode groups by it).
+    #[prost(string, tag="4")]
+    pub provider: ::prost::alloc::string::String,
+    /// The CLI's own default for this sign-in.
+    #[prost(bool, tag="5")]
+    pub is_default: bool,
+    /// The CLI keeps it out of its own picker.
+    #[prost(bool, tag="6")]
+    pub hidden: bool,
+    /// Reasoning effort levels the model takes, in the CLI's order; empty when it takes none.
+    #[prost(string, repeated, tag="7")]
+    pub efforts: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(string, tag="8")]
+    pub default_effort: ::prost::alloc::string::String,
+}
+/// Models is a harness's model catalog as its CLI last listed it on a machine.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct Models {
+    #[prost(string, tag="1")]
+    pub harness: ::prost::alloc::string::String,
+    /// The sign-in the list was read with on that computer: subscription | api_key.
+    #[prost(string, tag="2")]
+    pub login: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag="3")]
+    pub models: ::prost::alloc::vec::Vec<ModelInfo>,
+    #[prost(int64, tag="4")]
+    pub fetched_ms: i64,
+    #[prost(string, tag="5")]
+    pub cli_version: ::prost::alloc::string::String,
+    /// A new probe is running; the list is shown as it is and updated in place.
+    #[prost(bool, tag="6")]
+    pub refreshing: bool,
+    /// Why the last probe failed: offline (no computer with the CLI online) or the CLI's error.
+    #[prost(string, tag="7")]
+    pub error: ::prost::alloc::string::String,
+    /// The machine whose CLI answered.
+    #[prost(string, tag="8")]
+    pub machine_name: ::prost::alloc::string::String,
+}
+/// ModelsList returns a harness's model catalog. refresh asks a computer's CLI again even when the list is new.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ModelsList {
+    #[prost(string, tag="1")]
+    pub harness: ::prost::alloc::string::String,
+    #[prost(bool, tag="2")]
+    pub refresh: bool,
+}
+/// ModelsProbe, broker to daemon: list this harness's models with its CLI, signed in as its runs on this computer
+/// are, and answer with ModelsReport.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ModelsProbe {
+    #[prost(string, tag="1")]
+    pub harness: ::prost::alloc::string::String,
+}
+/// ModelsReport answers ModelsProbe: the CLI's list, or why it could not list.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct ModelsReport {
+    #[prost(message, optional, tag="1")]
+    pub models: ::core::option::Option<Models>,
+}
+/// CredentialSet stores a secret for an outside system. Values are write-only. Never a model sign-in or key: those
+/// stay on the worker.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct CredentialSet {
+    /// connection | github_token. env_var, secret, ssh_key and login are connections since v1.77.
+    #[prost(string, tag="1")]
+    pub kind: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub name: ::prost::alloc::string::String,
+    #[prost(string, tag="4")]
+    pub provider: ::prost::alloc::string::String,
+    /// Empty keeps the stored value (scope changes only).
+    #[prost(string, tag="5")]
+    pub value: ::prost::alloc::string::String,
+    #[prost(int64, tag="6")]
+    pub expires_ms: i64,
+    /// Where it may be used: machine names; empty = any.
+    #[prost(string, repeated, tag="7")]
+    pub machines: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// A connection: what outside system it connects to and what for, in your words. Agents read it to work out how to
+    /// connect; it is never a secret.
+    #[prost(string, tag="11")]
+    pub description: ::prost::alloc::string::String,
+    /// A connection's values, each the variable a run gets it as. They replace the stored set: a key left out is
+    /// removed, and an empty value keeps the stored one. None at all keeps every value (a change of scope only).
+    #[prost(message, repeated, tag="12")]
+    pub values: ::prost::alloc::vec::Vec<CredentialValue>,
+    /// A connection: the hosts its values are used at (api.stripe.com, *.supabase.co), optional. The run's brief
+    /// names them and its egress allowlist admits them (D20); they guard nothing on their own.
+    #[prost(string, repeated, tag="13")]
+    pub hosts: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
+/// CredentialValue is one value of a connection: the variable it reaches a run as, and the value (write-only).
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CredentialValue {
+    /// An environment variable name: capitals, digits and _, not starting with a digit.
+    #[prost(string, tag="1")]
+    pub key: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub value: ::prost::alloc::string::String,
+}
+/// CredentialRevoke ends every live lease of a credential; with delete, removes it too.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CredentialRevoke {
+    #[prost(string, tag="1")]
+    pub kind: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub name: ::prost::alloc::string::String,
+    #[prost(bool, tag="4")]
+    pub delete: bool,
+}
+/// CredentialList returns names only.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CredentialList {
+}
+/// LeaseGet asks for the secrets a run's thread needs (its connections), short-lived.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct LeaseGet {
+    #[prost(string, tag="1")]
+    pub run: ::prost::alloc::string::String,
+}
+/// Lease is the secrets a run asked for, as environment variables for one process, and when they expire. It never
+/// carries a model sign-in or key: an agent runs on what its own computer is signed in with.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct Lease {
+    #[prost(map="string, string", tag="1")]
+    pub env: ::std::collections::HashMap<::prost::alloc::string::String, ::prost::alloc::string::String>,
+    #[prost(int64, tag="2")]
+    pub expires_ms: i64,
+    /// The leased connections that name hosts, for the run's brief; their values are in env like every other.
+    #[prost(message, repeated, tag="11")]
+    pub connectors: ::prost::alloc::vec::Vec<LeasedConnector>,
+}
+/// LeasedConnector is one connection a run leased and the hosts it is used at, without its values.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct LeasedConnector {
+    #[prost(string, tag="1")]
+    pub name: ::prost::alloc::string::String,
+    #[prost(string, repeated, tag="2")]
+    pub hosts: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+}
+/// BoxKey is the key a computer takes sealed messages on: an X25519 key signed by its machine key, with the machine
+/// certificate the broker CA issued. Any paired computer can check it against the CA it pinned at pairing.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct BoxKey {
+    #[prost(string, tag="1")]
+    pub machine: ::prost::alloc::string::String,
+    /// The machine certificate, DER.
+    #[prost(bytes="vec", tag="2")]
+    pub cert: ::prost::alloc::vec::Vec<u8>,
+    #[prost(bytes="vec", tag="3")]
+    pub key: ::prost::alloc::vec::Vec<u8>,
+    /// The machine key's signature over "box-key-v1\n" and key.
+    #[prost(bytes="vec", tag="4")]
+    pub sig: ::prost::alloc::vec::Vec<u8>,
+}
+/// LoginReport is a device-code sign-in running on this machine (login.required in the Inbox), or its end. The
+/// sign-in is the CLI's own and what it produces stays on the machine: the broker passes the code and the page on.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct LoginReport {
+    #[prost(string, tag="1")]
+    pub harness: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub code: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub url: ::prost::alloc::string::String,
+    #[prost(int64, tag="4")]
+    pub expires_ms: i64,
+    /// done ends the sign-in: ok when it worked.
+    #[prost(bool, tag="5")]
+    pub done: bool,
+    #[prost(bool, tag="6")]
+    pub ok: bool,
+    /// The run waiting on it, if any; for a coordinator the wake.
+    #[prost(string, tag="7")]
+    pub run: ::prost::alloc::string::String,
+    /// Why it failed, in the CLI's words.
+    #[prost(string, tag="12")]
+    pub error: ::prost::alloc::string::String,
+}
+/// LoginRequired is an Inbox item for a device-code login, or login.expiring.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct LoginRequired {
+    #[prost(string, tag="1")]
+    pub harness: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub machine: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub machine_name: ::prost::alloc::string::String,
+    #[prost(string, tag="4")]
+    pub code: ::prost::alloc::string::String,
+    #[prost(string, tag="5")]
+    pub url: ::prost::alloc::string::String,
+    #[prost(int64, tag="6")]
+    pub expires_ms: i64,
+    /// paste: no code to type on the page; the page shows one to paste back here (LoginCode).
+    #[prost(bool, tag="7")]
+    pub paste: bool,
+    /// You closed its card (SignInClose): there is nothing left to do, and a fresh code does not bring it back.
+    #[prost(bool, tag="8")]
+    pub closed: bool,
+}
+/// SignInStart starts an agent's own device sign-in on a computer, the one a run there raises by itself (v1.100). An
+/// app sends it when you press Sign In: the answer comes once the code is in the Inbox (login.required), or says in the
+/// CLI's words why there is none. The broker sends it on to the computer. MachineSignIn.starts says where it works.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SignInStart {
+    #[prost(string, tag="1")]
+    pub machine: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub harness: ::prost::alloc::string::String,
+}
+/// SignInClose takes a sign-in's card out of every Inbox (v1.101): login.required follows with nothing left to do. A
+/// fresh code for the same sign-in does not bring it back; Sign In does (SignInStart), and so does a run that started
+/// after you closed it and needs it. The broker answers it.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct SignInClose {
+    #[prost(string, tag="1")]
+    pub machine: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub harness: ::prost::alloc::string::String,
+}
+/// AgentToolCall is an agent MCP tool call from a session, relayed by its daemon.
+/// GitCredentialGet asks for a credential for one git remote (the daemon's git credential helper). The broker answers
+/// only for the forge it holds an app for and only for the run's task repositories.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GitCredentialGet {
+    #[prost(string, tag="1")]
+    pub run: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub protocol: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub host: ::prost::alloc::string::String,
+    /// owner/name(.git) when credential.useHttpPath is on. With run and no protocol or host: the daemon has no checkout
+    /// of that task repository and clones it, so the answer also carries its remote.
+    #[prost(string, tag="4")]
+    pub path: ::prost::alloc::string::String,
+    /// Set instead of run by the computer that keeps the project's clone (its coordinator's computer): the
+    /// credential for that project's repository. protocol, host and path may then be empty.
+    #[prost(string, tag="5")]
+    pub project: ::prost::alloc::string::String,
+    /// Set instead of run by a computer's editor: a credential for the repository of one of that editor session's
+    /// trees, for the person who opened it.
+    #[prost(string, tag="6")]
+    pub editor_session: ::prost::alloc::string::String,
+    /// With editor_session: the threads whose trees the session shows and the person who opened it. The broker sets
+    /// both from its own record of the session; what a computer sends in them is replaced.
+    #[prost(string, repeated, tag="7")]
+    pub threads: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(string, tag="8")]
+    pub person: ::prost::alloc::string::String,
+}
+/// GitCredential is a short-lived token for git over HTTPS; empty when the broker has none for that remote.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct GitCredential {
+    #[prost(string, tag="1")]
+    pub username: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub password: ::prost::alloc::string::String,
+    #[prost(int64, tag="3")]
+    pub expires_ms: i64,
+    /// For a project's clone, or a run's clone of a task repository: the repository's remote
+    /// (<https://github.com/owner/name.git>).
+    #[prost(string, tag="4")]
+    pub url: ::prost::alloc::string::String,
+}
+/// CredentialInfo is a credential name without its value.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct CredentialInfo {
+    #[prost(string, tag="1")]
+    pub kind: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub name: ::prost::alloc::string::String,
+    #[prost(string, tag="4")]
+    pub provider: ::prost::alloc::string::String,
+    #[prost(int64, tag="5")]
+    pub expires_ms: i64,
+    #[prost(int64, tag="6")]
+    pub updated_ms: i64,
+    #[prost(string, repeated, tag="7")]
+    pub machines: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(message, repeated, tag="11")]
+    pub leases: ::prost::alloc::vec::Vec<LeaseInfo>,
+    /// Last characters of the value, for recognition (never the value).
+    #[prost(string, tag="12")]
+    pub hint: ::prost::alloc::string::String,
+    /// A connection's description and the variables its values reach a run as, with their hints.
+    #[prost(string, tag="13")]
+    pub description: ::prost::alloc::string::String,
+    #[prost(message, repeated, tag="14")]
+    pub keys: ::prost::alloc::vec::Vec<CredentialKey>,
+    /// A connection's hosts (CredentialSet).
+    #[prost(string, repeated, tag="15")]
+    pub hosts: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Where a connection is allowed now: each thread a person allowed it in that has not resolved, and each schedule a
+    /// person saved naming it (v1.80).
+    #[prost(message, repeated, tag="17")]
+    pub allowed: ::prost::alloc::vec::Vec<ConnectionUse>,
+}
 /// LeaseInfo is one live credential lease.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct LeaseInfo {
@@ -1772,6 +2089,51 @@ pub struct LeaseInfo {
     pub issued_ms: i64,
     #[prost(int64, tag="6")]
     pub expires_ms: i64,
+}
+/// ConnectionUse is one thread or one schedule a connection is allowed in.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct ConnectionUse {
+    /// Set for a thread.
+    #[prost(string, tag="1")]
+    pub thread: ::prost::alloc::string::String,
+    /// Set for a schedule.
+    #[prost(string, tag="2")]
+    pub schedule: ::prost::alloc::string::String,
+    #[prost(string, tag="3")]
+    pub project: ::prost::alloc::string::String,
+    #[prost(string, tag="4")]
+    pub project_name: ::prost::alloc::string::String,
+    /// The thread's title or the schedule's name.
+    #[prost(string, tag="5")]
+    pub title: ::prost::alloc::string::String,
+    #[prost(int64, tag="6")]
+    pub since_ms: i64,
+    /// A run of the thread holds the values now.
+    #[prost(bool, tag="7")]
+    pub running: bool,
+}
+/// CredentialDisallow takes a connection away from a thread: the thread's approval is revoked, its run stops, and it
+/// asks again the next time it needs it. An empty thread takes it away from every thread; schedules keep it.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CredentialDisallow {
+    #[prost(string, tag="1")]
+    pub name: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub thread: ::prost::alloc::string::String,
+}
+/// CredentialKey is one value of a connection without the value.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct CredentialKey {
+    #[prost(string, tag="1")]
+    pub key: ::prost::alloc::string::String,
+    #[prost(string, tag="2")]
+    pub hint: ::prost::alloc::string::String,
+}
+/// Credentials returns names only.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct Credentials {
+    #[prost(message, repeated, tag="1")]
+    pub credentials: ::prost::alloc::vec::Vec<CredentialInfo>,
 }
 /// SetupCodeCreate starts pairing a machine.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1914,18 +2276,17 @@ pub struct Heartbeat {
     /// Its Finish setup list when it changed since the daemon last said (v1.72); unset when it did not.
     #[prost(message, optional, tag="4")]
     pub setup: ::core::option::Option<MachineSetup>,
-    /// The coordinator turns it runs (v1.93): one it was given and does not list is given out again. Unset from an older
-    /// daemon.
+    /// Not set since v1.99: the coordinators it has are among its runs.
+    #[deprecated]
     #[prost(message, optional, tag="5")]
     pub wakes: ::core::option::Option<MachineWakes>,
 }
-/// MachineWakes is a list of its own, so "none running" differs from "not sent".
+/// MachineWakes were the turns of coordinators without a journal (coordinator.proto).
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct MachineWakes {
     #[prost(message, repeated, tag="1")]
     pub wakes: ::prost::alloc::vec::Vec<RunningWake>,
 }
-/// RunningWake is one coordinator turn a computer runs, and which hand-out of it.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RunningWake {
     #[prost(string, tag="1")]
@@ -3096,25 +3457,6 @@ pub struct UsageUpdated {
     #[prost(message, optional, tag="1")]
     pub usage: ::core::option::Option<Usage>,
 }
-/// LoginRequired is an Inbox item for a device-code login, or login.expiring.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct LoginRequired {
-    #[prost(string, tag="1")]
-    pub harness: ::prost::alloc::string::String,
-    #[prost(string, tag="2")]
-    pub machine: ::prost::alloc::string::String,
-    #[prost(string, tag="3")]
-    pub machine_name: ::prost::alloc::string::String,
-    #[prost(string, tag="4")]
-    pub code: ::prost::alloc::string::String,
-    #[prost(string, tag="5")]
-    pub url: ::prost::alloc::string::String,
-    #[prost(int64, tag="6")]
-    pub expires_ms: i64,
-    /// paste: no code to type on the page; the page shows one to paste back here (LoginCode).
-    #[prost(bool, tag="7")]
-    pub paste: bool,
-}
 /// ModelsUpdated is models.updated on the fleet stream: a harness's catalog changed; ask models.list again.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ModelsUpdated {
@@ -3339,53 +3681,45 @@ pub struct CoordinatorHost {
     #[prost(bool, tag="4")]
     pub no_login: bool,
 }
-/// Wake is one coordinator turn: an event turned into an envelope, serialized per project.
+/// Wake was one turn.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Wake {
     #[prost(string, tag="1")]
     pub id: ::prost::alloc::string::String,
     #[prost(string, tag="2")]
     pub project: ::prost::alloc::string::String,
-    /// chat.message | thread.done | thread.failed | question | approval.requested | brief | schedule.fired | ...
     #[prost(string, tag="3")]
     pub kind: ::prost::alloc::string::String,
-    /// The envelope text the host reads.
     #[prost(string, tag="4")]
     pub envelope: ::prost::alloc::string::String,
-    /// Context pack for a new host: instructions, memory, open threads, last chat messages.
     #[prost(string, tag="5")]
     pub context_pack: ::prost::alloc::string::String,
-    /// Host session to resume while the same host stays in use.
     #[prost(string, tag="6")]
     pub resume_session: ::prost::alloc::string::String,
     #[prost(message, optional, tag="7")]
     pub host: ::core::option::Option<CoordinatorHost>,
-    /// How long the turn may run: 3 minutes for a wake from your message, 5 for others.
     #[prost(int64, tag="8")]
     pub timeout_ms: i64,
-    /// Which hand-out of the wake this is, from 1 (v1.93). What the turn sends carries it, and only the latest counts.
     #[prost(int32, tag="9")]
     pub attempt: i32,
 }
-/// WakeDone ends a wake.
+/// WakeDone ended one.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct WakeDone {
     #[prost(string, tag="1")]
     pub wake: ::prost::alloc::string::String,
     #[prost(string, tag="2")]
     pub host_session: ::prost::alloc::string::String,
-    /// ok | limit | error | no_login | timed_out
     #[prost(string, tag="3")]
     pub outcome: ::prost::alloc::string::String,
     #[prost(string, tag="4")]
     pub error: ::prost::alloc::string::String,
     #[prost(message, optional, tag="5")]
     pub usage: ::core::option::Option<Usage>,
-    /// The Wake's attempt (v1.93).
     #[prost(int32, tag="6")]
     pub attempt: i32,
 }
-/// CoordToolCall is one coordinator MCP tool call, executed by the broker.
+/// CoordToolCall was a call of one of its tools.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CoordToolCall {
     #[prost(string, tag="1")]
@@ -3396,28 +3730,24 @@ pub struct CoordToolCall {
     pub tool: ::prost::alloc::string::String,
     #[prost(string, tag="4")]
     pub args_json: ::prost::alloc::string::String,
-    /// The Wake's attempt (v1.93).
     #[prost(int32, tag="5")]
     pub attempt: i32,
-    /// The turn's number for this call, from 1 (v1.93): a call sent again after a dropped connection is carried out once.
     #[prost(int64, tag="6")]
     pub call: i64,
 }
-/// CoordEvents carries the host's live output during a wake (thinking, text, tool calls, in order) for the project chat.
+/// CoordEvents carried its live output.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct CoordEvents {
     #[prost(string, tag="1")]
     pub wake: ::prost::alloc::string::String,
     #[prost(message, repeated, tag="2")]
     pub events: ::prost::alloc::vec::Vec<StreamEvent>,
-    /// The Wake's attempt (v1.93).
     #[prost(int32, tag="3")]
     pub attempt: i32,
-    /// The number of the first event, counting the turn's events from 1 (v1.93): a batch sent again is stored once.
     #[prost(int64, tag="4")]
     pub first: i64,
 }
-/// CoordToolResult answers CoordToolCall.
+/// CoordToolResult answered CoordToolCall.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct CoordToolResult {
     #[prost(string, tag="1")]
@@ -3517,318 +3847,6 @@ pub struct ApprovalDecision {
 pub struct Approvals {
     #[prost(message, repeated, tag="1")]
     pub approvals: ::prost::alloc::vec::Vec<Approval>,
-}
-/// ModelInfo is one model a harness's own CLI lists for its sign-in (never a list kept in this repo).
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct ModelInfo {
-    /// What the CLI takes as its model (--model, model/list id, ACP modelId).
-    #[prost(string, tag="1")]
-    pub id: ::prost::alloc::string::String,
-    #[prost(string, tag="2")]
-    pub name: ::prost::alloc::string::String,
-    #[prost(string, tag="3")]
-    pub description: ::prost::alloc::string::String,
-    /// The model's maker, for harnesses that take any provider (OpenCode groups by it).
-    #[prost(string, tag="4")]
-    pub provider: ::prost::alloc::string::String,
-    /// The CLI's own default for this sign-in.
-    #[prost(bool, tag="5")]
-    pub is_default: bool,
-    /// The CLI keeps it out of its own picker.
-    #[prost(bool, tag="6")]
-    pub hidden: bool,
-    /// Reasoning effort levels the model takes, in the CLI's order; empty when it takes none.
-    #[prost(string, repeated, tag="7")]
-    pub efforts: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(string, tag="8")]
-    pub default_effort: ::prost::alloc::string::String,
-}
-/// Models is a harness's model catalog as its CLI last listed it on a machine.
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct Models {
-    #[prost(string, tag="1")]
-    pub harness: ::prost::alloc::string::String,
-    /// The sign-in the list was read with on that computer: subscription | api_key.
-    #[prost(string, tag="2")]
-    pub login: ::prost::alloc::string::String,
-    #[prost(message, repeated, tag="3")]
-    pub models: ::prost::alloc::vec::Vec<ModelInfo>,
-    #[prost(int64, tag="4")]
-    pub fetched_ms: i64,
-    #[prost(string, tag="5")]
-    pub cli_version: ::prost::alloc::string::String,
-    /// A new probe is running; the list is shown as it is and updated in place.
-    #[prost(bool, tag="6")]
-    pub refreshing: bool,
-    /// Why the last probe failed: offline (no computer with the CLI online) or the CLI's error.
-    #[prost(string, tag="7")]
-    pub error: ::prost::alloc::string::String,
-    /// The machine whose CLI answered.
-    #[prost(string, tag="8")]
-    pub machine_name: ::prost::alloc::string::String,
-}
-/// ModelsList returns a harness's model catalog. refresh asks a computer's CLI again even when the list is new.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct ModelsList {
-    #[prost(string, tag="1")]
-    pub harness: ::prost::alloc::string::String,
-    #[prost(bool, tag="2")]
-    pub refresh: bool,
-}
-/// ModelsProbe, broker to daemon: list this harness's models with its CLI, signed in as its runs on this computer
-/// are, and answer with ModelsReport.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct ModelsProbe {
-    #[prost(string, tag="1")]
-    pub harness: ::prost::alloc::string::String,
-}
-/// ModelsReport answers ModelsProbe: the CLI's list, or why it could not list.
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct ModelsReport {
-    #[prost(message, optional, tag="1")]
-    pub models: ::core::option::Option<Models>,
-}
-/// CredentialSet stores a secret for an outside system. Values are write-only. Never a model sign-in or key: those
-/// stay on the worker.
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct CredentialSet {
-    /// connection | github_token. env_var, secret, ssh_key and login are connections since v1.77.
-    #[prost(string, tag="1")]
-    pub kind: ::prost::alloc::string::String,
-    #[prost(string, tag="2")]
-    pub name: ::prost::alloc::string::String,
-    #[prost(string, tag="4")]
-    pub provider: ::prost::alloc::string::String,
-    /// Empty keeps the stored value (scope changes only).
-    #[prost(string, tag="5")]
-    pub value: ::prost::alloc::string::String,
-    #[prost(int64, tag="6")]
-    pub expires_ms: i64,
-    /// Where it may be used: machine names; empty = any.
-    #[prost(string, repeated, tag="7")]
-    pub machines: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    /// A connection: what outside system it connects to and what for, in your words. Agents read it to work out how to
-    /// connect; it is never a secret.
-    #[prost(string, tag="11")]
-    pub description: ::prost::alloc::string::String,
-    /// A connection's values, each the variable a run gets it as. They replace the stored set: a key left out is
-    /// removed, and an empty value keeps the stored one. None at all keeps every value (a change of scope only).
-    #[prost(message, repeated, tag="12")]
-    pub values: ::prost::alloc::vec::Vec<CredentialValue>,
-    /// A connection: the hosts its values are used at (api.stripe.com, *.supabase.co), optional. The run's brief
-    /// names them and its egress allowlist admits them (D20); they guard nothing on their own.
-    #[prost(string, repeated, tag="13")]
-    pub hosts: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-}
-/// CredentialValue is one value of a connection: the variable it reaches a run as, and the value (write-only).
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct CredentialValue {
-    /// An environment variable name: capitals, digits and _, not starting with a digit.
-    #[prost(string, tag="1")]
-    pub key: ::prost::alloc::string::String,
-    #[prost(string, tag="2")]
-    pub value: ::prost::alloc::string::String,
-}
-/// CredentialRevoke ends every live lease of a credential; with delete, removes it too.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct CredentialRevoke {
-    #[prost(string, tag="1")]
-    pub kind: ::prost::alloc::string::String,
-    #[prost(string, tag="2")]
-    pub name: ::prost::alloc::string::String,
-    #[prost(bool, tag="4")]
-    pub delete: bool,
-}
-/// CredentialList returns names only.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct CredentialList {
-}
-/// LeaseGet asks for the secrets a run's thread needs (its connections), short-lived.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct LeaseGet {
-    #[prost(string, tag="1")]
-    pub run: ::prost::alloc::string::String,
-}
-/// Lease is the secrets a run asked for, as environment variables for one process, and when they expire. It never
-/// carries a model sign-in or key: an agent runs on what its own computer is signed in with.
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct Lease {
-    #[prost(map="string, string", tag="1")]
-    pub env: ::std::collections::HashMap<::prost::alloc::string::String, ::prost::alloc::string::String>,
-    #[prost(int64, tag="2")]
-    pub expires_ms: i64,
-    /// The leased connections that name hosts, for the run's brief; their values are in env like every other.
-    #[prost(message, repeated, tag="11")]
-    pub connectors: ::prost::alloc::vec::Vec<LeasedConnector>,
-}
-/// LeasedConnector is one connection a run leased and the hosts it is used at, without its values.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct LeasedConnector {
-    #[prost(string, tag="1")]
-    pub name: ::prost::alloc::string::String,
-    #[prost(string, repeated, tag="2")]
-    pub hosts: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-}
-/// BoxKey is the key a computer takes sealed messages on: an X25519 key signed by its machine key, with the machine
-/// certificate the broker CA issued. Any paired computer can check it against the CA it pinned at pairing.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct BoxKey {
-    #[prost(string, tag="1")]
-    pub machine: ::prost::alloc::string::String,
-    /// The machine certificate, DER.
-    #[prost(bytes="vec", tag="2")]
-    pub cert: ::prost::alloc::vec::Vec<u8>,
-    #[prost(bytes="vec", tag="3")]
-    pub key: ::prost::alloc::vec::Vec<u8>,
-    /// The machine key's signature over "box-key-v1\n" and key.
-    #[prost(bytes="vec", tag="4")]
-    pub sig: ::prost::alloc::vec::Vec<u8>,
-}
-/// LoginReport is a device-code sign-in running on this machine (login.required in the Inbox), or its end. The
-/// sign-in is the CLI's own and what it produces stays on the machine: the broker passes the code and the page on.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct LoginReport {
-    #[prost(string, tag="1")]
-    pub harness: ::prost::alloc::string::String,
-    #[prost(string, tag="2")]
-    pub code: ::prost::alloc::string::String,
-    #[prost(string, tag="3")]
-    pub url: ::prost::alloc::string::String,
-    #[prost(int64, tag="4")]
-    pub expires_ms: i64,
-    /// done ends the sign-in: ok when it worked.
-    #[prost(bool, tag="5")]
-    pub done: bool,
-    #[prost(bool, tag="6")]
-    pub ok: bool,
-    /// run is the run waiting on it, if any.
-    #[prost(string, tag="7")]
-    pub run: ::prost::alloc::string::String,
-    /// Why it failed, in the CLI's words.
-    #[prost(string, tag="12")]
-    pub error: ::prost::alloc::string::String,
-}
-/// AgentToolCall is an agent MCP tool call from a session, relayed by its daemon.
-/// GitCredentialGet asks for a credential for one git remote (the daemon's git credential helper). The broker answers
-/// only for the forge it holds an app for and only for the run's task repositories.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct GitCredentialGet {
-    #[prost(string, tag="1")]
-    pub run: ::prost::alloc::string::String,
-    #[prost(string, tag="2")]
-    pub protocol: ::prost::alloc::string::String,
-    #[prost(string, tag="3")]
-    pub host: ::prost::alloc::string::String,
-    /// owner/name(.git) when credential.useHttpPath is on. With run and no protocol or host: the daemon has no checkout
-    /// of that task repository and clones it, so the answer also carries its remote.
-    #[prost(string, tag="4")]
-    pub path: ::prost::alloc::string::String,
-    /// Set instead of run by the computer that keeps the project's clone (its coordinator's computer): the
-    /// credential for that project's repository. protocol, host and path may then be empty.
-    #[prost(string, tag="5")]
-    pub project: ::prost::alloc::string::String,
-    /// Set instead of run by a computer's editor: a credential for the repository of one of that editor session's
-    /// trees, for the person who opened it.
-    #[prost(string, tag="6")]
-    pub editor_session: ::prost::alloc::string::String,
-    /// With editor_session: the threads whose trees the session shows and the person who opened it. The broker sets
-    /// both from its own record of the session; what a computer sends in them is replaced.
-    #[prost(string, repeated, tag="7")]
-    pub threads: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(string, tag="8")]
-    pub person: ::prost::alloc::string::String,
-}
-/// GitCredential is a short-lived token for git over HTTPS; empty when the broker has none for that remote.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct GitCredential {
-    #[prost(string, tag="1")]
-    pub username: ::prost::alloc::string::String,
-    #[prost(string, tag="2")]
-    pub password: ::prost::alloc::string::String,
-    #[prost(int64, tag="3")]
-    pub expires_ms: i64,
-    /// For a project's clone, or a run's clone of a task repository: the repository's remote
-    /// (<https://github.com/owner/name.git>).
-    #[prost(string, tag="4")]
-    pub url: ::prost::alloc::string::String,
-}
-/// CredentialInfo is a credential name without its value.
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct CredentialInfo {
-    #[prost(string, tag="1")]
-    pub kind: ::prost::alloc::string::String,
-    #[prost(string, tag="2")]
-    pub name: ::prost::alloc::string::String,
-    #[prost(string, tag="4")]
-    pub provider: ::prost::alloc::string::String,
-    #[prost(int64, tag="5")]
-    pub expires_ms: i64,
-    #[prost(int64, tag="6")]
-    pub updated_ms: i64,
-    #[prost(string, repeated, tag="7")]
-    pub machines: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    #[prost(message, repeated, tag="11")]
-    pub leases: ::prost::alloc::vec::Vec<LeaseInfo>,
-    /// Last characters of the value, for recognition (never the value).
-    #[prost(string, tag="12")]
-    pub hint: ::prost::alloc::string::String,
-    /// A connection's description and the variables its values reach a run as, with their hints.
-    #[prost(string, tag="13")]
-    pub description: ::prost::alloc::string::String,
-    #[prost(message, repeated, tag="14")]
-    pub keys: ::prost::alloc::vec::Vec<CredentialKey>,
-    /// A connection's hosts (CredentialSet).
-    #[prost(string, repeated, tag="15")]
-    pub hosts: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    /// Where a connection is allowed now: each thread a person allowed it in that has not resolved, and each schedule a
-    /// person saved naming it (v1.80).
-    #[prost(message, repeated, tag="17")]
-    pub allowed: ::prost::alloc::vec::Vec<ConnectionUse>,
-}
-/// ConnectionUse is one thread or one schedule a connection is allowed in.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct ConnectionUse {
-    /// Set for a thread.
-    #[prost(string, tag="1")]
-    pub thread: ::prost::alloc::string::String,
-    /// Set for a schedule.
-    #[prost(string, tag="2")]
-    pub schedule: ::prost::alloc::string::String,
-    #[prost(string, tag="3")]
-    pub project: ::prost::alloc::string::String,
-    #[prost(string, tag="4")]
-    pub project_name: ::prost::alloc::string::String,
-    /// The thread's title or the schedule's name.
-    #[prost(string, tag="5")]
-    pub title: ::prost::alloc::string::String,
-    #[prost(int64, tag="6")]
-    pub since_ms: i64,
-    /// A run of the thread holds the values now.
-    #[prost(bool, tag="7")]
-    pub running: bool,
-}
-/// CredentialDisallow takes a connection away from a thread: the thread's approval is revoked, its run stops, and it
-/// asks again the next time it needs it. An empty thread takes it away from every thread; schedules keep it.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct CredentialDisallow {
-    #[prost(string, tag="1")]
-    pub name: ::prost::alloc::string::String,
-    #[prost(string, tag="2")]
-    pub thread: ::prost::alloc::string::String,
-}
-/// CredentialKey is one value of a connection without the value.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct CredentialKey {
-    #[prost(string, tag="1")]
-    pub key: ::prost::alloc::string::String,
-    #[prost(string, tag="2")]
-    pub hint: ::prost::alloc::string::String,
-}
-/// Credentials returns names only.
-#[derive(Clone, PartialEq, ::prost::Message)]
-pub struct Credentials {
-    #[prost(message, repeated, tag="1")]
-    pub credentials: ::prost::alloc::vec::Vec<CredentialInfo>,
 }
 /// ProjectCreate makes a project with its coordinator chat.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -4005,7 +4023,7 @@ pub struct ProjectRead {
     #[prost(uint64, tag="2")]
     pub seq: u64,
 }
-/// ProjectFlags pins, mutes or archives a project; unset fields stay as they are.
+/// ProjectFlags pins, mutes or archives a project, or closes a card in its chat; unset fields stay as they are.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ProjectFlags {
     #[prost(string, tag="1")]
@@ -4016,6 +4034,9 @@ pub struct ProjectFlags {
     pub muted: ::core::option::Option<bool>,
     #[prost(bool, optional, tag="4")]
     pub archived: ::core::option::Option<bool>,
+    /// The card to close, by its name in Project.closed (v1.101).
+    #[prost(string, tag="5")]
+    pub close: ::prost::alloc::string::String,
 }
 /// ProjectDelete deletes an archived project and everything it keeps, except its repository. Needs a passkey step-up
 /// in the last two minutes (the device key on Apple). Answers Ok; project.removed follows on `projects`.
@@ -4051,10 +4072,11 @@ pub struct RunAssigned {
     pub run: ::core::option::Option<Run>,
     #[prost(message, optional, tag="2")]
     pub thread: ::core::option::Option<Thread>,
-    /// First user message of the run (goal + context on a move).
+    /// What a run without a journal began with. Not set since v1.99.
+    #[deprecated]
     #[prost(string, tag="3")]
     pub prompt: ::prost::alloc::string::String,
-    /// Harness session to resume after a move or model change.
+    #[deprecated]
     #[prost(string, tag="4")]
     pub resume_session: ::prost::alloc::string::String,
     #[prost(string, tag="6")]
@@ -4076,7 +4098,7 @@ pub struct RunAssigned {
     /// works in the project's repository. Empty: the checkout's own HEAD.
     #[prost(string, tag="11")]
     pub base_branch: ::prost::alloc::string::String,
-    /// Set, the run is a stay of an agent whose journal its computer keeps (v1.96); prompt and resume_session are empty.
+    /// The run is a stay of this agent (v1.96). Always set since v1.99.
     #[prost(message, optional, tag="12")]
     pub agent: ::core::option::Option<AgentStay>,
 }
@@ -4088,14 +4110,25 @@ pub struct AgentStay {
     pub lines: u64,
     #[prost(message, repeated, tag="2")]
     pub items: ::prost::alloc::vec::Vec<AgentItem>,
+    /// Set, the agent is its project's coordinator (v1.98) and this is the wake that the stay begins with. It has our
+    /// tools and nothing else: no files, no shell and no desktop.
+    #[prost(string, tag="3")]
+    pub wake: ::prost::alloc::string::String,
+    /// What a program is told first that has no session to go on with.
+    #[prost(string, tag="4")]
+    pub context: ::prost::alloc::string::String,
+    /// With no lines: a session of the harness on this computer that knows all that was before them.
+    #[prost(string, tag="5")]
+    pub session: ::prost::alloc::string::String,
 }
 /// AgentItem is one thing said to an agent. Whoever says it makes the id, so saying it twice is saying it once.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct AgentItem {
     #[prost(string, tag="1")]
     pub id: ::prost::alloc::string::String,
-    /// What it asks for: stop (the running turn), model, go on (with what a failed or a cut turn left open) or settle (the
-    /// work is over). Empty: a text to read and act on.
+    /// What it asks for: stop (the running turn), model, go on (with what a failed or a cut turn left open), settle (the
+    /// work is over) or talk (nothing: what was said and done before the agent had a journal, v1.98). Empty: a text to read
+    /// and act on.
     #[prost(string, tag="2")]
     pub r#do: ::prost::alloc::string::String,
     /// human | coordinator | peer | system. Empty: the app itself, whose words get no heading.
@@ -4109,6 +4142,9 @@ pub struct AgentItem {
     /// do "model": the model from the next turn on.
     #[prost(string, tag="6")]
     pub model: ::prost::alloc::string::String,
+    /// What the app says with it of how things stand now (v1.98). It is told once, with the text, and is no part of the talk.
+    #[prost(string, tag="7")]
+    pub context: ::prost::alloc::string::String,
 }
 /// AgentLine is one line of an agent's journal. What stands beside its body is for the project; the body is only for the
 /// computer that has the agent.
@@ -4174,7 +4210,7 @@ pub struct RunAccept {
     #[prost(string, tag="3")]
     pub restore_error: ::prost::alloc::string::String,
 }
-/// RunEvents carries mapped events. dseq orders them per run; the broker dedupes and assigns stream seq.
+/// RunEvents carried what a run without a journal did. Not sent since v1.99.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct RunEvents {
     #[prost(string, tag="1")]
@@ -4184,7 +4220,7 @@ pub struct RunEvents {
     #[prost(message, repeated, tag="3")]
     pub events: ::prost::alloc::vec::Vec<StreamEvent>,
 }
-/// RunEventsAck says the broker stored events up to dseq (the daemon drops them from its spool).
+/// RunEventsAck answered RunEvents.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RunEventsAck {
     #[prost(uint64, tag="1")]
@@ -4234,30 +4270,37 @@ pub struct RunFinish {
     /// finished | failed
     #[prost(string, tag="2")]
     pub state: ::prost::alloc::string::String,
+    /// Not set since v1.99.
+    #[deprecated]
     #[prost(string, tag="3")]
     pub summary: ::prost::alloc::string::String,
+    #[deprecated]
     #[prost(message, repeated, tag="4")]
     pub outputs: ::prost::alloc::vec::Vec<Output>,
     #[prost(string, tag="5")]
     pub native_session: ::prost::alloc::string::String,
     #[prost(string, tag="6")]
     pub error: ::prost::alloc::string::String,
+    /// It failed because nobody is signed in for its model on this computer (v1.98, coordinators only).
+    #[prost(bool, tag="7")]
+    pub no_login: bool,
 }
-/// RunInput delivers your message (or the coordinator's) to a running thread.
+/// RunInput brings a run's agent everything that waits for it, in order. It is sent again until a line shows each item as
+/// received.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct RunInput {
     #[prost(string, tag="1")]
     pub run: ::prost::alloc::string::String,
+    /// One message, for a run without a journal. Not set since v1.99.
+    #[deprecated]
     #[prost(string, tag="2")]
     pub text: ::prost::alloc::string::String,
-    /// human | coordinator | peer
+    #[deprecated]
     #[prost(string, tag="3")]
     pub trust: ::prost::alloc::string::String,
-    /// Stop the current turn first, then continue with this message.
+    #[deprecated]
     #[prost(bool, tag="4")]
     pub steer: bool,
-    /// To a run with an agent's journal: everything that waits for the agent, in order, and nothing else is set. Sent
-    /// again until a line shows each as received.
     #[prost(message, repeated, tag="5")]
     pub items: ::prost::alloc::vec::Vec<AgentItem>,
 }
@@ -4269,7 +4312,7 @@ pub struct RunCancel {
     #[prost(string, tag="2")]
     pub reason: ::prost::alloc::string::String,
 }
-/// RunSetModel applies at the next turn boundary.
+/// RunSetModel gave a run without a journal another model. Not sent since v1.99: that is an AgentItem.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct RunSetModel {
     #[prost(string, tag="1")]
@@ -4286,8 +4329,8 @@ pub struct AgentToolCall {
     pub tool: ::prost::alloc::string::String,
     #[prost(string, tag="3")]
     pub args_json: ::prost::alloc::string::String,
-    /// Set by a run with an agent's journal: the call's id and the line that shows it. A call sent again is answered with
-    /// what came of it and not carried out again.
+    /// The call's id and the line of the journal that shows it. A call sent again is answered with what came of it and not
+    /// carried out again. Empty for what the daemon itself reads.
     #[prost(string, tag="4")]
     pub call: ::prost::alloc::string::String,
     #[prost(uint64, tag="5")]
@@ -4322,7 +4365,7 @@ pub struct ThreadSend {
 }
 /// ThreadSetModel changes a thread's model to one its harness's CLI lists (models.list); an empty model is the CLI's
 /// default, from the thread's next run. With harness it also moves the thread to that agent (claude-code | codex |
-/// opencode | grok-build | gemini-cli): its session on the old agent ends and it goes on from a summary.
+/// opencode | grok-build | gemini-cli): its session on the old agent ends, and the new one is told what was said and done.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct ThreadSetModel {
     #[prost(string, tag="1")]
@@ -4562,7 +4605,7 @@ pub struct Request {
     /// Method name, e.g. chat.send. Mirrors the params case.
     #[prost(string, tag="2")]
     pub method: ::prost::alloc::string::String,
-    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 170, 171, 172, 173, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 130, 131, 132, 133, 140, 141, 142, 143, 144, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 68, 69, 81, 82, 83, 150, 151, 153, 154, 155, 156, 157, 158, 159, 174, 160, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189")]
+    #[prost(oneof="request::Params", tags="10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 170, 171, 172, 173, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 84, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 130, 131, 132, 133, 140, 141, 142, 143, 144, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 68, 69, 81, 82, 83, 150, 151, 153, 154, 155, 156, 157, 158, 159, 174, 160, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191")]
     pub params: ::core::option::Option<request::Params>,
 }
 /// Nested message and enum types in `Request`.
@@ -4751,7 +4794,7 @@ pub mod request {
         DiffReport(super::DiffReport),
         #[prost(message, tag="69")]
         EditorReport(super::EditorReport),
-        /// coordinator
+        /// coordinator, before v1.99
         #[prost(message, tag="81")]
         WakeDone(super::WakeDone),
         #[prost(message, tag="82")]
@@ -4821,6 +4864,12 @@ pub mod request {
         RunLines(super::RunLines),
         #[prost(message, tag="189")]
         JournalGet(super::JournalGet),
+        /// app: start an agent's own sign-in on a computer
+        #[prost(message, tag="190")]
+        SignInStart(super::SignInStart),
+        /// app: take a sign-in's card out of the Inbox
+        #[prost(message, tag="191")]
+        SignInClose(super::SignInClose),
     }
 }
 /// Response answers the Request with the same id.
@@ -4960,7 +5009,7 @@ pub mod response {
 /// Event is pushed without a request.
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct Event {
-    #[prost(oneof="event::Kind", tags="1, 2, 3, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 20, 26, 30, 31, 34, 35, 36, 37, 38, 39, 40, 41")]
+    #[prost(oneof="event::Kind", tags="1, 2, 3, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 20, 26, 30, 31, 34, 35, 36, 37, 38, 39, 40, 41, 42")]
     pub kind: ::core::option::Option<event::Kind>,
 }
 /// Nested message and enum types in `Event`.
@@ -5020,6 +5069,9 @@ pub mod event {
         /// all that you chose for this computer: after each hello and at each change
         #[prost(message, tag="41")]
         MachineSettings(super::MachineSettings),
+        /// start this agent's own sign-in, as an app asked
+        #[prost(message, tag="42")]
+        SignInStart(super::SignInStart),
     }
 }
 /// ErrorInfo describes a failed request.

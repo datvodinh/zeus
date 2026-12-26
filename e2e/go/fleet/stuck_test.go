@@ -48,13 +48,13 @@ func TestAStuckBrokerStartsOver(t *testing.T) {
 	}
 
 	stack.Eventually(t, 30*time.Second, "the broker to notice that it is stuck", func() bool { return log("the broker is stuck and starts over") == 1 })
-	if log("a database connection for sign-in") == 0 || log("goroutine profile:") == 0 {
-		t.Error("its log does not say what it was stuck on")
-	}
 	if _, err := db.Exec(ctx, `ROLLBACK`); err != nil {
 		t.Fatal(err)
 	}
 	stack.Eventually(t, 30*time.Second, "the broker to serve again", func() bool { return log("broker listening") == 2 })
+	if log("a database connection for sign-in") == 0 || log("goroutine profile:") == 0 {
+		t.Error("its log does not say what it was stuck on")
+	}
 	later := owner.Open()
 	stack.Eventually(t, 30*time.Second, "the computer to be back", func() bool {
 		res, err := later.Try(&pb.Request_MachineList{MachineList: &pb.MachineList{}})

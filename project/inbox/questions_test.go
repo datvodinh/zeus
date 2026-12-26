@@ -170,7 +170,7 @@ func TestAskUserRefusesBadQuestionsBeforeAnythingIsStored(t *testing.T) {
 	t.Parallel()
 	h := newHost()
 	s := newService(h)
-	out, err := s.AskUser(context.Background(), store.Run{ID: "run_1"}, store.Thread{ID: "thr_1"}, map[string]any{"questions": "nope"})
+	out, err := s.AskUser(context.Background(), store.Run{ID: "run_1"}, store.Thread{ID: "thr_1"}, "", map[string]any{"questions": "nope"})
 	wantCode(t, err, "bad_request")
 	if out != "" || len(h.events) != 0 || len(h.calls) != 0 || len(s.questionWaits) != 0 {
 		t.Errorf("out = %q, events = %d, calls = %d, waits = %d: a refused ask left something behind", out, len(h.events), len(h.calls), len(s.questionWaits))

@@ -35,7 +35,8 @@
 .sheet .btn:not(.main, .clear),
 .panel .btn:not(.main, .clear),
 .card .btn:not(.main, .clear),
-.rows .btn:not(.main, .clear) {
+.rows .btn:not(.main, .clear),
+.table .on .btn:not(.main, .clear) {
   background: var(--fill);
 }
 [data-desk] .btn {
@@ -101,6 +102,31 @@
 }
 .ib:disabled {
   opacity: 0.4;
+}
+.ib.corner {
+  position: absolute;
+  right: 10px;
+  top: 16px;
+  width: 32px;
+  height: 32px;
+  color: var(--t2);
+}
+.words:has(> .from) ~ .ib.corner {
+  top: 12px;
+}
+.ib.corner::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+[data-desk] .ib.corner {
+  right: 9px;
+  top: 13px;
+  width: 26px;
+  height: 26px;
+}
+[data-desk] .words:has(> .from) ~ .ib.corner {
+  top: 10px;
 }
 
 .badge {
@@ -211,18 +237,12 @@
   background: var(--lens);
   transition: transform var(--travel);
 }
-.seg.low {
-  position: absolute;
-  left: 16px;
-  right: 16px;
-  bottom: var(--low);
-  max-width: 480px;
-  margin: 0 auto;
-  height: 54px;
-  z-index: 30;
+.seg.top {
   display: grid;
+  width: 100%;
+  max-width: 480px;
 }
-.seg.low button {
+.seg.top button {
   padding: 0;
 }
 .seg.wide {
@@ -289,8 +309,7 @@
   line-height: 23px;
   resize: none;
 }
-.sheet .field,
-.pop .field {
+.sheet .field {
   background: var(--fill-card);
   box-shadow: none;
 }

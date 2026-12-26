@@ -1,5 +1,5 @@
-// Command daemon runs on every machine: pair, run (agent runs and the turns of the coordinators it hosts), keep (an
-// agent's program, while daemons come and go), and the hook and mcp helpers each harness session starts.
+// Command daemon runs on every machine: pair, run (agent runs and the turns of the coordinators it hosts), keep and desk
+// (an agent's program and its desktop, while daemons come and go), and the hook and mcp helpers each session starts.
 package main
 
 import (
@@ -24,6 +24,7 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/worker/daemon"
 	"example.com/app/worker/daemon/coordinator"
+	"example.com/app/worker/daemon/desktops/holder"
 	"example.com/app/worker/daemon/editor"
 	"example.com/app/worker/daemon/egress"
 	"example.com/app/worker/daemon/harness"
@@ -107,7 +108,7 @@ func main() {
 	commands := fs.String("commands", "", "a capability node's commands file (JSON)")
 	envFile := fs.String("file", "", "a run's file of connector values (redact)")
 	releaseKey := fs.String("release-key", common.ReleaseKey, "the release public key to pin at install (base64 ed25519)")
-	health := fs.Duration("update-health", time.Minute, "how long a new version has to connect before it is rolled back")
+	health := fs.Duration("update-health", daemon.HealthAfter, "how long a new version has to connect before it is rolled back")
 	signInLook := fs.Duration("signin-look", time.Minute, "how often to look at which agents are signed in on this computer")
 	recordsURL := fs.String("records-url", os.Getenv("DAEMON_RECORDS_URL"), "a Postgres database for the records of the projects this computer hosts (default: the daemon runs its own in <state>/records)")
 	recordsBin := fs.String("records-bin", os.Getenv("DAEMON_RECORDS_BIN"), "folder with initdb, pg_ctl and postgres to run in place of the pinned download")
@@ -182,10 +183,18 @@ func main() {
 		box := fs.String("dir", "", "the keeper's box")
 		_ = fs.Parse(args)
 		check(keeper.Keep(ctx, *box, adapters.Get, log))
+	case "desk":
+		// Has an agent's desktop, apart from the daemon that started it.
+		box := fs.String("dir", "", "the desktop's box")
+		_ = fs.Parse(args)
+		check(holder.Keep(ctx, *box, log))
 	case "hook":
 		_ = fs.Parse(args)
 		in, _ := io.ReadAll(os.Stdin)
 		res, err := toolsock.Call(ctx, *sock, toolsock.Request{Op: "hook", Hook: in}, harness.HookWait)
+		if err == nil && len(res.Hook) == 0 {
+			err = fmt.Errorf("it said %q", res.Error)
+		}
 		if err != nil {
 			_, _ = os.Stdout.Write(hook.Output(false, "The approval service is unreachable: "+err.Error()))
 			return

@@ -39,16 +39,23 @@ and a screen is built from the parts below.
   `.white`, `.black`, `Color(red:)` or `Color(hex:)` outside the theme: SwiftLint (`theme_colors_only`) and
   `mise run lint` refuse it.
 - **Motion** (`Theme/Motion.swift`): `.travel` moves things, `.settle` changes their size, `.snap` answers a touch,
-  `.fade` for what appears. All of them give way to Reduce Motion.
+  `.fade` for what appears, `.keyboard` for what rises with the keyboard. Under Reduce Motion the first three take no
+  time, so nothing travels. Three habits keep a change smooth: a row that moves is one piece (`.geometryGroup()`); what
+  changes the height of a bar changes in `withAnimation`, because glass is drawn outside its view and does not see an
+  `.animation(_:value:)` in it; and a picture is decoded before it shows (`PlatformImage.ready`).
 - **Parts**: `Page` (a scrolling page with its margins), `SheetPage` (a sheet on a phone, a dialog on the desk),
   `Nothing` (Mochi, one line, at most one button), `Rows` with `Cell`, `PickCell`, `ToggleCell`; `.card()`,
   `.panel()`, `.floating()` for surfaces; `.main`, `.quiet`, `.press` and `.row` for buttons, with `.wide` for the
   whole width; `Segments`, `RoundButton`, `Badge`. In the app: `.bar(BarName(...))` gives a page its title and buttons
   in every layout, `.lower` what stands at its end over a fade, `.foot` its buttons there, `MoreMenu` its "…".
-- **Mochi** (`Face`): `Face(look, mood:, size:, seat:)`. It draws itself on the CPU into one picture for each step of
-  its springs, moves only while its mood has something to say, and holds still under Reduce Motion, in Low Power Mode
-  and in tests. It takes no touch of its own, so a button that shows nothing else needs `.contentShape`
-  (`LookButton`).
+- **Mochi** (`Face`): `Face(look, mood:, size:, seat:)`. The system plays it: its parts are drawn once, away from the
+  main thread, and `Stage` gives Core Animation where each is in every frame of its mood
+  ([mascot.md](../../docs/product/design/mascot.md#how-it-moves)). It moves only while its mood has something to say,
+  and holds still under Reduce Motion, in Low Power Mode and in tests (`E2E_CALM=1`, set by `AppCase`). It takes no
+  touch of its own, so a button that shows nothing else needs `.contentShape` (`LookButton`).
+- **A choice** is a `PickCell`, or a `PickMenu` where the row is something else. The app's own switch style is set on
+  every scene, and macOS draws the rows of a menu's `Picker` as switches: with a style of our own they are gray and
+  can't be picked. `PickMenu` gives them the system's back, so never put a bare `Picker` in a `Menu`.
 - **Text size** (`Theme/TextScale.swift`): Appearance has five steps for each of the three sizes, kept apart
   (`Sizes`), applied at the root as Dynamic Type; the system's own setting does not move the app. Heights that hold
   words use `.grown`.
@@ -64,38 +71,80 @@ and a screen is built from the parts below.
   page a route names.
 - **iPhone**: the system's tab bar with icons alone, each tab with its name for VoiceOver, and the system's search
   tab. A pushed page hides the bar from the moment it starts to come, and a pop brings it back the same way
-  (`Nav.barHidden`, `Chrome`). Every tab is built once behind the launch screen (`Warm`), so its first visit draws at
-  once. A card or a picture zooms into its page (`.zooms(from:)`), a chat is pushed. `TransitionTests` walks these
+  (`Nav.barHidden`, `Chrome`). Its state follows the stack in a change of its own (`Nav.moveBar`), since only a change
+  with an animation makes the system move the bar and not cut it. Every tab is built once behind the launch screen (`Warm`), so its first visit draws at
+  once. A project, a thread, a file, an artifact and a live screen zoom out of their row (`.zooms(from:)`), other pages
+  are pushed. `TransitionTests` walks these
   moves with the DEBUG chrome probe (`Services/ChromeProbe.swift`), which notes for each frame which bars are on
-  screen, and fails on one that ends wrong, blinks or comes late.
+  screen, and fails on one that ends wrong, blinks or comes late. `KeyboardRideTests` reads from it how a chat moves
+  with the keyboard, `ChatGestureTests` how long one stood away from its end as it opened, and `ThreadOpenTests` how
+  many are in memory.
 - **The desk** (`DeskRoot`): a sidebar, a main column and a pane, with their widths in `DeskColumns`. In a tight window
-  the sidebar tucks away instead of squeezing the page, and an iPad that changes width keeps its place (`Nav.lay`). The
-  pane keeps its last three pages alive (`PanePages`), so going back shows a page as you left it.
+  the sidebar tucks away instead of squeezing the page (`Nav.tight`). Asking for it there brings it over the page on
+  an iPad and closes the pane on the Mac. An iPad that changes width keeps its place (`Nav.lay`). The pane keeps its
+  last three pages alive (`PanePages`), so going back shows a page as you left it.
   - On the Mac the sidebar is the system's split view with its toolbar, and the pane is the app's own column beside the
     page (`MacColumns`): macOS 27 ends an app whose split view also has an inspector when its window changes size. The
     pane is as wide as you dragged it where the page beside it keeps its room (`DeskColumns.paneMax`), and
     `MacColumnPin` keeps the sidebar's width. The pane's title and buttons are one toolbar item as wide as the pane
-    (`PaneItems`), so they stand over it.
+    (`PaneItems`), so they stand over it, and the Inbox's open item does the same. While the sidebar is hidden its
+    button and the page's title are one item too (`BarLead`).
+  - The pane slides in and out in `PageAndPane`, a view that reads `Nav` itself. The split view draws its column in an
+    update of its own, so an animation whose value is read outside the column finds nothing that moves, and the pane
+    jumps. The toolbar puts its items in place without any animation: the pane's title row slides in with it by an
+    animation of its own (`WithThePane`), under the pane's button, which stands still.
   - On an iPad the app lays the three columns out itself and draws their bars in them (`PadColumns`, `DeskBar`), because
-    iPadOS puts the bars of a split view and an inspector into one.
+    iPadOS puts the bars of a split view and an inspector into one. A bar in the pane is made anew when its page is
+    covered and when it comes back: a button that VoiceOver could not reach for a while otherwise has its picture lying
+    over it as something of its own.
   - No column on the Mac says how large its content is (`.steady()`): a size that follows an animation makes AppKit
     measure the window again without end, and then it ends the app.
 - **Windows** (`Mac/MacScenes.swift`): a file, an artifact, a change and a live screen open alone in a `page` window,
   a thread's screen in a small one that stays above the others, and Settings, About and the menu bar's panel are
   scenes of their own. An iPad shows them over the desk (`FullPages`).
 - A sheet is attached to a container that is always there, never to a part that can leave while it is open.
+- A sheet over a field you may be writing in is a `sheetOverKeyboard`: the system only hides the keyboard under a sheet,
+  and a menu in the sheet would bring it back over the sheet. The field lets go of it first, and has it again when you
+  close the sheet.
+- A list in groups inside a lazy stack is one `ForEach` over lines, headings included (`ThreadGroup.lines`,
+  `AgendaDays.lines`), and no id stands in it twice. A lazy stack tells its rows apart by their ids alone: a row that goes
+  from one `ForEach` to another keeps the view and the words it had.
+- A Mochi that has to be there in a page's first picture is made ready where you open the page from (`readies`,
+  `readiesPages`), in the size it has there. Any other comes a few frames after its page.
 
 ## The feed
 
 - `FeedView` turns the core's items into turns (`FeedRows`) and draws them in `FeedScroll`, which stands at the end,
-  stays there while you are there, and lays out a long conversation as you scroll (`FeedLaying`). On the Mac a short
-  conversation is as high as its column too, because macOS draws a line above content that ends below the bar.
+  stays there while you are there, and lays out a long conversation as you scroll (`FeedLaying`). A short conversation is
+  as high as the page over the box: on the Mac because macOS draws a line above content that ends below the bar, on an
+  iPhone and an iPad so that the system takes it along with the keyboard like a long one (`FeedFloor`). While its page
+  opens or closes, `TopDim` darkens what lies under the bar; at rest the system does.
 - What an agent did between its words is one line (`Calls/Steps.swift`) that unfolds in place; its words are
   `CallWords`. The last line, Mochi and what is done now, is `Tail`.
 - A question (`Question/`) is one view for the chat, the thread, the Inbox and the menu bar; an answer waits in
   `Answers` for its five seconds of Undo.
+- **Moves** are in `Scroll/`. `FeedStand` knows whether you are at the end. The page keeps it, so it may hold bindings
+  of the page and never its view, or each page you left would stay in memory. `Rides` moves the rows as one page when
+  something comes, goes or grows, in place of a scroll that jumps. `Arrivals` starts them together, once what came is
+  laid out; how far and how long they go is `FeedRide` and `FeedArrivals` in `AppRules`. A row that came is drawn
+  through a window (`Slot`), so it never shows over what stands under it, and one longer than the page is laid out as
+  its last page first (`Ending`). While they ride, the page and each row take their new places at once (`pinned`), or a
+  change you make with an animation would move them twice. The rows read their places in the column's own coordinate
+  space, and that has to be inside the part that is pinned: SwiftUI animates its size too. A scroll view animates the
+  height of what it holds as well, and nothing in there can stop it. So what you change in a feed yourself (the steps
+  behind Mochi's line, a message you delete, an answer, Undo) goes through `withTransaction(.feed)`: the scroll view
+  drops the animation and its rows keep it. A fold is the exception: it carries `Transaction.unfolds`, and the page makes
+  room for it in the same movement. While a feed opens, SwiftUI tells a row of a lazy stack only some of the places it
+  goes through and can leave out the last, so each looks once more as the feed comes to rest (`feedLooks`). On a Mac
+  SwiftUI can be wrong for a moment about how far the page is from its end, so `FeedStand` asks the scroll view itself.
+  `Glide` is the round button's way to the end: the page looks for its end behind a picture of where you were, then the
+  picture and the end pass by together, played by Core Animation, so the way is as smooth from a thousand messages up as
+  from one.
 - The box (`Box/`) is one view for a chat, a thread, a file and an artifact. It rides the keyboard with the keyboard's
-  own spring.
+  own spring. On a phone `BarLayout` puts its parts in one row at rest and in two while you write.
+- **System callbacks**: a closure made in a `@MainActor` type is on the main actor, and Swift ends the app when the
+  system calls it elsewhere. A browser sign-in does (`WebAuth.ended`), so such a closure is made in a `nonisolated`
+  function and is `@Sendable`; SwiftLint refuses the other form (`web_sign_in_ends_anywhere`).
 
 ## Artifacts
 
@@ -149,7 +198,8 @@ What threads publish (`docs/product/artifacts.md`). Addresses, a card's line and
 - The Mac app's pictures build under their own bundle ID (`TUIST_MAC_BUNDLE_SUFFIX=.e2e`, read in `Project.swift`), so
   the test build has its own sandbox container and a picture run never touches the installed app's saved server or
   session. Leave the suffix unset for every other build.
-- Unit tests live in the Shared package, beside the code they test: `Shared/Tests/AppRulesTests` tests `AppRules`.
+- Unit tests live in the Shared package, beside the code they test: `Shared/Tests/AppRulesTests` tests `AppRules`,
+  `Shared/Tests/MochiTests` that every mood's film ends where it begins.
   `mise run //apps/apple:test` runs them with `swift test`, also with only the Command Line Tools: without
   `CoreFFI.xcframework` the package leaves out `CoreFFI` and `ClientKit`, and the task points `swift test` at the
   Command Line Tools' Swift Testing. A rule that can be tested without a view moves into `AppRules`.
@@ -183,8 +233,15 @@ picture a page in the design's own size (add `-f pad=true` for the iPad, in land
 `StateShotsTests` what is empty, loading, offline or refused, `FirstRunShotsTests` from Welcome to the first project,
 `DeskShotsTests` the iPad's desk, the only one that pictures the iPad. The workspace is written once
 (`e2e/apple/Tests/Shots/WorldScripts.swift`) and played by the scripted agents, so the pictures of the iPhone, the
-iPad and the Mac show the same one. A test that prints `RECORD:<board>` gets a short film of the simulator. The
-`shots` artifact holds the pictures, named after their board (`P…` for iPhone, `D…` for iPad).
+iPad and the Mac show the same one. The `shots` artifact holds the pictures, named after their board (`P…` for iPhone,
+`D…` for iPad).
+
+`FilmShotsTests` walks the movements a picture can't show, on the iPhone: writing and sending, the long way down, a
+project's pages, the tabs, Mochi. On the iPad `DeskShotsTests` does it: another project and another place, the pane,
+the keyboard, the sheets. `film("chat") { … }` prints `ROLL:chat` and `CUT:chat` around its walk, and
+`e2e/apple/films.py`, which reads the log beside the test, records the simulator between them into `Pchat.mov`
+(`Dchat.mov` on the iPad). With `slow: true` it plays every movement ten times slower (`SLOW:1`), to see what happens
+inside it. Step through a film frame by frame with `ffmpeg -i Pchat.mov -vf fps=60 chat-%04d.png`.
 
 The Mac app's pictures (`M…`) come from `-f mac_pictures=true` instead, or `e2e/apple/mac/pictures.sh <folder>` from a
 shell agent-desktop may use: the built app starts in the background and is driven with accessibility actions only, and
@@ -195,27 +252,23 @@ icon and the Dock's badge are checked by hand.
 ## Signing and TestFlight
 
 - Signing reads only environment variables: `APPLE_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_PATH`.
-  Certificates and keys stay outside the repo; the release writes them from repository secrets into the job's temp folder.
-- Every version that changes the app is uploaded to TestFlight by its release (`docs/engineering/development.md`,
-  Releases): `release.yml` calls `testflight.yml` at the version's tag, which builds the signed iPhone app on GitHub's
-  `xcode-27` runner with the version as its marketing version. Don't dispatch anything after a merge to ship it.
-  `testflight.yml` sets the build up first and then, just before it archives, reads Xcode Cloud's commit status
-  (`App | TestFlight`, `tools/release/xcode-cloud.sh`): no status two minutes after the commit means Xcode Cloud left
-  it alone, a queued build is followed to its end (Xcode Cloud cancels its builds when it is out of hours), and
-  nothing is uploaded only when Xcode Cloud uploaded that commit; dispatched by hand it stops with an error there, and
-  the `force` input skips the check.
+  Certificates and keys stay outside the repo; the workflows write them from repository secrets into the job's temp folder.
+- The iPhone app goes to TestFlight only when the owner says so (`docs/engineering/development.md`, TestFlight):
+  `mise run testflight` starts `testflight.yml` for the newest released version, which builds the signed iPhone app at
+  the version's tag on GitHub's `xcode-27` runner, with the version as its marketing version. No merge and no release
+  uploads it.
 - `MARKETING_VERSION` in `Project.swift` is written by the release. Never change it by hand.
-- Build numbers: Xcode Cloud counts up in whole numbers from 100, and every build it starts takes one, failed or not.
+- Build numbers: Xcode Cloud counts up in whole numbers from 100, and every build started there takes one, failed or not.
   `testflight.yml` takes the latest uploaded number plus a minor step (124, then 124.1, 124.2), so a runner build
-  never takes the number Xcode Cloud uses next. App Store Connect rejects a build whose number is not higher than the
-  last upload ("The bundle version must be higher than the previously uploaded version"), which is what failed half of
-  Xcode Cloud's builds while both paths uploaded every merge with whole numbers.
+  never takes the number Xcode Cloud would use next. App Store Connect rejects a build whose number is not higher than
+  the last upload ("The bundle version must be higher than the previously uploaded version").
 
 ## Xcode Cloud
 
-Xcode Cloud (App Store Connect app "Zeus Agents") builds from this repo through the Xcode Cloud GitHub app, on Apple's
-machines and the team's free compute hours. Its workflow lives in App Store Connect, not in the repo: on every push to
-`main` it archives the iPhone app and hands the build to the internal TestFlight group.
+Xcode Cloud (App Store Connect app "Zeus Agents") can build this repo through the Xcode Cloud GitHub app, on Apple's
+machines and the team's free compute hours. Its workflows live in App Store Connect, not in the repo, and start only
+by hand (`docs/engineering/ci.md`, Xcode Cloud). The one named TestFlight archives the iPhone app and hands the build
+to the internal TestFlight group, so it too is started only when the owner says so.
 
 Neither the Xcode project nor `Shared/CoreFFI.xcframework` is committed, so `ci_scripts/ci_post_clone.sh` makes both
 after the clone: it installs only Rust and Tuist through mise, runs `cargo xtask apple`, then `tuist install` and

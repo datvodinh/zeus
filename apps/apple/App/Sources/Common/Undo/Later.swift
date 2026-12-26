@@ -49,7 +49,7 @@ final class Later {
         stages[id] = .waits
         guard !words.isEmpty else { return }
         let same = entries.filter { stages[$0.key] == .waits && $0.value.words == words }.map(\.key)
-        model.show(same.count > 1 ? "\(same.count) \(words.lowercased())" : words, action: "Undo") { [weak self] in
+        model.show(same.count > 1 ? "\(same.count) \(words.lowercased())" : words, action: "Undo", seconds: Self.seconds) { [weak self] in
             for id in same { self?.undo(id) }
             onUndo?()
         }

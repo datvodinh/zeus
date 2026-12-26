@@ -1,15 +1,17 @@
 import type { FileEntry } from "@app/protocol";
 import { SwipeDelete } from "@app/ui";
 import { Nothing } from "../../../components/chrome/Nothing.tsx";
-import { PlainRow } from "../../../components/files/FileCard.tsx";
+import { FileRow } from "../../../components/files/FileRow.tsx";
+import { iconOf } from "../../../components/files/kind.ts";
+import { daysLeft } from "../../../components/files/order.ts";
+import { removeFile, restoreFile } from "../../../components/files/removing.ts";
+import { useLiveFiles } from "../../../components/files/useFiles.ts";
 import { base, line, who } from "../../../components/files/words.ts";
 import { useHold } from "../../../components/menu/useHold.ts";
 import { useClient } from "../../../hooks/useClient.ts";
 import { openFile } from "../../../lib/fileOpen.ts";
+import { count } from "../../../lib/format.ts";
 import { toast } from "../../../lib/toast.ts";
-import { removeFile, restoreFile } from "../removing.ts";
-import { listFiles, useLiveFiles } from "../useFiles.ts";
-import { daysLeft } from "./order.ts";
 
 const restoreAction = {
   label: "Restore",
@@ -18,14 +20,11 @@ const restoreAction = {
   buttonTestId: "file-restore",
 };
 
-const left = (e: FileEntry) => {
-  const n = daysLeft(Number(e.deletedMs));
-  return n === 1 ? "1 day left" : `${n} days left`;
-};
+const left = (e: FileEntry) => `${count(daysLeft(Number(e.deletedMs)), "day")} left`;
 
 export function Trash({ project }: { project: string }) {
   const c = useClient();
-  const list = useLiveFiles(project, (x) => listFiles(x, project, { prefix: ".trash", recursive: true }), []);
+  const list = useLiveFiles(project, { prefix: ".trash", recursive: true });
   const restore = async (e: FileEntry) => {
     if (!(await restoreFile(c, project, e.path))) return;
     toast(`${base(e.path)} is back`);
@@ -69,8 +68,9 @@ function Deleted({
   }));
   return (
     <SwipeDelete onDelete={restore} action={restoreAction}>
-      <PlainRow
+      <FileRow
         hold={hold}
+        icon={iconOf(e.path, e.mime)}
         name={e.name}
         line={line([who(e.by), left(e)])}
         onClick={() => openFile({ project, path: e.path, entry: e })}

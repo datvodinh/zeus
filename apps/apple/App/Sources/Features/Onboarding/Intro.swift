@@ -31,18 +31,17 @@ struct Intro<Foot: View>: View {
     }
 
     private var greeting: some View {
-        let face: CGFloat = Kit.pick(270, pad: 270, mac: 250)
-        return ViewThatFits(in: .vertical) {
-            hello(face)
-            hello(face * 0.62)
-            ScrollView { hello(0) }
+        ViewThatFits(in: .vertical) {
+            hello(face: true)
+            ScrollView { hello(face: false) }
         }
     }
 
-    private func hello(_ face: CGFloat) -> some View {
+    private func hello(face: Bool) -> some View {
         VStack(spacing: 0) {
-            if face > 0 {
-                Face(mood: mood, size: face, seat: .large, item: item)
+            if face {
+                let size: CGFloat = Kit.pick(270, pad: 270, mac: 250)
+                Yields(size: size, least: 96) { Face(mood: mood, size: size, seat: .large, item: item) }
                     .padding(.bottom, Kit.pick(34, pad: 20, mac: 14))
             }
             Text(title).words(.title).foregroundStyle(Theme.text).balanced().accessibilityAddTraits(.isHeader)
@@ -50,7 +49,7 @@ struct Intro<Foot: View>: View {
                 .words(Kit.wide ? .chat : .body)
                 .foregroundStyle(Theme.text2)
                 .balanced()
-                .frame(maxWidth: CGFloat(300).grown)
+                .frame(maxWidth: Kit.pick(CGFloat(300), pad: 380, mac: 300).grown)
                 .padding(.top, Kit.pick(10, pad: 6, mac: 6))
         }
         .multilineTextAlignment(.center)
@@ -91,13 +90,12 @@ struct IntroFoot<Buttons: View>: View {
 struct IntroPage: ViewModifier {
     let id: String
     let back: (() -> Void)?
-    @Environment(\.accessibilityReduceMotion) private var still
     @State private var here = false
 
     func body(content: Content) -> some View {
         content
             .opacity(here ? 1 : 0)
-            .offset(x: here || still ? 0 : 24)
+            .offset(x: here ? 0 : 24)
             .onAppear { withAnimation(.settle) { here = true } }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .padding(.bottom, Kit.wide ? 20 : 0)

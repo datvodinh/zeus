@@ -123,13 +123,14 @@ export class Passed {
 
 function runStep(root, logs, lane, [name, command], at) {
   const log = join(logs, `${lane}-${process.pid}-${at}.log`);
-  // Two end-to-end runs at once on one computer slow each other into failures, so they take turns.
+  // Two end-to-end runs at once on one computer slow each other into failures, so they take turns. A process that a
+  // stopped run left behind must not hold the lock: -o keeps it out of the command's hands.
   const lock = join(process.env.XDG_CACHE_HOME ?? join(homedir(), ".cache"), "app-verify-e2e.lock");
   const alone = E2E.includes(lane) && spawnSync("flock", ["--version"]).status === 0;
   if (alone && spawnSync("flock", ["-n", lock, "true"]).status !== 0)
     console.log(`verify[${lane}]: another end-to-end run is on this computer, waiting for it`);
   const words = ["mise", "exec", "--", "sh", "-c", command];
-  const argv = alone ? ["flock", lock, ...words] : words;
+  const argv = alone ? ["flock", "-o", lock, ...words] : words;
   const out = openSync(log, "w");
   const started = Date.now();
   const r = spawnSync(argv[0], argv.slice(1), { cwd: root, env: cleanEnv, stdio: ["ignore", out, out] });

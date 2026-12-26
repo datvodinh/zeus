@@ -7,9 +7,6 @@ INSERT INTO users (id, name, workspace_id) VALUES ($1, $2, $3);
 -- name: GetUser :one
 SELECT * FROM users WHERE id = $1;
 
--- name: FirstUser :one
-SELECT * FROM users ORDER BY created_at LIMIT 1;
-
 -- name: AddPasskey :exec
 INSERT INTO passkeys (id, user_id, credential) VALUES ($1, $2, $3);
 
@@ -19,17 +16,14 @@ UPDATE passkeys SET credential = $2 WHERE id = $1;
 -- name: ListPasskeys :many
 SELECT * FROM passkeys WHERE user_id = $1 ORDER BY created_at;
 
--- name: AddRecoveryCode :exec
-INSERT INTO recovery_codes (user_id, code_hash) VALUES ($1, $2);
+-- name: AddRecoveryCodes :exec
+INSERT INTO recovery_codes (user_id, code_hash) SELECT sqlc.arg(user_id), unnest(sqlc.arg(code_hashes)::bytea[]);
 
 -- name: CountRecoveryCodes :one
 SELECT count(*)::int FROM recovery_codes WHERE user_id = $1 AND used_at IS NULL;
 
 -- name: UseRecoveryCode :one
 UPDATE recovery_codes SET used_at = now() WHERE code_hash = $1 AND used_at IS NULL RETURNING user_id;
-
--- name: CreateWebSession :exec
-INSERT INTO web_sessions (token_hash, user_id, expires_at) VALUES ($1, $2, $3);
 
 -- name: GetWebSession :one
 SELECT s.user_id, u.name FROM web_sessions s JOIN users u ON u.id = s.user_id
@@ -49,9 +43,6 @@ SELECT * FROM users WHERE github_id = $1;
 
 -- name: UserByApple :one
 SELECT * FROM users WHERE apple_sub = $1;
-
--- name: SetUserEmail :exec
-UPDATE users SET email = $2 WHERE id = $1;
 
 -- name: LinkGitHub :exec
 UPDATE users SET github_id = $2, github_login = $3 WHERE id = $1;

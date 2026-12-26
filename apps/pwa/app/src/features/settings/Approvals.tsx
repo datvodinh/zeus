@@ -5,6 +5,7 @@ import { Popup } from "../../components/form/Popup.tsx";
 import { useClient, useLoad } from "../../hooks/useClient.ts";
 import { useNow } from "../../hooks/useNow.ts";
 import { useSettings } from "../../hooks/useSettings.ts";
+import { count } from "../../lib/format.ts";
 import { later, useLater } from "../../lib/later.ts";
 import { harnessName } from "../../lib/names.ts";
 import { agentModes, inbound } from "./options.ts";
@@ -14,7 +15,7 @@ const DAY = 86_400_000;
 function endWords(rule: RuleInfo, now: number): string {
   const agent = rule.harness && (harnessName[rule.harness] ?? rule.harness);
   const days = Math.max(0, Math.ceil((Number(rule.expiresMs) - now) / DAY));
-  const end = Number(rule.expiresMs) ? (days === 1 ? "1 day left" : `${days} days left`) : "No end";
+  const end = Number(rule.expiresMs) ? `${count(days, "day")} left` : "No end";
   return agent ? `${agent}, ${end}` : end;
 }
 
@@ -24,7 +25,7 @@ function Allowed() {
   const out = useLater();
   const { data, reload } = useLoad((x) => x.call("ruleList", {}, "rules"), []);
   if (!data) return null;
-  const rules = data.rules.filter((r) => !out(`rule:${r.id}`));
+  const rules = data.rules.filter((r) => !out.has(`rule:${r.id}`));
   const remove = (id: string) =>
     later(`rule:${id}`, "Deleted", () => c.request("ruleDelete", { id }).then(reload));
   return (

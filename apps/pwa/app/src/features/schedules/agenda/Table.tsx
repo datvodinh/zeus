@@ -39,7 +39,7 @@ export function Table({
               {halves() ? h % 12 || 12 : h}
             </b>
           ))}
-          <b className="num is" style={left(at)}>
+          <b className="num is" style={{ "--at": `${at * 100}%` } as CSSProperties}>
             {clock(now)}
           </b>
         </span>

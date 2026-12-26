@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 
@@ -86,6 +87,9 @@ func TestOneDaemonAtATime(t *testing.T) {
 // Nobody else on the computer reads what is said to an agent.
 func TestTheFileIsNobodyElses(t *testing.T) {
 	t.Parallel()
+	if runtime.GOOS == "windows" {
+		t.Skip("there a file has the rights of its folder, and the daemon's folder is its user's own")
+	}
 	path := filepath.Join(t.TempDir(), "agents.db")
 	begun(t, path)
 	for _, end := range []string{"", "-wal", "-shm"} {

@@ -5,42 +5,7 @@ import { navigate } from "../../lib/router.ts";
 import { FakeClient } from "../../test/fakeClient.ts";
 import { wrapper } from "../../test/render.tsx";
 import { threadView, threadVm } from "../../test/vm.ts";
-import { type MacPlace, movedTo, useMacRoute } from "./routes.tsx";
-
-describe("movedTo", () => {
-  test.each([
-    ["/workers", "/machines"],
-    ["/workers/m1", "/machines/m1"],
-    ["/workers/m1/editor", "/machines/m1/editor"],
-    ["/connections", "/machines/connections"],
-    ["/connections/NPM_TOKEN", "/machines/connections/NPM_TOKEN"],
-    ["/credentials", "/machines/connections"],
-    ["/credentials/k", "/machines/connections/k"],
-    ["/credentials/connection:stripe", "/machines/connections/stripe"],
-    ["/machines/credentials", "/machines/connections"],
-    ["/machines/credentials/connection%3Astripe", "/machines/connections/stripe"],
-    ["/settings/agents", "/machines/agents"],
-    ["/settings/agents/a1", "/machines/agents/a1"],
-    ["/p/p1/outputs", "/p/p1/files"],
-    ["/p/p1/library", "/p/p1/files"],
-    ["/p/p1/artifacts", "/p/p1/files"],
-  ])("the old address %s is now %s", (old, now) => {
-    expect(movedTo(old)).toBe(now);
-  });
-
-  test.each([
-    "/",
-    "/machines",
-    "/workersx",
-    "/connectionsx",
-    "/settings",
-    "/settings/agentsx",
-    "/p/workers",
-    "/p/p1/artifacts/q4-plan",
-  ])("%s has not moved", (path) => {
-    expect(movedTo(path)).toBeUndefined();
-  });
-});
+import { type MacPlace, useMacRoute } from "./routes.tsx";
 
 const slot = (n: ReactNode) => {
   if (!isValidElement(n)) return n ?? undefined;
@@ -71,8 +36,8 @@ describe("useMacRoute", () => {
     ["/p/p1/threads", ["Overview", { project: "p1", tab: "threads" }]],
     ["/p/p1/files", ["Overview", { project: "p1", tab: "files" }]],
     ["/p/p1/schedules", ["Overview", { project: "p1", tab: "schedules" }]],
-    ["/p/p1/files/all", ["AllFilesScreen", { project: "p1" }]],
-    ["/p/p1/files/all/docs%2Fold", ["AllFilesScreen", { project: "p1", dir: "docs/old" }]],
+    ["/p/p1/files/all", ["Overview", { project: "p1", tab: "files" }]],
+    ["/p/p1/files/all/docs%2Fold", ["FolderScreen", { project: "p1", dir: "docs/old" }]],
     ["/p/p1/schedules/s1", ["SchedulesScreen", { project: "p1", id: "s1" }]],
     ["/p/p1/schedules/s1/runs/r2", ["SchedulesScreen", { project: "p1", id: "s1", run: "r2" }]],
     ["/p/p1/coordinator", ["CoordinatorScreen", { project: "p1" }]],

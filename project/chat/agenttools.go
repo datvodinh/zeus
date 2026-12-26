@@ -13,41 +13,40 @@ import (
 )
 
 // AgentTool: the agent MCP tools a session may call through its daemon.
-func (s *Coordinator) AgentTool(ctx context.Context, r store.Run, t store.Thread, tool, argsJSON string) (string, error) {
+func (s *Coordinator) AgentTool(ctx context.Context, r store.Run, t store.Thread, c *pb.AgentToolCall) (string, error) {
 	var args map[string]any
-	_ = json.Unmarshal([]byte(argsJSON), &args)
+	_ = json.Unmarshal([]byte(c.ArgsJson), &args)
 	str := func(k string) string { v, _ := args[k].(string); return v }
-	if strings.HasPrefix(tool, "sessions_") {
-		return s.Sessions.Tool(ctx, r, t, tool, args)
+	if strings.HasPrefix(c.Tool, "sessions_") {
+		return s.Sessions.Tool(ctx, r, t, c.Tool, args)
 	}
-	switch tool {
+	switch c.Tool {
 	case "message_coordinator":
 		msg := strings.TrimSpace(str("text"))
 		if msg == "" {
 			return "", bad("text is empty")
 		}
-		kind := "thread.message"
-		if v, _ := args["question"].(bool); !v && len([]rune(msg)) > PostLimit {
-			return "", bad("a post in the chat is one or two sentences, at most %d characters (this one has %d). Put the details in a document in a pull request (see your brief) and post one line saying what is in it", PostLimit, len([]rune(msg)))
-		}
-		if v, _ := args["question"].(bool); !v {
-			// A thread's result or blocker reads in the chat under the thread's name.
-			s.host.Emit(ctx, eventlog.ChatStream(t.ProjectID), &pb.StreamEvent{Body: &pb.StreamEvent_ChatMessage{ChatMessage: &pb.ChatMessage{
-				Author: "thread", AuthorName: t.Title, Text: msg, Thread: t.ID, ThreadTitle: t.Title}}})
-		}
-		if v, _ := args["question"].(bool); v {
+		if asks, _ := args["question"].(bool); asks {
 			// Kept for one release: a free-text question, answered in your own words.
-			kind = "question"
 			if _, err := s.Inbox.AskQuestion(ctx, &pb.Question{Project: t.ProjectID, Thread: t.ID, ThreadTitle: t.Title, From: "agent", Text: msg, AllowText: true}, r.ID, ""); err != nil {
+				return "", err
+			}
+			s.Wake(ctx, t.ProjectID, "question", s.host.Envelope("question", t.ID, "thread", "relay", t.Title, msg))
+		} else {
+			if n := len([]rune(msg)); n > PostLimit {
+				return "", bad("a post in the chat is one or two sentences, at most %d characters (this one has %d). Put the details in a document in a pull request (see your brief) and post one line saying what is in it", PostLimit, n)
+			}
+			// A thread's result or blocker reads in the chat under the thread's name.
+			ev := &pb.StreamEvent{Body: &pb.StreamEvent_ChatMessage{ChatMessage: &pb.ChatMessage{Author: "thread", AuthorName: t.Title, Text: msg, Thread: t.ID, ThreadTitle: t.Title}}}
+			if err := s.ShowAndWake(ctx, t.ProjectID, ev, "thread.message", s.host.Envelope("thread.message", t.ID, "thread", "relay", t.Title, msg)); err != nil {
 				return "", err
 			}
 		}
 		// The thread keeps its own side of the exchange: "Sent to coordinator" in its conversation.
 		s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Body: &pb.StreamEvent_Relay{Relay: &pb.Relay{Text: msg}}})
-		s.Wake(ctx, t.ProjectID, kind, s.host.Envelope(kind, t.ID, "thread", "relay", t.Title, msg))
 		return `{"ok":true}`, nil
 	case "ask_user":
-		return s.Inbox.AskUser(ctx, r, t, args)
+		return s.Inbox.AskUser(ctx, r, t, c.Call, args)
 	case "react":
 		stream := eventlog.ThreadStream(t.ID)
 		msg := str("message")
@@ -100,5 +99,5 @@ func (s *Coordinator) AgentTool(ctx context.Context, r store.Run, t store.Thread
 		s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "out:" + o.Id, Body: &pb.StreamEvent_OutputAdded{OutputAdded: &pb.OutputAdded{Output: o}}})
 		return `{"ok":true}`, nil
 	}
-	return "", wire.Errf("not_found", "unknown agent tool %s", tool)
+	return "", wire.Errf("not_found", "unknown agent tool %s", c.Tool)
 }

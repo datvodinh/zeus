@@ -1,5 +1,5 @@
 {
-  "$comment": "Project looks (contract v1.97 section 18, docs/product/design/mascot.md): a hat, a color of glass and something to keep. The wire carries <hat>.<color> or <hat>.<color>.<item>; the broker gives a new project the first hat from its id's hash that no other project wears, in the color and with the item the fewest have. A hat with auto false is only ever chosen by a person. old says what a look from before v1.97 (<look>-<tone>) reads as, one value a tone where it differs. The pictures are apps/pwa/app/src/assets/glass and apps/apple/Shared/Sources/Mochi/Pictures.",
+  "$comment": "Project looks (contract v1.97 section 18, docs/product/design/mascot.md): a hat, a color of glass and something to keep. The wire carries <hat>.<color> or <hat>.<color>.<item>; the broker gives a new project the first hat from its id's hash that no other project wears, in the color and with the item the fewest have. A hat with auto false is only ever chosen by a person. old says what a look from before v1.97 (<look>-<tone>) reads as, one value a tone where it differs. What each color looks like is native.project in tokens.json. The pictures are apps/pwa/app/src/assets/glass and apps/apple/Shared/Sources/Mochi/Pictures.",
   "hats": [
     { "key": "classic", "name": "No hat", "auto": false },
     { "key": "flower", "name": "Flower" },
@@ -25,12 +25,12 @@
     { "key": "fried-egg", "name": "Fried egg" }
   ],
   "colors": [
-    { "key": "honey", "name": "Honey", "dark": "#ffb700", "light": "#ffa200" },
-    { "key": "coral", "name": "Coral", "dark": "#ff4a22", "light": "#ff4a22" },
-    { "key": "rose", "name": "Rose", "dark": "#ff2f9a", "light": "#ff2f9a" },
-    { "key": "grape", "name": "Grape", "dark": "#8f46ff", "light": "#8f46ff" },
-    { "key": "sky", "name": "Sky", "dark": "#0f8bff", "light": "#0f8bff" },
-    { "key": "mint", "name": "Mint", "dark": "#00d596", "light": "#00d596" }
+    { "key": "honey", "name": "Honey" },
+    { "key": "coral", "name": "Coral" },
+    { "key": "rose", "name": "Rose" },
+    { "key": "grape", "name": "Grape" },
+    { "key": "sky", "name": "Sky" },
+    { "key": "mint", "name": "Mint" }
   ],
   "items": [
     { "key": "mug", "name": "Mug" },
@@ -63,7 +63,7 @@
     "scarf": "scarf.sky"
   },
   "glass": {
-    "$comment": "How a head is drawn, in a square of 448. view is the part of it a picture shows, body where the glass stands, floor the line it stands on, head how wide it is. pools is the light a color leaves on the floor, shade the shadow of an item, ink the eyes. worn hats move with the glass: dy, wide and high are [awake, what lying flat adds], at the line they are squeezed around. spots says where an item stands or floats, hold the point of its picture that sits there, for the work it is made for. spins is a propeller's turns a second.",
+    "$comment": "How a head is drawn, in a square of 448. view is the part of it a picture shows, body where the glass stands, floor the line it stands on, head how wide it is. pools is the light a color leaves on the floor, shade the shadow of an item, ink the eyes. worn hats move with the glass: dy is how far down they sit, wide and high how much they are stretched around the line at. spots says where an item stands or floats, hold the point of its picture that sits there, for the work it is made for. spins is a propeller's turns a second.",
     "view": { "x": 4, "y": 8, "size": 440 },
     "body": { "x": 56, "y": 108, "size": 336 },
     "floor": 417.6,
@@ -83,11 +83,11 @@
       "mint": { "dark": "#00d596", "light": "#00866e" }
     },
     "worn": {
-      "glasses": { "dy": [-3, 58], "wide": [1.15, 0], "high": [1.2, -0.12], "at": 311 },
-      "shades": { "dy": [-93, 86], "wide": [1, -0.03], "high": [1, -0.1], "at": 311 },
-      "goggles": { "dy": [-13, 88], "wide": [1, 0], "high": [1, -0.1], "at": 229 },
-      "headphones": { "dy": [0, 88], "wide": [1, 0.24], "high": [1, -0.34], "at": 256 },
-      "scarf": { "dy": [2, 20], "wide": [1, 0.27], "high": [1, -0.3], "at": 390 }
+      "glasses": { "dy": -3, "wide": 1.15, "high": 1.2, "at": 311 },
+      "shades": { "dy": -93, "wide": 1, "high": 1, "at": 311 },
+      "goggles": { "dy": -13, "wide": 1, "high": 1, "at": 229 },
+      "headphones": { "dy": 0, "wide": 1, "high": 1, "at": 256 },
+      "scarf": { "dy": 2, "wide": 1, "high": 1, "at": 390 }
     },
     "spots": {
       "mug": { "x": 378, "y": 427, "scale": 0.84, "hold": [0.52, 0.919] },

@@ -8,7 +8,7 @@ test("the sheet shows each stage: the machine asks, you approve, it is ready, Do
   broker,
 }) => {
   await broker.project("Billing web");
-  await app.goto(`${broker.url}/workers`);
+  await app.goto(`${broker.url}/machines`);
   await app.getByTestId("add-machine").click();
   await expect(app.getByTestId("pair-time")).toHaveText(
     "Paste this in its terminal. It works once, for 10 minutes.",
@@ -30,7 +30,7 @@ test("the sheet shows each stage: the machine asks, you approve, it is ready, Do
 
 test("a machine you refuse: the sheet says so, and New Command gives a new code", async ({ app, broker }) => {
   await broker.project("Billing web");
-  await app.goto(`${broker.url}/workers`);
+  await app.goto(`${broker.url}/machines`);
   await app.getByTestId("add-machine").click();
   await expect(app.getByTestId("command")).toContainText("install.sh");
   const cmd = (await app.getByTestId("command").innerText()).trim();
@@ -53,7 +53,7 @@ test("a minute with nothing from the machine shows what to check, and the machin
 }) => {
   await broker.project("Billing web");
   await app.clock.install();
-  await app.goto(`${broker.url}/workers`);
+  await app.goto(`${broker.url}/machines`);
   await app.getByTestId("add-machine").click();
   await expect(app.getByTestId("command")).toContainText("install.sh");
   await expect(app.getByTestId("pair-nocontact")).toHaveCount(0);

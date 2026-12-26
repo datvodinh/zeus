@@ -1,3 +1,4 @@
+import AppRules
 import CoreFFI
 import DesignSystem
 import SwiftUI
@@ -14,10 +15,18 @@ struct InlineText: View {
 
     var body: some View {
         let points = (given ?? .chat).points * scale
-        InlineWords.text(text, typed: typed, place: place, points: points)
-            .tint(ink)
-            .textRenderer(Boxes(fill: ink == Theme.onAccent ? ink.opacity(0.14) : Theme.sep, corner: points * 0.3))
-            .environment(\.openURL, OpenURLAction { open($0) })
+        let words = InlineWords.text(text, typed: typed, place: place, points: points)
+        Group {
+            if words.boxed {
+                words.text
+                    .textRenderer(Boxes(fill: ink == Theme.onAccent ? ink.opacity(0.14) : Theme.sep, corner: points * 0.3))
+                    .transition(.identity)
+            } else {
+                words.text.transition(.identity)
+            }
+        }
+        .tint(ink)
+        .environment(\.openURL, OpenURLAction { open($0) })
     }
 
     private func open(_ url: URL) -> OpenURLAction.Result {
@@ -35,11 +44,31 @@ struct InlineText: View {
 
 @MainActor
 enum InlineWords {
-    private static var parsed: [String: AttributedString] = [:]
+    private struct Key: Hashable {
+        let text: String
+        let points: CGFloat
+        let typed: Bool
+    }
 
-    static func text(_ s: String, typed: Bool, place: FeedPlace, points: CGFloat) -> Text {
+    private struct Kept {
+        let text: Text
+        let boxed: Bool
+        let place: FeedPlace?
+    }
+
+    private static var kept = Recent<Key, Kept>(2_048)
+
+    static func text(_ s: String, typed: Bool, place: FeedPlace, points: CGFloat) -> (text: Text, boxed: Bool) {
+        let key = Key(text: s, points: points, typed: typed)
+        if let known = kept[key], known.place == nil || known.place == place { return (known.text, known.boxed) }
         var n = 0
-        guard Names.may(s) else { return typed ? Text(verbatim: s) : join(pieces(s, points: points, n: &n)) }
+        let names = Names.may(s)
+        let text = names ? named(s, typed, place, points, &n) : typed ? Text(verbatim: s) : join(pieces(s, points: points, n: &n))
+        kept[key] = Kept(text: text, boxed: n > 0, place: names ? place : nil)
+        return (text, n > 0)
+    }
+
+    private static func named(_ s: String, _ typed: Bool, _ place: FeedPlace, _ points: CGFloat, _ n: inout Int) -> Text {
         var out: [Text] = []
         for piece in Names.pieces(s, pulls: place.pulls) {
             switch piece {
@@ -98,8 +127,6 @@ enum InlineWords {
     }
 
     private static func styled(_ s: String, points: CGFloat) -> AttributedString {
-        let key = "\(points)\u{1F}\(s)"
-        if let known = parsed[key] { return known }
         let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
         var words = (try? AttributedString(markdown: linked(s), options: options)) ?? AttributedString(s)
         for range in words.runs.filter({ $0.link != nil }).map(\.range) {
@@ -109,14 +136,10 @@ enum InlineWords {
             words[range].swiftUI.font = Theme.code(points * 0.9)
             words[range].swiftUI.underlineStyle = nil
         }
-        if parsed.count >= 512 { parsed.removeAll(keepingCapacity: true) }
-        parsed[key] = words
         return words
     }
 
-    private static var addressLike: Regex<Substring> {
-        /\[[^\]\n]*\]\([^)\s]*\)|`[^`\n]+`|<https?:[^>\s]+>|https?:\/\/[^\s<>()`\[\]]+/
-    }
+    private static let addressLike = /\[[^\]\n]*\]\([^)\s]*\)|`[^`\n]+`|<https?:[^>\s]+>|https?:\/\/[^\s<>()`\[\]]+/
 
     private static func linked(_ s: String) -> String {
         guard s.contains("://") else { return s }
@@ -134,9 +157,12 @@ extension AttributedString.Runs.Run {
     fileprivate var isCode: Bool { self.inlinePresentationIntent?.contains(.code) == true }
 }
 
+@MainActor
 enum Plain {
+    private static let link = /\[([^\]\n]*)\]\([^)\s]*\)/
+
     static func words(_ text: String) -> String {
-        text.replacing(/\[([^\]\n]*)\]\([^)\s]*\)/) { String($0.output.1) }
+        text.replacing(link) { String($0.output.1) }
     }
 
     static func firstLine(_ text: String) -> String {

@@ -6,7 +6,7 @@ test("a machine's page shows what is left to finish, with the command to copy", 
   await broker.project("Billing web");
   const loose = await broker.machine("linux-02");
   await broker.machine("linux-03", '{"rules":[]}', [], false, ["DAEMON_SERVICE=systemd"]);
-  await app.goto(`${broker.url}/workers/${loose}`);
+  await app.goto(`${broker.url}/machines/${loose}`);
   const group = app.getByTestId("machine-setup");
   await expect(group).toContainText("Finish setup");
   const service = group.getByTestId("setup-service");
@@ -16,7 +16,7 @@ test("a machine's page shows what is left to finish, with the command to copy", 
     `curl -fsSL ${broker.url}/v1/install.sh | sh -s -- --service`,
   );
 
-  await app.goto(`${broker.url}/workers`);
+  await app.goto(`${broker.url}/machines`);
   await app.getByTestId("machine-card").filter({ hasText: "linux-03" }).click();
   await expect(app.getByTestId("machine-detail")).toBeVisible();
   await expect(app.getByTestId("setup-service")).toHaveCount(0);

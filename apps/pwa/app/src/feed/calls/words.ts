@@ -169,7 +169,7 @@ export function clockOf(ms: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
-export function diffStat(diff: string): string {
+function diffStat(diff: string): string {
   let additions = 0;
   let deletions = 0;
   for (const l of diff.split("\n")) {
@@ -192,8 +192,10 @@ export function failureOf(t: Tool): string {
   return n ? `${n} failed` : "Failed";
 }
 
-export const changedOf = (t: Tool): string =>
-  t.content.some((c) => c.type === "diff") ? diffStat(t.content.map((c) => c.diff).join("\n")) : "";
+export function changedOf(tools: Tool[]): string {
+  const diffs = tools.flatMap((t) => t.content.filter((c) => c.type === "diff").map((c) => c.diff));
+  return diffs.length ? diffStat(diffs.join("\n")) : "";
+}
 
 export const thoughtMs = (e: Extract<Entry, { kind: "thought" }>) => e.ms ?? 1000;
 

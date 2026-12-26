@@ -30,6 +30,7 @@
   box-shadow: var(--lift);
   padding: 70px 18px 18px;
   animation: sheet-in var(--travel);
+  transition: bottom var(--settle);
 }
 .sheet.tall {
   top: calc(env(safe-area-inset-top, 0px) + 18px);
@@ -77,9 +78,42 @@
   overscroll-behavior: contain;
   margin: 0 -18px;
   padding: 0 18px;
+  -webkit-mask: linear-gradient(
+    transparent,
+    var(--screen) var(--cut-top) calc(100% - var(--cut-low)),
+    transparent
+  );
+  mask: linear-gradient(transparent, var(--screen) var(--cut-top) calc(100% - var(--cut-low)), transparent);
+  animation:
+    cut-top linear both,
+    cut-low linear both;
+  animation-timeline: scroll(self), scroll(self);
+  animation-range:
+    0 28px,
+    calc(100% - 28px) 100%;
 }
 .sheet > .sbody > * {
   flex: none;
+}
+@property --cut-top {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --cut-low {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes cut-top {
+  to {
+    --cut-top: 28px;
+  }
+}
+@keyframes cut-low {
+  from {
+    --cut-low: 28px;
+  }
 }
 .sheet .q {
   text-align: center;
@@ -171,156 +205,4 @@
 }
 [data-desk] .sfoot .btn.main {
   order: 2;
-}
-
-.menu {
-  position: fixed;
-  z-index: 81;
-  min-width: 232px;
-  max-width: calc(100vw - 32px);
-  max-height: calc(100% - 32px);
-  overflow-y: auto;
-  scrollbar-width: none;
-  border-radius: var(--r-card);
-  padding: 8px;
-  background: var(--glass-menu);
-  transform-origin: var(--ox, 50%) var(--oy, 0%);
-  animation: menu-in var(--snap);
-}
-@keyframes menu-in {
-  from {
-    opacity: 0;
-    transform: scale(0.86);
-  }
-}
-.menu.leaving {
-  opacity: 0;
-  transform: scale(0.94);
-  transition:
-    opacity 0.14s ease-out,
-    transform 0.14s ease-out;
-}
-.menu [role^="menuitem"] {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  width: 100%;
-  min-height: 46px;
-  padding: 0 16px;
-  border-radius: var(--r-in);
-  font-size: 17px;
-  text-align: left;
-}
-.menu [role^="menuitem"]:active {
-  background: var(--down);
-}
-.menu hr {
-  height: 8px;
-  margin: 0;
-  border: 0;
-}
-.menu .k {
-  color: var(--t3);
-  font-size: 12px;
-  letter-spacing: 0.06em;
-}
-.menu .tick {
-  color: var(--t1);
-}
-.menu [disabled] {
-  color: var(--t3);
-}
-[data-desk] .menu {
-  min-width: 200px;
-  border-radius: 16px;
-  padding: 6px;
-  box-shadow: var(--over);
-}
-[data-desk] .menu [role^="menuitem"] {
-  min-height: 26px;
-  padding: 0 11px;
-  border-radius: 10px;
-  font-size: 13px;
-  gap: 24px;
-}
-[data-desk] .menu [role^="menuitem"]:not([disabled]):is(:hover, :focus-visible, .at) {
-  background: var(--you);
-  color: var(--on-you);
-  outline: none;
-}
-[data-desk] .menu [role^="menuitem"]:is(:hover, :focus-visible, .at) :is(.t2, .k, .tick) {
-  color: inherit;
-  opacity: 0.75;
-}
-[data-desk] .menu hr {
-  height: 1px;
-  margin: 5px 10px;
-  background: var(--faint);
-}
-.react {
-  position: fixed;
-  z-index: 82;
-  display: flex;
-  gap: 2px;
-  padding: 5px 7px;
-}
-.react button {
-  width: 42px;
-  height: 40px;
-  display: grid;
-  place-items: center;
-  font-size: 23px;
-  border-radius: 14px;
-}
-.react button[aria-checked="true"] {
-  background: var(--lens);
-}
-.menu .react {
-  position: static;
-  justify-content: space-between;
-  gap: 0;
-  padding: 0 0 5px;
-}
-[data-desk] .menu .react button {
-  width: 36px;
-  height: 32px;
-  font-size: 17px;
-}
-@media (hover: hover) {
-  [data-desk] .menu .react button:hover {
-    background: var(--lens);
-  }
-}
-
-.dim.clear.pops {
-  z-index: 70;
-}
-.pop {
-  position: fixed;
-  z-index: 70;
-  width: 340px;
-  max-height: calc(100% - 80px);
-  border-radius: var(--r-ask);
-  background: var(--sheet);
-  box-shadow: var(--over);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  transform-origin: 40px 0;
-  animation: menu-in var(--travel);
-}
-.pop > .pbody {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  max-height: inherit;
-  padding: 16px 12px 12px;
-  overflow-y: auto;
-  scrollbar-width: none;
-}
-.pop .rows,
-.pop .field {
-  background: var(--fill-card);
-  box-shadow: none;
-  border-radius: 14px;
 }

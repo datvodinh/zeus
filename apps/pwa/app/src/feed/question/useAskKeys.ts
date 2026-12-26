@@ -1,6 +1,6 @@
 import { type RefObject, useEffect, useRef } from "react";
 
-export interface AskKeys {
+interface AskKeys {
   choose: (i: number) => void;
   count: number;
   yes?: () => void;

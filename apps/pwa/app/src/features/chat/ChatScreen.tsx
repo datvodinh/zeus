@@ -1,19 +1,21 @@
-import { lookOf } from "@app/ui";
-import { useRef, useState } from "react";
+import { lookOf, useDesk } from "@app/ui";
+import { useMemo, useRef, useState } from "react";
 import { MoreMenu } from "../../components/chrome/MoreMenu.tsx";
 import { Page } from "../../components/chrome/Page.tsx";
+import { stateOf } from "../../components/thread/state.ts";
 import { ThreadsButton } from "../../components/thread/ThreadsButton.tsx";
 import { useDropFiles } from "../../components/upload/AddFile.tsx";
 import { outbox, usePosts } from "../../components/upload/outbox.ts";
 import { uploads } from "../../components/upload/uploads.ts";
 import { Feed } from "../../feed/Feed.tsx";
-import { chatNow } from "../../feed/now.ts";
+import { chatNow, says } from "../../feed/now.ts";
 import { useOpenQuestions } from "../../feed/question/AskOr.tsx";
+import { askingOf } from "../../feed/question/answers.ts";
 import { InboxDock, type InInbox } from "../../feed/question/inInbox.tsx";
+import { sizeOf } from "../../feed/rows.ts";
 import { useAbout } from "../../hooks/chat/useAbout.ts";
 import { useScrollDown } from "../../hooks/chat/useScrollDown.ts";
 import { useStickToBottom } from "../../hooks/page/useStickToBottom.ts";
-import { useWideWindow } from "../../hooks/page/useWide.ts";
 import { useClient, useConnection, useView } from "../../hooks/useClient.ts";
 import { useProjects } from "../../hooks/useProjects.ts";
 import { moodOf } from "../../lib/project.ts";
@@ -23,12 +25,12 @@ import { toast } from "../../lib/toast.ts";
 import { ChatDock } from "./ChatDock.tsx";
 import { ChooseRepository } from "./ChooseRepository.tsx";
 import { hostOf } from "./host.ts";
-import { NewChat, Starts } from "./NewChat.tsx";
+import { First, NewChat, Starts } from "./NewChat.tsx";
 import { Status, troubleOf } from "./Status.tsx";
 
 export function ChatScreen({ project, inbox }: { project: string; inbox?: InInbox }) {
   const c = useClient();
-  const wide = useWideWindow();
+  const wide = useDesk();
   const offline = useConnection() === "offline";
   const { projects, reload } = useProjects();
   const p = projects.find((x) => x.id === project);
@@ -43,11 +45,16 @@ export function ChatScreen({ project, inbox }: { project: string; inbox?: InInbo
   const drop = useDropFiles(project);
   const [listens, setListens] = useState(false);
   const last = chat.items.at(-1);
-  const feed = useStickToBottom(`${chat.items.length} ${last?.tsMs ?? 0} ${posts.length}`);
-  const scroll = useScrollDown(feed, chat.items.length);
+  const feed = useStickToBottom(`${chat.items.length} ${last?.tsMs ?? 0} ${posts.length}`, chat.loaded);
+  const scroll = useScrollDown(
+    feed,
+    useMemo(() => sizeOf(chat.items, false), [chat.items]) + outbox.late(chat.items, posts).length,
+  );
   const giveBack = useRef<(text: string) => void>(() => {});
   const look = lookOf(project, p?.avatar ?? "");
-  const trouble = troubleOf({ p, host, threads: chat.threads });
+  const trouble = troubleOf({ p, host });
+  const asking = askingOf(open);
+  const busy = chat.threads.filter((t) => stateOf(t, asking.has(t.id)) === "busy").length;
   const waits = host.away && !!host.name && last?.type === "message" && last.author === "human";
   const blank = chat.loaded && chat.items.length === 0 && posts.length === 0;
   const send = (text: string, replyTo = "") => {
@@ -60,16 +67,11 @@ export function ChatScreen({ project, inbox }: { project: string; inbox?: InInbo
       return Promise.reject(e instanceof Error ? e : new Error(String(e)));
     }
   };
-  const now = chatNow({
-    items: chat.items,
-    working: chat.working,
-    asks: open.length > 0,
-    offline,
-    failed: posts.some((x) => x.state === "failed"),
-    listens,
-  });
-  const away =
-    trouble && !offline ? { ...now, mood: "sleep" as const, words: trouble.words, live: false } : now;
+  const sends = posts.some((x) => x.state === "sending" || x.state === "sent");
+  const now =
+    trouble && !offline
+      ? says(trouble.words)
+      : chatNow({ items: chat.items, working: chat.working, sends, listens });
   return (
     <Page
       kind="feed"
@@ -78,7 +80,7 @@ export function ChatScreen({ project, inbox }: { project: string; inbox?: InInbo
       title={p?.name ?? ""}
       face={look}
       mood={p && moodOf(p)}
-      sub={<Status p={p} host={host} threads={chat.threads} />}
+      sub={<Status p={p} host={host} busy={busy} />}
       state={!wide && offline ? <span data-testid="offline">Connecting</span> : undefined}
       left={inbox?.left}
       onTitle={() => (inbox ? navigate(`/p/${project}`) : openProjectSettings(project))}
@@ -88,7 +90,7 @@ export function ChatScreen({ project, inbox }: { project: string; inbox?: InInbo
         inbox ? (
           <MoreMenu testId="item-more" items={inbox.menu} />
         ) : wide ? undefined : (
-          <ThreadsButton project={project} />
+          <ThreadsButton project={project} busy={busy} />
         )
       }
       scrollRef={feed}
@@ -101,22 +103,25 @@ export function ChatScreen({ project, inbox }: { project: string; inbox?: InInbo
         inbox ? (
           <InboxDock scroll={scroll} ask={inbox.ask} />
         ) : (
-          <>
-            {blank && p && !p.lostWith && !(p.repository && host.away) && (
-              <div className="starts" data-testid="first-messages">
-                {p.repository ? (
-                  <Starts onSend={(text) => void send(text)} />
-                ) : (
-                  <ChooseRepository project={p} onChosen={reload} />
-                )}
-              </div>
-            )}
-            <ChatDock
-              {...{ project, p, open, scroll, send, giveBack, reload }}
-              threads={chat.threads}
-              onListen={setListens}
-            />
-          </>
+          <ChatDock
+            {...{ project, p, open, scroll, send, giveBack, reload }}
+            threads={chat.threads}
+            onListen={setListens}
+            over={
+              blank &&
+              p &&
+              !p.lostWith &&
+              !(p.repository && host.away) && (
+                <First key={p.repository && "starts"}>
+                  {p.repository ? (
+                    <Starts onSend={(text) => void send(text)} />
+                  ) : (
+                    <ChooseRepository key={p.id} project={p} />
+                  )}
+                </First>
+              )
+            }
+          />
         )
       }
     >
@@ -129,7 +134,7 @@ export function ChatScreen({ project, inbox }: { project: string; inbox?: InInbo
             stream={`chat:${project}`}
             project={project}
             look={look}
-            now={away}
+            now={now}
             live={{ inTurn: chat.working, blocked: false }}
             loaded={chat.loaded}
             threads={chat.threads}
@@ -143,7 +148,7 @@ export function ChatScreen({ project, inbox }: { project: string; inbox?: InInbo
                     {host.restoring ? "Sends after the restore" : `Sends when ${host.name} is back`}
                   </p>
                 )}
-                {p && !p.lostWith && <ChooseRepository project={p} onChosen={reload} />}
+                {p && !p.lostWith && <ChooseRepository key={p.id} project={p} />}
               </>
             }
           />

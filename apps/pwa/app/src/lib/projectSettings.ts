@@ -1,33 +1,18 @@
 import { deskNow } from "@app/ui";
-import { useSyncExternalStore } from "react";
 import { navigate } from "./router.ts";
+import { store, useStore } from "./store.ts";
 
-let open = "";
-const listeners = new Set<() => void>();
-
-function tell() {
-  for (const f of listeners) f();
-}
+const open = store("");
 
 export function openProjectSettings(project: string) {
   if (!deskNow()) return navigate(`/p/${project}/settings`);
-  if (open === project) return closeProjectSettings();
-  open = project;
+  if (open.get() === project) return closeProjectSettings();
   if (!`${location.pathname}/`.startsWith(`/p/${project}/`)) navigate(`/p/${project}`);
-  tell();
+  open.set(project);
 }
 
-export function closeProjectSettings() {
-  if (!open) return;
-  open = "";
-  tell();
-}
+export const closeProjectSettings = () => open.set("");
 
-export const projectSettingsOpen = (): string => open;
+export const projectSettingsOpen = open.get;
 
-export function useProjectSettings(): string {
-  return useSyncExternalStore((f) => {
-    listeners.add(f);
-    return () => listeners.delete(f);
-  }, projectSettingsOpen);
-}
+export const useProjectSettings = (): string => useStore(open);

@@ -58,7 +58,7 @@ func (d *Places) forgetIn(root, state string, here map[string]bool) bool {
 		}
 		_ = os.RemoveAll(filepath.Join(root, e.Name()))
 		if e.IsDir() {
-			checkpoint.Discard(filepath.Join(d.cfg.WorkDir, thread), "", thread)
+			checkpoint.Discard(filepath.Join(d.cfg.WorkDir, thread))
 		}
 	}
 	if !busy {

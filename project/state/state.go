@@ -221,15 +221,6 @@ func (s *Service) mirrorInstructions(ctx context.Context, pr store.Project) {
 	}
 }
 
-// Unpushed is how many files of the project wait for their commit.
-func (s *Service) Unpushed(ctx context.Context, project string) int32 {
-	n, err := s.q.CountStateChanges(ctx, project)
-	if err != nil {
-		return 0
-	}
-	return int32(n)
-}
-
 // SetRetry has Loop retry this often from now on; the latest one wins.
 func (s *Service) SetRetry(d time.Duration) {
 	if d <= 0 {
@@ -262,7 +253,10 @@ func (s *Service) Loop(ctx context.Context, retry time.Duration) {
 		case <-t.C:
 			watch = true
 		case d := <-s.pace:
-			t.Reset(d)
+			if d != retry { // told the same again and again, it would never come to a look
+				retry = d
+				t.Reset(d)
+			}
 			continue
 		}
 		if s.paused.Load() {

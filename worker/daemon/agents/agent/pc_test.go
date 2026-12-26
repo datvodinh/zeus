@@ -193,9 +193,6 @@ func (c *pc) cut(ms int64) {
 	}
 	c.w.say("%s loses its connection for %d s", c.name, ms/1000)
 	c.link = 0
-	if c.a != nil {
-		c.a.Offline()
-	}
 	c.here(ms, c.connect)
 }
 

@@ -30,7 +30,6 @@ function pair(over: Partial<PairCode> = {}): PairCode {
   return {
     os: 0,
     setOs: vi.fn(),
-    code: "amber#x9k2",
     command: "curl https://b.example/i | sh -s amber#x9k2",
     copied: false,
     copy: vi.fn(),
@@ -117,7 +116,7 @@ describe("PairCommand", () => {
   });
 
   test("the command waits for its code, and says when the one before has expired", () => {
-    render(<PairCommand pair={pair({ code: "", command: "", expired: true })} />);
+    render(<PairCommand pair={pair({ command: "", expired: true })} />);
     expect(screen.getByTestId("command").textContent).toContain("Getting a code");
     expect(screen.getByTestId("pair-expired").textContent).toContain("has expired");
   });

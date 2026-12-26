@@ -26,13 +26,13 @@ func TestNoValueIsWrittenDown(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if fi, err := os.Stat(b.Socket); err != nil || runtime.GOOS != "windows" && fi.Mode().Perm()&0o077 != 0 {
-		t.Errorf("its socket is not ours alone: %v, %v", fi.Mode(), err)
-	}
 	cwd := t.TempDir()
 	r.start(r.p, &Opening{Cwd: cwd, Given: given, File: true})
 	r.send(r.p, "turn:1", say("it is "+all[0]), say(all[1]), step{Do: "call", Text: "do", Args: args}, step{Do: "step", Text: "curl -H " + all[0]})
 	c := r.call()
+	if fi, err := os.Stat(b.Socket); err != nil || runtime.GOOS != "windows" && fi.Mode().Perm()&0o077 != 0 {
+		t.Errorf("its socket is not ours alone: %v, %v", fi.Mode(), err)
+	}
 	if got := given.Unveil(c.Args, c.ID); !sameJSON(t, got, args) {
 		t.Errorf("the tool gets %s", got)
 	}
@@ -57,7 +57,7 @@ func TestNoValueIsWrittenDown(t *testing.T) {
 	b.End()
 
 	files := 0
-	err = filepath.WalkDir(b.dir, func(path string, e os.DirEntry, err error) error {
+	err = filepath.WalkDir(b.Dir(), func(path string, e os.DirEntry, err error) error {
 		if err != nil || !e.Type().IsRegular() {
 			return err
 		}

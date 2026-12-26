@@ -1,7 +1,6 @@
 import { type AnswerVm, type Client, type QuestionVm, stepped, stepUp } from "@app/client";
-import { useSyncExternalStore } from "react";
-import { undoSeconds } from "../../lib/later.ts";
-import { toast } from "../../lib/toast.ts";
+import { useMemo } from "react";
+import { later, undo, useLater } from "../../lib/later.ts";
 import { ALWAYS_ALLOW, type From, isMachineAsk } from "./answers.ts";
 
 export interface Held {
@@ -9,50 +8,24 @@ export interface Held {
   sent: boolean;
 }
 
-const LINGERS = 10_000;
+const given = new Map<string, AnswerVm[]>();
 
-let held: ReadonlyMap<string, Held> = new Map();
-const listeners = new Set<() => void>();
-const waits = new Map<string, { timer: ReturnType<typeof setTimeout>; send: () => void }>();
-
-function put(id: string, h: Held | undefined) {
-  const next = new Map(held);
-  if (h) next.set(id, h);
-  else next.delete(id);
-  held = next;
-  for (const f of listeners) f();
-}
-
-function stop(id: string) {
-  clearTimeout(waits.get(id)?.timer);
-  waits.delete(id);
-}
+const laterId = (question: string) => `answer:${question}`;
 
 export function useHeld(): ReadonlyMap<string, Held> {
-  return useSyncExternalStore(
-    (f) => {
-      listeners.add(f);
-      return () => listeners.delete(f);
-    },
-    () => held,
-  );
+  const out = useLater();
+  return useMemo(() => {
+    const held = new Map<string, Held>();
+    for (const [id, answers] of given) {
+      const it = out.get(laterId(id));
+      if (it) held.set(id, { answers, sent: it.sent });
+    }
+    return held;
+  }, [out]);
 }
 
 const always = (q: QuestionVm, answers: AnswerVm[]) =>
   isMachineAsk(q) && answers.some((a) => a.chosen[0] === ALWAYS_ALLOW);
-
-async function send(c: Client, q: QuestionVm, answers: AnswerVm[], from: From) {
-  stop(q.id);
-  put(q.id, { answers, sent: true });
-  const call = () => c.request("questionAnswer", { id: q.id, answers, from });
-  try {
-    await (always(q, answers) ? stepped(call) : call());
-    setTimeout(() => put(q.id, undefined), LINGERS);
-  } catch (e) {
-    put(q.id, undefined);
-    toast((e as Error).message);
-  }
-}
 
 export async function answer(
   c: Client,
@@ -61,25 +34,18 @@ export async function answer(
   from: From,
   passkey: boolean,
 ): Promise<boolean> {
-  if (passkey && always(q, answers)) {
+  const forGood = always(q, answers);
+  if (passkey && forGood) {
     try {
       await stepUp();
     } catch {
       return false;
     }
   }
-  stop(q.id);
-  put(q.id, { answers, sent: false });
-  const go = () => void send(c, q, answers, from);
-  waits.set(q.id, { timer: setTimeout(go, undoSeconds() * 1000), send: go });
+  const send = () => c.request("questionAnswer", { id: q.id, answers, from });
+  given.set(q.id, answers);
+  later(laterId(q.id), "", () => (forGood ? stepped(send) : send()));
   return true;
 }
 
-export function undoAnswer(id: string) {
-  stop(id);
-  put(id, undefined);
-}
-
-window.addEventListener("pagehide", () => {
-  for (const w of waits.values()) w.send();
-});
+export const undoAnswer = (question: string) => undo(laterId(question));

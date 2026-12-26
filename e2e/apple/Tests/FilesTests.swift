@@ -1,8 +1,8 @@
 import XCTest
 
-/// iPhone: the files of a project kept in git. What was made last stands first and opens; All Files goes through the
-/// folders; a later write wins with no conflict copy; a delete waits for Undo and is then for good, with no Recently
-/// Deleted; search finds a line; asking about a file sends it, and the message box's plus adds one.
+/// iPhone: the files of a project kept in git. Files opens on the newest files and the folders; a later write wins with
+/// no conflict copy; a delete waits for Undo and is then for good, with no Recently Deleted; search finds a line; asking
+/// about a file sends it, and the message box's plus adds one, or your latest photos, or a schedule.
 final class FilesTests: AppCase {
     func testTheFilesTheirFoldersAndADelete() async throws {
         try XCTSkipIf(wide)
@@ -10,17 +10,9 @@ final class FilesTests: AppCase {
         try await launch()
         openChat("Billing web")
         openOverview("files")
-        let plan = file("currency-fix-plan.md")
-        see(plan, 30)
-        plan.tap()
-        see(el("file-viewer"))
-        see(el("file-markdown"))
-        see(said("Currency fix plan"))
-        leave()
-
-        tap("all-files")
-        see(el("files-root"))
+        see(el("files-root"), 30)
         XCTAssertFalse(el("files-deleted").exists, "a project kept in git has no Recently Deleted")
+        XCTAssertTrue(all("file-recent").firstMatch.label.contains("stripe-dashboard.png"), "the newest file stands on top")
         openFolder("Uploads")
         let day = all("file-folder").matching(NSPredicate(format: "label MATCHES %@", #"\d{4}-\d\d-\d\d.*"#)).firstMatch
         if see(day) { day.tap() }
@@ -29,6 +21,12 @@ final class FilesTests: AppCase {
         see(day)
         leave()
         openFolder("Outputs")
+        see(file("refunds.csv"))
+        file("currency-fix-plan.md").tap()
+        see(el("file-viewer"))
+        see(el("file-markdown"))
+        see(said("Currency fix plan"))
+        leave()
         see(file("refunds.csv"))
         leave()
         openFolder("invoices")
@@ -86,7 +84,7 @@ final class FilesTests: AppCase {
         see(said("Is this still right?"))
         see(all("sent-file").matching(NSPredicate(format: "label CONTAINS %@", "currency-fix-plan.md")).firstMatch, 30)
 
-        tap("composer-plus")
+        openPlus()
         tap("attach-project-files")
         see(el("pick-sheet"))
         openFolder("Outputs")
@@ -99,6 +97,25 @@ final class FilesTests: AppCase {
         tap("send")
         see(said("Use these"), 30)
         see(all("sent-file").matching(NSPredicate(format: "label CONTAINS %@", "refunds.csv")).firstMatch, 30)
+    }
+
+    func testThePlusHasYourLatestPhotosAndANewSchedule() async throws {
+        try XCTSkipIf(wide)
+        _ = try await broker.project("Billing web")
+        try await launch()
+        openChat("Billing web")
+        openPlus()
+        XCTAssertFalse(button("Add 1 Photo").exists)
+        tap("attach-recent")
+        see(button("Add 1 Photo"))
+        tap("attach-add-photos")
+        gone(el("attach-sheet"))
+        see(el("tray-item"), 30)
+
+        openPlus()
+        tap("composer-new-schedule")
+        gone(el("attach-sheet"))
+        see(el("new-schedule-sheet"))
     }
 
     private func file(_ name: String) -> XCUIElement {

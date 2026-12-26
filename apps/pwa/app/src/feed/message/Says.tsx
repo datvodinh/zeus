@@ -34,7 +34,7 @@ export function Says({
         className={cx(plain ? "plainsay" : "card says voice", hangs && "hangs")}
         data-testid={testId}
       >
-        {!plain && <Tools m={m} marks={marks} />}
+        <Tools m={m} marks={marks} />
         {speaker}
         <ReplyQuote marks={marks} />
         {children}

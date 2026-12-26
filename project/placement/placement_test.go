@@ -24,6 +24,7 @@ func TestPlaceFiltersEachUnfitMachineAndSaysWhy(t *testing.T) {
 		{"offline", Request{}, func(m *Machine) { m.Online = false }, "No machine is online", "Turn on a paired machine"},
 		{"offline Mac", Request{Needs: Needs{OS: "macos"}}, func(m *Machine) { m.Online = false; m.OS = "macOS" }, "No Mac is online", "Turn on a paired Mac"},
 		{"busy", Request{}, func(m *Machine) { m.Running = 2 }, "Every machine that fits is busy", "frees up"},
+		{"an older version", Request{}, func(m *Machine) { m.Old = true }, "Every machine that fits has an older version of the app", "updated itself"},
 		{"wrong role for computer work", Request{Needs: Needs{Kind: "computer"}}, nil, "No machine fits", "Pair a machine"},
 		{"wrong os", Request{Needs: Needs{OS: "windows"}}, nil, "No Windows PC fits", "Pair a Windows PC"},
 		{"other os name", Request{Needs: Needs{OS: "plan9"}}, nil, "No plan9 machine fits", "Pair a plan9 machine"},

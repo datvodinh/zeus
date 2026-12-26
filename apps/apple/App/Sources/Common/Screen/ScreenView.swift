@@ -30,17 +30,20 @@ struct ScreenView: View {
         .aspectRatio(pixels.width / max(pixels.height, 1), contentMode: .fit)
         .pictured(radius)
         .region("live-screen")
+        .onAppear {
+            guard image == nil, let last = client.lastFrame(run) else { return }
+            frame = last
+            image = PlatformImage(data: last.jpeg)
+        }
         .task(id: on ? run : "") {
-            if let last = client.lastFrame(run) { show(last) }
             guard on else { return }
-            for await f in client.screenFrames(run) { show(f) }
+            for await f in client.screenFrames(run) {
+                guard let next = await PlatformImage.ready(f.jpeg) else { continue }
+                frame = f
+                image = next
+            }
         }
     }
 
     private var pixels: CGSize { CGSize(width: frame?.width ?? 1280, height: frame?.height ?? 800) }
-
-    private func show(_ f: ScreenFrame) {
-        frame = f
-        image = PlatformImage(data: f.jpeg) ?? image
-    }
 }

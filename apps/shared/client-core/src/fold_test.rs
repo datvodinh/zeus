@@ -171,3 +171,63 @@ fn a_later_event_keeps_the_first_time_and_fills_in_kind_and_turn() {
     assert_eq!(got.turn, "turn-2");
     assert_eq!(got.seq, 3);
 }
+
+fn login(seq: u64, ts_ms: i64, code: &str, expires_ms: i64) -> StreamEvent {
+    StreamEvent {
+        ts_ms,
+        ..ev(
+            seq,
+            "login:codex:m1",
+            Body::LoginRequired(pb::LoginRequired {
+                code: code.to_owned(),
+                expires_ms,
+                ..Default::default()
+            }),
+        )
+    }
+}
+
+#[test]
+fn a_sign_in_asked_for_again_counts_from_then() {
+    const MIN: i64 = 60_000;
+    const DAY: i64 = 24 * 60 * MIN;
+    let start = 1_795_000_000_000;
+    for (name, over, again, want) in [
+        ("it was done a month ago", 1, 29 * DAY, start + 29 * DAY),
+        ("it was done just before", 1, 2 * MIN, start + 2 * MIN),
+        ("nobody used the code", 0, 29 * DAY, start + 29 * DAY),
+        ("its code just ran out", 0, 15 * MIN + 30_000, start),
+        ("the same code for a run", 0, 5_000, start),
+    ] {
+        let mut s = Stream::default();
+        s.apply(login(1, start, "AAAA-AAAA", start + 15 * MIN));
+        if over != 0 {
+            s.apply(login(2, start + MIN, "", over));
+        }
+        let at = start + again;
+        s.apply(login(3, at, "BBBB-BBBB", at + 15 * MIN));
+        let got = only(&s);
+        assert_eq!(got.ts_ms, want, "{name}");
+        let Some(Body::LoginRequired(l)) = got.body else {
+            panic!("{name}: the body stays a sign-in");
+        };
+        assert_eq!(l.code, "BBBB-BBBB", "{name}");
+    }
+}
+
+#[test]
+fn a_sign_in_that_waits_through_many_codes_keeps_its_first_time() {
+    let start = 1_795_000_000_000;
+    let mut s = Stream::default();
+    let mut at = start;
+    for n in 0..40_u32 {
+        s.apply(login(
+            u64::from(n) + 1,
+            at,
+            &format!("CODE-{n:04}"),
+            at + 900_000,
+        ));
+        at += 900_000 + 1_000 * i64::from(n);
+    }
+    assert_eq!(only(&s).ts_ms, start);
+}

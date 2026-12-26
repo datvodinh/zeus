@@ -3,6 +3,7 @@ package acp
 import (
 	"context"
 	"os"
+	"slices"
 	"strings"
 
 	pb "example.com/app/shared/gen/protocolv1"
@@ -11,14 +12,63 @@ import (
 
 var _ harness.Lister = Adapter{}
 
-// sessModels is the model state session/new reports (ACP session models).
+// session is a new session as an agent reports it. Its models are in a field of their own, or among its options with a
+// newer agent.
+type session struct {
+	ID      string       `json:"sessionId"`
+	Models  *sessModels  `json:"models"`
+	Options []sessOption `json:"configOptions"`
+}
+
 type sessModels struct {
-	Current   string `json:"currentModelId"`
-	Available []struct {
-		ID          string `json:"modelId"`
-		Name        string `json:"name"`
-		Description string `json:"description"`
-	} `json:"availableModels"`
+	Current   string      `json:"currentModelId"`
+	Available []sessModel `json:"availableModels"`
+}
+
+type sessModel struct {
+	ID          string `json:"modelId"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
+}
+
+type sessOption struct {
+	ID       string       `json:"id"`
+	Category string       `json:"category"`
+	Current  any          `json:"currentValue"`
+	Choices  []sessChoice `json:"options"`
+}
+
+// sessChoice is a value of an option, or a group of them.
+type sessChoice struct {
+	Value       string       `json:"value"`
+	Name        string       `json:"name"`
+	Description string       `json:"description"`
+	Choices     []sessChoice `json:"options"`
+}
+
+// models is nil when the agent lists none.
+func (s *session) models() *sessModels {
+	if s.Models != nil {
+		return s.Models
+	}
+	i := slices.IndexFunc(s.Options, func(o sessOption) bool { return o.Category == "model" || o.Category == "" && o.ID == "model" })
+	if i < 0 {
+		return nil
+	}
+	m := &sessModels{}
+	m.Current, _ = s.Options[i].Current.(string)
+	m.add(s.Options[i].Choices)
+	return m
+}
+
+func (m *sessModels) add(cs []sessChoice) {
+	for _, c := range cs {
+		if len(c.Choices) > 0 {
+			m.add(c.Choices)
+			continue
+		}
+		m.Available = append(m.Available, sessModel{ID: c.Value, Name: c.Name, Description: c.Description})
+	}
 }
 
 // efforts are the suffixes an agent lists as variants of one model ("openai/gpt-x/high", "… (high)").

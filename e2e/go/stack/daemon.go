@@ -222,6 +222,23 @@ func (m *Machine) SetArgs(args ...string) { m.args = append(m.args, args...) }
 // SetEnv adds to the daemon's environment from its next start on (a later value of a variable wins).
 func (m *Machine) SetEnv(env ...string) { m.env = append(m.env, env...) }
 
+// SetDaemon has the machine run this daemon binary from its next start on.
+func (m *Machine) SetDaemon(bin string) { m.bin = bin }
+
+// OwnDaemon is a daemon binary that no other test runs, so this one may take it away.
+func OwnDaemon(t testing.TB) string {
+	t.Helper()
+	b, err := os.ReadFile(Bin(t, "daemon"))
+	own := filepath.Join(t.TempDir(), "daemon")
+	if err == nil {
+		err = os.WriteFile(own, b, 0o700)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	return own
+}
+
 // Run starts (or restarts) the daemon.
 func (m *Machine) Run() {
 	m.Proc = Start(m.t, "daemon-"+m.Name, m.bin, m.env, append([]string{"run"}, m.args...)...)
@@ -232,9 +249,9 @@ func (m *Machine) Run() {
 const supervise = `trap 'kill "$p" 2>/dev/null; wait "$p"; exit 0' TERM INT
 while :; do "$0" "$@" & p=$!; wait "$p"; c=$?; echo "supervisor: exit $c"; [ "$c" -eq 75 ] || exit "$c"; done`
 
-// keepers are the processes of this machine that hold an agent's program while daemons come and go.
+// keepers are the processes of this machine that hold an agent's program or its desktop while daemons come and go.
 func (m *Machine) keepers() []string {
-	out, _ := exec.Command("pgrep", "-f", filepath.Join(m.State, "boxes")).Output()
+	out, _ := exec.Command("pgrep", "-f", m.State+"/(boxes|desks)/").Output()
 	return strings.Fields(string(out))
 }
 
@@ -249,9 +266,9 @@ func (m *Machine) PowerCut() {
 	<-m.Proc.done
 }
 
-// endKeepers has nothing of the machine outlive its test: a keeper ends itself and its program once its box is gone.
+// endKeepers has nothing of the machine outlive its test: a keeper ends itself and what it holds once its box is gone.
 func (m *Machine) endKeepers() {
-	boxes, _ := filepath.Glob(filepath.Join(m.State, "boxes", "*", "box.json"))
+	boxes, _ := filepath.Glob(filepath.Join(m.State, "*", "*", "box.json"))
 	for _, box := range boxes {
 		_ = os.Remove(box)
 	}
@@ -281,10 +298,9 @@ func (m *Machine) Reach(daemonURL string) {
 // Behind moves the machine's daemon behind a new proxy to this broker and starts it again.
 func (m *Machine) Behind(b *Broker) *proxy.Proxy {
 	m.t.Helper()
-	port := FreePort(m.t)
-	p := proxy.Start(m.t, port, b.dmnPort)
+	p := proxy.Start(m.t, b.dmnPort)
 	m.Proc.Stop()
-	m.Reach(fmt.Sprintf("https://localhost:%d", port))
+	m.Reach(fmt.Sprintf("https://localhost:%d", p.Port))
 	m.Run()
 	return p
 }
@@ -339,7 +355,11 @@ func (b *Broker) startCoordinator(scenario string, extraEnv ...string) *Coordina
 			}
 			Eventually(b.t, 20*time.Second, m.Name+" offline", online(false))
 			m.Run()
-			Eventually(b.t, 20*time.Second, m.Name+" online again", online(true))
+			// A computer that had projects opens them once it is online. Before that it answers nothing about them.
+			_, none := os.Stat(filepath.Join(m.State, "records"))
+			Eventually(b.t, 20*time.Second, m.Name+" online again", func() bool {
+				return online(true)() && (none != nil || strings.Contains(m.Proc.Output(), "project side running"))
+			})
 		}
 		return m
 	}

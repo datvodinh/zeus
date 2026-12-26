@@ -1,9 +1,8 @@
 [tasks.gen]
-description = "Tokens (Style Dictionary), component contracts and project icon maps for React, Swift and Go"
+description = "Tokens (Style Dictionary) and the looks of Glass for React, Swift and Go"
 dir = "{{config_root}}/.."
 depends = ["//tools:install"]
 run = [
   "pnpm --dir tools gen:tokens",
-  "pnpm --dir tools gen:components",
   "pnpm --dir tools gen:icons",
 ]

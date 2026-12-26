@@ -1,7 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { undoAnswer } from "../../feed/question/held.ts";
 import { clearLater } from "../../lib/later.ts";
 import { match, usePath } from "../../lib/router.ts";
 import { hideToast, takeToastAction, useToast } from "../../lib/toast.ts";
@@ -19,7 +18,6 @@ beforeEach(() => {
 
 afterEach(() => {
   clearLater();
-  for (const id of ["q1", "q2"]) undoAnswer(id);
   hideToast();
   vi.useRealTimers();
 });
@@ -151,13 +149,28 @@ test("Ask Why writes to the thread that asks and goes there", async () => {
   await waitFor(() => expect(location.pathname).toBe("/t/t1"));
 });
 
-test("a sign-in shows its code and opens its page in a new tab; it can't be deleted", async () => {
+test("a sign-in shows its code and opens its page in a new tab", async () => {
   const away = vi.spyOn(window, "open").mockReturnValue(null);
   show({ logins: [loginVm({ id: "l1", harness: "codex", code: "ABCD-1234" })] });
   expect(screen.getByTestId("sign-in-code").textContent).toBe("ABCD-1234");
   await user.click(screen.getByTestId("open-login"));
   expect(away).toHaveBeenCalledExactlyOnceWith("https://example.com/device", "_blank", "noopener");
-  expect(screen.queryByTestId("inbox-delete")).toBeNull();
+});
+
+test.each([
+  ["Close on its card", "sign-in-close"],
+  ["Delete under its row", "inbox-delete"],
+])("%s takes a sign-in away on every device, once its Undo is over", async (_, button) => {
+  const c = show({ logins: [loginVm({ id: "l1", harness: "codex", machine: "m2" })] });
+  fireEvent.click(screen.getByTestId(button));
+  expect(screen.getByTestId("inbox-clear")).toBeTruthy();
+  act(() => void takeToastAction());
+  expect(screen.getByTestId("sign-in-page")).toBeTruthy();
+  await wait(FIVE * 2);
+  expect(c.sent).toEqual([]);
+  fireEvent.click(screen.getByTestId(button));
+  await wait(FIVE);
+  expect(c.sentOf("signInClose")).toEqual([{ machine: "m2", harness: "codex" }]);
 });
 
 function deleteTwo() {

@@ -40,15 +40,15 @@ flowchart TB
   core --> pg
 ```
 
-`Server.housekeeping` ticks every second: marks machines offline after two missed heartbeats, moves runs off machines
-that stay away (`-move-after`, default 1 minute), expires approvals (`-approval-ttl`, default 30 minutes, an expired
-request is a deny), fires due schedules, sweeps old checkpoints, offers new daemon releases
-every 30 s and compacts the event log hourly.
+`Server.housekeeping` ticks every second: marks machines offline after two missed heartbeats, says which ones stay away
+(`-move-after`, default 1 minute), lets setup codes and the cards of machines that want to join run out, keeps each
+project's standby copy and backup, offers new daemon releases every 30 s and compacts the event log hourly. What comes
+with time inside a project (approvals that run out, schedules, old checkpoints) is up to the computer that holds it
+(`Side.Tick`).
 
 State the broker keeps only in memory: which daemons and coordinators are connected, who watches which screen, who
 is driving, pending approval waiters and capability calls, and which login each run is on. Because of that, **run
-exactly one broker process per database**. The scheduler's `FOR UPDATE SKIP LOCKED` claim would tolerate replicas,
-the socket routing does not.
+exactly one broker process per database**.
 
 ## Workspaces
 
@@ -153,8 +153,9 @@ sequenceDiagram
 5. Every tool call the harness wants passes through the daemon to **policy**, which allows by default; a step on
    the short list waits for you as a question in the chat, the thread and the **Inbox**
    ([approvals.md](../agents/approvals.md#approvals-and-policy)).
-6. The harness stream is mapped to protocol events, spooled with a per-run `dseq`, and sent in batches. The broker
-   dedupes by `dseq`, assigns a per-stream `seq`, stores and fans out.
+6. The harness stream is mapped to protocol events, which are lines of the agent's journal on that computer and go out in
+   batches ([protocol.md](protocol.md#journals)). The project side stores each line once, gives its event the next `seq`
+   of the stream, and the broker fans it out.
 7. At each turn end the daemon checkpoints the folder, the thread goes idle, and the coordinator gets a wake to
    report or resolve.
 
@@ -164,7 +165,7 @@ The broker passes an app's call to the computer that hosts a project and returns
 (`broker/internal/gateway/relay`). The app sends `relay.call {project, call}`; the broker signs a token
 for that computer and those bytes ([identity.md](identity.md#relay-tokens)), pushes `relay_request` on the
 computer's daemon socket and waits for its `relay.reply`. The first call is `host_info`: the computer says, in its
-own words, which machine it is, its daemon version, the harnesses it found, how many coordinator turns run and
+own words, which machine it is, its daemon version, the harnesses it found, how many coordinators are at work there and
 whether it holds a coordinator home, and how the database for its records is (`HostInfo.records`,
 [workers.md](workers.md#records)). The same road carries everything about a
 project, which is always on its computer ([hosts.md](hosts.md#a-project-on-its-computer)): `RelayCall.request` is an app's own

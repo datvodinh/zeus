@@ -29,11 +29,12 @@ type Service struct {
 	foundMu  sync.Mutex
 	foundNow *pb.MachineSignIns
 	foundCh  chan struct{}
+	lookCh   chan struct{}
 }
 
 // New makes the service. dir is the daemon's state folder, bins the harness executables set by hand.
 func New(dir string, bins map[string]string, log *slog.Logger, l *link.Link) *Service {
-	return &Service{dir: dir, bins: bins, log: log, link: l, foundCh: make(chan struct{}, 1)}
+	return &Service{dir: dir, bins: bins, log: log, link: l, foundCh: make(chan struct{}, 1), lookCh: make(chan struct{}, 1)}
 }
 
 // Flights are the device-code sign-ins in flight.

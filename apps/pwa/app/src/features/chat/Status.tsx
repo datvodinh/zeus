@@ -1,14 +1,12 @@
-import type { ThreadVm } from "@app/client";
 import type { Project } from "@app/protocol";
 import type { ReactNode } from "react";
-import { stateOf } from "../../components/thread/state.ts";
+import { count } from "../../lib/format.ts";
 import { repoLine } from "../../lib/repos.ts";
 import type { Host } from "./host.ts";
 
-export interface StatusOf {
+interface StatusOf {
   p?: Project;
   host: Host;
-  threads: ThreadVm[];
 }
 
 export function troubleOf({ p, host }: StatusOf): { id: string; words: string } | null {
@@ -19,18 +17,15 @@ export function troubleOf({ p, host }: StatusOf): { id: string; words: string } 
   return null;
 }
 
-export function Status(s: StatusOf): ReactNode {
+export function Status({ busy, ...s }: StatusOf & { busy: number }): ReactNode {
   const trouble = troubleOf(s);
-  const working = s.threads.filter((t) => stateOf(t) === "busy").length;
   const { name, standsIn } = s.host;
   return (
     <span data-testid="chat-status">
       {trouble ? (
         <span data-testid={trouble.id}>{trouble.words}</span>
-      ) : working > 0 ? (
-        <span data-testid="status-working">
-          {working} {working === 1 ? "thread" : "threads"} at work
-        </span>
+      ) : busy > 0 ? (
+        <span data-testid="status-working">{count(busy, "thread")} at work</span>
       ) : standsIn && name ? (
         <span data-testid="coordinator-standby-line">
           On {name} until {standsIn} is back

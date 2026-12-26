@@ -26,8 +26,8 @@ func activeRuns(runs []*pb.Run) (n int) {
 }
 
 // A thread has one active run at a time (docs/engineering/formal/Runs.tla, OneActiveRun). A message that arrives while the run's
-// computer is away is held for that run: no second run starts beside it. When the computer stays away the run moves,
-// and the held message goes with it.
+// computer is away waits for the agent: no second run starts beside it. When the computer stays away the run moves, and the
+// message reaches the agent there.
 func TestMessageWhileTheComputerIsAwayStartsNoSecondRun(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{MoveAfter: 6 * time.Second})
 	_, app := b.Owner()
@@ -61,7 +61,7 @@ func TestMessageWhileTheComputerIsAwayStartsNoSecondRun(t *testing.T) {
 	if len(runs) != 2 || runs[1].MachineName != other.Name {
 		t.Fatalf("runs %v", runs)
 	}
-	stack.Eventually(t, 20*time.Second, "the held message reached the new run", func() bool {
+	stack.Eventually(t, 20*time.Second, "the message reached the new run", func() bool {
 		for _, c := range kit.Calls(other.Calls(), "turn") {
 			if p, _ := c["prompt"].(string); strings.Contains(p, "and one more thing") {
 				return true

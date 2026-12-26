@@ -4,6 +4,8 @@ const LEAST = 120;
 
 const at = (v: number) => `${Math.max(0, Math.round(v / rootZoom()))}px`;
 
+export const keysHigh = (): string => document.documentElement.style.getPropertyValue("--keys");
+
 export function startKeyboard() {
   const vv = window.visualViewport;
   if (!vv) return;

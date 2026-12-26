@@ -30,7 +30,6 @@ struct AgendaScreen: View {
             Button(action: add) { Image(systemName: "plus") }.accessibilityLabel("New Schedule").accessibilityIdentifier("new-schedule")
         }
         .tabPage()
-        .modifier(LoadsSchedules())
         .task(id: "fleet") { await client.watching([Streams.fleet]) }
         .onChange(of: list?.first.map { Route.schedule($0.project, $0.id) }, initial: true) { _, first in nav.offer(first, for: "agenda") }
     }

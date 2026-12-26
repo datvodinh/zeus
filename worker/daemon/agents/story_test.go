@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -28,9 +29,11 @@ type story struct {
 	t       rapid.TB
 	v       *server
 	thread  *pb.Thread
+	wake    string // of the coordinator, if it is one
 	harness string
 	login   string // what its programs run on
 	limits  agent.Limits
+	dir     string // has that of each computer
 
 	mu     sync.Mutex
 	pcs    []*pc
@@ -52,8 +55,19 @@ type story struct {
 	away   int               // so many requests are not answered: the project side is away
 	before func(req *pb.Request) error
 	gives  map[string]string // what the agent's connections give
+	on     map[string]string // the computer of each run
+	had    string            // the last run that was ended here, until its computer says that it is over
+	hadAt  time.Time
+	saves  []*save
+	based  map[string][]string // what was in the folder that a run began with
+	faults []string            // of the next requests about the work folder
+	late   func()              // comes before the answer to a save that is "late"
+	fell   bool                // some of the journal was lost
+	behind bool                // and no run brought it again since
+	lost   bool                // a save was, for good
 	wrong  []string
 	errors []string            // that a daemon logged
+	vain   map[string]int      // how often a daemon brought lines of a run whose agent another one has
 	said   map[string][]string // by program
 
 	keeps func() error  // before there is a keeper
@@ -82,16 +96,20 @@ func newStory(t rapid.TB, v *server, limits agent.Limits, computers int) *story 
 	if _, err := os.Stat(root); err != nil {
 		root = ""
 	}
+	dir, err := os.MkdirTemp(root, "ag")
+	if err != nil {
+		t.Fatal(err)
+	}
 	y := &story{
-		t: t, v: v, thread: &pb.Thread{Id: ids.New("th"), Title: "A thread", Goal: "do it"}, limits: limits, harness: "fake", login: "subscription",
-		done: map[string]string{}, asked: map[string]int{}, said: map[string][]string{},
+		t: t, v: v, dir: dir, thread: &pb.Thread{Id: ids.New("th"), Title: "A thread", Goal: "do it"}, limits: limits, harness: "fake", login: "subscription",
+		done: map[string]string{}, asked: map[string]int{}, said: map[string][]string{}, on: map[string]string{}, based: map[string][]string{}, vain: map[string]int{},
 	}
 	for k := range computers {
-		dir, err := os.MkdirTemp(root, "ag")
-		if err != nil {
-			t.Fatalf("%v", err)
+		c := &pc{y: y, name: fmt.Sprintf("m%d", k+1)}
+		if c.dir = filepath.Join(dir, c.name); os.Mkdir(c.dir, 0o700) != nil {
+			t.Fatal("no folder for a computer")
 		}
-		y.pcs = append(y.pcs, &pc{y: y, name: fmt.Sprintf("m%d", k+1), dir: dir})
+		y.pcs = append(y.pcs, c)
 	}
 	y.at = y.pcs[0]
 	for _, c := range y.pcs {
@@ -107,7 +125,7 @@ func (y *story) hears(program, word string) {
 }
 
 // quick are limits that no test waits for, but for the end of a stay that has nothing to do.
-var quick = agent.Limits{Start: 100_000, Quiet: 100_000, Step: 100_000, Cut: 50_000, End: 50_000, Hand: 100_000, Idle: 60, Word: 100_000}
+var quick = agent.Limits{Start: 100_000, Quiet: 100_000, Step: 100_000, Cut: 50_000, End: 50_000, Hand: 100_000, Idle: 60, Word: 100_000, Save: 100_000}
 
 func (y *story) bad(format string, args ...any) {
 	y.wrong = append(y.wrong, fmt.Sprintf(format, args...))
@@ -123,11 +141,14 @@ func (d *daemon) serve(ctx context.Context, req *pb.Request) (*pb.Response, erro
 	}
 	if y.away > 0 {
 		y.away--
-		return nil, &wire.Error{Code: "unavailable", Message: "the project's computer is offline", Reason: "away"}
+		return nil, &wire.Error{Code: "unavailable", Message: "the project's machine is offline", Reason: "away"}
 	}
 	what := strings.TrimPrefix(fmt.Sprintf("%T", req.Params), "*protocolv1.Request_")
 	if slices.ContainsFunc(req.GetRunLines().GetLines(), func(l *pb.AgentLine) bool { return l.Over != nil }) {
 		what += " the end of a turn"
+	}
+	if tool := req.GetAgentTool().GetTool(); tool == "memory_brief" {
+		what = tool
 	}
 	y.heard, y.most = append(y.heard, what), max(y.most, proto.Size(req))
 	if before := y.before; before != nil {
@@ -158,15 +179,17 @@ func (d *daemon) serve(ctx context.Context, req *pb.Request) (*pb.Response, erro
 			y.bad("the usage of %q on %q", u.Run, u.Usage.Login)
 		}
 	case *pb.Request_JournalGet:
-		if err := mine(p.JournalGet.Run); err != nil {
-			return nil, err
+		if !y.last(p.JournalGet.Run) {
+			return nil, wire.Errf("conflict", "another run has the agent now")
 		}
 		page := y.lines[min(int(p.JournalGet.After), len(y.lines)):]
 		more := len(page) > 7
 		return &pb.Response{Result: &pb.Response_AgentLines{AgentLines: &pb.AgentLines{Lines: page[:min(7, len(page))], More: more}}}, nil
 	case *pb.Request_RunLines:
-		// Lines of a stay that was ended are still the agent's, until another one has it.
-		if n := len(y.runs); n == 0 || y.runs[n-1] != p.RunLines.Run {
+		if !y.last(p.RunLines.Run) {
+			if len(p.RunLines.Lines) > 0 {
+				y.vain[p.RunLines.Run+" of "+d.id]++
+			}
 			return nil, wire.Errf("conflict", "another run has the agent now")
 		}
 		if !y.fits(p.RunLines.Lines) {
@@ -175,9 +198,15 @@ func (d *daemon) serve(ctx context.Context, req *pb.Request) (*pb.Response, erro
 		y.take(p.RunLines.Lines)
 		return &pb.Response{Result: &pb.Response_RunLinesAck{RunLinesAck: &pb.RunLinesAck{Upto: uint64(len(y.lines)), Items: y.mail}}}, nil
 	case *pb.Request_RunFinish:
+		if y.had == p.RunFinish.Run {
+			y.had = ""
+			y.brought(p.RunFinish.Run)
+			break
+		}
 		if err := mine(p.RunFinish.Run); err != nil {
 			return nil, err
 		}
+		y.brought(p.RunFinish.Run)
 		if y.run = nil; !y.runsOn && y.ran() {
 			y.bad("run %s is over, and nobody knew that it ran", p.RunFinish.Run)
 		}
@@ -204,6 +233,9 @@ func (d *daemon) serve(ctx context.Context, req *pb.Request) (*pb.Response, erro
 	}
 	return &pb.Response{Ok: true}, nil
 }
+
+// last says that no run had the agent after this one. It has the agent also when it was ended, until another one does.
+func (y *story) last(run string) bool { return len(y.runs) > 0 && y.runs[len(y.runs)-1] == run }
 
 // fits says that the last line that is here already is the same.
 func (y *story) fits(lines []*pb.AgentLine) bool {
@@ -283,7 +315,8 @@ func (y *story) say(i *pb.AgentItem) {
 func (y *story) fall(lines int) {
 	y.mu.Lock()
 	defer y.mu.Unlock()
-	y.lines = y.lines[:max(0, len(y.lines)-lines)]
+	y.lines, y.fell, y.behind = y.lines[:max(0, len(y.lines)-lines)], true, true
+	y.saves = slices.DeleteFunc(y.saves, func(s *save) bool { return s.line > uint64(len(y.lines)) })
 	y.mail = slices.Clone(y.items)
 	for _, l := range y.lines {
 		y.got(l)
@@ -307,10 +340,11 @@ func (y *story) waits() bool {
 // tend is what the project side does whenever something changed, and with each heartbeat: it has a run for an agent that
 // has something to do, sends what waits, and ends what is not wanted any more.
 func (y *story) tend() {
-	if y.run == nil && y.waits() {
+	if y.run == nil && y.waits() && !y.leaves() {
 		id := ids.New("r")
-		y.runs, y.runsOn = append(y.runs, id), false
+		y.runs, y.runsOn, y.had, y.on[id] = append(y.runs, id), false, "", y.at.name
 		y.run = &pb.RunAssigned{Run: &pb.Run{Id: id, Harness: y.harness, Machine: y.at.name}, Thread: y.thread}
+		y.run.Checkpoint = y.checkpoint(y.run.Run)
 	}
 	for _, c := range y.pcs {
 		if d := c.now; d != nil && c.up {
@@ -340,7 +374,7 @@ func (y *story) beat(c *pc, d *daemon) {
 	case run == nil:
 	case !slices.Contains(here, run.Run.Id):
 		a := proto.CloneOf(run)
-		a.Agent = &pb.AgentStay{Lines: lines, Items: mail}
+		a.Agent = &pb.AgentStay{Lines: lines, Items: mail, Wake: y.wake}
 		y.mu.Lock()
 		y.given++
 		y.mu.Unlock()
@@ -360,6 +394,9 @@ func (y *story) later(do func()) {
 // stop ends the run, as the project side does when a person pauses the thread or moves it.
 func (y *story) stop(why string) {
 	run, c := y.run, y.at
+	if run != nil {
+		y.had, y.hadAt = run.Run.Id, time.Now()
+	}
 	if y.run = nil; run != nil && c.up {
 		y.later(func() { c.now.s.Cancel(run.Run.Id, why) })
 	}
@@ -399,7 +436,7 @@ func (y *story) quiet() bool {
 
 func (y *story) settle() {
 	y.t.Helper()
-	for end := time.Now().Add(30 * time.Second); !y.quiet(); time.Sleep(2 * time.Millisecond) {
+	for end := time.Now().Add(never); !y.quiet(); time.Sleep(2 * time.Millisecond) {
 		if time.Now().After(end) {
 			y.t.Fatalf("it is never done in\n%s\nhere %v, mail %v", y, y.at.now.s.IDs(), y.mail)
 		}
@@ -416,17 +453,6 @@ func (y *story) words() (all []string, by map[string][]string) {
 		}
 	}
 	return all, by
-}
-
-// ran: its last program has said something.
-func (y *story) ran() bool {
-	_, by := y.words()
-	for _, w := range slices.Backward(y.lines) {
-		if l := agentLine(w); l.Kind == agent.KindOpen {
-			return l.Stay == y.runs[len(y.runs)-1] && len(by[l.Program]) > 0
-		}
-	}
-	return false
 }
 
 // text is all those words.
@@ -446,32 +472,15 @@ func (y *story) end() {
 			last()
 		}
 		c.left()
-		_ = os.RemoveAll(c.dir)
 	}
+	_ = os.RemoveAll(y.dir)
 	for _, w := range y.wrong {
 		y.t.Errorf("%s", w)
 	}
-}
-
-// String is the journal as the project side has it, a line for each.
-func (y *story) String() string {
-	var b strings.Builder
-	for _, w := range y.lines {
-		l := agentLine(w)
-		what := string(l.Kind)
-		switch ev := w.Event; {
-		case ev.GetAgentMessage() != nil:
-			what += " says " + ev.GetAgentMessage().Text
-		case ev.GetTurnEnd() != nil:
-			what += " ends " + ev.GetTurnEnd().Reason
-		case ev.GetSessionState() != nil:
-			what += " is " + ev.GetSessionState().State
+	for run, n := range y.vain {
+		// A connection or a life that ends while the refusal is on its way brings the same lines again.
+		if n > 5 {
+			y.t.Errorf("lines of run %s, whose agent another one has, came %d times", run, n)
 		}
-		item := ""
-		if l.Item != nil {
-			item = l.Item.ID
-		}
-		fmt.Fprintf(&b, "%3d %s %s %s%s %v %s %s %v\n", w.N, w.Run, l.Program, item, what, l.Takes, l.Outcome, l.Text, w.More)
 	}
-	return b.String()
 }

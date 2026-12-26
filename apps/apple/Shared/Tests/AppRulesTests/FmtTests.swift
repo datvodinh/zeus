@@ -79,6 +79,13 @@ struct FmtTests {
         #expect(Fmt.offSince(0, now: now) == "Offline")
     }
 
+    @Test func whenAThreadWasDone() {
+        #expect(Fmt.done(at(9, 5), now: now) == "Done at \(Fmt.clock(at(9, 5)))")
+        #expect(Fmt.done(at(9, 5) - day, now: now) == "Done yesterday")
+        #expect(Fmt.done(now - 30 * day, now: now) == "Done \(Fmt.day(now - 30 * day, now: now))")
+        #expect(Fmt.done(0, now: now) == "Done")
+    }
+
     @Test func offlineNames() {
         #expect(Fmt.offline(["linux-02"]) == "linux-02 is offline")
         #expect(Fmt.offline(["a", "b", "c"]) == "a, b and c are offline")

@@ -69,11 +69,11 @@ var tables = []table{
 	{"approvals", byProject, "", ""},
 	{"questions", byProject, "", ""},
 	{"runs", byThread, "", ""},
-	{"held_inputs", `t.run_id IN (SELECT id FROM runs WHERE thread_id IN (SELECT id FROM threads WHERE project_id = $1))`, "t.run_id, t.n", ""},
 	{"agent_journals", byProject, "", ""},
 	{"agent_lines", byAgent, "", ""},
 	{"agent_mail", byAgent, "", ""},
 	{"agent_calls", byAgent, "", ""},
+	{"coordinator_agents", byProject, "", ""},
 	{"project_takes", byProject, "t.taken_at, t.from_machine", ""},
 	{"checkpoints", byThread, "", ""},
 	{"capability_calls", byThread, "", ""},
@@ -108,8 +108,12 @@ func Busy(ctx context.Context, db interface {
 }
 
 // Lock holds the project's rows still until tx ends: nothing changes them, and nothing new can point at them. It
-// gives up after a few seconds when something else holds one, and is ErrBusy when work is in flight.
+// gives up after a few seconds when something else holds one, and is ErrBusy when work is in flight. It asks for that
+// first: a project that waits for its agents is tried every second, for hours, and holding it writes to every row.
 func Lock(ctx context.Context, tx pgx.Tx, project string) error {
+	if err := quiet(ctx, tx, project); err != nil {
+		return err
+	}
 	if _, err := tx.Exec(ctx, `SET LOCAL lock_timeout = '5s'`); err != nil {
 		return err
 	}
@@ -127,14 +131,15 @@ func Lock(ctx context.Context, tx pgx.Tx, project string) error {
 			return fmt.Errorf("hold %s: %w", t.name, err)
 		}
 	}
+	return quiet(ctx, tx, project)
+}
+
+func quiet(ctx context.Context, tx pgx.Tx, project string) error {
 	busy, err := Busy(ctx, tx, project)
-	if err != nil {
-		return err
-	}
-	if busy {
+	if err == nil && busy {
 		return ErrBusy
 	}
-	return nil
+	return err
 }
 
 // Export reads every row of the project and gives them to send table by table, each batch a JSON array of rows.

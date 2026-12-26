@@ -5,6 +5,7 @@
 @import "./styles/window/table.css";
 @import "./styles/window/moves.css";
 @import "./styles/parts/menu.css";
+@import "./styles/parts/popover.css";
 @import "./styles/parts/form.css";
 @import "./styles/parts/feed.css";
 @import "./styles/parts/steps.css";
@@ -14,6 +15,7 @@
 @import "./styles/pages/projects.css";
 @import "./styles/pages/agenda.css";
 @import "./styles/pages/chat.css";
+@import "./styles/pages/overview.css";
 @import "./styles/pages/thread.css";
 @import "./styles/pages/inbox.css";
 @import "./styles/pages/live.css";

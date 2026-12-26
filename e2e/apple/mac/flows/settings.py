@@ -1,4 +1,4 @@
-"""The Settings window, one picture a page. The run may not open menus or press Command comma, so the app is started with
+"""The Settings window, one picture a page. The run may not press Command comma, so the app is started with
 E2E_SETTINGS=1 (Debug builds only), which opens the window at launch."""
 
 from app import App

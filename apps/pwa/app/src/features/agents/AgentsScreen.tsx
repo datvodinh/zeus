@@ -1,7 +1,6 @@
-import { cx, Row } from "@app/ui";
+import { cx, Row, useDesk } from "@app/ui";
 import { AgentMark } from "../../components/agents/AgentMark.tsx";
 import { AgentRow } from "../../components/agents/AgentRow.tsx";
-import { useWideWindow } from "../../hooks/page/useWide.ts";
 import { useConnections } from "../../hooks/useConnections.ts";
 import { modelName } from "../../hooks/useModels.ts";
 import { navigate } from "../../lib/router.ts";
@@ -12,7 +11,7 @@ import { useAgents } from "./useAgents.ts";
 const pathOf = (a: AgentVm) => `/machines/agents/${a.harness}`;
 
 export function AgentsScreen({ on }: { on?: string }) {
-  const wide = useWideWindow();
+  const wide = useDesk();
   const { list, loaded, hosts } = useAgents();
   const [first] = list;
   useOfferFirst("/machines/agents", loaded && first ? pathOf(first) : undefined);

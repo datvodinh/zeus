@@ -1,6 +1,6 @@
 import type { FileBy, FileEntry } from "@app/protocol";
 import { expect, test } from "vitest";
-import { count, folder, madeBy, rawURL, readOnly, size, thumbURL, trail, who } from "./words.ts";
+import { folder, madeBy, rawURL, readOnly, size, thumbURL, trail, who } from "./words.ts";
 
 test("who wrote it: You, the thread's title, or the Coordinator", () => {
   expect(who({ kind: "human" } as FileBy)).toBe("You");
@@ -23,14 +23,13 @@ test("folders and trails as the apps name them", () => {
   expect(trail("memory/knowledge.md")).toBe("Memory");
   expect(trail("notes/drafts/a.md")).toBe("drafts");
   expect(trail("uploads/2026-12-11/shot.png")).toBe("Uploads");
-  expect(trail("README.md")).toBe("All Files");
+  expect(trail("README.md")).toBe("Files");
 });
 
-test("a file is by who wrote it, a conflict copy says so, and one file is one file", () => {
+test("a file is by who wrote it, and a conflict copy says so", () => {
   const e = { by: { kind: "human" }, conflictOf: "" } as FileEntry;
   expect(madeBy(e)).toBe("You");
   expect(madeBy({ ...e, conflictOf: "a.md" })).toBe("Conflict copy, You");
-  expect([count(1), count(2)]).toEqual(["1 file", "2 files"]);
 });
 
 test("links to the bytes and the thumbnail, and what is read only", () => {

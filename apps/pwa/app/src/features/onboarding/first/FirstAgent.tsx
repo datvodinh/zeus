@@ -2,8 +2,9 @@ import type { Machine } from "@app/protocol";
 import { Button, Icon, IconButton } from "@app/ui";
 import { useState } from "react";
 import { AgentRow } from "../../../components/agents/AgentRow.tsx";
-import { SignInSheet, signsIn } from "../../../components/agents/SignInSheet.tsx";
-import { readyOn } from "../../../components/agents/signs.ts";
+import { SignInSheet } from "../../../components/agents/signin/SignInSheet.tsx";
+import { signsIn } from "../../../components/agents/signin/ways.ts";
+import { readyOn, signInOn } from "../../../components/agents/signs.ts";
 import { useMachines } from "../../../hooks/machines/useMachines.ts";
 import { harnessName, pickHarnesses } from "../../../lib/names.ts";
 
@@ -28,6 +29,7 @@ export function FirstAgent({ onBack, onContinue }: { onBack: () => void; onConti
   const { machines, loaded } = useMachines(15000);
   const [signing, setSigning] = useState<{ harness: string; machine: string }>();
   const found = foundOn(machines);
+  const at = signing && machines.find((m) => m.id === signing.machine);
   return (
     <main className="intro lists" data-testid="connect">
       <IconButton glass icon="chevL" label="Back" onClick={onBack} className="intro-back" testId="back" />
@@ -46,7 +48,7 @@ export function FirstAgent({ onBack, onContinue }: { onBack: () => void; onConti
                 onClick={
                   ready || !signsIn(harness)
                     ? undefined
-                    : () => setSigning({ harness, machine: on?.name ?? "" })
+                    : () => setSigning({ harness, machine: on?.id ?? "" })
                 }
                 testId={`first-${harness}`}
               />
@@ -65,7 +67,13 @@ export function FirstAgent({ onBack, onContinue }: { onBack: () => void; onConti
           Continue
         </Button>
       </div>
-      {signing && <SignInSheet {...signing} onClose={() => setSigning(undefined)} />}
+      {signing && at && (
+        <SignInSheet
+          harness={signing.harness}
+          machine={{ id: at.id, name: at.name, sign: signInOn(at, signing.harness) }}
+          onClose={() => setSigning(undefined)}
+        />
+      )}
     </main>
   );
 }

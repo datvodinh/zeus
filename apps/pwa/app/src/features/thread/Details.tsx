@@ -1,12 +1,11 @@
 import type { ThreadView } from "@app/client";
-import { LiveScreen, Row, Rows, Sheet } from "@app/ui";
+import { LiveScreen, Row, Rows, Sheet, useDesk } from "@app/ui";
 import { useState } from "react";
 import { Page } from "../../components/chrome/Page.tsx";
 import { ModelChoice } from "../../components/form/ModelChoice.tsx";
 import { ModelPopup } from "../../components/form/ModelPopup.tsx";
 import { Popup } from "../../components/form/Popup.tsx";
 import { useScreen } from "../../hooks/machines/useScreen.ts";
-import { useWideWindow } from "../../hooks/page/useWide.ts";
 import { useClient } from "../../hooks/useClient.ts";
 import { modelName } from "../../hooks/useModels.ts";
 import { clock, dayTime } from "../../lib/format.ts";
@@ -16,7 +15,7 @@ import { toast } from "../../lib/toast.ts";
 import { modelPick } from "./modelPick.ts";
 
 export function Details({ tv, onClose }: { tv: ThreadView; onClose: () => void }) {
-  const wide = useWideWindow();
+  const wide = useDesk();
   if (wide)
     return (
       <Page

@@ -62,8 +62,7 @@ struct Tally: View {
             .frame(minWidth: high, minHeight: high, maxHeight: high)
             .background(Theme.bg3, in: .capsule)
             .fixedSize()
-            .alignmentGuide(.trailing) { $0.width * 0.45 }
-            .alignmentGuide(.top) { $0.height * 0.55 }
+            .offset(x: Kit.pick(9, pad: 9, mac: 8), y: Kit.pick(-9, pad: -9, mac: -8))
             .accessibilityHidden(true)
     }
 }

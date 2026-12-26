@@ -209,10 +209,6 @@ func (p *fakeProject) MachineGone(_ context.Context, machine string) {
 	_ = p.did("MachineGone", "%s", machine)
 }
 
-func (p *fakeProject) MachineLost(_ context.Context, machine, why string) {
-	_ = p.did("MachineLost", "%s: %s", machine, why)
-}
-
 // fakeSigner signs nothing real: no test here reads the token.
 type fakeSigner struct{}
 

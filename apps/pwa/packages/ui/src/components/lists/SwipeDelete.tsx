@@ -1,9 +1,10 @@
 import { type ReactNode, useRef, useState } from "react";
 import type { IconName } from "../../icons.ts";
 import { cx } from "../../lib/cx.ts";
+import { holdMs } from "../../lib/holdMs.ts";
 import { Icon } from "../basics/Icon.tsx";
 
-export interface SwipeAction {
+interface SwipeAction {
   label: string;
   icon: IconName;
   danger?: boolean;
@@ -63,7 +64,8 @@ export function SwipeDelete({
         const mx = e.clientX - d.x;
         const my = e.clientY - d.y;
         if (!d.on) {
-          if (Math.abs(my) > 10 && Math.abs(my) > Math.abs(mx)) {
+          const held = performance.now() - d.t > holdMs;
+          if (held || (Math.abs(my) > 10 && Math.abs(my) > Math.abs(mx))) {
             drag.current = null;
             return;
           }

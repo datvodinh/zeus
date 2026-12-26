@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	mrand "math/rand/v2"
@@ -14,7 +15,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
-	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -31,10 +31,10 @@ var Root = func() string {
 	return filepath.Clean(filepath.Join(filepath.Dir(f), "..", "..", ".."))
 }()
 
-// RecordsVersions are the records' migration versions in order: the frozen set runs on into records/.
-func RecordsVersions(t testing.TB) []int64 {
+// RecordsVersion is the version of the records' newest migration: the frozen set runs on into records/.
+func RecordsVersion(t testing.TB) int64 {
 	t.Helper()
-	var versions []int64
+	var newest int64
 	for _, set := range []string{"migrations", "records"} {
 		names, err := filepath.Glob(filepath.Join(Root, "shared", "db", set, "*.sql"))
 		if err != nil {
@@ -45,11 +45,10 @@ func RecordsVersions(t testing.TB) []int64 {
 			if err != nil {
 				t.Fatal(err)
 			}
-			versions = append(versions, v)
+			newest = max(newest, v)
 		}
 	}
-	slices.Sort(versions)
-	return versions
+	return newest
 }
 
 var (
@@ -184,13 +183,39 @@ func baoUp() bool {
 // DaemonAt builds the daemon reporting the given version into dir/name.
 func DaemonAt(t testing.TB, version, dir, name string) string {
 	t.Helper()
-	out := filepath.Join(dir, name)
-	cmd := exec.Command("go", "build", "-ldflags", "-X example.com/app/shared/common.Version="+version, "-o", out, "./cmd/daemon")
+	return daemonWith(t, filepath.Join(dir, name), version)
+}
+
+func daemonWith(t testing.TB, out, version string, more ...string) string {
+	t.Helper()
+	args := append([]string{"build", "-ldflags", "-X example.com/app/shared/common.Version=" + version, "-o", out}, more...)
+	cmd := exec.Command("go", append(args, "./cmd/daemon")...)
 	cmd.Dir = filepath.Join(Root, "worker", "daemon")
 	if b, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("build daemon %s: %v\n%s", version, err, b)
+		t.Fatalf("build a daemon of version %s: %v\n%s", version, err, b)
 	}
 	return out
+}
+
+// NextDaemonAt builds the daemon of a release to come into dir/name: its records have one migration more than today's.
+// Beside it today's daemon is the computer that has not updated yet. It returns the version its records go to.
+func NextDaemonAt(t testing.TB, version, dir, name string) (string, int64) {
+	t.Helper()
+	schema := RecordsVersion(t) + 1
+	at := t.TempDir()
+	next := filepath.Join(at, "next.sql")
+	if err := os.WriteFile(next, []byte("-- +goose Up\nALTER TABLE projects ADD COLUMN next text NOT NULL DEFAULT 'next';\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	overlay, err := json.Marshal(map[string]any{"Replace": map[string]string{filepath.Join(Root, "shared", "db", "records", fmt.Sprintf("%05d_next.sql", schema)): next}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(at, "overlay.json")
+	if err := os.WriteFile(file, overlay, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return daemonWith(t, filepath.Join(dir, name), version, "-overlay", file), schema
 }
 
 func ensurePostgres() error {

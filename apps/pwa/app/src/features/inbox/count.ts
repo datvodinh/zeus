@@ -7,10 +7,8 @@ export function useItems(): { items: Item[]; loaded: boolean } {
   const inbox = useView(["inbox"], (c) => c.core.inbox());
   const answered = useHeld();
   const out = useLater();
-  return {
-    items: inboxItems(inbox, (id) => answered.has(id) || out(id)),
-    loaded: inbox.loaded,
-  };
+  const { loaded } = inbox;
+  return { items: loaded ? inboxItems(inbox, (id) => answered.has(id) || out.has(id)) : [], loaded };
 }
 
 export const useInboxCount = (): number => useItems().items.length;

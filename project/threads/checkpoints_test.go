@@ -10,7 +10,6 @@ import (
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db/gen/store"
 	"example.com/app/shared/db/pgval"
-	pb "example.com/app/shared/gen/protocolv1"
 )
 
 func testCheckpoints(maxBytes int64, certs fakeCerts, online *computers.Online, host *fakeHost) *Checkpoints {
@@ -58,7 +57,7 @@ func quietLines(host *fakeHost) []string {
 	return out
 }
 
-func TestTooBigFolderWorkSaysAMoveStartsFromTheSummary(t *testing.T) {
+func TestTooBigFolderWorkSaysAMoveLeavesItBehind(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
 		name     string
@@ -78,7 +77,7 @@ func TestTooBigFolderWorkSaysAMoveStartsFromTheSummary(t *testing.T) {
 			online.Add(computers.NewMachine("m_1", "mini", link))
 			s := testCheckpoints(c.maxBytes, fakeCerts{}, online, host)
 			s.tooBig(context.Background(), store.Thread{ID: "th_1"}, store.Run{ID: "r_1", MachineID: pgval.PText("m_1")}, "files")
-			want := "thread:th_1|cktoobig:th_1|The work is over " + c.limit + ", too big to carry to another machine; a move would start from the summary"
+			want := "thread:th_1|cktoobig:th_1|The work is over " + c.limit + ", too big to carry to another machine; a move would leave it behind"
 			if got := quietLines(host); len(got) != 1 || got[0] != want {
 				t.Fatalf("lines = %q, want %q", got, want)
 			}
@@ -126,18 +125,5 @@ func TestTooBigGitWorkOnAComputerThatIsAwayStillSaysSo(t *testing.T) {
 	s.tooBig(context.Background(), store.Thread{ID: "th_1"}, store.Run{ID: "r_1", MachineID: pgval.PText("m_gone")}, "git")
 	if got := quietLines(host); len(got) != 1 {
 		t.Fatalf("lines = %q, want one", got)
-	}
-}
-
-func TestPushDecidedDeniedDoesNothing(t *testing.T) {
-	t.Parallel()
-	host := &fakeHost{}
-	link := &fakeLink{}
-	online := computers.NewOnline()
-	online.Add(computers.NewMachine("m_1", "mini", link))
-	s := testCheckpoints(1<<20, fakeCerts{}, online, host)
-	s.PushDecided(context.Background(), &pb.Approval{Thread: "th_1", Facts: []string{"branch thread/th_1"}}, false)
-	if host.emitCount() != 0 || len(link.events()) != 0 {
-		t.Fatalf("a denied push emitted %d events and pushed %d", host.emitCount(), len(link.events()))
 	}
 }

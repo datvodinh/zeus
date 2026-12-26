@@ -2,16 +2,17 @@
 
 ## The component set
 
-`design/components.json` lists each shared part with its names in React and Swift, its props and its states, and
-`mise run gen` writes the names for both (`apps/pwa/packages/ui/src/contract.gen.ts`, `Components/Contract.gen.swift`).
-A new shared part is added there first. The kit is `@app/ui` on the web and `DesignSystem` on Apple; parts that know the
-product (a thread's row, a file's tile) are in `apps/pwa/app/src/components` and `App/Sources/Common`.
+This table is the list of shared parts, with the name of each in Swift and on the web. A new shared part adds its row.
+The kit is `@app/ui` on the web and `DesignSystem` on Apple; parts that know the product (a thread's row, a file's
+tile) are in `apps/pwa/app/src/components` and `feed`, and in `App/Sources/Common` and `Feed`. A part that is not here
+has the same name on both sides.
 
 | Part | Swift | Web |
 | --- | --- | --- |
 | A group of rows, its word above, its note below | `Rows(_:note:)`, `Head`, `Note` | `Rows`, `.sec`, `.note` |
 | A row | `Cell` | `Row` |
-| A row with a switch, a choice, a tick | `ToggleCell`, `PickCell`, `TickCell` | `Row` with `Toggle`, `PickRow` |
+| A row with a switch, a choice, a tick, a time | `ToggleCell`, `PickCell` over `PickMenu`, `TickCell`, `TimeCell` | `Row` with `Toggle`, with a menu, `PickRow`, `TimeRow` |
+| The word over a part of a list, with how many are in it | `ListHead` | `Listed` |
 | Buttons | `.quiet`, `.main`, `.bare`, `.danger` (`Capsules`) with `.wide`, `.small` | `Button`, `.btn` |
 | A round button | `RoundButton` | `IconButton`, `.ib` |
 | Segments | `Segments` | `Segmented`, `.seg` |
@@ -23,6 +24,19 @@ product (a thread's row, a file's tile) are in `apps/pwa/app/src/components` and
 | Mochi | `Face` | `Face` |
 | The Undo capsule | `UndoCapsule` over `Later` | `Light` over `lib/later.ts` |
 | A command to copy | `CommandBox` | `Command` |
+| A menu | The system's, `MoreMenu`, `MenuTick` | `ContextMenu`, `MoreMenu` |
+| Gray where words will be | `Bone`, `RowBones`, `ThreadBones` | `.bone` |
+| The message box, the model in it | `MessageBox` in `Dock`, `ModelPill` | `Composer` in `Dock`, `ModelPopup` |
+| Your message | `Mine`, `MineBubble` | `Mine`, `YouMessage` |
+| What an agent says, a long one folded | `Says`, `SaysCard`, `FoldLine` | `Says`, `Folded` |
+| A file, a folder or an artifact | `FileRow`, small as `FileChip` | `FileRow`, small as `FileChip` |
+| A question, and the box that becomes it | `Ask`, `AskOr` | `Ask`, `AskOr` |
+| The button in a card's corner that puts it away | `Corner` | `Corner` |
+| A card that leaves when it is closed | `FadesOut` | `Unfold` with `still` |
+| An agent's sign-in, with its code | `SignInSheet`, `SignInCode` | `SignInSheet`, `SignInCode` |
+| What a sheet waits for, in one line | `WaitLine` | `WaitLine` |
+| A machine that joins, until you allow it | `PairCode`, `PairStep`, `PairSays` | `PairWaiting`, `PairProgress`, `PairFailed` |
+| A live screen | `ScreenView` | `LiveScreen` |
 
 ## Rows
 
@@ -30,7 +44,8 @@ product (a thread's row, a file's tile) are in `apps/pwa/app/src/components` and
   On a phone it is at least 54 high, on the pointer desk 34.
 - A group on a page is one card, its hairlines starting at the text. A list of things (projects, threads, connections)
   lies on the page without a card.
-- A row that opens a page has no chevron on the desk. A choice opens as a menu at its value.
+- A row of settings that opens more ends in a chevron, one that opens a choice in a small up and down mark after its
+  value. A row of a list (a project, a thread, a file) has neither.
 - A refusal stands in the row, in red, in place of the second line. A value on its way is half as strong until the
   other side has it.
 - In the Mac's Settings window the same rows draw as a form: label column, control, no cards (`\.asForm`).
@@ -53,23 +68,28 @@ product (a thread's row, a file's tile) are in `apps/pwa/app/src/components` and
 
 - A sheet asks for one thing. X at the top left, the title in the middle, the answer at the foot. What removes
   something asks in a small sheet with the question in the round face.
+- What does not fit in a sheet scrolls between its title and its foot, and fades at the end where it goes on.
 - **A menu holds words.** What removes comes last, in red, after a line. On the web a menu is one glass panel: on the
   desk at the pointer, on a phone under what you hold, with the rest of the page dimmed. On Apple it is the system's.
 - **A choice** opens at its value as a list with a tick on what holds.
 
 ## Mochi in a line
 
-The end of a conversation is one line, always the same height: Mochi with the mood and the tool of what happens now,
-and beside it the words of the step ("Running the checkout tests"), "Waiting for you" or, at rest, nothing. Its look and
-moods are in [mascot.md](../mascot.md).
+While an agent works the end of the conversation is one line: Mochi with the mood and the tool of what happens now, and
+beside it the words of the step ("Running the checkout tests"). When the work ends Mochi leaves. In a thread the words
+that say how it stands remain ("Done in 4 min", "Paused"); in a chat the line goes. The conversation above it keeps its
+place while it comes and goes. Its look and moods are in [mascot.md](../mascot.md).
 
 ## The message box
 
 One box in the chat, a thread and a new thread: glass, your words, the plus, the model, dictation, Send.
 
-- The plus is a menu of what you can add: Photos, Camera, Files, Project Files, on a phone the model too. What you add
-  stands over the words as a tray of pictures and files with an x each; one that did not go up says so and can be
-  tried again. Files and pictures can be dropped on the page or pasted.
+- The plus opens what you can add. On an iPhone and an iPad it is a sheet: your latest photos in a row to tick, once you
+  let the app see them, then Camera, Photos, Files and Project Files, and New Schedule. On the pointer desk it is a menu
+  with Files and Project Files.
+- What you add stands over the words as a tray, a photo as its picture and a file with its icon and name, with an x each;
+  one that did not go up says so and can be tried again. Files and pictures can be dropped on the page or pasted.
+- While you write on a phone the model stands in the box by its name, as on the desk; pressing it opens the list.
 - A reply, a line of a file or a message being edited stands in the box above the words, with an x.
 - The words stay in the box of each chat and thread while you move around the app.
 - In a thread the box has no plus. Beside a file it asks about the file.
@@ -93,12 +113,33 @@ One box in the chat, a thread and a new thread: glass, your words, the plus, the
   open in place at their first line. "Less" folds them.
 - **Between the coordinator and a thread** the chat shows a quiet button, "Told Fix currency", under the answer; it opens
   the words that were sent. In the thread it is "Told the coordinator".
-- **What a turn made** (a file, an artifact, a pull request, a change) stands under its message as a small card with a
-  picture of it, or as a row for a pull request.
+- **What a turn made** (a file, an artifact, a pull request, a change) stands under its message as a row with its icon,
+  its name and what it is. A photo you sent stands as the photo.
 - **Threads a message started** are one card of thread rows under it.
 - **Under a message**: "Not sent" with Retry, "Edited", who it was forwarded to, the reactions.
 - **Actions on a message** are Reply, Copy, Edit (yours), Forward and Delete under five reactions
   ([holding](06_interaction_and_states.md#holding-swiping-and-scrolling)).
+
+### Cards that suggest
+
+A card that asks for something you did not start has an x in its corner: "Choose a repository" in the chat of a project
+without one, a sign-in in the Inbox. One press closes it, and the page closes the gap in one movement.
+
+- **Closed is closed.** It goes from every device and does not come back by itself. A sign-in's card returns when you press
+  Sign In, or when an agent that started after you closed it needs the sign-in.
+- **What it offered stays where you would look for it**: the repository under Code in the project's settings, the sign-in on
+  the agent's and the machine's page.
+- An agent's question and a step to allow are not such cards: they are answered, or closed with Delete in the Inbox.
+
+### A thread's page
+
+From the top: the title with how far the plan is ("2/5"), one line with how the thread is (the step in hand, "Needs
+you", "Ready for review"), and while it works on a screen the strip: the picture of it, the machine, and what it does
+there. The strip opens the screen. Then the conversation. What it needs from you is a card at the end of the
+conversation: a question, or why it failed with Details and Run Again. The message box stays under it.
+
+The page is the same on a phone and on the desk. On the desk the line stands in the title, under the name, and the strip
+is glass that floats over the conversation, at most 480 wide.
 
 ### Steps
 
@@ -111,7 +152,8 @@ One box in the chat, a thread and a new thread: glass, your words, the plus, the
 ### Questions
 
 A question grows out of the message box: the box widens its corners, the message slides away and the question stands
-in it, in the round face, with who asks above it. The box comes back when it is answered.
+in it, in the round face, with who asks above it. The box comes back when it is answered. On a thread's page it is a
+card at the end of the conversation instead, and the box stays ([A thread's page](#a-threads-page)).
 
 | Kind | What it shows |
 | --- | --- |
@@ -121,8 +163,9 @@ in it, in the round face, with who asks above it. The box comes back when it is 
 | A sign-in, a machine that wants to join | In the Inbox only |
 
 - One press answers. The answer stands in the conversation as one line with Undo for five seconds, then it is sent.
-- In a chat and a thread the question can be folded to write a message instead.
-- In the Inbox the first item is open as such a card, the others are rows.
+- In a chat the question can be folded to write a message instead.
+- In the Inbox the first item is open as such a card, the others are rows. On the desk the item is the chat or the thread
+  itself, with the question in its box.
 - The Lock Screen and the Dynamic Island show the same question with the same pair, for yes or no only
   ([apps.md](../../apps.md)).
 
@@ -130,7 +173,7 @@ in it, in the round face, with who asks above it. The box comes back when it is 
 
 A thread with a plan says how far it is in its title ("2/5"). Pressing the title opens the plan over the page, which
 dims behind it: one glass card with a line for each step. Done has a tick and quieter words, the step in hand has the
-project's Mochi at it, what is to come has an empty ring. A thread at rest shows every step done.
+project's Mochi at it while the thread works, what is to come has an empty ring. A thread at rest shows every step done.
 
 ## Inbox parts
 
@@ -139,27 +182,35 @@ project's Mochi at it, what is to come has an empty ring. A thread at rest shows
 - **The open item** adds what it is about: the command, the facts, the words of the message, a code to compare, and
   its answer. "Ask Why" writes the question into the chat's box.
 - What you answered leaves the list at once and the next item opens; Undo brings it back open. Delete is a swipe on a
-  phone, a key and a menu on the desk: a question closes without an answer, a step counts as Don’t Allow. A sign-in has
-  no Delete.
+  phone, a key and a menu on the desk: a question closes without an answer, a step counts as Don’t Allow, a sign-in's card
+  is put away as with its x.
 
 ## Lists
 
 | Row | What it says |
 | --- | --- |
 | Project | Face, name (bold while it asks), its last news or its repository, the time |
-| Thread | Name, one line of what is happening or happened, and at the right its live picture, else its Mochi while it works or waits, else the time. A failed thread's line is red |
+| Thread | Name and what is happening or happened, the plan's count ("2/4") before the step while it works, "Waits for you" while it asks. In a project's Threads its Mochi stands in front while it works, else a plain bubble, and the time at the end. In a chat the Mochi stands at the end while it works, else the time. A failed thread's line is red |
 | Machine | A tile: the live picture or the machine drawn in grays with Mochi on it, the name, what it does |
 | Agent | Its own mark, name, what it is for ("Runs your projects", "On 2 machines"), and its limits as two lines on its page |
 | Connection | Its mark or first letters, name, where it goes, in how many projects it is allowed |
 | Schedule | Name, when it runs in words, how the last run went |
 | Agenda | Today by time with what ran, a line for now, what is due; then the days |
 
+**A project's threads** stand in three groups, each with its number: Needs you (those that ask or failed), Working, and
+Done, of which five show until you ask for the others. A thread has two lines of words and the time at the right. What
+it made is right under it, small: the live picture of its screen, its artifacts and its files, as many as fit and then
+"+3". A thin line leads from its mark to them.
+
 ## Files and artifacts
 
-- A file is a tile: the first lines or the picture on paper, its name and when it was made. Folders, other files and
-  what was deleted are plain rows.
-- An artifact shows itself: a chart, a table, a deck, a page. A card in the chat is its title over a small picture.
-- A comment sits on the part it is about. On a phone it opens a sheet, on the desk a popover at the part.
+- A file, a folder and an artifact are plain rows: an icon for the kind, the name, who made it or how much is in it, and
+  when. There is no picture of what is inside, anywhere in the app: you see that when you open it.
+- The icon is a line drawing in `text-2` with no tile behind it: a folder, a sheet of paper, a table, a picture, a
+  chart, code, and so on (`FileKind` in `AppRules`, `components/files/kind.ts`).
+- A project's Files starts with Recent, the four newest files wherever they are, then its folders, its artifacts and the
+  files that are in no folder. A folder is a page of the same rows.
+- A comment on an artifact sits on the part it is about. On a phone it opens a sheet, on the desk a popover at the part.
 
 ## Git
 
@@ -170,9 +221,19 @@ Merge, Undo, Merging, Merged.
 
 ## Live screens
 
-A live screen is the picture itself with thin edges: small in a thread's row, wide at a machine, whole on its own
-page. Nothing lies on the picture but the pointer. A thread's screen floats over the app when you leave it
-(picture in picture). Taking control is one button under it, and handing back the same one.
+A live screen is the picture itself with thin edges: small under a thread's name in a list, in the strip of a thread's
+page, wide at a machine, whole on its own page. Nothing lies on the picture but the pointer. It can float over the app
+while you do something else: from its page's menu (Picture in Picture), on the web by itself when you leave its thread.
+Taking control is one button under it, and handing back the same one.
+
+## Signing an agent in
+
+One sheet, "Sign In to Codex", that keeps its size from the first word to the last. It asks the machine for a code and
+says so in one line. Then it is one card: "Confirm this code at", the address, the code in large letters, and until when
+it holds. The button copies the code and opens the page; after that the line under the card says what it waits for
+("Waiting for ChatGPT") and the button is Open Again. A code that ran out is replaced in its place. At the end Mochi is
+there with "Signed in to ChatGPT Pro" and Done. Where an app can't start the sign-in, the sheet shows the command to
+run on the machine.
 
 ## Loading
 

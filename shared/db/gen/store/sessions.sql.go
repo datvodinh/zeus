@@ -148,30 +148,6 @@ func (q *Queries) CreatePeerMessage(ctx context.Context, arg CreatePeerMessagePa
 	return i, err
 }
 
-const firstReply = `-- name: FirstReply :one
-SELECT id, conv_id, project_id, from_thread, to_thread, trust, mode, text, reply_to, hop, state, created_at FROM peer_messages WHERE reply_to = $1::text AND state = 'delivered' ORDER BY created_at LIMIT 1
-`
-
-func (q *Queries) FirstReply(ctx context.Context, msg string) (PeerMessage, error) {
-	row := q.db.QueryRow(ctx, firstReply, msg)
-	var i PeerMessage
-	err := row.Scan(
-		&i.ID,
-		&i.ConvID,
-		&i.ProjectID,
-		&i.FromThread,
-		&i.ToThread,
-		&i.Trust,
-		&i.Mode,
-		&i.Text,
-		&i.ReplyTo,
-		&i.Hop,
-		&i.State,
-		&i.CreatedAt,
-	)
-	return i, err
-}
-
 const getConversation = `-- name: GetConversation :one
 SELECT id, project_id, rounds, allowed, closed, created_at FROM conversations WHERE id = $1
 `

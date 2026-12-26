@@ -20,13 +20,7 @@ function TableRow({ t, at, comment, pin }: { t: TableVm; at: number } & Parts) {
   );
 }
 
-export function TableView({
-  t,
-  comment,
-  pin,
-  rows = SHOWN,
-  preview = false,
-}: { t: TableVm; rows?: number; preview?: boolean } & Parts) {
+export function TableView({ t, comment, pin, rows = SHOWN }: { t: TableVm; rows?: number } & Parts) {
   const [all, setAll] = useState(false);
   const shown = all ? t.rows : t.rows.slice(0, rows);
   return (
@@ -48,9 +42,9 @@ export function TableView({
           ))}
         </tbody>
       </table>
-      {!preview && shown.length < t.rows.length && (
+      {shown.length < t.rows.length && (
         <Button small className="kmore" onClick={() => setAll(true)} testId="table-all">
-          Show all {t.rows.length.toLocaleString()} rows
+          Show All {t.rows.length.toLocaleString()} Rows
         </Button>
       )}
     </div>

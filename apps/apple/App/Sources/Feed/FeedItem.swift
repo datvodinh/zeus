@@ -7,18 +7,19 @@ import SwiftUI
 struct FeedItem: View, Equatable {
     let turn: Turn
     var continued = false
+    var waits = false
     var live = FeedLive()
     var asking: Set<String> = []
     @Environment(\.feedPlace) private var place
 
     nonisolated static func == (a: Self, b: Self) -> Bool {
-        a.turn == b.turn && a.continued == b.continued && a.live == b.live && a.asking == b.asking
+        a.turn == b.turn && a.continued == b.continued && a.waits == b.waits && a.live == b.live && a.asking == b.asking
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: FeedStack<EmptyView>.gap) {
+        VStack(alignment: .leading, spacing: FeedStand.gap) {
             if turn.isYours, !isNote {
-                Yours(turn: turn)
+                Yours(turn: turn, waits: waits)
             } else {
                 switch turn {
                 case .item(let it): item(it)
@@ -50,9 +51,11 @@ struct FeedItem: View, Equatable {
             }
             Outputs(outputs: outputs)
             if !files.isEmpty || !artifacts.isEmpty { Made(project: place.project, files: files, artifacts: artifacts) }
-        case .you(_, _, let text, _, _, _, _): Brief(text: text)
+        case .you(_, _, let text, _, _, _, _): Brief(text: text, by: "Coordinator")
         case .agent(let id, _, let text, let marks): Says(m: ref(id, text), marks: marks, plain: true, id: "agent-text")
-        case .started(_, _, let by, _, let from, _, let brief): Started(from: from, brief: brief, by: by)
+        case .started(_, let ts, let by, let title, let from, _, let brief):
+            QuietLine(StartLine.words(title, by: by, ms: ts)).accessibilityIdentifier("thread-start-line")
+            Started(from: from, brief: brief, by: by)
         case .artifact(_, _, let a):
             Made(project: place.project, artifacts: [ArtifactRefVm(name: a.name, version: a.version, title: a.title, kind: a.kind)])
         case .quiet(_, _, let text): QuietLine(Fmt.nice(text)).accessibilityIdentifier("quiet")
@@ -90,7 +93,7 @@ private struct StartedThreads: View {
         Theirs {
             Lined {
                 ForEach(threads) { t in
-                    ThreadRow(t: t, asked: asking.contains(t.id), inChat: true, bare: false, id: "thread-chip")
+                    ThreadRow(t: t, asked: asking.contains(t.id), bare: false, id: "thread-chip")
                         .modifier(HoldsThread(t: t, asked: asking.contains(t.id), inChat: true))
                 }
             }

@@ -1,5 +1,6 @@
 import AppRules
 import ClientKit
+import DesignSystem
 import SwiftUI
 
 struct FileQuery: Hashable {
@@ -33,7 +34,17 @@ final class FilesStore {
 
     func failed(_ q: FileQuery) -> String { errors[q] ?? "" }
 
-    func load(_ q: FileQuery, _ client: Client) async {
+    func answered(_ all: FileQuery?...) -> Bool {
+        all.compactMap(\.self).allSatisfy { lists[$0] != nil || errors[$0] != nil }
+    }
+
+    func load(_ q: FileQuery, and more: FileQuery? = nil, _ client: Client) async {
+        async let first: Void = read(q, client)
+        if let more { await read(more, client) }
+        await first
+    }
+
+    private func read(_ q: FileQuery, _ client: Client) async {
         if owner !== client {
             owner = client
             lists = [:]
@@ -53,7 +64,7 @@ final class FilesStore {
                     })
             ) { if case .files(let x) = $0 { x } else { nil } }
             guard owner === client else { return }
-            lists[q] = got.files
+            if lists[q] != got.files { withAnimation(.settle) { lists[q] = got.files } }
             errors[q] = nil
             disk.writeMessage(q.kept, got)
         } catch is CancellationError {
@@ -73,6 +84,7 @@ private struct LoadsFiles: ViewModifier {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     let query: FileQuery
+    let more: FileQuery?
 
     func body(content: Content) -> some View {
         let stream = "files:\(query.project)"
@@ -80,13 +92,13 @@ private struct LoadsFiles: ViewModifier {
             .task(id: stream) { await client.watching([stream]) }
             .task(id: Key(query: query, rev: client.rev(stream))) {
                 if FilesStore.shared.list(query) != nil { try? await Task.sleep(for: .milliseconds(120)) }
-                if !Task.isCancelled, model.debugState != "cold" { await FilesStore.shared.load(query, client) }
+                if !Task.isCancelled, model.debugState != "cold" { await FilesStore.shared.load(query, and: more, client) }
             }
     }
 }
 
 extension View {
-    func loads(_ query: FileQuery) -> some View { modifier(LoadsFiles(query: query)) }
+    func loads(_ query: FileQuery, and more: FileQuery? = nil) -> some View { modifier(LoadsFiles(query: query, more: more)) }
 }
 
 extension Protocol_V1_FileEntry {

@@ -8,6 +8,7 @@ extension EnvironmentValues {
 struct DeskBar<Title: View, Buttons: View>: ViewModifier {
     @Environment(\.barPlace) private var place
     @Environment(\.barHost) private var host
+    @Environment(\.covered) private var covered
     @Environment(\.deskTop) private var top
     @Environment(\.paneRoom) private var room
     @Environment(Nav.self) private var nav
@@ -21,9 +22,9 @@ struct DeskBar<Title: View, Buttons: View>: ViewModifier {
     func body(content: Content) -> some View {
         content
             .safeAreaInset(edge: .top, spacing: 0) {
-                row.padding(.top, top)
+                row.id(covered).transition(.identity).padding(.top, top)
                     .background { Color.clear.contentShape(Rectangle()).onTapGesture {}.accessibilityHidden(true) }
-                    .background(alignment: .top) { TopShade(above: place == .page ? 0 : top) }
+                    .background(alignment: .top) { TopShade(above: place == .page ? top - 8 : top) }
             }
     }
 
@@ -40,7 +41,7 @@ struct DeskBar<Title: View, Buttons: View>: ViewModifier {
         }
     }
 
-    private var hidden: Bool { host == .column && !nav.sideShown }
+    private var hidden: Bool { host == .column && (!nav.sideShown || nav.tight) }
     private var standing: Bool { host == .column && nav.hasPane && !nav.paneShown }
 
     private var main: some View {

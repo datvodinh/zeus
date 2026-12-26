@@ -33,9 +33,15 @@ final class DeskTests: AppCase {
         see(asking(), 60)
         openThread(threadLink())
         see(el("thread-more"))
+        try await eventually("the thread's title says how it is") { (self.el("thread-capsule").value as? String)?.contains("Needs you") == true }
+        see(el("composer"))
         XCTAssertTrue(el("side-inbox").isHittable)
         tap("pane-back")
         see(el("overview"))
+        tap("new-thread")
+        see(el("new-thread-page"))
+        tap("pane-back")
+        see(el("new-thread"))
 
         tap("open-threads")
         gone(el("pane"))
@@ -51,8 +57,16 @@ final class DeskTests: AppCase {
         try await start()
         openChat("Billing web")
         tap("side-schedules")
-        see(el("agenda"))
+        see(el("new-schedule-zero"))
         gone(el("composer"))
+        tap("new-schedule-zero")
+        let words = el("schedule-what")
+        see(words)
+        try await eventually("a sheet that opens with the keyboard shows what it holds over its buttons") {
+            words.isHittable && words.frame.maxY < self.el("sheet-primary").frame.minY
+        }
+        tap("sheet-close")
+        gone(el("new-schedule-sheet"))
         tap("side-machines")
         see(el("machine-card"))
         tap("side-inbox")
@@ -61,7 +75,10 @@ final class DeskTests: AppCase {
         tap("side-search")
         let field = el("palette-field")
         see(field)
-        typeChecked(field, "Billing")
+        typeChecked(field, "Bi")
+        let top = field.frame.minY
+        typeChecked(field, "lling")
+        XCTAssertEqual(field.frame.minY, top, accuracy: 1, "the search card moved while you typed")
         tap("palette-project")
         gone(el("palette"))
         see(el("composer"))
@@ -83,9 +100,27 @@ final class DeskTests: AppCase {
 
             tap("show-sidebar")
             see(el("side-inbox"))
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5)).tap()
+            hidden(el("side-inbox"))
+            see(el("pane"))
+
             tap("open-threads")
             gone(el("pane"))
+            see(el("side-inbox"))
             XCTAssertTrue(el("side-inbox").isHittable, "closing the pane brings the sidebar back")
+        }
+
+        func testALongChatNeverJumpsOnTheWayUp() async throws {
+            try XCTSkipUnless(wide)
+            executionTimeAllowance = 300
+            landscape()
+            let billing = try await broker.project("Billing web")
+            try await broker.coordinator(Scenarios.silent)
+            try await uneven(billing, "Billing web")
+            try await launch()
+            openChat("Billing web")
+            see(said("Billing web, note 30."))
+            try await climbsAndReturns(billing, "Billing web")
         }
 
         /// Waits until an element is gone or out of reach: a hidden sidebar column may stay in the tree off screen.
@@ -100,16 +135,22 @@ final class DeskTests: AppCase {
         try XCTSkipUnless(wide)
         landscape()
         let p = try await broker.project("Billing web")
-        try await broker.coordinator(Scenarios.coordinator)
+        try await broker.coordinator(Scenarios.silent)
         let wanted = "Fix the currency rounding first."
         try await broker.chat(p, wanted)
-        for i in 1...24 { try await broker.chat(p, "Note \(i) on the release checklist.") }
+        for i in 1...30 { try await broker.chat(p, "Note \(i) on the release checklist.") }
         try await launch()
         openChat("Billing web")
-        let last = said("Note 24 on the release checklist.")
-        see(last)
+        see(said("Note 30"))
         XCTAssertFalse(said(wanted).exists && said(wanted).isHittable, "the chat opens at its end")
 
+        try await finds(wanted, in: p)
+        tap("side-machines")
+        gone(el("composer"))
+        try await finds(wanted, in: p)
+    }
+
+    private func finds(_ wanted: String, in project: String) async throws {
         tap("side-search")
         let field = el("palette-field")
         see(field)
@@ -117,33 +158,50 @@ final class DeskTests: AppCase {
         tap("palette-message")
         gone(el("palette"))
         see(el("composer"))
-        let shown = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == true AND hittable == true"), object: said(wanted))
-        XCTAssertEqual(XCTWaiter.wait(for: [shown], timeout: 10), .completed, "the chat scrolls to the found message")
-        XCTAssertFalse(last.exists && last.isHittable, "and leaves its end")
+        try await stays(at: wanted, in: project)
     }
 
-    /// With nothing open Escape does nothing. The pane's part is the Mac's: on GitHub's iPad simulator a key pressed
-    /// outside a text field never reaches the app.
-    func testEscapeClosesThePaletteThenThePane() async throws {
-        try await start()
-        openChat("Billing web")
-        escape()
-        see(el("composer"))
-        XCTAssertTrue(el("side-inbox").isHittable)
+    func testAnotherLongChatOpensAtItsEnd() async throws {
+        try XCTSkipUnless(wide)
+        landscape()
+        let names = ["Billing web", "Docs site"]
+        for name in names {
+            let p = try await broker.project(name)
+            try await broker.coordinator(Scenarios.silent)
+            try await uneven(p, name)
+        }
+        try await launch()
+        for turn in 1...6 {
+            let name = names[turn % 2]
+            openChat(name)
+            let last = said("\(name), note 30.")
+            see(last)
+            let shown = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: last)
+            XCTAssertEqual(XCTWaiter.wait(for: [shown], timeout: 5), .completed, "turn \(turn): \(name) opened away from its end")
+            XCTAssertFalse(el("scroll-to-bottom").exists, "turn \(turn): the arrow is up over \(name) at its end")
+        }
+    }
 
-        tap("open-threads")
-        see(el("pane"))
-        tap("side-search")
-        see(el("palette-field"))
-        escape()
-        gone(el("palette"))
-        see(el("pane"))
-        #if os(macOS)
+    #if os(macOS)
+        func testEscapeClosesThePaletteThenThePane() async throws {
+            try await start()
+            openChat("Billing web")
+            escape()
+            see(el("composer"))
+            XCTAssertTrue(el("side-inbox").isHittable, "with nothing open Escape does nothing")
+
+            tap("open-threads")
+            see(el("pane"))
+            tap("side-search")
+            see(el("palette-field"))
+            escape()
+            gone(el("palette"))
+            see(el("pane"))
             escape()
             gone(el("pane"))
             see(el("composer"))
-        #endif
-    }
+        }
 
-    private func escape() { app.typeKey(XCUIKeyboardKey.escape.rawValue, modifierFlags: []) }
+        private func escape() { app.typeKey(XCUIKeyboardKey.escape.rawValue, modifierFlags: []) }
+    #endif
 }

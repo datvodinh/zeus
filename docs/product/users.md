@@ -37,7 +37,8 @@ only when it matters. Each row below is one thing a user notices, and where it s
 | **Their machines, their data** | Conversations, history and sign-ins stay on their own computers. A standby computer takes a project over when its own is off; a recovery phrase only they hold opens the backups | Yes ([infrastructure/README.md](infrastructure/README.md)) |
 | **Work that lands as pull requests** | Results show in the chat as a pull request number with its checks. The coordinator merges into the integration branch; they alone merge into the default branch, from any app | Yes ([infrastructure/git.md](infrastructure/git.md#pull-requests-and-changes)) |
 | **Work at night and on a timer** | Schedules run an agent or a script by cron, every N or once, and open a thread with what they did | Yes ([agents/schedules.md](agents/schedules.md#schedules)) |
-| **Agents that remember and have a role** | An agent such as "keeps the billing service healthy" lasts, keeps notes from each job, knows the other agents and wakes when something it watches happens | Designed ([persistent-agents](../projects/persistent-agents/README.md)) |
+| **A project that remembers** | An agent ends with its thread, and what it learned stays: the coordinator keeps the project's progress and memory and hands them to the next one, on whatever computer and harness that runs | Yes ([agents/coordinator.md](agents/coordinator.md#project-memory)) |
+| **Work that outlives a restart** | An update, a restart or a crash loses nothing, and changes neither the chat nor the thread. When a computer is gone for good, a new agent goes on elsewhere from what the project has | Yes ([infrastructure/workers.md](infrastructure/workers.md#agents-that-outlive-the-daemon)) |
 | **A project shared by a team** | One chat a project for everyone; anyone asks for work; members who approve make rules | Designed ([team-workspaces](../projects/team-workspaces/README.md)) |
 | **Usage they can see, never capped** | Each account's windows and time to reset, cost by project and agent, a warning at 80%, a backup account at a provider's limit; stop everything at once | Designed ([usage](../projects/usage/README.md)). Today a $20 daily cap stops API-key runs ([infrastructure/harnesses.md](infrastructure/harnesses.md#usage-meters)) |
 
@@ -132,7 +133,7 @@ flowchart LR
 | Keeping client sites healthy | Checks across forty sites, on a schedule | Threads only where something broke, with a fix as a pull request |
 | Train, evaluate and write up | A model trained on a GPU computer, evaluated, and a report written | Results and the report as files, while the user travels |
 | Testing in a real browser or app | "Check the refund flow in Safari" | A computer-use thread on a Mac, watched live, with screenshots |
-| Running infrastructure (Designed) | Keep the fleet of servers healthy | An agent woken by facts such as a disk over 90%; it fixes what it has been granted, and each incident ends with an incident file, a message to the team and a pull request improving the runbook ([model.md](model.md#an-example-running-infrastructure-designed)) |
+| Running infrastructure | Keep the fleet of servers healthy | A schedule whose agent checks the servers as the runbooks say; each incident ends with an incident file, a message to the team and a pull request improving the runbook ([model.md](model.md#an-example-running-infrastructure)) |
 
 The first three are the examples the landing page shows; what comes back for them is how the product would handle them, not a record of real use. Running infrastructure is the first project that is not code.
 
@@ -143,7 +144,7 @@ The first three are the examples the landing page shows; what comes back for the
 | Says what they want, in the chat | Decides which threads, computers and harnesses do it |
 | Answers questions, when asked | Keeps working on what does not need the answer |
 | Merges into the default branch | Merges threads' pull requests into the integration branch |
-| Grants what an agent may do (Designed: one permission at a time, approved in the Inbox) | Never treats a message from an agent or from outside as the user's word |
+| Sets what agents may do without asking, and allows each connection and each computer | Never treats a message from an agent or from outside as the user's word |
 | Can stop everything, one computer or one agent (Designed) | Shows usage, never caps it (Designed) |
 
 The owner's words behind this split: "the goal is for the agent to work autonomously, not to stop and ask meaningless
@@ -157,7 +158,7 @@ wrong:
 
 | Belief | It is wrong if |
 | --- | --- |
-| A team values persistent agents above "one chat across my machines" | Users stay for the chat across machines and never give an agent a standing role |
+| A project's memory is enough for agents that do not last | Users tell every new thread the same things again, or ask for an agent that stays |
 | A team runs agents on subscriptions it already pays for | Most runs are on API keys, and cost, not windows, is what users watch |
 | Asking only for the short list is enough control | Users turn on "ask for installs" or "ask for everything", or undo agents' work often |
 | People plan at the desk and run the work from the phone | Planning happens on the phone, or the phone app is not opened between planning sessions |

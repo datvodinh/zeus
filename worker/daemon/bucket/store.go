@@ -94,11 +94,11 @@ func (s *Store) List(ctx context.Context, project, prefix string) (out []assets.
 // ErrChanged is a file that changed while it was sent: what reached the bucket is not the file that was hashed.
 var ErrChanged = errors.New("the file changed while it was sent")
 
-// StageFile puts the file at path, whose SHA-256 is sum, in this computer's staging folder as p of project for
+// StageFile puts the file p of dir, whose SHA-256 is sum, in this computer's staging folder as p of project for
 // thread: its name there and its size. A file that no longer hashes to sum is taken back out (ErrChanged).
-func (s *Store) StageFile(ctx context.Context, project, thread, p, path, sum string) (key string, size int64, err error) {
+func (s *Store) StageFile(ctx context.Context, project, thread string, dir *os.Root, p, sum string) (key string, size int64, err error) {
 	err = s.with(ctx, func(st *assets.Store) error {
-		f, err := os.Open(path)
+		f, err := dir.Open(p)
 		if err != nil {
 			return err
 		}

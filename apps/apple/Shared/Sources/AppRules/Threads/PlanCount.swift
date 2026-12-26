@@ -18,5 +18,4 @@ public struct PlanCount: Equatable, Sendable {
     }
 
     public var short: String { "\(at)/\(of)" }
-    public var words: String { "Step \(at) of \(of)" }
 }

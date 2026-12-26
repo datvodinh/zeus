@@ -53,10 +53,7 @@ struct InboxScreen: View {
         if item.id == queue.shown.id { nav.inboxItem = queue.after(item)?.id }
     }
 
-    private func remove(_ item: InboxItem, _ queue: Queue) {
-        guard let refusal = item.refusal else { return }
-        hold(item, refusal, "Deleted", queue)
-    }
+    private func remove(_ item: InboxItem, _ queue: Queue) { hold(item, item.refusal, "Deleted", queue) }
 
     private func hold(_ item: InboxItem, _ params: Params, _ words: String, _ queue: Queue) {
         withAnimation(.settle) {
@@ -89,7 +86,7 @@ struct InboxScreen: View {
         { item, head in
             ItemAsk(
                 item: item, head: head, undone: { [nav] in nav.inboxItem = item.id }, answered: { withAnimation(.settle) { pass(item, queue) } },
-                decide: { a, allows, scope in decide(item, a, allows: allows, scope: scope, queue) })
+                decide: { a, allows, scope in decide(item, a, allows: allows, scope: scope, queue) }, close: { remove(item, queue) })
         }
     }
 }

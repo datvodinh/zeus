@@ -44,7 +44,7 @@ func TestAPushedArchiveHoldsOnlyItsMetaAndRestoresFromOrigin(t *testing.T) {
 		t.Fatalf("entries %v", got)
 	}
 	dir := filepath.Join(t.TempDir(), "worktree")
-	got, err := Restore(&buf, dir, clone, "t1", "ck_1")
+	got, err := Restore(bytes.NewReader(buf.Bytes()), dir, clone, "t1", "ck_1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -63,14 +63,14 @@ func TestRestoreOfAPushedArchiveFailsWhenOriginLostTheBranch(t *testing.T) {
 	if err := Pushed(Meta{Kind: "git", Base: base, Branch: "thread/t1", Pushed: "wip/never-pushed"}, &buf); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := Restore(&buf, filepath.Join(t.TempDir(), "worktree"), clone, "t1", "ck_1"); err == nil {
+	if _, err := Restore(bytes.NewReader(buf.Bytes()), filepath.Join(t.TempDir(), "worktree"), clone, "t1", "ck_1"); err == nil {
 		t.Fatal("no error")
 	}
 }
 
 func TestFreshFailsWhenTheCheckoutIsNotARepository(t *testing.T) {
 	t.Parallel()
-	if err := Fresh(filepath.Join(t.TempDir(), "worktree"), t.TempDir(), "t1"); err == nil {
+	if err := Fresh(filepath.Join(t.TempDir(), "worktree"), t.TempDir(), "t1", "", ""); err == nil {
 		t.Fatal("no error")
 	}
 }

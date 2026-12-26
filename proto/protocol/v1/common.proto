@@ -96,6 +96,9 @@ message Project {
   string lost_with = 33;
   // Machines (Machine ids) one of the project's open threads may use, and no other thread: an Allow Once.
   repeated string machines_once = 34;
+  // The cards in the project's chat you closed (v1.101): `repository`, which asks for the project's repository. No
+  // app shows a closed one again; what it offered stays in the project's settings.
+  repeated string closed = 35;
 }
 
 // LastMessage is a project row's preview. The apps write the prefix ("You: ", "Fix currency: ").
@@ -133,7 +136,7 @@ message Thread {
   int64 updated_ms = 15;
   // Set when a schedule started it ("Scheduled · daily 8 AM").
   string schedule_label = 16;
-  // When paused: user (you paused it; Resume carries the last summary) | no_computer (nothing fits; reason and fix say why).
+  // When paused: user (you paused it; Resume goes on with what was left open) | no_computer (nothing fits; reason and fix say why).
   string pause_reason = 17;
   // Messages from other threads: accept | ask | refuse. Empty inherits Settings.inbound.
   string inbound = 18;
@@ -216,13 +219,13 @@ message Machine {
   repeated MachineSignIn sign_ins = 28;
   // Twelve characters in three groups ("K7QF 2MXD 9RTA") from its public key; the daemon prints the same while it pairs.
   string fingerprint = 29;
-  // What is left to finish on it, as its daemon found at start and each hour (v1.72): kept in memory while it is
-  // online, so empty while it is offline, once all is done, or from a daemon too old to say.
+  // What is left to finish on it, as its daemon found at start and each hour (v1.72). Empty while offline or once done.
   repeated SetupItem setup = 30;
   // What you set for it on its page. Unset for a daemon too old to take any.
   MachineSettingsState settings = 31;
-  // Its daemon keeps the journals of its agents itself (v1.96): see AgentStay.
-  bool agents = 32;
+  // Its daemon keeps the journals of all its agents itself (v1.98): see AgentStay. Nobody reads `agents`, v1.96's word.
+  bool agents = 32 [deprecated = true];
+  bool all_agents = 33;
 }
 
 // SetupItem is one thing to finish on a computer, in its daemon's words. key: service | linger | autologin | harness.
@@ -235,7 +238,7 @@ message SetupItem {
 }
 
 // MachineSignIn is whether one agent's CLI is signed in on a computer. The broker stores this and nothing of the
-// sign-in itself: no token, no key.
+// sign-in itself: no token, no key. starts (v1.100): an app can start that sign-in there, see SignInStart.
 message MachineSignIn {
   string harness = 1;
   // yes | no | unknown (the CLI keeps its sign-in where the daemon cannot look, so a run finds out)
@@ -245,6 +248,7 @@ message MachineSignIn {
   // Who is signed in and on which plan, where the CLI's own file says.
   string account = 4;
   string plan = 5;
+  bool starts = 6;
 }
 
 // MachineHardware is what a computer has, as its daemon reads it. A field it could not read is empty or 0.
@@ -486,14 +490,4 @@ message RuleInfo {
   int64 expires_ms = 7;
   string created_by = 8;
   int64 created_ms = 9;
-}
-
-// LeaseInfo is one live credential lease.
-message LeaseInfo {
-  string run = 1;
-  string machine_name = 2;
-  string harness = 3;
-  string thread_title = 4;
-  int64 issued_ms = 5;
-  int64 expires_ms = 6;
 }

@@ -17,7 +17,7 @@ test("a machine's page says which agents are signed in on it, and allows one it 
   const grok = app.getByTestId("signin-grok-build");
   await expect(grok).toContainText("Not signed in");
   await grok.click();
-  await expect(app.getByTestId("sign-in-sheet")).toContainText("Run this on linux-02.");
+  await expect(app.getByTestId("sign-in-code")).toHaveText(/^GRFK-/);
   await app.getByTestId("sheet-close").click();
 
   await codex.click();

@@ -7,7 +7,7 @@ extension AppCase {
         see(chip, timeout, file: file, line: line)
         let page = el("thread-feed")
         for _ in 0..<4 {
-            let at = rest(chip)
+            let at = still(chip)
             chip.tap()
             if page.waitForExistence(timeout: 3) || !chip.exists { break }
             let now = chip.frame
@@ -29,7 +29,8 @@ extension AppCase {
     }
 
     /// Waits until the chip is inside the feed and has stopped moving (two reads the same); returns where it is.
-    private func rest(_ chip: XCUIElement) -> CGRect {
+    @discardableResult
+    func still(_ chip: XCUIElement) -> CGRect {
         var last = chip.frame
         var end = Date().addingTimeInterval(8)
         let limit = Date().addingTimeInterval(40)

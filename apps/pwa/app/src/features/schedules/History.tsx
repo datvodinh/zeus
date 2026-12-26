@@ -1,6 +1,6 @@
 import type { ScheduleRun } from "@app/protocol";
 import { cx } from "@app/ui";
-import { dayTime } from "../../lib/format.ts";
+import { count, dayTime } from "../../lib/format.ts";
 import { isBad, isLive, ranAt, result, tookMs } from "./words.ts";
 
 const SHOWN = 14;
@@ -27,7 +27,7 @@ export function History({ runs }: { runs: ScheduleRun[] }) {
         ))}
       </div>
       <div className="row t-small t3 num ends-apart">
-        <span>{bars.length === 1 ? "1 run" : `${bars.length} runs`}</span>
+        <span>{count(bars.length, "run")}</span>
         <span>{`${dayTime(ranAt(last))}, ${result(last).toLowerCase()}`}</span>
       </div>
     </div>

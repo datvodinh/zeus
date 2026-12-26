@@ -1,6 +1,6 @@
 import type { Uploads } from "./uploads.ts";
 
-export interface Attachment {
+interface Attachment {
   ref: { case: "uploadId"; value: string } | { case: "path"; value: string };
 }
 

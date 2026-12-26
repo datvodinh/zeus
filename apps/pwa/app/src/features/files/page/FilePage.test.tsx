@@ -128,12 +128,12 @@ test("a new name or folder moves the file, the page follows it, and Undo brings 
 
   lists(c, () => [file("notes/a.md"), file("outputs/x.md"), file("memory/rules.md")]);
   await more();
-  expect(screen.getByTestId("file-move").textContent).toBe("Movenotes");
+  expect(screen.getByTestId("file-move").textContent).toBe("Move…notes");
   await userEvent.click(screen.getByTestId("file-move"));
   await waitFor(() => expect(screen.getAllByTestId("file-move-to")).toHaveLength(3));
   const to = screen.getAllByTestId("file-move-to");
   expect(to.map((b) => [b.textContent, b.getAttribute("aria-checked")])).toEqual([
-    ["All Files", "false"],
+    ["Files", "false"],
     ["notes", "true"],
     ["outputs", "false"],
   ]);

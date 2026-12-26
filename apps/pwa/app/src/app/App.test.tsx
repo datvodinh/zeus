@@ -29,6 +29,7 @@ interface World {
   projects?: { id: string; name: string }[];
   path?: string;
   wide?: boolean;
+  timeZone?: string;
 }
 
 const two = [
@@ -37,7 +38,7 @@ const two = [
 ];
 
 function start(w: World = {}) {
-  let kept = settings({ onboarded: w.onboarded ?? true });
+  let kept = settings({ onboarded: w.onboarded ?? true, timeZone: w.timeZone ?? "Europe/Paris" });
   const client = new FakeClient()
     .on("settingsGet", () => ({ case: "settings", value: kept }))
     .on("settingsSet", (next: typeof kept) => {
@@ -95,6 +96,18 @@ describe("signed out", () => {
     expect(screen.queryByTestId("signin")).toBeNull();
     expect(screen.queryByTestId("main")).toBeNull();
     expect(openClient).not.toHaveBeenCalled();
+  });
+
+  test("a server that does not answer yet is asked again, and nothing says later that it failed", async () => {
+    vi.useFakeTimers();
+    vi.mocked(authState).mockRejectedValueOnce(new Error("Service Unavailable")).mockResolvedValue(authOf());
+    render(<App />);
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(screen.queryByTestId("signin")).toBeNull();
+    await act(() => vi.advanceTimersByTimeAsync(1500));
+    expect(screen.getByTestId("signin")).toBeTruthy();
+    expect(screen.queryByTestId("error")).toBeNull();
+    expect(authState).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -156,6 +169,30 @@ describe("signed in on a phone", () => {
     expect(client.sentOf("projectList")).toHaveLength(4);
     await act(() => vi.advanceTimersByTimeAsync(30000));
     expect(client.sentOf("projectList")).toHaveLength(6);
+  });
+});
+
+const here = (timeZone: string) =>
+  vi
+    .spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions")
+    .mockReturnValue({ timeZone } as Intl.ResolvedDateTimeFormatOptions);
+
+describe("the account's time zone", () => {
+  test("is this browser's when none was ever chosen, and is sent once", async () => {
+    here("Asia/Ho_Chi_Minh");
+    const client = start({ timeZone: "UTC" });
+    await screen.findByTestId("projects");
+    await waitFor(() => expect(client.sentOf("settingsSet")).toHaveLength(1));
+    expect(client.sentOf("settingsSet")[0]).toMatchObject({ timeZone: "Asia/Ho_Chi_Minh", onboarded: true });
+    act(() => client.emit("projects"));
+    expect(client.sentOf("settingsSet")).toHaveLength(1);
+  });
+
+  test("stays the one you chose", async () => {
+    here("Asia/Ho_Chi_Minh");
+    const client = start({ timeZone: "Etc/UTC" });
+    await screen.findByTestId("projects");
+    expect(client.sentOf("settingsSet")).toEqual([]);
   });
 });
 

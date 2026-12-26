@@ -13,7 +13,9 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -46,7 +48,7 @@ func makeFolder(ctx context.Context, job folderJob) (*Place, error) {
 	l := link.New(job.Broker, func() (*tls.Config, error) { return nil, nil })
 	d := New(Config{WorkDir: job.Work, Repos: fixed(map[string]string{"web": job.Checkout})}, slog.New(slog.DiscardHandler), nil, nil, l)
 	p := d.Open(a, Stream{})
-	if err := p.Folder(ctx); err != nil {
+	if err := p.folder(ctx); err != nil {
 		return nil, err
 	}
 	own, err := doors.Open(ctx, p.Doors(ids.New("t")))
@@ -76,6 +78,9 @@ func makeFolderFor(spec string) int {
 // Property: whenever and however often the computer stops while a folder is made, alone or with its git, the next run
 // has every file on the thread's branch, with the saved work if any, and a later run keeps the folder.
 func TestAFolderLeftHalfMadeIsMadeAgain(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("there nothing waits for a git that goes on after its daemon, and what is begun beside it fails")
+	}
 	if f := flag.Lookup("rapid.checks"); f != nil && f.Value.String() == f.DefValue {
 		_ = f.Value.Set("25") // each case makes a folder of 3,000 files two to four times
 		defer func() { _ = f.Value.Set(f.DefValue) }()
@@ -101,9 +106,12 @@ func TestAFolderLeftHalfMadeIsMadeAgain(t *testing.T) {
 	commit(t, first, "done")
 	write(t, filepath.Join(first, "README.md"), "changed")
 	write(t, checkpoint.BaseFile(first), start)
+	var one sync.Mutex // a request goes on when whoever made it was stopped
 	saved := func(thread string) []byte {
+		one.Lock()
+		defer one.Unlock()
 		var out bytes.Buffer
-		if _, err := checkpoint.Save(first, thread, "web", checkpoint.Scanner{}, &out); err != nil {
+		if _, err := checkpoint.Save(first, thread, "web", 0, checkpoint.Scanner{}, &out); err != nil {
 			t.Fatal(err)
 		}
 		return out.Bytes()
@@ -136,15 +144,18 @@ func TestAFolderLeftHalfMadeIsMadeAgain(t *testing.T) {
 	}
 	whole := time.Since(from)
 
+	left := shortDir(t) // whatever one that is stopped had in its hands
 	rapid.Check(t, func(rt *rapid.T) {
 		moved := rapid.Bool().Draw(rt, "with saved work")
 		job, a := job(moved)
 		spec, _ := json.Marshal(job)
+		goesOn := false
 		for i := range rapid.IntRange(1, 3).Draw(rt, "stops") {
-			after := whole * time.Duration(rapid.IntRange(0, 110).Draw(rt, "after, % of the way")) / 100
+			// The first part of the way is the shortest: what an earlier one left goes away in it.
+			after := whole * time.Duration(rapid.OneOf(rapid.IntRange(0, 110), rapid.IntRange(0, 20)).Draw(rt, "after, % of the way")) / 100
 			alone := rapid.Bool().Draw(rt, "its git goes on")
 			cmd := exec.Command(os.Args[0])
-			cmd.Env = append(os.Environ(), makeFolderVar+"="+string(spec))
+			cmd.Env = append(os.Environ(), makeFolderVar+"="+string(spec), "TMPDIR="+left)
 			procgroup.Own(cmd)
 			out, err := cmd.StdoutPipe()
 			if err != nil {
@@ -158,20 +169,27 @@ func TestAFolderLeftHalfMadeIsMadeAgain(t *testing.T) {
 			}
 			time.Sleep(after)
 			if alone {
+				goesOn = true
 				_ = cmd.Process.Kill()
 			} else {
 				_ = procgroup.Kill(cmd)
 			}
 			_ = cmd.Wait()
 		}
-		// Git takes these locks for moments, and a stop in one of them leaves it.
+		// Git takes these locks for moments, and a stop in one of them leaves it. One that a git which goes on has is its own.
 		if lock := rapid.SampledFrom([]string{"", "refs/heads/thread/" + a.Thread.Id, "config", "packed-refs"}).Draw(rt, "a lock left behind"); lock != "" {
 			lock = filepath.Join(checkout, ".git", lock+".lock")
-			write(t, lock, "")
-			long := time.Now().Add(-2 * time.Minute)
-			if err := os.Chtimes(lock, long, long); err != nil {
-				rt.Fatal(err)
+			_ = os.MkdirAll(filepath.Dir(lock), 0o755)
+			if f, err := os.OpenFile(lock, os.O_CREATE|os.O_EXCL, 0o600); err == nil {
+				_ = f.Close()
+				long := time.Now().Add(-2 * time.Minute)
+				_ = os.Chtimes(lock, long, long)
 			}
+		}
+
+		// A stop between opening a file and writing it leaves it empty.
+		if cut := rapid.SampledFrom([]string{"", "HEAD", "commondir", "gitdir", "locked"}).Draw(rt, "a file left empty"); !goesOn && exists(filepath.Join(work, a.Thread.Id)+".making") {
+			_ = os.Truncate(filepath.Join(checkout, ".git", "worktrees", a.Thread.Id, cut), 0)
 		}
 
 		p, err := makeFolder(t.Context(), job)
@@ -197,5 +215,6 @@ func TestAFolderLeftHalfMadeIsMadeAgain(t *testing.T) {
 		if again, err := makeFolder(t.Context(), job); err != nil || again.cwd != p.cwd || read(t, filepath.Join(p.cwd, "since.txt")) != "what the agent did since" {
 			rt.Fatalf("a later run did not go on in the folder: %v", err)
 		}
+		checkpoint.Discard(p.cwd) // a long run of this test fills the disk otherwise
 	})
 }

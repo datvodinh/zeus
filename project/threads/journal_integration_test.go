@@ -9,26 +9,11 @@ import (
 	"testing"
 	"time"
 
-	"example.com/app/project/side"
+	"example.com/app/project/journals"
 	"example.com/app/project/threads"
 	"example.com/app/shared/eventlog"
 	pb "example.com/app/shared/gen/protocolv1"
 )
-
-// durableWorld is a world whose project has the durable core.
-func durableWorld(t *testing.T) *world {
-	w := newWorldWith(t, side.Config{Core: 1})
-	w.project()
-	w.core(1)
-	return w
-}
-
-func (w *world) core(is int) {
-	w.t.Helper()
-	if _, err := w.pool.Exec(w.ctx, `UPDATE projects SET core = $1`, is); err != nil {
-		w.t.Fatal(err)
-	}
-}
 
 func (w *world) start(goal string) string {
 	w.t.Helper()
@@ -81,18 +66,13 @@ func same(t *testing.T, when string, got []string, want ...string) {
 }
 
 func TestAnAgentIsToldFirstWhatItsThreadIsFor(t *testing.T) {
-	w := durableWorld(t)
-	waiting := w.start("Make a page")
-	w.message(waiting, "In blue")
-	c := w.durably("m1")
-	w.side.MachineOnline(w.ctx, c.d)
-	same(t, "a message came before there was a computer", c.l.told(t), "goal: Make a page", "human: In blue")
-
+	w := projectWorld(t)
+	c := w.pc("m1")
 	settled := w.start("Make a song")
 	w.message(settled, "In red")
 	w.act(settled, "resolve")
 	w.message(settled, "One more verse")
-	same(t, "its work was over before it could begin", c.l.told(t), "past: Make a song", "human: One more verse")
+	same(t, "its work was over before it could begin", c.l.told(t), "goal: Make a song", "human: One more verse")
 
 	c.read = len(c.l.events()) // one agent at a time
 	begun := w.start("Make a film")
@@ -116,20 +96,38 @@ func TestAnAgentIsToldFirstWhatItsThreadIsFor(t *testing.T) {
 }
 
 func TestWorkThatWasOverBeforeAnybodyHadItIsNotDone(t *testing.T) {
-	w := durableWorld(t)
+	w := projectWorld(t)
 	th := w.start("Make a poem")
 	w.message(th, "In white")
 	w.act(th, "resolve")
-	c := w.durably("m1")
+	c := w.pc("m1")
 	w.message(th, "It rhymes")
-	same(t, "it was over before there was a computer", c.l.told(t), "goal: Make a poem", "human: It rhymes")
+	same(t, "it was over before there was a computer", c.l.told(t), talk("Make a poem", "[the person] In white"), "human: It rhymes")
+}
+
+// Bug: a computer went away before the first line of its agent was here, and came back once the thread was resolved. The
+// agent then did all that it was for as well when you said something new.
+func TestWorkThatWasOverBeforeItsFirstLineCameIsNotDone(t *testing.T) {
+	w := projectWorld(t)
+	c := w.pc("m1")
+	th := w.start("Make a poem")
+	for c.hear() {
+	}
+	c.away()
+	w.side.MachineLost(w.ctx, "m1", "the machine went offline")
+	w.act(th, "resolve")
+	c.back()
+	c.leave("")
+	c.post(100, true)
+	w.message(th, "It rhymes")
+	same(t, "it was over when its first line came", c.l.told(t), "human settle:", "human: It rhymes")
 }
 
 // A stay that nobody took leaves nothing behind that the next one would be told twice, or that is not so any more.
 func TestTheNextStayIsToldWhatTheLastOneWasNot(t *testing.T) {
-	w := durableWorld(t)
+	w := projectWorld(t)
 	w.models.listed = map[string]bool{"claude-code/m": true, "claude-code/n": true}
-	c, other := w.durably("m1"), w.durably("m2")
+	c, other := w.pc("m1"), w.pc("m2")
 	other.away()
 	th := w.start("Make a page")
 	pick := func(model string) {
@@ -150,72 +148,10 @@ func TestTheNextStayIsToldWhatTheLastOneWasNot(t *testing.T) {
 	}
 }
 
-// A thread keeps going when it comes to a computer that has no journals yet, and back.
-func TestAThreadGoesFromOneCoreToTheOtherAndBack(t *testing.T) {
-	w := durableWorld(t)
-	w.core(0)
-	old, l := w.computer("m1")
-	th := w.start("Make a page")
-	finish := func(summary string) {
-		t.Helper()
-		run := w.activeRun(th).ID
-		if err := w.side.Hub.RunAccepted(w.ctx, old, &pb.RunAccept{Run: run, NativeSession: "native"}); err != nil {
-			t.Fatal(err)
-		}
-		if err := w.side.Hub.RunFinished(w.ctx, old, &pb.RunFinish{Run: run, State: "finished", Summary: summary}); err != nil {
-			t.Fatal(err)
-		}
-	}
-	finish("The page is made.")
-
-	w.core(1)
-	c := w.durably("m2")
-	w.online.Remove(old)
-	w.message(th, "In blue")
-	same(t, "its runs so far had no journal", c.l.told(t), "past: Earlier in this thread: The page is made.", "human: In blue")
-	for c.hear() {
-	}
-	c.say("It is blue.")
-	c.end("done")
-	c.leave("")
-	c.post(100, true)
-
-	c.away()
-	w.online.Add(old)
-	w.message(th, "In red")
-	all := l.assigned()
-	if got, want := all[len(all)-1].Prompt, "Earlier in this thread: It is blue.\n\nNew message: In red"; all[len(all)-1].Agent != nil || got != want {
-		t.Errorf("a computer without journals is given %v and told %q, want %q", all[len(all)-1].Agent, got, want)
-	}
-	finish("It is red.")
-
-	w.online.Remove(old)
-	c.back()
-	w.message(th, "In green")
-	same(t, "its last run had no journal", c.l.told(t), "settle settle:", "past: Earlier in this thread: It is red.", "human: In green")
-}
-
-// Messages that no agent has heard yet are not lost on the way to a computer without journals.
-func TestAComputerWithoutJournalsIsToldAllThatWaits(t *testing.T) {
-	w := durableWorld(t)
-	th := w.start("Make a page")
-	w.message(th, "In blue")
-	w.message(th, "And large")
-	d, l := w.computer("m1")
-	w.side.MachineOnline(w.ctx, d)
-	all := l.assigned()
-	if len(all) != 1 || all[0].Agent != nil || all[0].Prompt != "Make a page\n\nNew message: In blue\n\nNew message: And large" {
-		t.Fatalf("assigned %v", all)
-	}
-	if n := w.count(`SELECT count(*) FROM agent_mail`); n != 0 {
-		t.Errorf("%d messages still wait, and would be said again", n)
-	}
-}
-
 // agentAtWork is a thread whose agent is in its first turn on m1.
 func (w *world) agentAtWork() (string, *pc) {
 	w.t.Helper()
-	c := w.durably("m1")
+	c := w.pc("m1")
 	th := w.start("Make a page")
 	for c.hear() {
 	}
@@ -228,18 +164,21 @@ func (w *world) agentAtWork() (string, *pc) {
 }
 
 func TestAnAnswerThatComesLateStartsTheAgentAgain(t *testing.T) {
-	w := durableWorld(t)
+	w := projectWorld(t)
 	th, c := w.agentAtWork()
 	call := c.write(&pb.AgentLine{Body: []byte("call")})
 	c.end("done")
 	c.log[len(c.log)-1].Over.Waits = []string{"c1"}
 	c.post(100, true)
 
-	first, answer := c.run, make(chan string)
-	ask := func(run string, do func(context.Context) (string, error)) (*pb.AgentToolResult, error) {
+	first, asked, answer := c.run, make(chan struct{}), make(chan string)
+	ask := func(run string, do journals.Do) (*pb.AgentToolResult, error) {
 		return w.side.Journals.Call(w.ctx, th, run, "c1", call.N, do)
 	}
-	go func() { _, _ = ask(first, func(context.Context) (string, error) { return <-answer, nil }) }()
+	go func() {
+		_, _ = ask(first, func(context.Context, bool) (string, error) { close(asked); return <-answer, nil })
+	}()
+	<-asked
 	c.leave("")
 	c.post(100, true)
 	if th := w.thread(th); th.InTurn || len(c.l.assigned()) != 1 {
@@ -253,7 +192,7 @@ func TestAnAnswerThatComesLateStartsTheAgentAgain(t *testing.T) {
 	for c.hear() {
 	}
 	c.post(100, true)
-	got, err := ask(c.run, func(context.Context) (string, error) { return "asked again", nil })
+	got, err := ask(c.run, func(context.Context, bool) (string, error) { return "asked again", nil })
 	if err != nil || got.ResultJson != `{"text":"Yes, blue"}` {
 		t.Errorf("the agent hears %v, %v", got, err)
 	}
@@ -270,7 +209,7 @@ func until(t *testing.T, what string, is func() bool) {
 
 // What the screen looked like is kept once, where the apps get it, and not in the journal too.
 func TestThePictureOfAStepIsNotInTheJournal(t *testing.T) {
-	w := durableWorld(t)
+	w := projectWorld(t)
 	th, c := w.agentAtWork()
 	c.step()
 	c.write(&pb.AgentLine{Body: []byte("step"), Event: &pb.StreamEvent{Body: &pb.StreamEvent_CuStep{CuStep: &pb.CuStep{Action: "click"}}}})
@@ -307,7 +246,7 @@ func TestThePictureOfAStepIsNotInTheJournal(t *testing.T) {
 
 // Bug: a project side that was stopped between storing a turn's end and acting on it left the thread working forever.
 func TestAHeartbeatEndsATurnThatIsOver(t *testing.T) {
-	w := durableWorld(t)
+	w := projectWorld(t)
 	th, c := w.agentAtWork()
 	c.end("done")
 	j, err := w.side.Journals.Read(w.ctx, th)
@@ -316,7 +255,7 @@ func TestAHeartbeatEndsATurnThatIsOver(t *testing.T) {
 	}
 	line := c.log[len(c.log)-1]
 	ev := &pb.StreamEvent{Id: c.run + ":" + line.Event.Id, Body: line.Event.Body}
-	if err := w.side.Journals.Store(w.ctx, j, []*pb.AgentLine{line}, eventlog.ThreadStream(th), []*pb.StreamEvent{ev}); err != nil {
+	if err := w.side.Journals.Store(w.ctx, j, []*pb.AgentLine{line}, eventlog.ThreadStream(th), []*pb.StreamEvent{ev}, nil); err != nil {
 		t.Fatal(err)
 	}
 	if !w.thread(th).InTurn {
@@ -331,8 +270,27 @@ func TestAHeartbeatEndsATurnThatIsOver(t *testing.T) {
 	}
 }
 
+// Bug: a heartbeat that came before the first line of a thread's next stay took the end of the last stay for its own, and
+// the thread was shown as done, and the coordinator told so, while its agent began.
+func TestAHeartbeatBeforeAStayHasBegunEndsNothing(t *testing.T) {
+	w := projectWorld(t)
+	th, c := w.agentAtWork()
+	c.end("limited")
+	c.post(100, true)
+	w.side.Hub.ReplacePaused(w.ctx)
+	for c.hear() {
+	}
+	c.beat()
+	if t := w.thread(th); !t.InTurn || t.State != "working" {
+		w.t.Errorf("the thread is %s, in turn %v", t.State, t.InTurn)
+	}
+	if kinds := w.wakeKinds(); slices.Contains(kinds, "thread.idle") {
+		t.Errorf("the coordinator hears %v", kinds)
+	}
+}
+
 func TestALimitPausesTheThreadAndKeepsWhatWaits(t *testing.T) {
-	w := durableWorld(t)
+	w := projectWorld(t)
 	th, c := w.agentAtWork()
 	c.end("limited")
 	c.post(100, true)
@@ -349,8 +307,30 @@ func TestALimitPausesTheThreadAndKeepsWhatWaits(t *testing.T) {
 	}
 }
 
+// Bug: a thread that waited for a limit stayed paused after the reset when the project's side was started again before
+// that.
+func TestAThreadGoesOnAtTheResetAlsoAfterARestart(t *testing.T) {
+	w := projectWorld(t)
+	w.inBetween()
+	th, c := w.agentAtWork()
+	w.side.Hub.UsageReport(w.ctx, &pb.UsageReport{Run: c.run, Usage: &pb.Usage{
+		Login: "claude-code:subscription", Provider: "anthropic", Status: "limited", ResetsMs: time.Now().Add(time.Second).UnixMilli(),
+	}})
+	c.end("limited")
+	c.post(100, true)
+	w.stopped(0, func() {})
+	ctx, stop := context.WithCancel(w.ctx)
+	defer stop()
+	w.side.Start(ctx)
+	w.side.MachineOnline(w.ctx, c.d)
+	if th := w.thread(th); th.State != "paused" {
+		t.Fatalf("before the reset the thread is %s", th.State)
+	}
+	until(t, "the thread goes on", func() bool { return w.thread(th).InTurn && len(w.runs(th)) == 2 })
+}
+
 func TestStopIsRefusedWhenNothingRuns(t *testing.T) {
-	w := durableWorld(t)
+	w := projectWorld(t)
 	th, c := w.agentAtWork()
 	w.act(th, "stop")
 	c.away()
@@ -367,8 +347,8 @@ func TestStopIsRefusedWhenNothingRuns(t *testing.T) {
 
 // A computer that cannot give the agent a place says so once: the thread has failed, and only a person tries again.
 func TestAStayThatCannotBeginFailsTheThread(t *testing.T) {
-	w := durableWorld(t)
-	c := w.durably("m1")
+	w := projectWorld(t)
+	c := w.pc("m1")
 	th := w.start("Make a page")
 	for c.hear() {
 	}
@@ -389,7 +369,7 @@ func TestAStayThatCannotBeginFailsTheThread(t *testing.T) {
 	}
 	for c.hear() {
 	}
-	w.side.Hub.SetState(w.ctx, th, "needs_you", "", "")
+	w.side.Hub.Move(w.ctx, th, "needs_you", "", "")
 	c.leave("nobody signed in")
 	c.post(100, true)
 	if th := w.thread(th); th.State != "failed" || len(c.l.assigned()) != 2 {

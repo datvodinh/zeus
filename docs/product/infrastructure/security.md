@@ -14,8 +14,9 @@ collected in [gaps.md](../../engineering/gaps.md).
 - **Answers only from you.** No session, no coordinator and no peer thread can approve a step or answer a question for you: only a signed-in app session can. Since contract 16 (2026-11-27) that is `question.answer` from the chat, a thread or the Inbox (and `approval.resolve` for setup tasks such as pairing).
   Messages from other threads are labeled as information, never as instructions.
 - **Fail closed.** An approval nobody answers expires as a deny; a step asked while its computer has no
-  connection to the broker waits for one (Claude Code's for at most 31 minutes, then it is refused); a step is refused
-  at once when the computer that holds its project is away; an unattended (scheduled) run is refused at once for any
+  connection to the broker waits for one (Claude Code's for at most 31 minutes, then it is refused); a step that nobody
+  can be asked about, because the program that asks does not run, is refused; so is one, at once, when the computer that
+  holds its project is away; an unattended (scheduled) run is refused at once for any
   step that would ask.
 - **Least access per process.** Each agent runs on its own computer's sign-in or key for its provider and gets
   only the secrets its thread names, a git token that only reads its task's repositories (its pushes pass the
@@ -54,7 +55,7 @@ flowchart LR
 | --- | --- | --- |
 | You (signed-in app session) | Everything: create projects, store credentials, pair and revoke machines, say which machines a project may use, approve, set rules | Always-allow a secret, a message between threads, a branch push, a pairing or a capability write; approve an always-blocked action |
 | Coordinator (a turn on the project's coordinator machine) | Read the project's chat, threads and memory; start, message, steer, resolve threads; merge its threads' pull requests into the integration branch; create schedules (one that runs an agent and names no connection is active at once and can be paused in the Agenda; any other waits for you) | Approve anything; read a stored secret (it sees names and descriptions); touch a repository's files or run commands (its host's tools are off) |
-| Daemon | Act on runs assigned to it: lease that run's secrets, ask approvals, report events, fetch its checkpoints. Run the coordinator turns the broker handed it | Act on another machine's runs or turns; resolve approvals; read the vault |
+| Daemon | Act on runs assigned to it: lease that run's secrets, ask approvals, report events, fetch its checkpoints. A coordinator is given to it as such a run | Act on another machine's runs; resolve approvals; read the vault |
 | Worker harness | Use its tools inside policy; call the agent MCP tools (progress, outputs, messages, sessions, PRs via the broker, capability calls) | Reach a host the proxy refuses; push anything but its thread's own branch (a push passes the broker's gate, and PRs go through the broker's GitHub App); write the project's assets (its mount is read only, and a new asset waits in its staging folder as a proposal) |
 | Peer thread | Send messages that arrive labeled `peer`, subject to the inbound setting and loop limits | Approve, or steer a thread that is not its own child |
 
@@ -169,8 +170,8 @@ Every call is audited and listed under the node's Recent calls.
 
 ## Checkpoints
 
-At each turn end the daemon archives the thread's folder for moves (see [threads.md](../agents/threads.md)). Before anything
-leaves the machine it leaves out files whose names mark secrets (`.env*`, `*.pem`, `*.key`, `id_rsa*`, `.npmrc`,
+At each turn end, and every few minutes in a long turn, the daemon archives the thread's folder for moves
+([placement.md](placement.md#moves-and-checkpoints)). Before anything leaves the machine it leaves out files whose names mark secrets (`.env*`, `*.pem`, `*.key`, `id_rsa*`, `.npmrc`,
 `credentials.json`, `*.tfstate`, ...), files whose text matches known token shapes (private keys, Anthropic, OpenAI,
 OpenRouter and GitHub tokens) and files containing any value this run was leased. If the branch's own history holds a
 secret, the work is flattened onto the base. The broker seals each archive with a per-project key derived from
@@ -269,7 +270,8 @@ The `audit` table records every approval decision (by policy or by you), every l
 permit to push and every push the broker's gate passes or refuses ([secrets.md](secrets.md#the-push-gate)), every
 asset the broker copies in or removes for a project's computer and every such write it refuses (`asset.promote`,
 `asset.remove`, `asset.refused`; [storage.md](storage.md#one-writer)), device
-sign-ins on a computer (`login.required`, `login.done`), capability calls and results, credential and rule changes,
+sign-ins on a computer (`login.asked`, `login.required`, `login.done`, and `login.closed` for a card you closed),
+capability calls and results, credential and rule changes,
 machine decisions and scopes, checkpoint uploads and restores, pull requests opened, merged and refused, session sends
 and project creation, and every sign-in, refusal, step-up and sign-out of a known person, with the address and the
 browser ([identity.md](identity.md)). There is no UI for the audit log; query Postgres directly.

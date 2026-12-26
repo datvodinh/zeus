@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { clearLater, later, undo, useLater, useStage } from "./later.ts";
+import { clearLater, keep, later, undo, useLater, useStage } from "./later.ts";
 import { hideToast, takeToastAction, useToast } from "./toast.ts";
 
 beforeEach(() => {
@@ -19,7 +19,7 @@ test("what is taken away is gone at once, sent after five seconds, and forgotten
   const now = seen();
   const send = vi.fn(() => Promise.resolve());
   act(() => later("a", "Deleted", send));
-  expect(now.current.out("a")).toBe(true);
+  expect(now.current.out.has("a")).toBe(true);
   expect(now.current.stage).toBe("waits");
   expect(send).not.toHaveBeenCalled();
   await act(() => vi.advanceTimersByTimeAsync(5000));
@@ -28,7 +28,7 @@ test("what is taken away is gone at once, sent after five seconds, and forgotten
   act(() => undo("a"));
   expect(now.current.stage).toBe("sent");
   await act(() => vi.advanceTimersByTimeAsync(10_000));
-  expect(now.current.out("a")).toBe(false);
+  expect(now.current.out.has("a")).toBe(false);
 });
 
 test("Undo brings it back and sends nothing", async () => {
@@ -56,14 +56,14 @@ test("several of a kind share one Undo, and it brings back all of them", () => {
   });
   expect(now.current.toast?.text).toBe("3 deleted");
   act(() => void takeToastAction());
-  expect(["a", "b", "c", "d"].map(now.current.out)).toEqual([false, false, true, false]);
+  expect(["a", "b", "c", "d"].filter((id) => now.current.out.has(id))).toEqual(["c"]);
 });
 
 test("a refusal brings it back and says why", async () => {
   const now = seen();
   act(() => later("a", "Deleted", () => Promise.reject(new Error("It is in use"))));
   await act(() => vi.advanceTimersByTimeAsync(5000));
-  expect(now.current.out("a")).toBe(false);
+  expect(now.current.out.has("a")).toBe(false);
   expect(now.current.toast?.text).toBe("It is in use");
 });
 
@@ -76,4 +76,19 @@ test("with no words nothing is said, and leaving the page sends what still waits
   expect(send).toHaveBeenCalledTimes(1);
   await act(() => vi.advanceTimersByTimeAsync(5000));
   expect(send).toHaveBeenCalledTimes(1);
+});
+
+test("what you ask for again shows at once, sent or not", async () => {
+  const now = seen();
+  const send = vi.fn(sent);
+  act(() => later("a", "Deleted", send));
+  act(() => keep("a"));
+  expect(now.current.out.has("a")).toBe(false);
+  await act(() => vi.advanceTimersByTimeAsync(5000));
+  expect(send).not.toHaveBeenCalled();
+  act(() => later("a", "Deleted", send));
+  await act(() => vi.advanceTimersByTimeAsync(5000));
+  act(() => keep("a"));
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(now.current.out.has("a")).toBe(false);
 });

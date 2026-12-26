@@ -1,11 +1,9 @@
 import type { MachineVm, ThreadVm } from "@app/client";
 import type { Machine } from "@app/protocol";
-import { mark, midway } from "../../lib/format.ts";
+import { count, mark, midway } from "../../lib/format.ts";
 import { systemName } from "../../lib/names.ts";
 
-export const count = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
-
-export function offSince(ms: number): string {
+function offSince(ms: number): string {
   return ms ? `Offline since ${midway(mark(ms))}` : "Offline";
 }
 

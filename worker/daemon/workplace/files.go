@@ -5,7 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
-	"fmt"
+	"errors"
 	"io"
 	"io/fs"
 	"net/http"
@@ -36,6 +36,7 @@ type projFiles struct {
 	dir   string
 	state string // the last synced version of each file, beside the folder
 	mu    sync.Mutex
+	asked time.Time // when the broker was asked last what there is
 }
 
 type remoteFile struct {
@@ -98,8 +99,16 @@ func (f *projFiles) save(m map[string]syncEntry) {
 	_ = os.WriteFile(f.state, b, 0o600)
 }
 
-func fileSha(path string) string {
-	f, err := os.Open(path)
+// open has the copy as a root: a link in it that leads out of it is an error, whenever the agent made it.
+func (f *projFiles) open() (*os.Root, error) {
+	if err := os.MkdirAll(f.dir, 0o700); err != nil {
+		return nil, err
+	}
+	return os.OpenRoot(f.dir)
+}
+
+func fileSha(dir *os.Root, rel string) string {
+	f, err := dir.Open(filepath.FromSlash(rel))
 	if err != nil {
 		return ""
 	}
@@ -129,118 +138,6 @@ func filePut(ctx context.Context, fileURL string, base int32, body io.Reader) *h
 	return req
 }
 
-// SyncDown brings the copy up to date before a turn: newer files from the broker replace ones the agent left unchanged;
-// a file changed here and there keeps both, the local one renamed.
-func (p *Place) SyncDown(ctx context.Context) {
-	own := p.files
-	if own == nil {
-		return
-	}
-	own.mu.Lock()
-	defer own.mu.Unlock()
-	if err := os.MkdirAll(own.dir, 0o700); err != nil {
-		return
-	}
-	c, base, err := p.d.httpClient()
-	if err != nil {
-		return
-	}
-	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
-	defer cancel()
-	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, p.filesURL(base, ""), nil)
-	res, err := c.Do(req)
-	if err != nil {
-		p.d.log.Warn("project files", "run", p.id, "err", err)
-		return
-	}
-	var list struct {
-		Files []remoteFile `json:"files"`
-	}
-	err = json.NewDecoder(res.Body).Decode(&list)
-	_ = res.Body.Close()
-	if err != nil || res.StatusCode != http.StatusOK {
-		p.d.log.Warn("project files", "run", p.id, "status", res.StatusCode)
-		return
-	}
-	state := own.load()
-	seen := map[string]bool{}
-	for _, f := range list.Files {
-		seen[f.Path] = true
-		local := filepath.Join(own.dir, filepath.FromSlash(f.Path))
-		if !insideDir(own.dir, local) {
-			continue
-		}
-		have := fileSha(local)
-		if have == f.Sha256 {
-			if !f.ReadOnly {
-				state[f.Path] = syncEntry{Version: f.Version, Sha: f.Sha256}
-			}
-			continue
-		}
-		st, known := state[f.Path]
-		if !f.ReadOnly && known && st.Version == f.Version {
-			continue // only changed here: it goes up at turn end
-		}
-		if !f.ReadOnly && have != "" && (!known || have != st.Sha) {
-			// Both have a version of their own: the agent's stays beside the broker's.
-			ext := filepath.Ext(local)
-			_ = os.Rename(local, strings.TrimSuffix(local, ext)+" (conflict, this computer)"+ext)
-		}
-		if err := p.download(ctx, c, base, f.Path, local, f.ReadOnly); err != nil {
-			p.d.log.Warn("project file", "run", p.id, "path", f.Path, "err", err)
-			continue
-		}
-		if !f.ReadOnly {
-			state[f.Path] = syncEntry{Version: f.Version, Sha: f.Sha256}
-		}
-	}
-	for rel, st := range state {
-		if seen[rel] {
-			continue
-		}
-		// Gone from the broker (deleted, or moved to .trash/): drop it here unless the agent changed it.
-		local := filepath.Join(own.dir, filepath.FromSlash(rel))
-		if fileSha(local) == st.Sha {
-			_ = os.Remove(local)
-		}
-		delete(state, rel)
-	}
-	own.save(state)
-}
-
-func (p *Place) download(ctx context.Context, c *http.Client, base, rel, local string, readOnly bool) error {
-	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, p.filesURL(base, rel), nil)
-	res, err := c.Do(req)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = res.Body.Close() }()
-	if res.StatusCode != http.StatusOK {
-		return fmt.Errorf("status %d", res.StatusCode)
-	}
-	if err := os.MkdirAll(filepath.Dir(local), 0o700); err != nil {
-		return err
-	}
-	tmp := local + ".part"
-	_ = os.Chmod(local, 0o600)
-	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
-	if err != nil {
-		return err
-	}
-	_, err = io.Copy(f, io.LimitReader(res.Body, filesMax+1))
-	if cerr := f.Close(); err == nil {
-		err = cerr
-	}
-	if err != nil {
-		_ = os.Remove(tmp)
-		return err
-	}
-	if readOnly {
-		_ = os.Chmod(tmp, 0o400)
-	}
-	return os.Rename(tmp, local)
-}
-
 // SyncUp sends what a turn changed: in the project's files, and in the staging folder.
 func (p *Place) SyncUp(ctx context.Context) {
 	if left := p.sendFiles(ctx); len(left) > 0 {
@@ -262,37 +159,41 @@ func (p *Place) sendFiles(ctx context.Context) []string {
 	if err != nil {
 		return nil
 	}
+	dir, err := own.open()
+	if err != nil {
+		return nil
+	}
+	defer func() { _ = dir.Close() }()
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
 	state := own.load()
 	sc := p.scanner()
 	var left []string
 	present := map[string]bool{}
-	_ = filepath.WalkDir(own.dir, func(path string, d fs.DirEntry, err error) error {
+	_ = fs.WalkDir(dir.FS(), ".", func(rel string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return nil
 		}
-		rel, _ := filepath.Rel(own.dir, path)
-		rel = filepath.ToSlash(rel)
 		if d.IsDir() {
-			if d.Name() == ".git" || d.Name() == "node_modules" {
-				return filepath.SkipDir
+			if d.Name() == ".git" || d.Name() == "node_modules" || rel == parts {
+				return fs.SkipDir
 			}
 			return nil
 		}
-		if rel == "." || generatedRel(rel) || strings.HasSuffix(rel, ".part") || !d.Type().IsRegular() {
+		st, known := state[rel]
+		if generatedRel(rel) || strings.HasSuffix(rel, ".part") && !known || !d.Type().IsRegular() {
 			return nil
 		}
 		present[rel] = true
-		sha := fileSha(path)
-		if st, ok := state[rel]; ok && st.Sha == sha {
+		sha := fileSha(dir, rel)
+		if known && st.Sha == sha {
 			return nil
 		}
-		if info, err := d.Info(); err != nil || info.Size() > filesMax || sc.File(path, rel) {
+		if info, err := d.Info(); err != nil || info.Size() > filesMax || sc.File(filepath.Join(own.dir, filepath.FromSlash(rel)), rel) {
 			left = append(left, rel)
 			return nil
 		}
-		f, err := os.Open(path)
+		f, err := dir.Open(filepath.FromSlash(rel))
 		if err != nil {
 			return nil
 		}
@@ -317,7 +218,7 @@ func (p *Place) sendFiles(ctx context.Context) []string {
 		}
 		if out.Conflict {
 			// Theirs stays at rel, ours is now out.Path on the broker: mirror that here at the next pull.
-			_ = os.Rename(path, filepath.Join(own.dir, filepath.FromSlash(out.Path)))
+			_ = dir.Rename(filepath.FromSlash(rel), filepath.FromSlash(out.Path))
 			present[out.Path] = true
 			state[out.Path] = syncEntry{Version: out.Version, Sha: out.Sha}
 			delete(state, rel)
@@ -331,18 +232,47 @@ func (p *Place) sendFiles(ctx context.Context) []string {
 			continue
 		}
 		req, _ := http.NewRequestWithContext(ctx, http.MethodDelete, p.filesURL(base, rel)+"&base="+strconv.Itoa(int(st.Version)), nil)
-		if res, err := c.Do(req); err == nil {
-			_ = res.Body.Close()
+		res, err := c.Do(req)
+		if err != nil {
+			continue // it is said again
 		}
-		delete(state, rel)
+		_ = res.Body.Close()
+		if res.StatusCode < http.StatusInternalServerError {
+			delete(state, rel)
+		}
 	}
 	own.save(state)
 	return left
 }
 
-func insideDir(dir, p string) bool {
-	rel, err := filepath.Rel(dir, p)
-	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
+var errOutside = errors.New("it is outside of the folder")
+
+// openIn opens a plain file of dir, also through links, unless they lead out of it.
+func openIn(dir, path string) (*os.File, error) {
+	at, err := filepath.EvalSymlinks(path)
+	if err != nil {
+		return nil, err
+	}
+	if dir, err = filepath.EvalSymlinks(dir); err != nil {
+		return nil, err
+	}
+	rel, err := filepath.Rel(dir, at)
+	if err != nil || !filepath.IsLocal(rel) {
+		return nil, errOutside
+	}
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = root.Close() }()
+	f, err := root.Open(rel)
+	if err != nil {
+		return nil, err
+	}
+	if st, err := f.Stat(); err != nil || !st.Mode().IsRegular() {
+		return nil, errors.Join(err, f.Close(), fs.ErrInvalid)
+	}
+	return f, nil
 }
 
 // keepArtifactsOut has git leave artifacts/ out of a worktree's commits: the drafts of what the thread publishes are
@@ -402,6 +332,11 @@ func (p *Place) stageUp(ctx context.Context) {
 	if err != nil {
 		return
 	}
+	dir, err := os.OpenRoot(p.staging)
+	if err != nil {
+		return
+	}
+	defer func() { _ = dir.Close() }()
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Minute)
 	defer cancel()
 	state, sent := p.staging+".json", map[string]string{}
@@ -410,14 +345,12 @@ func (p *Place) stageUp(ctx context.Context) {
 	}
 	present := map[string]bool{}
 	// A folder it cannot read comes again as its own entry with the error, so only files are sent.
-	_ = filepath.WalkDir(p.staging, func(path string, d fs.DirEntry, _ error) error {
-		if d == nil || !d.Type().IsRegular() || strings.HasSuffix(path, ".part") {
+	_ = fs.WalkDir(dir.FS(), ".", func(rel string, d fs.DirEntry, _ error) error {
+		if d == nil || !d.Type().IsRegular() || strings.HasSuffix(rel, ".part") {
 			return nil
 		}
-		rel, _ := filepath.Rel(p.staging, path)
-		rel = filepath.ToSlash(rel)
 		present[rel] = true
-		if sum := fileSha(path); sum != "" && sent[rel] != sum && p.stageOne(ctx, c, base, rel, path, sum) {
+		if sum := fileSha(dir, rel); sum != "" && sent[rel] != sum && p.stageOne(ctx, c, base, dir, rel, sum) {
 			sent[rel] = sum
 		}
 		return nil
@@ -432,8 +365,8 @@ func (p *Place) stageUp(ctx context.Context) {
 }
 
 // stageOne puts one file, whose SHA-256 is sum, in the bucket and proposes it; it says whether the broker answered.
-func (p *Place) stageOne(ctx context.Context, c *http.Client, base, rel, path, sum string) bool {
-	key, size, err := p.d.cfg.Stage(ctx, p.a.Thread.GetProject(), p.a.Thread.Id, rel, path, sum)
+func (p *Place) stageOne(ctx context.Context, c *http.Client, base string, dir *os.Root, rel, sum string) bool {
+	key, size, err := p.d.cfg.Stage(ctx, p.a.Thread.GetProject(), p.a.Thread.Id, dir, rel, sum)
 	if err != nil {
 		p.d.log.Warn("staged file upload", "run", p.id, "path", rel, "err", err)
 		return false

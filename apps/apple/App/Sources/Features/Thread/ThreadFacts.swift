@@ -10,11 +10,14 @@ extension ThreadView {
         return PlanCount(steps: plan.map(\.state), done: t.phase() == .done, now: Int(t.planNow), total: Int(t.planTotal))
     }
 
-    var place: String {
-        guard let t = thread else { return "" }
-        if t.phase() == .paused { return "Paused" }
-        guard let step else { return machine.isEmpty ? "" : "On \(machine)" }
-        return machine.isEmpty ? step.words : "\(step.words) on \(machine)"
+    var stepWords: String {
+        guard let step, plan.indices.contains(step.at - 1) else { return "" }
+        return plan[step.at - 1].text
+    }
+
+    func status(asks: Bool) -> String {
+        guard let thread else { return "" }
+        return thread.status(thread.phase(asked: asks), on: machine, step: stepWords)
     }
 
     var moved: (from: String, to: String)? {

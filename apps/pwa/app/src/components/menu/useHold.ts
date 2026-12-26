@@ -1,7 +1,6 @@
+import { holdMs } from "@app/ui";
 import { type MouseEvent, type PointerEvent, useRef } from "react";
 import { type MenuContent, openMenu } from "./menu.ts";
-
-export const holdMs = 450;
 
 const taken = new WeakSet<Event>();
 

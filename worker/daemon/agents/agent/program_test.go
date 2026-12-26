@@ -261,8 +261,8 @@ func (p *program) read() {
 		}
 		p.note(&fact{text: o.Text, done: maps(p.b.c.files)})
 	}
-	if id := p.unread[0].ID; strings.HasPrefix(id, "turn:") {
-		p.w.knows(p, id)
+	if o := p.unread[0]; strings.HasPrefix(o.ID, "turn:") {
+		p.w.knows(p, o)
 	}
 	p.unread = nil
 }

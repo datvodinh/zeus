@@ -2,7 +2,7 @@
 // already in the project (Project Files, Ask in Chat). The composer shows the project's tray; Send takes the tray.
 import { useSyncExternalStore } from "react";
 
-export type UpState = "uploading" | "ready" | "failed";
+type UpState = "uploading" | "ready" | "failed";
 
 export interface UpItem {
   id: string;
@@ -36,8 +36,8 @@ export type Transport = (
   progress: (p: number) => void,
 ) => Promise<Uploaded>;
 
-export const maxBytes = 25 * 1024 * 1024;
-export const tooBig = "Files are up to 25 MB";
+const maxBytes = 25 * 1024 * 1024;
+const tooBig = "Files are up to 25 MB";
 
 let seq = 0;
 const newId = (p: string) => `${p}-${Date.now().toString(36)}-${++seq}`;
@@ -199,7 +199,7 @@ export class Uploads {
 }
 
 /** The browser's upload, with progress. */
-export const xhrTransport: Transport = (project, body, name, mime, progress) =>
+const xhrTransport: Transport = (project, body, name, mime, progress) =>
   new Promise((ok, fail) => {
     const x = new XMLHttpRequest();
     x.open("POST", `/v1/files/${encodeURIComponent(project)}/upload?name=${encodeURIComponent(name)}`);

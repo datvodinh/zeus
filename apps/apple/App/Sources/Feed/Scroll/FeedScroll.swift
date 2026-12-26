@@ -11,24 +11,24 @@ struct FeedScroll<Content: View>: View {
     let stream: String
     let items: [Item]
     let last: String
+    var sent = ""
     var reveal: String?
     var revealed: () -> Void = {}
     @ViewBuilder let content: Content
+    @State private var stand = FeedStand()
     @State private var marked: FoundRow?
-    @State private var near = true
     @State private var far = false
     @State private var fresh = false
-    @State private var opened = Date()
-    @State private var touched = false
-    @State private var settled = 0
-    @State private var idle = true
     @State private var unfolding = 0
     @State private var room: CGFloat = 0
+    @State private var held: Date?
+    @State private var opening = 0
+    @State private var looks = 0
 
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                column.frame(minHeight: room, alignment: .bottom)
+                page
             }
             .onGeometryChange(for: CGFloat.self) {
                 Kit.pointer ? $0.size.height : 0
@@ -43,50 +43,84 @@ struct FeedScroll<Content: View>: View {
             .defaultScrollAnchor(.bottom, for: .alignment)
             .scrollDismissesKeyboard(.immediately)
             .onScrollPhaseChange { _, now in
-                if now == .interacting { touched = true }
-                idle = now == .idle
+                FeedLog.say("phase \(now)")
+                if stand.moves(now), stand.left > 1 { proxy.scrollTo("bottom", anchor: .bottom) }
+                if now == .interacting { held = nil }
             }
-            .onScrollGeometryChange(for: [CGFloat].self) { g in
-                let fromEnd = g.contentSize.height - g.visibleRect.maxY
-                return [g.contentSize.height, g.containerSize.height, g.contentInsets.bottom, fromEnd].map { $0.rounded() }
-            } action: { _, now in
+            .onScrollGeometryChange(for: FeedGeometry.self) {
+                FeedGeometry($0)
+            } action: { was, now in
+                FeedLog.say("geo high \(was.high)>\(now.high) left \(was.left)>\(now.left) low \(was.low)>\(now.low) page \(now.page) near \(stand.near) ends \(stand.ends) touched \(stand.touched) rides \(stand.rides)")
+                stand.page = now.page
                 settle(proxy)
-                stand(fromEnd: now[3], room: now[1])
+                if was.wide > 0, was.wide != now.wide { hold() }
+                if held.map({ $0 > Date() }) ?? false {
+                    proxy.scrollTo("bottom", anchor: .bottom)
+                } else if was.low != now.low, stand.follows, reveal == nil {
+                    follows(now, proxy)
+                } else {
+                    stands(now, rose: now.rose(from: was), proxy)
+                }
+            }
+            .task(id: held) {
+                stand.holds = held != nil
+                guard let until = held else { return }
+                try? await Task.sleep(for: .seconds(max(0, until.timeIntervalSinceNow)))
+                guard !Task.isCancelled else { return }
+                held = nil
+                proxy.scrollTo("bottom", anchor: .bottom)
             }
             .onScrollGeometryChange(for: Bool.self) { g in
                 FeedLaying.adrift(content: g.contentSize.height, top: g.visibleRect.minY, bottom: g.visibleRect.maxY)
             } action: { _, lost in
-                if lost, idle { proxy.scrollTo("bottom", anchor: .bottom) }
+                FeedLog.say("adrift \(lost)")
+                if lost, !stand.moving { proxy.scrollTo("bottom", anchor: .bottom) }
             }
-            .onAppear { settle(proxy) }
-            .task {
-                var slept = 0
-                for at in FeedLaying.looksMs {
-                    try? await Task.sleep(for: .milliseconds(at - slept))
-                    slept = at
+            .onAppear {
+                stand.onFold = { [$unfolding] in $unfolding.wrappedValue = $0 }
+                stand.onNews = { [$fresh, $far] in withAnimation(.settle) { ($fresh.wrappedValue, $far.wrappedValue) = (true, true) } }
+                #if DEBUG && os(iOS)
+                    ChromeProbe.shared.keeps(stand)
+                #endif
+                stand.opens()
+                settle(proxy)
+            }
+            .task(id: opening) {
+                var rested = false
+                while stand.sinceOpenMs < FeedLaying.settleMs {
+                    try? await Task.sleep(for: .milliseconds(FeedLaying.tickMs))
                     if Task.isCancelled { return }
-                    settle(proxy)
+                    stand.ticks()
+                    if FeedLaying.looksMs.contains(stand.sinceOpenMs) { settle(proxy, look: true) }
+                    if stand.rests, !rested, !FeedLog.old {
+                        FeedLog.say("rests, looks once more")
+                        looks += 1
+                    }
+                    rested = stand.rests
                 }
             }
             .onChange(of: last) { _, _ in
-                if near {
-                    withAnimation(.fade) { proxy.scrollTo("bottom", anchor: .bottom) }
-                } else {
-                    withAnimation(.settle) {
-                        fresh = true
-                        far = true
-                    }
-                }
+                FeedLog.say("last changed, near \(stand.near) ends \(stand.ends) left \(stand.left)")
+                if stand.near { withAnimation(stand.ends ? nil : .settle) { proxy.scrollTo("bottom", anchor: .bottom) } }
             }
+            .onChange(of: sent) { _, now in if !now.isEmpty, !stand.near { toBottom(proxy) } }
             .modifier(
-                RevealScroll(proxy: proxy, id: reveal, key: client.outbox.key) { id in
+                RevealScroll(proxy: proxy, stand: stand, id: reveal, key: client.outbox.key) { id in
                     marked = FoundRow(id: id)
                     revealed()
                 }
             )
             .environment(\.foundRow, marked)
-            .environment(\.unfolds, unfolds)
-            .overlay(alignment: .top) { FindBar(stream: stream, items: items, proxy: proxy).padding(.top, 8) }
+            .environment(\.feedStand, stand)
+            .environment(\.feedLooks, looks)
+            .transaction {
+                if $0.unfolds { stand.goesAlone() }
+                let rides = $0.feeds && stand.rides && !FeedLog.old
+                if rides { $0.kept = $0.animation }
+                if rides || !stand.rests { $0.animation = nil }
+            }
+            .modifier(TopDim())
+            .overlay(alignment: .top) { FindBar(stream: stream, items: items, proxy: proxy, stand: stand).padding(.top, 8) }
             .overlay(alignment: .bottom) {
                 if far {
                     DownButton(fresh: fresh) { toBottom(proxy) }
@@ -97,80 +131,81 @@ struct FeedScroll<Content: View>: View {
         }
     }
 
+    @ViewBuilder private var page: some View {
+        let column = column.unpinned().coordinateSpace(.named(FeedStand.column)).pins { !$0.unfolds }
+        #if os(iOS)
+            ZStack(alignment: .bottom) {
+                FeedFloor(stand: stand)
+                column
+            }
+        #else
+            column.frame(minHeight: room, alignment: .bottom)
+        #endif
+    }
+
     private var column: some View {
         let pane = ground == .pane
         return VStack(spacing: 0) {
             content
+                .padding(.horizontal, slim ? 16 : Kit.pick(16, pad: 28, mac: 28))
+                .padding(.top, pane ? Kit.pick(10, pad: 18, mac: 14) : Kit.pick(12, pad: 16, mac: 16))
+                .padding(.bottom, pane ? 16 : Kit.pick(4, pad: 12, mac: 12))
             Color.clear.frame(height: 1).id("bottom")
         }
-        .padding(.horizontal, slim ? 16 : Kit.pick(16, pad: 28, mac: 28))
-        .padding(.top, pane ? Kit.pick(10, pad: 18, mac: 14) : Kit.pick(0, pad: 16, mac: 16))
-        .padding(.bottom, pane ? 17 : Kit.pick(5, pad: 13, mac: 13))
+        .background(ScrollHook(stand: stand).frame(width: 0, height: 0).accessibilityHidden(true))
         .frame(maxWidth: Kit.wide && !slim ? 776 : .infinity)
         .frame(maxWidth: .infinity)
         .contentShape(Rectangle())
         .modifier(TouchClosesKeyboard())
     }
 
-    private func unfolds(_ on: Bool) {
-        touched = true
-        if on {
-            unfolding += 1
-        } else {
-            Task {
-                try? await Task.sleep(for: .milliseconds(120))
-                unfolding -= 1
-            }
-        }
-    }
-
-    private func settle(_ proxy: ScrollViewProxy) {
-        let since = Int(Date().timeIntervalSince(opened) * 1000)
-        guard FeedLaying.settle(touched: touched, revealing: reveal != nil, sinceOpenMs: since, done: settled) else { return }
-        settled += 1
+    private func settle(_ proxy: ScrollViewProxy, look: Bool = false) {
+        let done = look ? 0 : stand.settled
+        guard FeedLaying.settle(touched: stand.touched, revealing: reveal != nil, sinceOpenMs: stand.sinceOpenMs, done: done) else { return }
+        if !look { stand.settled += 1 }
         proxy.scrollTo("bottom", anchor: .bottom)
     }
 
-    private func stand(fromEnd: CGFloat, room: CGFloat) {
-        let close = FeedLaying.near(fromEnd: fromEnd)
-        if close != near { near = close }
-        if close, fresh { withAnimation(.settle) { fresh = false } }
-        let away = FeedLaying.far(fromEnd: fromEnd, room: room) || (fresh && !close)
-        if away != far { withAnimation(.settle) { far = away } }
+    private func hold() {
+        guard FeedLaying.holds(near: stand.near, moving: stand.moving, revealing: reveal != nil, unfolding: stand.unfolding) else { return }
+        stand.holds = true
+        held = Date().addingTimeInterval(Double(FeedLaying.holdMs) / 1000)
+    }
+
+    private func follows(_ now: FeedGeometry, _ proxy: ScrollViewProxy) {
+        #if os(iOS)
+            if Glide.follows(stand, left: now.left) {
+                Task { @MainActor in proxy.scrollTo("bottom", anchor: .bottom) }
+                return
+            }
+        #endif
+        FeedLog.say("follows by \(now.left)")
+        withAnimation(.keyboard) { proxy.scrollTo("bottom", anchor: .bottom) }
+    }
+
+    private func stands(_ now: FeedGeometry, rose: Bool, _ proxy: ScrollViewProxy) {
+        stand.stands(left: now.left, rose: rose)
+        stand.returns { if reveal == nil { proxy.scrollTo("bottom", anchor: .bottom) } }
+        if stand.near, fresh { withAnimation(.settle) { fresh = false } }
+        let away = !stand.near && (fresh || FeedLaying.far(left: stand.left, room: now.room))
+        if away != far { FeedLog.say("arrow \(away)"); withAnimation(.settle) { far = away } }
     }
 
     private func toBottom(_ proxy: ScrollViewProxy) {
-        guard FeedLaying.jumpAnimated(moving: !idle) else {
-            proxy.scrollTo("bottom", anchor: .bottom)
-            Task { @MainActor in proxy.scrollTo("bottom", anchor: .bottom) }
-            return
-        }
+        stand.goesToItsEnd()
+        opening += 1
         withAnimation(.settle) {
-            proxy.scrollTo("bottom", anchor: .bottom)
-        } completion: {
-            proxy.scrollTo("bottom", anchor: .bottom)
+            far = false
+            fresh = false
         }
-    }
-}
-
-private struct DownButton: View {
-    let fresh: Bool
-    let action: () -> Void
-
-    var body: some View {
-        let high: CGFloat = Kit.pick(44, pad: 44, mac: 32)
-        Button(action: action) {
-            HStack(spacing: 6) {
-                Image(systemName: "arrow.down").font(.drawn(Kit.pick(fresh ? 15 : 17, pad: fresh ? 15 : 17, mac: 12), .semibold))
-                if fresh { Text("New").font(.drawn(Kit.pick(15, pad: 15, mac: 12), .semibold)).transition(.opacity) }
+        let glide = Glide(stand, over: ground.back)
+        if let last = stand.last { proxy.scrollTo(last, anchor: .bottom) }
+        Task { @MainActor in
+            for _ in 0..<3 {
+                try? await Task.sleep(for: .milliseconds(16))
+                proxy.scrollTo("bottom", anchor: .bottom)
             }
-            .foregroundStyle(Theme.text)
-            .frame(width: fresh ? Kit.pick(90, pad: 90, mac: 74) : high, height: high)
-            .contentShape(Capsule())
+            glide?.runs(stand)
         }
-        .buttonStyle(.press)
-        .floats(in: .capsule, touch: true)
-        .accessibilityLabel(fresh ? "New, Scroll to Bottom" : "Scroll to Bottom")
-        .accessibilityIdentifier("scroll-to-bottom")
     }
 }

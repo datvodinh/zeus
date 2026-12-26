@@ -79,8 +79,7 @@ func versions(t *testing.T, w *sidetest.World, id string) int {
 // say posts a person's message in the project chat and returns its id.
 func say(t *testing.T, w *sidetest.World, text string) string {
 	t.Helper()
-	const project = "p1"
-	id, err := w.Side.Coordinator.UserChat(context.Background(), ada, project, text, "")
+	id, err := w.Side.Coordinator.Send(context.Background(), ada, &pb.ChatSend{Project: "p1", Text: text})
 	if err != nil {
 		t.Fatalf("chat %q: %v", text, err)
 	}
@@ -97,10 +96,10 @@ func thread(t *testing.T, w *sidetest.World, project, title string) *pb.Thread {
 	return th
 }
 
-// coordinatorSays posts a message in the project chat as the coordinator and returns its id.
-func coordinatorSays(t *testing.T, w *sidetest.World, project, text string) string {
+// coordinatorSays posts a message in the chat of p1 as the coordinator and returns its id.
+func coordinatorSays(t *testing.T, w *sidetest.World, text string) string {
 	t.Helper()
-	ev := w.Side.Emit(context.Background(), eventlog.ChatStream(project), &pb.StreamEvent{Body: &pb.StreamEvent_ChatMessage{ChatMessage: &pb.ChatMessage{
+	ev := w.Side.Emit(context.Background(), eventlog.ChatStream("p1"), &pb.StreamEvent{Body: &pb.StreamEvent_ChatMessage{ChatMessage: &pb.ChatMessage{
 		Author: "coordinator", AuthorName: "Coordinator", Text: text,
 	}}})
 	if ev.Id == "" {

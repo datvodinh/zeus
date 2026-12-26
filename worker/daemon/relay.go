@@ -137,7 +137,7 @@ func (d *Daemon) relayCall(ctx context.Context, req *pb.RelayRequest) (*pb.Relay
 	case *pb.RelayCall_HostInfo:
 		return &pb.RelayResult{Result: &pb.RelayResult_HostInfo{HostInfo: &pb.HostInfo{
 			Machine: d.st.MachineID, Version: common.Version, Harnesses: d.Facts().Harnesses,
-			Turns: int32(d.coord.Count()), HasHome: d.coord.HasHome(), AtMs: now.UnixMilli(), Records: d.records.Info(),
+			Turns: int32(d.agents.Coordinates()), HasHome: d.coord.HasHome(), AtMs: now.UnixMilli(), Records: d.records.Info(),
 		}}}, nil
 	case *pb.RelayCall_Request:
 		return d.relayedRequest(ctx, claims, &call)
@@ -154,6 +154,9 @@ func (d *Daemon) relayedRequest(ctx context.Context, claims relaytoken.Claims, c
 	}
 	res, err := d.host.Request(ctx, who.Identity{UserID: claims.User, Name: call.UserName, SteppedUp: claims.Stepped}, req)
 	if err != nil {
+		if _, refused := errors.AsType[*wire.Error](err); !refused {
+			err = wire.Errf("internal", "%s", err)
+		}
 		return nil, err
 	}
 	body, err := proto.Marshal(res)

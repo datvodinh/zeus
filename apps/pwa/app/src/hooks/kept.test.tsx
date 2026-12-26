@@ -57,6 +57,28 @@ test("what the broker made of a change takes its place, unless something newer d
   expect(store.now(c)).toBe("three");
 });
 
+test("an answer that was on its way when a change was made does not undo it", async () => {
+  const c = wrapper().client.asClient();
+  const at = { broker: "old" };
+  const late: { say?: (now: string) => void } = {};
+  const answers = [
+    new Promise<string>((say) => {
+      late.say = say;
+    }),
+  ];
+  const store = kept(() => answers.shift() ?? Promise.resolve(at.broker));
+  const asked = store.read(c);
+  const saved = store.change(c, "new", () => {
+    at.broker = "new, as the broker writes it";
+    return Promise.resolve();
+  });
+  late.say?.("old");
+  await asked;
+  expect(store.now(c)).toBe("new");
+  await saved;
+  await waitFor(() => expect(store.now(c)).toBe("new, as the broker writes it"));
+});
+
 test("changes go one after another, so the last one made is the last one kept", async () => {
   const c = wrapper().client.asClient();
   const at = { broker: "" };

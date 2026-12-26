@@ -1,4 +1,4 @@
-import { Row, Rows, Toggle } from "@app/ui";
+import { Row, Rows, Toggle, useDesk } from "@app/ui";
 import { type ReactNode, useState } from "react";
 import { AgentMark } from "../../components/agents/AgentMark.tsx";
 import { Gone } from "../../components/chrome/Gone.tsx";
@@ -7,9 +7,8 @@ import { Meter } from "../../components/form/Meter.tsx";
 import { ModelPopup } from "../../components/form/ModelPopup.tsx";
 import { Popup } from "../../components/form/Popup.tsx";
 import { MachinesSheet, machineWords } from "../../components/machines/MachinesSheet.tsx";
-import { useWideWindow } from "../../hooks/page/useWide.ts";
 import { modelName } from "../../hooks/useModels.ts";
-import { mark, midway } from "../../lib/format.ts";
+import { count, mark, midway } from "../../lib/format.ts";
 import { hostHarnesses } from "../../lib/names.ts";
 import { AllowOn } from "./AllowOn.tsx";
 import { type AgentVm, hostOf, type Limit, runBy, shortName } from "./agents.ts";
@@ -27,7 +26,7 @@ const freely = [
 ] as const;
 
 export function AgentScreen({ id }: { id: string }) {
-  const wide = useWideWindow();
+  const wide = useDesk();
   const all = useAgents();
   const a = all.list.find((x) => x.harness === id || x.record.id === id);
   if (!a) return all.loaded ? <Gone what="Agent" home={HOME} /> : <Page title="" back={HOME} />;
@@ -35,7 +34,7 @@ export function AgentScreen({ id }: { id: string }) {
   return (
     <Page
       title={a.name}
-      sub={signed > 0 ? `Signed in on ${signed === 1 ? "1 machine" : `${signed} machines`}` : a.line}
+      sub={signed > 0 ? `Signed in on ${count(signed, "machine")}` : a.line}
       back={wide ? undefined : HOME}
       testId="agent-detail"
     >

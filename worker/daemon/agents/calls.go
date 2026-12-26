@@ -22,6 +22,7 @@ func (l *life) Call(c agent.Call) {
 		}
 		// The journal holds the answer, and it is not only on this computer.
 		said := l.place.Hidden(cmp.Or(res.Error, res.Text))
+		l.spoken()
 		l.do(func() error {
 			return l.core.Answered(c.ID, agent.Answer{Text: said, Failed: res.Error != "", Image: res.Image})
 		})

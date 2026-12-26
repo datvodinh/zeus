@@ -20,7 +20,7 @@ func (h threadsHost) Emit(ctx context.Context, stream string, ev *pb.StreamEvent
 }
 
 func (h threadsHost) EmitWith(ctx context.Context, stream string, ev *pb.StreamEvent, also func(*store.Queries) error) error {
-	return h.s.emitWith(ctx, stream, ev, also)
+	return h.s.emitWith(ctx, stream, []*pb.StreamEvent{ev}, also)
 }
 
 func (h threadsHost) Audit(ctx context.Context, actor, action string, detail any) {
@@ -55,6 +55,16 @@ func (h hubHost) Wake(ctx context.Context, project, kind, env string) {
 	h.s.wake(ctx, project, kind, env)
 }
 
+func (h hubHost) QueueWake(ctx context.Context, q *store.Queries, project, kind, env string) error {
+	return h.s.Coordinator.QueueWake(ctx, q, project, kind, env)
+}
+
+func (h hubHost) KickWakes() { h.s.Coordinator.KickWakes() }
+
+func (h hubHost) ShowAndWake(ctx context.Context, project string, ev *pb.StreamEvent, kind, env string) error {
+	return h.s.Coordinator.ShowAndWake(ctx, project, ev, kind, env)
+}
+
 func (h hubHost) Envelope(kind, id, from, trust, name, text string) string {
 	return Envelope(kind, id, from, trust, name, text)
 }
@@ -71,8 +81,8 @@ func (h hubHost) ReplyRef(ctx context.Context, stream, id string) (*pb.ReplyRef,
 	return h.s.replyRef(ctx, stream, id)
 }
 
-func (h hubHost) RunAgentTool(ctx context.Context, r store.Run, t store.Thread, tool, argsJSON string) (string, error) {
-	return h.s.Coordinator.AgentTool(ctx, r, t, tool, argsJSON)
+func (h hubHost) RunAgentTool(ctx context.Context, r store.Run, t store.Thread, c *pb.AgentToolCall) (string, error) {
+	return h.s.Coordinator.AgentTool(ctx, r, t, c)
 }
 
 func (h hubHost) SessionFinished(ctx context.Context, t store.Thread, summary string, parent bool) {
@@ -94,14 +104,14 @@ type sessionsHost struct{ hubHost }
 // chatHost is what the coordinator's side needs from the rest of the broker.
 type chatHost struct{ hubHost }
 
+func (h chatHost) EmitAll(ctx context.Context, stream string, evs []*pb.StreamEvent, also func(*store.Queries) error) error {
+	return h.s.emitWith(ctx, stream, evs, also)
+}
+
 func (h chatHost) Usages(ctx context.Context) ([]*pb.Usage, error) { return h.s.Hub.Usages(ctx) }
 
 func (h chatHost) Connections(ctx context.Context) []*pb.CredentialInfo {
 	return h.s.Hub.Credentials.Connections(ctx)
-}
-
-func (h chatHost) Machines(ctx context.Context) ([]*pb.Machine, error) {
-	return h.s.control.Machines(ctx)
 }
 
 func (h chatHost) Projects(ctx context.Context) ([]seam.ProjectName, error) {

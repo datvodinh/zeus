@@ -1,9 +1,8 @@
-import { Button, cx, Row } from "@app/ui";
+import { Button, cx, Row, useDesk } from "@app/ui";
 import { useState } from "react";
 import { Nothing } from "../../components/chrome/Nothing.tsx";
 import { SearchField } from "../../components/chrome/SearchField.tsx";
 import { usePress } from "../../hooks/page/usePress.ts";
-import { useWideWindow } from "../../hooks/page/useWide.ts";
 import { useConnections } from "../../hooks/useConnections.ts";
 import { navigate } from "../../lib/router.ts";
 import { useOfferFirst } from "../../lib/window/inspector.ts";
@@ -15,7 +14,7 @@ const MANY = 12;
 export const pageOf = (name: string) => `/machines/connections/${encodeURIComponent(name)}`;
 
 export function ConnectionsScreen({ addPress = 0, on }: { addPress?: number; on?: string }) {
-  const wide = useWideWindow();
+  const wide = useDesk();
   const { list, loaded } = useConnections();
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);

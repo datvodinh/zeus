@@ -16,6 +16,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 )
 
 // server is a Postgres the daemon started: its own data folder, loopback only, one password in the state folder.
@@ -81,7 +83,8 @@ func start(ctx context.Context, cfg Config, log *slog.Logger) (*server, error) {
 	if err != nil {
 		return nil, err
 	}
-	if out, err := run(ctx, bin, "pg_ctl", "start", "-D", data, "-w", "-t", "60", "-l", filepath.Join(cfg.Dir, "postgres.log"), "-o", fmt.Sprintf("-p %d", port)); err != nil {
+	// Not cut short: a Postgres that comes up after that would have nobody to stop it.
+	if out, err := run(context.WithoutCancel(ctx), bin, "pg_ctl", "start", "-D", data, "-w", "-t", "60", "-l", filepath.Join(cfg.Dir, "postgres.log"), "-o", fmt.Sprintf("-p %d", port)); err != nil {
 		return nil, fmt.Errorf("start Postgres: %w: %s", err, out)
 	}
 	u := url.URL{
@@ -101,8 +104,21 @@ func postmaster(data string) string {
 	return strings.TrimSpace(pid)
 }
 
+// lasts waits until this Postgres has ended or ctx has, whichever is first. A database the daemon was given is nil here: it
+// is up to whoever runs it.
+func (s *server) lasts(ctx context.Context) {
+	if s == nil {
+		<-ctx.Done()
+		return
+	}
+	if c, err := pgx.Connect(ctx, s.url); err == nil {
+		_, _ = c.WaitForNotification(ctx) // nobody sends one, so this is over when the connection is
+		_ = c.Close(context.WithoutCancel(ctx))
+	}
+}
+
 func (s *server) stop() {
-	if s.pid == "" || postmaster(s.data) != s.pid {
+	if s == nil || s.pid == "" || postmaster(s.data) != s.pid {
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)

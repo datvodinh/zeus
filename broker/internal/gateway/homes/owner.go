@@ -232,24 +232,6 @@ func (s *Service) RemovedComputers(ctx context.Context) (map[string]string, erro
 	return out, rows.Err()
 }
 
-// ProjectHomes is the computer each project's records are on.
-func (s *Service) ProjectHomes(ctx context.Context) (map[string]string, error) {
-	rows, err := s.pool.Query(ctx, `SELECT project_id, machine_id FROM project_homes`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := map[string]string{}
-	for rows.Next() {
-		var p, m string
-		if err := rows.Scan(&p, &m); err != nil {
-			return nil, err
-		}
-		out[p] = m
-	}
-	return out, rows.Err()
-}
-
 func (s *Service) remember(kind, id, machine string) {
 	s.mu.Lock()
 	s.owners[kind+":"+id] = machine
@@ -263,13 +245,17 @@ func (s *Service) Owner(ctx context.Context, kind, id string) string {
 	return machine
 }
 
-// Whose is Owner, and whether the thing is nobody's for sure, which only the computers that hold projects can say
-// together: one that is away, or has not said hello since the broker started, may hold it. Only a run that is
-// nobody's for sure may be ended for having no owner.
+// Whose is Owner, and whether the thing is nobody's for sure. Where a project is, is written down; of anything else only
+// the computers that hold projects can say it together: one that is away, or has not said hello since the broker started,
+// may hold it. Only a run that is nobody's for sure may be ended for having no owner.
 func (s *Service) Whose(ctx context.Context, kind, id string) (machine string, nobodys bool) {
 	machine, no := s.find(ctx, kind, id, false)
 	if machine != "" || id == "" {
 		return machine, false
+	}
+	if kind == "project" {
+		known, err := s.Known(ctx)
+		return "", err == nil && !known[id]
 	}
 	holders, err := s.holders(ctx)
 	return "", err == nil && everyoneSaidNo(holders, no)

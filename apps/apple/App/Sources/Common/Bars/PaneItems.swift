@@ -4,6 +4,7 @@ import SwiftUI
 extension EnvironmentValues {
     @Entry var paneRoom: CGFloat = 380
     @Entry var titleRoom: CGFloat = 360
+    @Entry var paneArrives = false
 }
 
 struct PaneRow<Title: View, Buttons: View>: View {
@@ -41,6 +42,7 @@ struct PaneRow<Title: View, Buttons: View>: View {
 #if os(macOS)
     struct PaneItems<Title: View, Buttons: View>: ToolbarContent {
         let room: CGFloat
+        var toggles = true
         let back: (() -> Void)?
         let hasButtons: Bool
         let title: Title
@@ -48,17 +50,36 @@ struct PaneRow<Title: View, Buttons: View>: View {
         let buttons: Buttons
 
         var body: some ToolbarContent {
+            let end: CGFloat = toggles ? 32 : 0
             ToolbarItem(placement: .primaryAction) {
-                PaneRow(room: room, end: 32, back: back, hasButtons: hasButtons, title: title, beside: beside, buttons: buttons)
-                    .overlay(alignment: .trailing) { PaneToggle().buttonStyle(BarIcon(on: true)) }
+                PaneRow(room: room, end: end, back: back, hasButtons: hasButtons, title: title, beside: beside, buttons: buttons)
+                    .modifier(WithThePane(by: room))
+                    .mask { Rectangle().padding(.trailing, end).padding([.leading, .vertical], -20) }
+                    .overlay(alignment: .trailing) { if toggles { PaneToggle().buttonStyle(BarIcon(on: true)) } }
                     .padding(.trailing, 8)
                     .frame(width: room, height: 40)
                     .modifier(PanelTools())
                     .offset(x: -2)
-                    .padding(.leading, 20)
+                    .padding(.leading, 15)
                     .modifier(Dims())
             }
             .sharedBackgroundVisibility(.hidden)
+        }
+    }
+
+    private struct WithThePane: ViewModifier {
+        @Environment(\.paneArrives) private var arrives
+        @State private var here = false
+        let by: CGFloat
+
+        func body(content: Content) -> some View {
+            content
+                .offset(x: here || !arrives ? 0 : by)
+                .transaction(value: here) {
+                    $0.disablesAnimations = false
+                    $0.animation = .travel
+                }
+                .onAppear { here = true }
         }
     }
 

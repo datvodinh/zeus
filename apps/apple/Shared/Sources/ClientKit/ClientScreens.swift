@@ -29,7 +29,7 @@ extension Client {
     public static func runKey(_ run: String) -> String { "run:\(run)" }
 
     func watchFrames(_ key: String, thumb: Bool, last: ScreenFrame?) -> AsyncStream<ScreenFrame> {
-        AsyncStream { cont in
+        AsyncStream(bufferingPolicy: .bufferingNewest(1)) { cont in
             let id = UUID()
             frameWatchers[key, default: [:]][id] = FrameWatch(thumb: thumb, send: { cont.yield($0) })
             if let last { cont.yield(last) }

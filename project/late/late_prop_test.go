@@ -25,7 +25,7 @@ func TestTheReportListsExactlyTheLateRecords(t *testing.T) {
 			switch table {
 			case "stream_heads":
 				continue
-			case "policy_files", "state_files", "state_heads", "state_changes", "agent_journals", "agent_lines", "agent_calls":
+			case "policy_files", "state_files", "state_heads", "state_changes", "agent_journals", "agent_lines", "agent_calls", "coordinator_agents":
 				// Written again from the records wherever the project runs, or sent again by the agent's computer: never late,
 				// new or changed.
 				aside[table] = append(aside[table], encode(rt, row(rt, table, 0)))

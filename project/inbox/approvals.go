@@ -41,7 +41,9 @@ func (s *Service) Rules(ctx context.Context, project string) []policy.Rule {
 
 func (s *Service) saveRule(ctx context.Context, r policy.Rule) {
 	b, _ := json.Marshal(r)
-	_ = s.host.SaveRule(ctx, b)
+	if err := s.host.SaveRule(ctx, b); err != nil {
+		s.logger.Error("what is always allowed is not kept", "rule", r.ID, "err", err)
+	}
 }
 
 // askApproval: policy first (milliseconds); anything left waits in the Inbox until you decide or it expires (deny).
@@ -242,45 +244,79 @@ func (s *Service) Pending(ctx context.Context) ([]*pb.Approval, error) {
 	return out, nil
 }
 
-// resolveApproval: only a member, only from the Inbox. A session can never call this.
+// Resolve decides a card. Only a person does that: a session can never call it.
 func (s *Service) Resolve(ctx context.Context, who who.Identity, res *pb.ApprovalResolve) error {
+	d, err := s.decide(ctx, who, res)
+	if err != nil {
+		return err
+	}
+	if err := d.store(ctx, s.q); err != nil {
+		return err
+	}
+	s.decided(ctx, d)
+	return nil
+}
+
+// choice is what a person says to a card.
+type choice struct {
+	who     who.Identity
+	res     *pb.ApprovalResolve
+	ap      *pb.Approval
+	pattern string
+}
+
+// decide checks what a person says to a card. It counts once it is stored, and decided does then what follows.
+func (s *Service) decide(ctx context.Context, who who.Identity, res *pb.ApprovalResolve) (*choice, error) {
 	status := map[string]string{"allow": "allowed", "deny": "denied"}[res.Decision]
 	if status == "" {
-		return bad("decision is allow or deny")
+		return nil, bad("decision is allow or deny")
 	}
 	row, err := s.q.GetApproval(ctx, res.Id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return wire.Errf("not_found", "no such approval")
+		return nil, wire.Errf("not_found", "no such approval")
+	} else if err != nil {
+		return nil, err
 	}
 	ap := &pb.Approval{}
 	_ = jsonIn.Unmarshal(row.Body, ap)
 	if res.Scope == "always" && ap.Action == "capability" && ap.Write {
-		return wire.Errf("forbidden", "a write command is approved one call at a time")
+		return nil, wire.Errf("forbidden", "a write command is approved one call at a time")
 	}
 	if status == "allowed" && (ap.Action == "shell" || ap.Action == "push") {
 		if r := policy.Decide(policy.Defaults(), policy.Request{Action: ap.Action, Detail: ap.Detail}); r.Rule != nil && r.Rule.AlwaysBlocked {
-			return wire.Errf("forbidden", "this action is always blocked, even when approved")
+			return nil, wire.Errf("forbidden", "this action is always blocked, even when approved")
 		}
 	}
 	// Checked before the card is decided, so a refused approval stays pending and the apps can step up and send again.
 	if ap.Action == "pair" && status == "allowed" && !s.host.SteppedUp(ctx, who) {
-		return &wire.Error{Code: "forbidden", Message: "Confirm with your passkey to approve a new machine", Reason: "passkey"}
+		return nil, &wire.Error{Code: "forbidden", Message: "Confirm with your passkey to approve a new machine", Reason: "passkey"}
 	}
-	row, err = s.q.DecideApproval(ctx, store.DecideApprovalParams{ID: res.Id, Status: status, DecidedBy: pgval.PText(who.UserID)})
-	if err != nil {
-		return wire.Errf("conflict", "already decided")
+	if row.Status != "pending" {
+		s.foldPolicyQuestion(ctx, res.Id, row.Status, "") // who still sees it was not shown that
+		return nil, errDecided
 	}
+	ap.Status, ap.DecidedBy = status, who.Name
+	return &choice{who, res, ap, row.Pattern}, nil
+}
+
+var errDecided = wire.Errf("conflict", "already decided")
+
+func (d *choice) store(ctx context.Context, q *store.Queries) error {
+	_, err := q.DecideApproval(ctx, store.DecideApprovalParams{ID: d.res.Id, Status: d.ap.Status, DecidedBy: pgval.PText(d.who.UserID)})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return errDecided
+	}
+	return err
+}
+
+func (s *Service) decided(ctx context.Context, d *choice) {
+	who, res, ap, status := d.who, d.res, d.ap, d.ap.Status
 	// The decision is stored: what follows it must happen even when the person's socket closes now, or a message
 	// they let through is never delivered while the card says it was.
 	ctx = context.WithoutCancel(ctx)
-	ap.Status = status
-	ap.DecidedBy = who.Name
 	s.host.Audit(ctx, who.UserID, "approval."+res.Decision, map[string]string{"id": res.Id, "scope": res.Scope, "detail": ap.Detail})
 	if ap.Action == "peer_message" {
 		s.host.PeerDecided(ctx, ap, status == "allowed", res.Scope)
-	}
-	if ap.Action == "push_branch" {
-		s.host.PushDecided(ctx, ap, status == "allowed")
 	}
 	if ap.Action == "secret" && status == "allowed" {
 		s.host.ConnectionAllowed(ctx, ap)
@@ -288,8 +324,8 @@ func (s *Service) Resolve(ctx context.Context, who who.Identity, res *pb.Approva
 	if ap.Action == "repository_change" {
 		s.host.RepositoryDecided(ctx, ap.Id, status == "allowed", who.Name)
 	}
-	if res.Scope == "always" && status == "allowed" && !slices.Contains([]string{"secret", "peer_message", "push_branch", "pair", "repository_change", "schedule"}, ap.Action) {
-		if action, cmd, ok := strings.Cut(row.Pattern, "|"); ok {
+	if res.Scope == "always" && status == "allowed" && !slices.Contains([]string{"secret", "peer_message", "pair", "repository_change", "schedule"}, ap.Action) {
+		if action, cmd, ok := strings.Cut(d.pattern, "|"); ok {
 			rule := policy.Rule{
 				Effect: policy.Allow, Project: ap.Project, Action: []string{action}, Cmd: cmd, Note: "always allow by " + who.Name,
 				ID: ids.New("rule"), CreatedBy: who.Name, CreatedMs: time.Now().UnixMilli(),
@@ -312,8 +348,8 @@ func (s *Service) Resolve(ctx context.Context, who who.Identity, res *pb.Approva
 		}
 	}
 	s.finishApproval(ctx, ap, status, denied)
-	if strings.HasPrefix(row.Pattern, "schedule:") {
-		s.host.ScheduleDecided(ctx, row.Pattern, status, who.Name, ap.Detail)
+	if strings.HasPrefix(d.pattern, "schedule:") {
+		s.host.ScheduleDecided(ctx, d.pattern, status, who.Name, ap.Detail)
 	}
 	// Pairing approvals approve the machine itself.
 	if ap.Action == "pair" {
@@ -321,21 +357,20 @@ func (s *Service) Resolve(ctx context.Context, who who.Identity, res *pb.Approva
 			s.logger.Warn("pair card decided, computer not", "machine", ap.Machine, "err", err)
 		}
 	}
-	return nil
 }
 
 func (s *Service) finishApproval(ctx context.Context, ap *pb.Approval, status, denyReason string) {
 	s.out.Lock()
 	defer s.out.Unlock()
 	s.logger.Info("approval decided", "id", ap.Id, "status", status, "action", ap.Action)
+	s.host.Emit(ctx, eventlog.InboxStream, &pb.StreamEvent{Id: "ap:" + ap.Id, Kind: "approval.resolved", Body: &pb.StreamEvent_ApprovalResolved{ApprovalResolved: &pb.ApprovalResolved{Approval: ap}}})
 	if ap.Question != "" {
 		s.foldPolicyQuestion(ctx, ap.Id, status, ap.DecidedBy)
 	}
-	s.host.Emit(ctx, eventlog.InboxStream, &pb.StreamEvent{Id: "ap:" + ap.Id, Kind: "approval.resolved", Body: &pb.StreamEvent_ApprovalResolved{ApprovalResolved: &pb.ApprovalResolved{Approval: ap}}})
 	if ap.Thread != "" {
 		s.host.Emit(ctx, eventlog.ThreadStream(ap.Thread), &pb.StreamEvent{Id: "ap:" + ap.Id, Kind: "approval.resolved", Body: &pb.StreamEvent_ApprovalResolved{ApprovalResolved: &pb.ApprovalResolved{Approval: ap}}})
 		s.host.Emit(ctx, eventlog.ChatStream(ap.Project), &pb.StreamEvent{Id: "ap:" + ap.Id, Kind: "approval.resolved", Body: &pb.StreamEvent_ApprovalResolved{ApprovalResolved: &pb.ApprovalResolved{Approval: ap}}})
-		if t, err := s.q.GetThread(ctx, ap.Thread); err == nil && t.State == "needs_you" && ap.Action != "peer_message" && ap.Action != "push_branch" {
+		if t, err := s.q.GetThread(ctx, ap.Thread); err == nil && t.State == "needs_you" && ap.Action != "peer_message" {
 			s.host.SetThreadState(ctx, t.ID, "working", "", "")
 		}
 	}

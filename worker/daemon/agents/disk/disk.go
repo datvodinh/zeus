@@ -16,9 +16,12 @@ import (
 type Disk struct {
 	s      *Store
 	agent  string
-	stored *uint64
+	there  *there
 	begins *Stay
 }
+
+// there is what the project side has: the lines up to one, and the work folder as it was after one of them.
+type there struct{ lines, work uint64 }
 
 // Agent is the part of one that was here, or comes now.
 func (s *Store) Agent(id string) *Disk { return &Disk{s: s, agent: id} }
@@ -148,34 +151,62 @@ func (d *Disk) Replace(after uint64, lines []agent.Line) error {
 	return err
 }
 
-// Stored is how far the project side has the journal.
-func (d *Disk) Stored() (uint64, error) {
-	if d.stored == nil {
-		var n int64
-		err := d.s.db.QueryRow(`SELECT stored FROM stays WHERE agent = ?`, d.agent).Scan(&n)
+func (d *Disk) has() (*there, error) {
+	if d.there == nil {
+		var lines, work int64
+		err := d.s.db.QueryRow(`SELECT stored, saved FROM stays WHERE agent = ?`, d.agent).Scan(&lines, &work)
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
-			return 0, err
+			return nil, err
 		}
-		d.stored = new(uint64(n))
+		d.there = &there{uint64(lines), uint64(work)}
 	}
-	return *d.stored, nil
+	return d.there, nil
 }
 
-// SetStored waits for the disk only when it is less than before: what the project side has it can be sent again.
+// Stored is how far the project side has the journal.
+func (d *Disk) Stored() (uint64, error) {
+	t, err := d.has()
+	if err != nil {
+		return 0, err
+	}
+	return t.lines, nil
+}
+
+// SetStored waits for the disk only when it is less than before: what the project side has it can be sent again. One
+// that lost lines may have lost what was saved after them.
 func (d *Disk) SetStored(n uint64) error {
-	was, err := d.Stored()
+	t, err := d.has()
 	if err != nil {
 		return err
 	}
 	done := d.s.put(func(tx *sql.Tx) error {
 		_, err := tx.Exec(`DELETE FROM shots WHERE agent = ? AND n <= ?`, d.agent, int64(n))
-		return errors.Join(err, d.set(tx, `stored = ?`, int64(n)))
+		return errors.Join(err, d.set(tx, `stored = ?1, saved = min(saved, ?1)`, int64(n)))
 	})
-	if n <= was {
+	if n <= t.lines {
 		err = <-done
 	}
 	if err == nil {
-		*d.stored = n
+		t.lines, t.work = n, min(t.work, n)
+	}
+	return err
+}
+
+// Saved is the line after which the project side has the work folder.
+func (d *Disk) Saved() (uint64, error) {
+	t, err := d.has()
+	if err != nil {
+		return 0, err
+	}
+	return t.work, nil
+}
+
+// SetSaved does not wait for the disk: the folder can be saved again.
+func (d *Disk) SetSaved(n uint64) error {
+	t, err := d.has()
+	if err == nil {
+		t.work = n
+		d.s.put(func(tx *sql.Tx) error { return d.set(tx, `saved = ?`, int64(n)) })
 	}
 	return err
 }

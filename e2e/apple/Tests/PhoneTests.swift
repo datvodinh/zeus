@@ -67,7 +67,7 @@ final class ProjectsTests: AppCase {
 }
 
 final class ChatTests: AppCase {
-    func testTheLastLineSaysWhatTheCoordinatorDoesAndItsReplyStreams() async throws {
+    func testTheLastLineSaysWhatTheCoordinatorDoesAndLeavesWithTheReply() async throws {
         _ = try await broker.project("Billing web")
         try await broker.coordinator(Scenarios.streaming)
         try await launch()
@@ -79,7 +79,7 @@ final class ChatTests: AppCase {
         see(text("watch the numbers all week"), 60)
         see(el("coordinator-message"))
         XCTAssertFalse(text("look at the threads first").exists, "what it thinks stays out of the chat")
-        try await eventually("the last line rests; it says \(el("tail").label)") { el("tail").label == "ready" }
+        gone(el("tail"))
     }
 }
 
@@ -397,5 +397,26 @@ final class SearchAndLibraryTests: AppCase {
         see(again)
         again.typeText("zzz")
         see(el("search-empty"))
+    }
+
+    func testSearchOpensTheChatAtTheMessage() async throws {
+        try XCTSkipIf(wide)
+        let p = try await broker.project("Billing web")
+        try await broker.coordinator(Scenarios.silent)
+        let wanted = "Fix the currency rounding first."
+        try await broker.chat(p, wanted)
+        for i in 1...30 { try await broker.chat(p, "Note \(i) on the release checklist.") }
+        try await launch()
+        openChat("Billing web")
+        see(said("Note 30"))
+
+        tab("Search")
+        let field = app.searchFields.firstMatch
+        see(field)
+        field.tap()
+        skipKeyboardIntro()
+        field.typeText("currency")
+        tap("search-message")
+        try await stays(at: wanted, in: p)
     }
 }

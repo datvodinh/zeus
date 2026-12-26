@@ -12,6 +12,7 @@ Code: `project/policy` (pure), `project/inbox/approvals.go`, `worker/daemon/hook
 How a request reaches the broker:
 
 - Claude Code: a `PreToolUse` hook on every tool (`daemon hook`, 30-minute timeout so a run can wait on the Inbox).
+  A hook that fails in any way refuses the step.
   Claude Code runs with `--permission-mode bypassPermissions` because the hook is the gate. The session's own agent
   tools (`mcp__agent__*`) are always allowed; they only talk to the broker.
 - Codex: app-server approval requests (`approvalPolicy: untrusted`), answered by the daemon. Codex also asks before
@@ -94,8 +95,8 @@ call blocks until you answer or the item expires (30 minutes, then deny).
 Identical pending requests collapse into one card with a count. Resolving is possible only from an app session:
 
 - "Always" saves an allow rule scoped to the project, action and pattern (optionally a harness and an expiry). It
-  never overrides the short list, and is never saved for `secret`, `peer_message`, `push_branch`, `pair` or
-  capability writes. The saved rules are listed and removed with `rule.list` and `rule.delete`.
+  never overrides the short list, and is never saved for `secret`, `peer_message`, `pair`, a change of a repository's
+  own files, a schedule or capability writes. The saved rules are listed and removed with `rule.list` and `rule.delete`.
 - A new computer's pairing card expires after 15 minutes, not 30.
 - Every decision is in the `audit` table with who made it.
 - Scheduled runs are unattended: a step that would ask is refused at once, with a line in the run's log and no card.
@@ -114,7 +115,7 @@ What reaches you from a thread is a question (contract 16), never a request to a
 | --- | --- | --- |
 | Agent | `ask_user {questions[1-4], allow_text}`: each `{question, header, options[2-4]{label, detail}, recommended, multi}` | `from: agent` |
 | Coordinator | `request_decision {question, options, recommended}` (or `questions` in the same shape) | `from: coordinator` |
-| Policy | A step on the short list ([Approvals and policy](#approvals-and-policy)) waits on its approval and shows as a question with `action`, `detail` and the options Allow and Don't allow; the approval carries `question` so the apps draw only the question | `from: policy` |
+| Policy | A step on the short list ([Approvals and policy](#approvals-and-policy)) waits on its approval and shows as a question with `action`, `detail` and the options Allow and Don't allow; the approval carries `question` so the apps draw only the question, which comes before its approval and goes after it | `from: policy` |
 | A project that needs a machine | A thread that fits only a machine its project may not use, or the coordinator's `request_machine` ([A project asks to use a machine](#a-project-asks-to-use-a-machine)): a question with `action: machine`, `machines`, and for each machine the options Allow Once, Always Allow and Don't Allow | `from: policy` for a thread, `from: coordinator` for the tool |
 
 - **One item, three places.** `question.asked` with id `q:<id>` on `chat:<project>`, `thread:<id>` and `inbox`;
@@ -123,7 +124,10 @@ What reaches you from a thread is a question (contract 16), never a request to a
   open ones.
 - **Asking doesn't stop the work.** `ask_user` waits up to 2 minutes (`-question-wait`) and returns the answers, or
   `{pending: true}`; the agent goes on with what does not depend on it, and the later answer reaches the thread as your
-  message (trust `human`). A thread is `needs_you` while a confirmation from policy waits, and when its turn ended with a question open. Resolving a thread
+  message (trust `human`). When the project's machine is started again while the call waits, the call goes on with the
+  same question, or returns the answer that came meanwhile. An answer is stored together with the message or wake that
+  tells of it, and that of a confirmation with the decision on its step, so that one given in that very moment counts too.
+  A thread is `needs_you` while a confirmation from policy waits, and when its turn ended with a question open. Resolving a thread
   closes its open questions (`state: closed`). A question from an agent or the coordinator never expires; a
   confirmation from policy is an approval underneath and is denied after 30 minutes.
 ```mermaid
@@ -169,8 +173,10 @@ run commands and change files there. A capability node is not a place for a run 
 | Don't Allow | Nothing changes. A thread that asked is `paused`, "You did not allow linux-02 for this project", fix "Allow it in the project's settings", and does not ask for the next machine. The coordinator is told not to ask again, and `request_machine` skips the machine until you have written in the chat since | `project.machine.deny` |
 
 - **Deleting the ask** in the Inbox is a Don't Allow. Resolving the thread closes its ask and decides nothing.
-- **One ask a machine.** A machine with an ask still open in the project is not asked for again; `request_machine`
-  answers which names it skipped and why (already allowed, already asked, refused).
+- **One ask a machine.** A machine with an ask still open in the project is not asked for again, and threads that need
+  it in the same moment share one; `request_machine` answers which names it skipped and why (already allowed, already
+  asked, refused). What an answer allows is stored together with the answer, so that a place that is looked for in that
+  very moment counts it too.
 - **Several machines** in one `request_machine` are one question with an item a machine; every item needs an
   answer, and the apps step through them one at a time.
 - **A schedule's thread never asks.** It pauses with "\<machine\> is not allowed for this project".
@@ -182,9 +188,9 @@ run commands and change files there. A capability node is not a place for a run 
   is not read: an app would send back the list it was shown.
 - **The coordinator's computer is always allowed.** When the coordinator moves to another computer, the one it
   left stays on the project's list.
-- **What the coordinator sees before you allow.** `fleet` gives every approved machine its `name`, `os`, `online`
-  and `access` (`always`, `once` or `ask`); role, activity, apps, description, labels and hardware only for a machine
-  the project may use.
+- **What the coordinator sees before you allow.** `fleet` gives every approved machine its `name`, `os`, `access`
+  (`always`, `once` or `ask`) and whether it is `online` or for how long it has been away; all else only for a machine the
+  project may use ([coordinator.md](coordinator.md#what-it-sees)).
 - **Projects made before this** keep every machine their threads have run on, as Always (migration `00059`).
 
 ```mermaid

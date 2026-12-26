@@ -1,12 +1,12 @@
 package homes
 
 import (
+	"context"
 	"encoding/json"
-	"errors"
-	"io"
 	"net/http"
 	"time"
 
+	"example.com/app/shared/common/pieces"
 	"example.com/app/shared/common/tunnel"
 	pb "example.com/app/shared/gen/protocolv1"
 )
@@ -32,16 +32,24 @@ func (s *Service) Pass(w http.ResponseWriter, r *http.Request, home, machine str
 		}
 	}
 	body, _ := json.Marshal(open)
-	name, err := h.tun.Call(ctx, &pb.HostFrame{Kind: tunnel.KindHTTPOpen, Body: body})
+	// Also when whoever asked goes away meanwhile: the computer keeps the request until it is told by name to drop it.
+	name, err := h.tun.Call(context.WithoutCancel(ctx), &pb.HostFrame{Kind: tunnel.KindHTTPOpen, Body: body})
 	if err != nil {
 		http.Error(w, "the project's machine did not answer", http.StatusServiceUnavailable)
 		return
 	}
 	id := string(name)
-	drop := func() { _ = h.tun.Send(ctx, &pb.HostFrame{Kind: tunnel.KindHTTPDrop, Stream: id}) }
+	drop := func() { // whoever asked has often gone by then, and ctx with them
+		_ = h.tun.Send(context.WithoutCancel(ctx), &pb.HostFrame{Kind: tunnel.KindHTTPDrop, Stream: id})
+	}
 	piece := make([]byte, tunnel.HTTPPiece)
-	for {
-		n, rerr := io.ReadFull(r.Body, piece)
+	for over, wants := false, true; wants && !over; {
+		var n int
+		if n, over, err = pieces.Next(r.Body, piece); err != nil {
+			drop()
+			http.Error(w, "the request stopped", http.StatusBadRequest)
+			return
+		}
 		if n > 0 {
 			took, err := h.tun.Call(ctx, &pb.HostFrame{Kind: tunnel.KindHTTPWrite, Stream: id, Body: piece[:n]})
 			if err != nil {
@@ -49,17 +57,7 @@ func (s *Service) Pass(w http.ResponseWriter, r *http.Request, home, machine str
 				http.Error(w, "the project's machine went away", http.StatusBadGateway)
 				return
 			}
-			if string(took) == "done" {
-				break
-			}
-		}
-		if rerr != nil {
-			if !errors.Is(rerr, io.EOF) && !errors.Is(rerr, io.ErrUnexpectedEOF) {
-				drop()
-				http.Error(w, "the request stopped", http.StatusBadRequest)
-				return
-			}
-			break
+			wants = string(took) != "done"
 		}
 	}
 	raw, err := h.tun.CallFor(ctx, &pb.HostFrame{Kind: tunnel.KindHTTPHead, Stream: id}, 2*time.Minute)
@@ -77,7 +75,7 @@ func (s *Service) Pass(w http.ResponseWriter, r *http.Request, home, machine str
 		b, err := h.tun.Call(ctx, &pb.HostFrame{Kind: tunnel.KindHTTPRead, Stream: id})
 		if err != nil {
 			drop()
-			return
+			panic(http.ErrAbortHandler) // to whoever asked, an answer that just ends would be all of it
 		}
 		if len(b) == 0 {
 			return

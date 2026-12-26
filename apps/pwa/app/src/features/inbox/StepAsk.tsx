@@ -1,9 +1,8 @@
 import type { ApprovalVm } from "@app/client";
-import { Button, type Look } from "@app/ui";
+import { Button, type Look, useDesk } from "@app/ui";
 import { type ReactNode, useRef } from "react";
 import { AskFrom } from "../../feed/question/AskFrom.tsx";
 import { useAskKeys } from "../../feed/question/useAskKeys.ts";
-import { useWideWindow } from "../../hooks/page/useWide.ts";
 import { useClient, useConnection } from "../../hooks/useClient.ts";
 import { navigate } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
@@ -27,7 +26,7 @@ export function StepAsk({
   at?: ReactNode;
   decide: Decide;
 }) {
-  const wide = useWideWindow();
+  const wide = useDesk();
   const away = useConnection() !== "open";
   const box = useRef<HTMLDivElement>(null);
   const w = stepWords(a);

@@ -15,15 +15,21 @@ export function Unfold({
   testId?: string;
 }) {
   const [kept, setKept] = useState(open);
+  const [still, setStill] = useState(false);
   if (open && !kept) setKept(true);
+  if (!open && still) setStill(false);
   useEffect(() => {
-    if (open || !kept) return;
-    const t = setTimeout(() => setKept(false), FOLDS);
+    if (open ? still : !kept) return;
+    const t = setTimeout(() => (open ? setStill(true) : setKept(false)), FOLDS);
     return () => clearTimeout(t);
-  }, [open, kept]);
+  }, [open, kept, still]);
   if (!kept) return null;
   return (
-    <div className={cx("unfold", open && "on", className)} inert={!open} data-testid={testId}>
+    <div
+      className={cx("unfold", open && "on", still && "still", className)}
+      inert={!open}
+      data-testid={testId}
+    >
       <div>{children}</div>
     </div>
   );

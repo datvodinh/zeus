@@ -1,4 +1,4 @@
-// What the agents made that is no file: pull requests and links, listed under the files in All Files.
+// What the agents made that is no file: pull requests and links, listed under the files.
 import { gitCoordinator, refund } from "../../support/git.ts";
 import { coordinator, worker } from "../../support/scenarios.ts";
 import { expect, startThread, test } from "../../support/stack.ts";
@@ -33,7 +33,7 @@ test("a pull request two threads recorded is one row with its state, and opens i
     await expect(app.getByTestId("thread-page").getByTestId("output-chip")).toContainText("PR #142");
   }
 
-  await app.goto(`${broker.url}/p/${p}/files/all`);
+  await app.goto(`${broker.url}/p/${p}/files`);
   const row = app.getByTestId("library-tile");
   await expect(row).toHaveCount(1);
   await expect(row).toContainText("Refund in the invoice currency");
@@ -57,7 +57,6 @@ test("a pull request of a repository that is not the project's opens where it is
 
   await app.goto(`${broker.url}/p/${p}/outputs`);
   await expect(app).toHaveURL(new RegExp(`/p/${p}/files$`));
-  await app.getByTestId("all-files").click();
   const row = app.getByTestId("library-tile");
   await expect(row).toHaveCount(1);
   await expect(row).toContainText("PR #486");

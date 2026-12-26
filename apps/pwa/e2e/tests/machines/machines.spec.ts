@@ -7,7 +7,7 @@ test("Add a Machine: command, the machine checks in, approve it, it shows as fre
   broker,
 }) => {
   await broker.project("Billing web");
-  await app.goto(`${broker.url}/workers`);
+  await app.goto(`${broker.url}/machines`);
   await expect(app.getByTestId("machine-card")).toHaveCount(0);
   await app.getByTestId("add-machine").click();
   await expect(app.getByTestId("command")).toContainText("install.sh");
@@ -32,7 +32,7 @@ test("Add a Machine: command, the machine checks in, approve it, it shows as fre
 
 test("Reject a machine that checks in, and it never shows", async ({ app, broker }) => {
   await broker.project("Billing web");
-  await app.goto(`${broker.url}/workers`);
+  await app.goto(`${broker.url}/machines`);
   await app.getByTestId("add-machine").click();
   await expect(app.getByTestId("command")).toContainText("install.sh");
   const cmd = (await app.getByTestId("command").innerText()).trim();
@@ -54,7 +54,7 @@ test("machine detail: what it works on, its scripts, remove it", async ({ app, b
   await broker.coordinator(coordinator);
   const id = await broker.machine("linux-02", worker);
   await startThread(app, broker, p, "start: slow job");
-  await app.goto(`${broker.url}/workers`);
+  await app.goto(`${broker.url}/machines`);
   const card = app.getByTestId("machine-card").filter({ hasText: "linux-02" });
   await expect(card.getByTestId("machine-line")).toHaveText("start: slow job");
   await expect(card.getByRole("img", { name: "At work" })).toBeVisible();

@@ -101,9 +101,13 @@ func (b *book) sayFirst() {
 func (b *book) forget() {
 	do := rapid.SampledFrom([]string{"", Stop, Model}).Draw(b.T, "forget")
 	of := func(i *pb.AgentItem) bool { return i.Do == do }
-	if _, err := b.s.Forget(bg, b.is.Agent, of); err != nil {
-		b.Fatal(err)
-	}
+	b.in(func(q *store.Queries) error {
+		j, err := Read(bg, q, b.is.Agent)
+		if err != nil {
+			return err
+		}
+		return Take(bg, q, b.is.Agent, slices.DeleteFunc(j.Mail, func(i *pb.AgentItem) bool { return !of(i) })...)
+	})
 	b.is.Mail = slices.DeleteFunc(b.is.Mail, of)
 }
 
@@ -153,9 +157,9 @@ func (b *book) write() {
 	if err != nil {
 		b.Fatal(err)
 	}
-	fresh := had.News(append(batch, &pb.AgentLine{N: next.N + 2}))
-	if len(fresh) != int(next.N-b.is.N) {
-		b.Fatalf("%d of %d lines are new", len(fresh), next.N-b.is.N)
+	fresh, err := b.s.News(bg, had, append(batch, &pb.AgentLine{N: next.N + 2}))
+	if err != nil || len(fresh) != int(next.N-b.is.N) {
+		b.Fatalf("%d of %d lines are new: %v", len(fresh), next.N-b.is.N, err)
 	}
 	if len(fresh) == 0 {
 		return
@@ -166,12 +170,12 @@ func (b *book) write() {
 			late.Run, late.N = had.Run, had.N-1
 		}
 		we := &wire.Error{}
-		if err := b.s.Store(bg, &late, fresh, "thread:"+b.is.Agent, evs); !errors.As(err, &we) || we.Code != "conflict" {
+		if err := b.s.Store(bg, &late, fresh, "thread:"+b.is.Agent, evs, nil); !errors.As(err, &we) || we.Code != "conflict" {
 			b.Fatalf("lines of a run that is not the agent's: %v", err)
 		}
 		b.look()
 	}
-	if err := b.s.Store(bg, had, fresh, "thread:"+b.is.Agent, evs); err != nil {
+	if err := b.s.Store(bg, had, fresh, "thread:"+b.is.Agent, evs, nil); err != nil {
 		b.Fatal(err)
 	}
 	next.Mail = mail
@@ -186,7 +190,7 @@ func (b *book) twice() {
 	}
 	last := proto.CloneOf(b.lines[len(b.lines)-1])
 	batch := append(slices.Clone(b.lines[rapid.IntRange(0, len(b.lines)-1).Draw(b.T, "from"):len(b.lines)-1]), last, &pb.AgentLine{N: b.is.N + 1, Run: "new"})
-	if err := b.s.Fits(bg, &b.is, batch); err != nil {
+	if _, err := b.s.News(bg, &b.is, batch); err != nil {
 		b.Fatalf("the lines that are here do not fit: %v", err)
 	}
 	if rapid.Bool().Draw(b.T, "of another run") {
@@ -195,7 +199,7 @@ func (b *book) twice() {
 		last.Body = []byte("another")
 	}
 	we := &wire.Error{}
-	if err := b.s.Fits(bg, &b.is, batch); !errors.As(err, &we) || we.Code != "conflict" {
+	if _, err := b.s.News(bg, &b.is, batch); !errors.As(err, &we) || we.Code != "conflict" {
 		b.Fatalf("another line %d fits: %v", last.N, err)
 	}
 }
@@ -208,7 +212,11 @@ func (b *book) same(what string, is *Journal) {
 	if !slices.EqualFunc(is.Mail, w.Mail, func(x, y *pb.AgentItem) bool { return proto.Equal(x, y) }) {
 		b.Fatalf("%s: the mail is %v\nwant %v", what, is.Mail, w.Mail)
 	}
-	if is.Wants() != slices.ContainsFunc(w.Mail, func(i *pb.AgentItem) bool { return i.Do == "" || i.Do == GoOn }) {
+	wants := false
+	for _, i := range w.Mail {
+		wants = i.Do == "" || i.Do == GoOn || wants && i.Do != Settle
+	}
+	if is.Wants() != wants {
 		b.Fatalf("%s: wants a turn: %v, with %v", what, is.Wants(), is.Mail)
 	}
 }

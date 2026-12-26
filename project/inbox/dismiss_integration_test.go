@@ -110,7 +110,7 @@ func TestAskUserHearsADeletedQuestionAtOnce(t *testing.T) {
 	}
 	ch := make(chan result, 1)
 	go func() {
-		out, err := k.s.AskUser(ctx, k.run, k.th, map[string]any{"questions": []any{map[string]any{"question": "Which colour?", "options": []any{"Red", "Blue"}}}})
+		out, err := k.s.AskUser(ctx, k.run, k.th, "c1", map[string]any{"questions": []any{map[string]any{"question": "Which colour?", "options": []any{"Red", "Blue"}}}})
 		ch <- result{out, err}
 	}()
 	var open []*pb.Question

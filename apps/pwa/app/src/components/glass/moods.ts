@@ -1,7 +1,7 @@
 import { blinks, held, mix, pulse, wave } from "./math.ts";
 import { closedLid, heart, type Lids, lids, line, type Shape } from "./shapes.ts";
 
-export interface Eye extends Shape {
+interface Eye extends Shape {
   x: number;
   z: number;
   open: number;
@@ -251,8 +251,8 @@ export const moods = {
   },
   sleep(t: number): Pose {
     return {
-      eyes: both((s) => place(s, closedLid(), { plain: "shut", z: 0.52 + 0.012 * wave(t, 0.24) })),
-      body: { sy: 0.035 * wave(t, 0.24) },
+      eyes: both((s) => place(s, closedLid(), { plain: "shut", z: 0.92 + 0.012 * wave(t, 0.24) })),
+      body: { sy: 0.03 * wave(t, 0.24) - 0.05, ears: 0.42 },
     };
   },
 } satisfies Record<string, (t: number, toward?: readonly [number, number]) => Pose>;

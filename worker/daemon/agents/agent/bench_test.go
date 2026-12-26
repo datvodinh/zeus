@@ -35,7 +35,7 @@ type parcel struct {
 func newBench(t rapid.TB, harness string) *bench {
 	b := &bench{t: t, d: &disk{}}
 	b.opt = Options{
-		Limits: Usual, Boot: "boot1", Now: func() int64 { return b.now }, Room: Room,
+		Limits: Usual, Boot: "boot1", Now: func() int64 { return b.now }, Room: Room, Script: harness == "script",
 		Reads: func(harness string) bool { return harness == "claude-code" },
 		File:  func(talk string) string { b.files = append(b.files, talk); return "/kept/talk.md" },
 	}

@@ -98,8 +98,9 @@ first row a path matches decides:
 | `.github/workflows/apple.yml` | apple |
 | `.github/workflows/native.yml` | keeper, windows |
 | Anything else in `.github/` (`release.yml`, `testflight.yml`, settings) | none: the pre-push hook's actionlint reads it |
-| `worker/daemon/keeper/`, `doors/`, `runenv/`, `harness/procgroup/`, `editor/`, `settings/` there, `shared/common/toolsock/` | go, e2e-go, e2e-web, keeper |
+| `worker/daemon/keeper/`, `agents/`, `checkpoint/`, `workplace/`, `desktops/`, `doors/`, `runenv/`, `harness/procgroup/`, `editor/`, `settings/`, `update/` there, `shared/common/toolsock/` | go, e2e-go, e2e-web, keeper |
 | `shared/`, `project/`, `broker/`, `worker/daemon/` | go, e2e-go, e2e-web |
+| A unit test (`*_test.go`) in any of these | The same without e2e-go and e2e-web, which run the programs |
 | `deploy/`, `compose.yaml`, `.env.example` | go, ts, e2e-go, e2e-web (the stack scripts' tests are in `tools/stack/`) |
 | `apps/shared/wasm/` | proto, rust, ts, e2e-web |
 | `apps/shared/ffi/`, `apps/shared/uniffi-bindgen/` | proto, rust, apple |
@@ -135,9 +136,9 @@ Four workflows, each started by hand (`workflow_dispatch`); no push, pull reques
 | Workflow | Started by | What it does |
 | --- | --- | --- |
 | `apple.yml` | `mise run verify:github --start` | Lint, the unit tests, the build of the iPhone, iPad and Mac apps, and the iPhone UI tests the change touches: on a branch its change against `main`, on `main` everything since the last release. Inputs ask for the whole suite, some classes, the iPad, screenshots or the Mac app's pictures ([apple-runner.md](apple-runner.md)) |
-| `native.yml` | `mise run verify:github --start` | The other code that is different on each system: the tests of the daemon's keeper, what it stands on and the editor, on macOS and Windows with Go alone (how a process outlives the one that started it, and ends with all that it started), VS Code's own server on Windows, whose pipes another account tries to open, and the Windows desktop shell with its installers. Its inputs `keeper` and `desktop` leave one out |
-| `release.yml` | `mise run release` | Cuts the next version of every part from what was merged since the last one ([development.md](development.md#releases)), one run at a time. `cut` writes the version's lines into `CHANGELOG.md` from the files in `changes/` and the titles of commits that brought none, deletes those files, writes the version into the Apple project, commits that to `main` and tags it `v<version>`; with nothing to release it stops and every other job is skipped. `notes` opens the GitHub release with those lines. Then, at the tag: the broker, web and backup images for `linux/amd64` and `linux/arm64` on GHCR, built side by side and then, one at a time, each signed with cosign keyless and given a signed SPDX SBOM ([run-a-broker.md](../product/infrastructure/run-a-broker.md#released-images)). GoReleaser builds every `daemon-<os>-<arch>` and `checksums.txt` (from a Go build cache each version saves and the next starts from, which only a run on `main` can write) into Cloudflare R2 (`daemon/v<version>/`, `daemon/latest/`), onto the GitHub release and into a workflow artifact, the darwin binaries Developer ID signed and notarized when the certificate secrets are set; the release manifest is signed offline ([infrastructure/updates.md](../product/infrastructure/updates.md#signed-macos-binaries)). On `xcode-27`, the Mac app archived, signed with the Developer ID in a keychain the job makes and deletes, notarized and stapled, in a DMG signed, notarized and stapled the same way, uploaded to the GitHub release (`apps/apple/mac-release.sh`); nothing opens the app, and the job is skipped while `APPLE_DEVELOPER_ID_P12_BASE64` is not set. Its secrets: `APPLE_DEVELOPER_ID_P12_BASE64`, `APPLE_DEVELOPER_ID_P12_PASSWORD`, `APPLE_TEAM_ID` and the `ASC_*` key. A failed job is run again alone |
-| `testflight.yml` | `release.yml` | The signed iPhone build, uploaded to TestFlight. By hand it is only the way around a failed upload; it refuses a commit Xcode Cloud has uploaded |
+| `native.yml` | `mise run verify:github --start` | The other code that is different on each system, or meets another file system and git there: the tests of the daemon's keeper, what it stands on, the agents with their folders, saves and desktops, its updates and the editor, on macOS and Windows with Go alone (how a process outlives the one that started it, and ends with all that it started), VS Code's own server on Windows, whose pipes another account tries to open, and the Windows desktop shell with its installers. Its inputs `keeper` and `desktop` leave one out |
+| `release.yml` | `mise run release` | Cuts the next version of every part from what was merged since the last one ([development.md](development.md#releases)), one run at a time. `cut` writes the version's lines into `CHANGELOG.md` from the files in `changes/` and the titles of commits that brought none, deletes those files, writes the version into the Apple project, commits that to `main` and tags it `v<version>`; with nothing to release it stops and every other job is skipped. `notes` opens the GitHub release with those lines. Then, at the tag: the broker, web and backup images for `linux/amd64` and `linux/arm64` on GHCR, built side by side and then, one at a time, each signed with cosign keyless and given a signed SPDX SBOM ([run-a-broker.md](../product/infrastructure/run-a-broker.md#released-images)). GoReleaser builds every `daemon-<os>-<arch>` and `checksums.txt` (from a Go build cache each version saves and the next starts from, which only a run on `main` can write) into Cloudflare R2 (`daemon/v<version>/`, `daemon/latest/`), onto the GitHub release and into a workflow artifact, the darwin binaries Developer ID signed and notarized when the certificate secrets are set; the release manifest is signed offline ([infrastructure/updates.md](../product/infrastructure/updates.md#signed-macos-binaries)). On `xcode-27`, the Mac app archived, signed with the Developer ID in a keychain the job makes and deletes, notarized and stapled, in a DMG signed, notarized and stapled the same way, uploaded to the GitHub release (`apps/apple/mac-release.sh`); nothing opens the app, and the job is skipped while `APPLE_DEVELOPER_ID_P12_BASE64` is not set. It uploads nothing to TestFlight. Its secrets: `APPLE_DEVELOPER_ID_P12_BASE64`, `APPLE_DEVELOPER_ID_P12_PASSWORD`, `APPLE_TEAM_ID` and the `ASC_*` key. A failed job is run again alone |
+| `testflight.yml` | `mise run testflight`, only when the owner says so | The signed iPhone build of a released version, at its tag, uploaded to TestFlight ([development.md](development.md#testflight)) |
 
 ### One run, when the work is ready
 
@@ -150,7 +151,7 @@ is still going is not started again. Before you start one:
    before the release.
 2. Everything Linux can test passed (`mise run verify`).
 3. For a failure, fix it with what the run says and start only what failed: `gh workflow run apple.yml --ref <branch>
-   -f only=AppUITests/<Class>`. When all of it is fixed, one full run closes it.
+   -f only=AppUITests/<Class>`, several with spaces between them. When all of it is fixed, one full run closes it.
 
 A run of `apple.yml` with an input that narrows it (`only`, `lint`, `unit`, `build_only`, `shots`, `mac_pictures`)
 covers nothing for a release; its title says what it was.
@@ -164,14 +165,10 @@ They run once a release, and none of them is a test.
 
 ### Xcode Cloud
 
-Xcode Cloud is the one automatic build left. It builds the iPhone app on Apple's machines and the team's free compute
-hours: on a push to `main` that touches the app or the core it archives the app and hands it to internal
-TestFlight, at the version of the last release. It is not relied on: out of hours it queues a build and
-cancels it. The build that carries a version comes from the
-release's `testflight` job. It starts on a Mac as soon as the version is cut, and reads Xcode Cloud's status on the
-tag's commit only when the build is set up (`tools/release/xcode-cloud.sh`), so the two minutes a status may take
-to come pass while it works: no status by then means Xcode Cloud left the commit alone, a queued build is followed
-to its end, and the job uploads unless Xcode Cloud's build succeeded. Its workflow lives in App Store Connect, not in this repo; the repo carries only
+Xcode Cloud starts nothing by itself either. Its workflows live in App Store Connect, not in this repo, and each has
+only a manual start: until 2026-12-24 one of them archived the iPhone app on every push to `main` that touched it
+and uploaded it to TestFlight. App Store Connect's API did not take that condition away when it was cleared, so it
+now names a branch that does not exist (`manual-only-no-branch`): never create one. The repo carries only
 `apps/apple/ci_scripts/ci_post_clone.sh` (see `apps/apple/README.md`, Xcode Cloud).
 
 ## The Mac app's pictures
@@ -182,20 +179,32 @@ background) against brokers from the `e2e/go` stack, and runs `e2e/apple/mac/pic
 `set-value`), and each picture is `agent-desktop screenshot` of the app's own window, in dark and then in light
 (`E2E_APPEARANCE`), at the size the design is drawn in (`E2E_WINDOW=1280x800`). The workspace in the pictures is the one of
 the iPhone's and the iPad's (`e2e/apple/Tests/Shots/WorldScripts.swift`, read by both), so the three can be laid side by
-side. The run may press no key and open no menu, so what is behind one opens at launch: `E2E_SETTINGS=1` the Settings
-window, `E2E_MENU_BAR_WINDOW=1` the menu bar's panel in a plain window, `E2E_THREAD_DETAILS=1` and
-`E2E_MACHINE_DETAILS=1` the Details of the thread or the machine that is opened. The boards are in
-`e2e/apple/mac/flows/`, one file an area, and `-f only="desk settings"` takes only those. The `mac-pictures` artifact holds only the named PNGs (`M<board>.png`, `M<board>-light.png`,
-`-2` for a second window), the windows' accessibility trees and the run's notes. agent-desktop needs Accessibility and
+side. On a Mac that is somebody's the run may press no key, so what is behind one opens at launch: `E2E_SETTINGS=1` the
+Settings window, `E2E_MENU_BAR_WINDOW=1` the menu bar's panel in a plain window, `E2E_THREAD_DETAILS=1` and
+`E2E_MACHINE_DETAILS=1` the Details of the thread or the machine that is opened. A menu and a browser stand in front of
+whatever is on the screen, so only a Mac that GitHub lends opens them, once each (`flows/runner.py`): one checks that a
+menu's choices can be picked, the other that the app outlives a browser sign-in that is closed. A message box hears only
+real keys, so a message too is typed only there. `flows/runner.py` also notes what
+an open chat costs the processor, with Mochi in motion and with Mochi still. Motion is judged from films
+(`flows/films.py`, `F<name>.mov`): another project, another place, a thread that opens, a tab, a message you send, and
+the way down after a real wheel went up. `flows/folds.py` films a thread's steps as they unfold and fold in the pane. The
+films are of the whole screen, so they too are taken only there. `flows/chats.py`
+checks where a chat stands: two long ones, opened in turn twelve times, each at its end by the value of its scroll bar,
+and after the round button led there from many screens up, past a message that came meanwhile (`Ffar.mov`).
+The boards are in `e2e/apple/mac/flows/`, one file an area, and `-f only="desk settings"` takes only those. The `mac-pictures` artifact
+holds the named PNGs (`M<board>.png`, `M<board>-light.png`, `-2` for a second window), the films, the windows'
+accessibility trees and the run's notes. agent-desktop needs Accessibility and
 Screen Recording for the process that starts it; the run reads both with `agent-desktop permissions` (which never
 prompts) and stops before building when one is missing. A hosted runner has neither the tool nor a desktop-sized
 display: the run installs agent-desktop (a pinned version) and, with `displayplacer`, moves the display from 1024 by
-768 to 1920 by 1080, so the window opens at its own size with the sidebar showing. `e2e/apple/mac/pictures.sh <folder>`
-takes the same pictures from a shell on a Mac that has both. The pictures' build has its own bundle ID
+768 to 1920 by 1080, so the window opens at its own size with the sidebar showing. A hosted runner also has Reduce
+Transparency and Reduce Motion turned on; the run turns both off, so the pictures have the glass a person sees and
+the app moves as it does for them. `e2e/apple/mac/pictures.sh <folder>` takes the same pictures from a shell on a Mac
+that has both. The pictures' build has its own bundle ID
 (`<prefix>.e2e`), so it never shares saved state with an installed app.
 
 The Mac app's UI tests (`MacUITests`) are not in `apple.yml`: they run on Xcode Cloud once its workflow has a Test
-action for `AppMac` ([gaps.md](gaps.md), The Apple apps' unrun tests).
+action for `AppMac` ([gaps.md](gaps.md), Tests on the Mac).
 
 ## Where a job runs
 
@@ -206,8 +215,8 @@ Every job runs on one of GitHub's standard runners, which are free because the r
 One macOS runner is always left for the release. The tests in `apple.yml` hold at most four: every job there takes
 one of four lanes (the concurrency groups `mac-tests-1` to `mac-tests-4`, one job in a lane at a time across every
 run and branch), and a lane's later jobs wait their turn in it. A run's first job, on Linux, gives each of its macOS
-jobs the lane with the fewest jobs in it. A release uses one macOS runner at a time, so the
-iPhone build of a version starts when it is cut, whatever is being tested. `native.yml`'s macOS job, a
+jobs the lane with the fewest jobs in it. A release uses one macOS runner, for the Mac app, so it starts when the
+version is cut, whatever is being tested; a TestFlight upload takes the same free runner. `native.yml`'s macOS job, a
 few minutes long, is always in `mac-tests-4`. A new macOS job outside a release takes one of the four lanes, never a
 fifth runner.
 

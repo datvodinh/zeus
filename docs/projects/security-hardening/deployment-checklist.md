@@ -11,7 +11,7 @@ it is verified, and only after a person confirms it. The order and its reasons a
       Verify: on the old broker, approving a pair card asks for the passkey once and works. Rollback: previous web
       build. Result: 2026-12-14: the server serves the web app from `main` (`22e9db79`); a computer was approved
       with step-up at 12:49Z (`auth.step_up`, `machine.approve` in `audit`). R.1 for this project not recorded.
-- [ ] R.3 Apple apps released through Xcode Cloud (never `testflight.yml`). After: R.2. Confirmed by:
+- [ ] R.3 Apple apps on TestFlight, when the owner says so (`mise run testflight`). After: R.2. Confirmed by:
       Verify: the TestFlight build approves a computer on the old broker. Rollback: previous TestFlight build. Result:
 - [ ] R.4 Daemon release built, signed offline with `release sign` (darwin daemons signed with the Developer ID per
       S1), placed in the downloads folder. After: R.3. Confirmed by:

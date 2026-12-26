@@ -18,13 +18,14 @@ struct ItemAsk: View {
     let undone: @MainActor () -> Void
     let answered: () -> Void
     let decide: (_ a: ApprovalVm, _ allows: Bool, _ scope: String) -> Void
+    let close: () -> Void
 
     var body: some View {
         switch item {
         case .question(let q, _):
             Ask(q: q, from: .inbox, who: head.who, look: head.look, at: head.at, opens: head.opens, undone: undone) { _ in answered() }.id(q.id)
         case .step(let a): StepAsk(a: a, head: head) { decide(a, $0, $1) }.id(a.id)
-        case .login(let l): LoginAsk(l: l, head: head).id(l.id)
+        case .login(let l): LoginAsk(l: l, head: head, close: close).id(l.id)
         }
     }
 }

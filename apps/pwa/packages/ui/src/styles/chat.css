@@ -1,12 +1,23 @@
 .feed {
-  padding: var(--under) 16px calc(var(--low) + var(--dock, 54px) + 14px);
+  --gap: 12px;
+  padding: var(--under) 16px calc(var(--low) + var(--dock, 54px) + var(--keys, 0px) + 14px);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--gap);
+}
+.feed > .unfold {
+  transition:
+    grid-template-rows var(--settle),
+    margin var(--settle),
+    opacity var(--fade);
+}
+.feed > .unfold:not(.on) {
+  margin-top: calc(-1 * var(--gap));
 }
 .feed.end {
   min-height: 100%;
   justify-content: flex-end;
+  overflow-y: clip;
 }
 .feed > * {
   flex: none;
@@ -35,6 +46,7 @@
   background: var(--you);
   color: var(--on-you);
   white-space: pre-wrap;
+  transition: opacity var(--fade);
 }
 .brief {
   max-width: min(330px, 92%);
@@ -120,10 +132,6 @@ button.under {
 .quiet.flush {
   padding-left: 2px;
 }
-.made {
-  align-self: flex-start;
-  width: 232px;
-}
 .hero-pic {
   position: relative;
   display: block;
@@ -139,10 +147,9 @@ button.under {
 }
 .starts {
   position: absolute;
-  left: 16px;
-  right: 16px;
-  bottom: var(--over-bar);
-  z-index: 11;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 32px);
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -159,10 +166,10 @@ button.under {
 }
 
 [data-desk] .feed {
+  --gap: 14px;
   max-width: 776px;
   margin: 0 auto;
-  padding: 68px 28px calc(var(--dock, 78px) + 38px);
-  gap: 14px;
+  padding: calc(68px + var(--top, 0px)) 28px calc(var(--dock, 78px) + 38px);
 }
 [data-desk] .feed > * + .when {
   margin-top: 18px;
@@ -201,13 +208,8 @@ button.under {
 [data-desk] .quiet.flush {
   padding-left: 2px;
 }
-[data-desk] .made {
-  width: 216px;
-}
 [data-desk] .starts {
-  left: 28px;
-  right: 28px;
-  bottom: 112px;
+  bottom: calc(100% + 18px);
   flex-flow: row wrap;
   justify-content: center;
 }
@@ -224,7 +226,7 @@ button.under {
 }
 [data-desk] .slim .feed {
   max-width: none;
-  padding: 62px 16px calc(var(--dock, 78px) + 34px);
+  padding: calc(62px + var(--top, 0px)) 16px calc(var(--dock, 78px) + 34px);
 }
 [data-desk] .slim .plainsay,
 [data-desk] .slim .brief,

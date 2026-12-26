@@ -3,7 +3,7 @@ import type { MenuContent } from "../../components/menu/menu.ts";
 import { toast } from "../../lib/toast.ts";
 import { actions, given, type MessageRef } from "./actions.ts";
 
-export const copyWords = (text: string) => navigator.clipboard.writeText(text);
+const copyWords = (text: string) => navigator.clipboard.writeText(text);
 
 export function messageMenu(c: Client, m: MessageRef, marks: MarksVm | undefined): MenuContent {
   return {
@@ -24,7 +24,7 @@ export function messageMenu(c: Client, m: MessageRef, marks: MarksVm | undefined
         testId: "message-copy",
       },
       ...(m.mine ? [{ label: "Edit", onSelect: () => actions.edit(m), testId: "message-edit" }] : []),
-      { label: "Forward", onSelect: () => actions.forward(m), testId: "message-forward" },
+      { label: "Forward…", onSelect: () => actions.forward(m), testId: "message-forward" },
       {
         label: "Delete",
         danger: true,

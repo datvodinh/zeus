@@ -39,7 +39,7 @@ func TestARequestNeitherSideTakesIsNotADaemonMethod(t *testing.T) {
 	s := r.daemons(DaemonConfig{})
 	for _, req := range []*pb.Request{
 		{Method: "project.list", Params: &pb.Request_ProjectList{ProjectList: &pb.ProjectList{}}},
-		{Method: "run.events", Params: &pb.Request_RunEvents{RunEvents: &pb.RunEvents{Run: "r_1"}}},
+		{Method: "run.lines", Params: &pb.Request_RunLines{RunLines: &pb.RunLines{Run: "r_1"}}},
 		{Method: "machine.decide", Params: &pb.Request_MachineDecide{MachineDecide: &pb.MachineDecide{Machine: "m_2", Decision: "approve"}}},
 		{},
 	} {

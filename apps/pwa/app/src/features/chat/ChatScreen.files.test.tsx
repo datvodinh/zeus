@@ -71,7 +71,7 @@ test("a project file from the plus goes in the tray, and Send carries it with no
   expect(screen.queryByTestId("composer-tray")).toBeNull();
 });
 
-test("the coordinator's files hang under its words as cards that open the file", async () => {
+test("the coordinator's files hang under its words, each with its name, and open the file", async () => {
   const c = client();
   c.chats.set(
     "p1",
@@ -88,7 +88,8 @@ test("the coordinator's files hang under its words as cards that open the file",
   );
   renderScreen(<ChatScreen project="p1" />, { client: c });
   const card = screen.getByTestId("file-chip");
-  expect(card.querySelector(".nm")?.textContent).toBe("plan.md");
+  expect(card.querySelector(".t-strong")?.textContent).toBe("plan.md");
+  expect(card.querySelector("img")).toBeNull();
   expect(screen.queryByTestId("sent-file")).toBeNull();
   await userEvent.click(card);
   expect(location.pathname).toBe("/p/p1/file/outputs%2Fplan.md");

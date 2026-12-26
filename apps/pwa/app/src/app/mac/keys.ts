@@ -7,7 +7,7 @@ import { addressOf } from "./pane.ts";
 const typing = (e: KeyboardEvent) =>
   e.target instanceof HTMLElement && !!e.target.closest("input, textarea, select, [contenteditable]");
 
-export interface DeskKeys {
+interface DeskKeys {
   projects: string[];
   project?: string;
   onSearch: () => void;

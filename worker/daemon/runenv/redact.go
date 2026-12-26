@@ -2,9 +2,12 @@ package runenv
 
 import (
 	"cmp"
+	"encoding/json"
+	"fmt"
 	"io"
 	"slices"
 	"strings"
+	"unicode/utf16"
 )
 
 // MinRedacted is the shortest value redacted: a shorter one is too likely to be ordinary text, and hiding every
@@ -18,18 +21,57 @@ type Redactor struct {
 	longest int
 }
 
-type secret struct{ name, value string }
+type secret struct{ name, as, value string }
 
-// NewRedactor redacts values by the variable each is under. Longer values are replaced first, so a value that
-// holds another is hidden whole.
+// Forms are a value as it is and as the programs of a computer write it in JSON: plain, safe in a page, in ASCII only as
+// Python does, and with its slashes escaped too as PHP does. Each is under a word of its own, so that a mark can stand
+// for the very one that was there.
+func Forms(value string) map[string]string {
+	out := map[string]string{"": value}
+	add := func(as, form string) string {
+		for _, known := range out {
+			if known == form {
+				return form
+			}
+		}
+		out[as] = form
+		return form
+	}
+	plain := add(" as JSON", quoted(value, false))
+	add(" as safe JSON", quoted(value, true))
+	var ascii strings.Builder
+	for _, u := range utf16.Encode([]rune(plain)) {
+		if u > '~' {
+			fmt.Fprintf(&ascii, `\u%04x`, u)
+		} else {
+			ascii.WriteByte(byte(u))
+		}
+	}
+	add(" as slashed JSON", strings.ReplaceAll(add(" as ASCII JSON", ascii.String()), "/", `\/`))
+	return out
+}
+
+func quoted(value string, safe bool) string {
+	var b strings.Builder
+	e := json.NewEncoder(&b)
+	e.SetEscapeHTML(safe)
+	_ = e.Encode(value)
+	return strings.TrimSuffix(strings.TrimPrefix(b.String(), `"`), "\"\n")
+}
+
+// NewRedactor redacts values by the variable each is under, in all their forms. Longer ones are replaced first, so a
+// value that holds another is hidden whole.
 func NewRedactor(values map[string]string) *Redactor { return (&Redactor{}).And(values) }
 
 // And redacts these values too. One that has a new value now is as secret as it was: a program may still have it.
 func (r *Redactor) And(values map[string]string) *Redactor {
 	out := &Redactor{}
 	for name, v := range values {
-		if len(v) >= MinRedacted {
-			out.all = append(out.all, secret{name, v})
+		if len(v) < MinRedacted {
+			continue
+		}
+		for as, form := range Forms(v) {
+			out.all = append(out.all, secret{name, as, form})
 		}
 	}
 	for _, s := range r.secrets() {
@@ -83,11 +125,15 @@ func (r *Redactor) cut(s string, final bool) (done, rest string) {
 				at, which = j, i
 			}
 		}
-		if at < 0 {
+		if at < 0 || !final && at+r.longest > len(s) { // a longer one may begin here or before it
 			break
 		}
 		b.WriteString(s[:at])
-		b.WriteString("[redacted " + r.all[which].name + r.in + "]")
+		b.WriteString("[redacted " + r.all[which].name)
+		if r.in != "" {
+			b.WriteString(r.all[which].as + r.in)
+		}
+		b.WriteString("]")
 		s = s[at+len(r.all[which].value):]
 	}
 	if final {

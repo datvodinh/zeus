@@ -270,10 +270,9 @@ func TestOpenCodeChatGPTUnavailableUsesKey(t *testing.T) {
 	}
 }
 
-// An OpenCode coordinator host runs on what its own computer has. A provider key from that daemon's environment
-// reaches OpenCode only as a file in the host's own folder and is gone once the turn ends; OpenAI models use the
-// ChatGPT sign-in OpenCode keeps there. Settings flags a host no computer is signed in for, and a wake passes over
-// such a host with one quiet line.
+// An OpenCode coordinator host runs on what its own computer has: a provider key of the daemon's environment, which it
+// gets as a file that goes when it ends, or its own ChatGPT sign-in. Settings flags a host that no computer is signed
+// in for, and a wake passes over it with one quiet line.
 func TestCoordinatorOnOpenCode(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
@@ -290,6 +289,7 @@ func TestCoordinatorOnOpenCode(t *testing.T) {
 	st.CoordinatorHosts = []*pb.CoordinatorHost{{Harness: "opencode", Model: "xai/grok-4"}, {Harness: "claude-code", Model: "opus"}, {Harness: "gemini-cli", Model: "gemini-3.1-pro-preview"}}
 	const key = "xai-e2eGrokSecret0123456789abcdef"
 	app.Do(&pb.Request_SettingsSet{SettingsSet: st})
+	b.StartCoordinator("").SetArgs("-idle", "1s")
 	c := b.StartCoordinator(`{"rules":[
 	 {"match":["hello grok"],"model":"xai/grok-4","steps":[{"cmd":"rm -rf /tmp/x"},{"mcp":"post_message","args":{"text":"Answered on OpenCode."}}]},
 	 {"match":["signed in now"],"model":"openai/gpt-5.5","steps":[{"mcp":"post_message","args":{"text":"Answered on ChatGPT after signing in."}}]},
@@ -322,16 +322,14 @@ func TestCoordinatorOnOpenCode(t *testing.T) {
 	if len(files) != 1 || !strings.HasPrefix(files[0].(string), filepath.Join(home, "homes", "opencode")) {
 		t.Fatalf("key file %v", files)
 	}
-	deadline := time.Now().Add(10 * time.Second)
-	for {
-		if _, err := os.Stat(files[0].(string)); os.IsNotExist(err) {
-			break
-		}
-		if time.Now().After(deadline) {
-			t.Fatal("the key file outlived the turn")
-		}
-		time.Sleep(100 * time.Millisecond)
+	ends := func() {
+		t.Helper()
+		stack.Eventually(t, 10*time.Second, "OpenCode ends, and its keys go", func() bool {
+			left, _ := filepath.Glob(filepath.Join(home, "homes", "opencode", "keys-*"))
+			return len(left) == 0
+		})
 	}
+	ends()
 	sess := kit.Calls(c.Calls(), "acp_session")
 	if servers, _ := sess[0]["mcp"].([]any); len(servers) != 1 || servers[0].(map[string]any)["name"] != "coordinator" || !strings.HasPrefix(servers[0].(map[string]any)["url"].(string), "http://127.0.0.1:") {
 		t.Fatalf("coordinator MCP %v", sess[0]["mcp"])
@@ -367,6 +365,7 @@ func TestCoordinatorOnOpenCode(t *testing.T) {
 		t.Fatalf("an OpenAI model on the host's ChatGPT sign-in: %v", l)
 	}
 
+	ends()
 	if err := os.Remove(auth); err != nil {
 		t.Fatal(err)
 	}

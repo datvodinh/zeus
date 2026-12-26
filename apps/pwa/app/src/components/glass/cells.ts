@@ -1,7 +1,7 @@
 import type { Point, Shape } from "./shapes.ts";
 
 export type Run = readonly [x: number, y: number, wide: number, high: number];
-export interface Cells {
+interface Cells {
   runs: Run[];
   wide: number;
   left: number;

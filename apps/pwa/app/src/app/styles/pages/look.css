@@ -164,30 +164,6 @@
   height: 48px;
 }
 
-.pop {
-  transition: height var(--travel);
-}
-.pop-part {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.pop-part.moved {
-  animation: part-moved var(--settle);
-}
-@keyframes part-moved {
-  from {
-    opacity: 0;
-    transform: translateX(calc(var(--way, 1) * 24px));
-  }
-}
-.pback {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin: -6px 0 0 -2px;
-}
-
 .born {
   display: grid;
   justify-items: center;

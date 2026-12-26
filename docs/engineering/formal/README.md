@@ -10,22 +10,22 @@ follows it.
 
 | Model | What it covers | Rules | Test |
 | --- | --- | --- | --- |
-| `Runs.tla` | One thread, its runs and the computers they run on: messages, placement, moves, pause and resolve, sockets that drop, daemons that die, restarts of the project side | One active run per thread; a paused or resolved thread has none; a run shown as running is alive after a heartbeat; an ended run stays ended; a held message is never forgotten, a restart included | `e2e/go/threads/invariants_test.go`; `e2e/go/onhost` `TestAHeldMessageSurvivesARestart` |
-| `Delivery.tla` | A run's events from the daemon's spool into the thread's stream: batches, acknowledgements, a socket that drops mid-call, a store that dies mid-batch (the project side on the project's computer, which the broker passes the batches to; the broker itself before project-host-resilience P8) | Every event stored once, in order; the daemon never drops one the store has not stored; everything ends up stored | `e2e/go/threads/events_test.go` `TestSameBatchAtOnceIsStoredOnce` |
+| `Runs.tla` | One thread, the runs of its agent and the computers they run on: messages, placement, moves, pause and resolve, sockets that drop, computers that lose their agents, restarts of the project side | One active run per thread; a paused or resolved thread has none; a run shown as starting or running is alive after a heartbeat; an ended run stays ended; what is said to a thread always has a run that brings it to the agent, unless the thread is paused or resolved | `e2e/go/threads/invariants_test.go`; `e2e/go/onhost` `TestAHeldMessageSurvivesARestart` |
+| `Delivery.tla` | The lines of an agent's journal from its computer into the copy that the project has and the thread's stream: batches, answers, a socket that drops mid-call, a project side that dies mid-batch | Every line stored once, in order; the daemon never passes over one that is not stored; everything ends up stored | `e2e/go/threads/events_test.go` `TestSameBatchAtOnceIsStoredOnce` |
 | `Subscribe.tla` | One app's subscription to one stream: replay, live events, a live buffer that overflows | Events reach the app in seq order with no gap; once the stream is quiet the app has all of it | `e2e/go/threads/events_test.go` `TestBurstLargerThanTheLiveBufferStillArrives` |
 | `Hosts.tla` | One project on the computer that holds its records, its standby with a copy, and the broker between them: the computer going and coming back, the takeover, the aside, the return, the computer removed, broker restarts, the report of what the first computer wrote after the copy (lost answers, an old daemon) | Only the computer that holds the project is routed anything; the first computer sets the project aside before anything is routed to it; a restart does not start the standby's wait again (taken over within `-standby-after` of a broker running, one pass and the first minute after each start); the late records of a take become at most one thread, and the aside file never goes while late work in it became none; a removed computer's project is taken over before any time passes, and the removed computer is never routed anything | `e2e/go/chat` `TestAStandbyTakesOverAfterABrokerRestart`, `TestTheStandbyTakesOverAndGivesBack`, `TestLateWorkBecomesAThread`, `TestRemovingAComputerHandsItsProjectToTheStandby` |
 
 Every model has a `Fixed` switch. `<Model>.cfg` checks the code as it is and must pass. `<Model>.before.cfg` checks
 the code as it was before the fix that came with the model and must fail: it is the counterexample, kept so the
-reason for the code is on record. `Runs.tla` has a second switch, `Kept`: held messages in the records (`TRUE`, as
-`Runs.cfg` checks) or in the project side's memory, as before project-host-resilience P3. With `Fixed = TRUE` and
-`Kept = FALSE`, `HeldSurvivesRestart` fails in five steps: a run starts, its computer drops, a message is held, the
-project side restarts. `Hosts.tla` has a second switch, `Once`: the computer that holds the project drops a late
+reason for the code is on record. `Hosts.tla` has a second switch, `Once`: the computer that holds the project drops a late
 report of a take it has (`TRUE`, as both its configs set) or makes another thread. With `Once = FALSE`, `LateOnce` fails
 in eleven states: A goes off, the standby takes over, A comes back and sets its rows aside, and the report is sent
 twice because the answer to the first commit was lost. A third switch, `AtOnce`, is project-host-resilience P6: a
 removed computer's project is taken over at once (`TRUE`, as both configs set) or after the standby's wait as for any
-computer away; with `AtOnce = FALSE`, `RemovedAtOnce` fails as soon as time passes after the removal.
+computer away; with `AtOnce = FALSE`, `RemovedAtOnce` fails as soon as time passes after the removal. The last,
+`ReportFirst`, has the standby give the project back only once the first computer's late records are reported (`TRUE`, as
+both configs set); with `FALSE`, `LateKept` fails in twelve states: the project is taken over a second time, and the
+rows set aside then take the place of those that nobody has read.
 
 ## Running them
 

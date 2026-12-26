@@ -42,8 +42,14 @@ func (h inboxHost) SetThreadState(ctx context.Context, id, state, reason, fix st
 	return t
 }
 
-func (h inboxHost) Deliver(ctx context.Context, thread, msg, trust string, steer bool) {
-	h.s.Hub.Deliver(ctx, thread, msg, trust, steer)
+func (h inboxHost) QueueWake(ctx context.Context, q *store.Queries, project, kind, env string) error {
+	return h.s.Coordinator.QueueWake(ctx, q, project, kind, env)
+}
+
+func (h inboxHost) KickWakes() { h.s.Coordinator.KickWakes() }
+
+func (h inboxHost) DeliverWith(ctx context.Context, thread, msg string, ev *pb.StreamEvent, also func(*store.Queries) error) error {
+	return h.s.Hub.DeliverWith(ctx, thread, msg, ev, also)
 }
 
 func (h inboxHost) SaveRule(ctx context.Context, rule []byte) error {
@@ -53,10 +59,6 @@ func (h inboxHost) SaveRule(ctx context.Context, rule []byte) error {
 func (h inboxHost) PushApproval(ap *pb.Approval) { h.s.control.PushApproval(ap) }
 
 func (h inboxHost) PushQuestion(q *pb.Question) { h.s.control.PushQuestion(q) }
-
-func (h inboxHost) PushDecided(ctx context.Context, ap *pb.Approval, allowed bool) {
-	h.s.Checkpoints.PushDecided(ctx, ap, allowed)
-}
 
 func (h inboxHost) PeerDecided(ctx context.Context, ap *pb.Approval, allowed bool, scope string) {
 	h.s.Sessions.Decided(ctx, ap, allowed, scope)
@@ -121,16 +123,6 @@ func (h inboxHost) MachineView(ctx context.Context, m store.Machine) *pb.Machine
 
 func (h inboxHost) OwnRun(ctx context.Context, d *computers.Machine, run string) (store.Run, error) {
 	return h.s.OwnRun(ctx, d, run)
-}
-
-// AllowMachine records an answered ask: always on the project's list, once with the thread it was for.
-func (h inboxHost) AllowMachine(ctx context.Context, project, thread, machine string) {
-	if thread == "" {
-		h.s.Projects.AllowAlways(ctx, project, machine)
-		return
-	}
-	h.s.Hub.AllowOnce(ctx, thread, machine)
-	h.s.Projects.Changed(ctx, project, true)
 }
 
 // MachinesChanged places the threads that waited for a machine again, away from the request that answered the ask.

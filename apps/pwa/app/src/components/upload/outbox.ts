@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react";
 import { refs } from "./send.ts";
 import { type Uploads, uploads } from "./uploads.ts";
 
-export type PostState = "waits" | "sending" | "failed" | "sent";
+type PostState = "waits" | "sending" | "failed" | "sent";
 
 export interface Post {
   id: string;
@@ -130,6 +130,12 @@ export class Outbox {
       if (real) found.set(real.id, p.id);
     }
     return found;
+  }
+
+  /** The posts a feed still draws by themselves: their message is not there yet. */
+  late(items: Item[], posts: Post[]): Post[] {
+    const landed = new Set(this.pair(items, posts).values());
+    return posts.filter((p) => !landed.has(p.id));
   }
 
   arrived(found: Map<string, string>) {

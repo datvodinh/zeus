@@ -19,7 +19,7 @@ func TestRequestLeavesControlSideRequestsToTheControlSide(t *testing.T) {
 		{Params: &pb.Request_SetupCodeCreate{SetupCodeCreate: &pb.SetupCodeCreate{}}},
 		{Params: &pb.Request_ModelsList{ModelsList: &pb.ModelsList{}}},
 		{Params: &pb.Request_Heartbeat{Heartbeat: &pb.Heartbeat{}}},
-		{Params: &pb.Request_WakeDone{WakeDone: &pb.WakeDone{Wake: "wk_1"}}},
+		{Params: &pb.Request_RunFinish{RunFinish: &pb.RunFinish{Run: "r_1"}}},
 	} {
 		res, ok, err := s.Request(context.Background(), ada, nil, req)
 		if res != nil || ok || err != nil {

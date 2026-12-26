@@ -46,9 +46,9 @@ struct NewThreadPage: View {
             )
             .focused($focused)
             .disabled(dictation.on)
-            .padding(.horizontal, Kit.pick(8, pad: 6, mac: 6))
+            .padding(.horizontal, Kit.pick(8, pad: 10, mac: 6))
             .frame(maxWidth: .infinity, minHeight: Kit.wide ? 66 : 30, alignment: .topLeading)
-            HStack(spacing: 6) {
+            HStack(spacing: Kit.pick(6, pad: 4, mac: 6)) {
                 MachinePill(machine: $machine)
                 ModelPill(
                     pick: ModelPick(harness: harness, model: picked, agents: ModelPick.threadAgents) { agent, model in
@@ -99,17 +99,10 @@ private struct MachinePill: View {
     @Binding var machine: String
 
     var body: some View {
-        Menu {
-            Picker("Runs on", selection: $machine) {
-                ForEach([""] + client.fleet().workers, id: \.self) { Text($0.isEmpty ? FleetView.anyMachine : $0).tag($0) }
-            }
-            .pickerStyle(.inline)
-        } label: {
+        PickMenu("Runs on", selection: $machine, options: ([""] + client.fleet().workers).map { ($0, $0.isEmpty ? FleetView.anyMachine : $0) }) {
             Pill(words: machine.isEmpty ? FleetView.anyMachine : machine)
         }
-        .menuStyle(.button)
         .buttonStyle(.press)
-        .menuIndicator(.hidden)
         .accessibilityLabel("Runs on: \(machine.isEmpty ? FleetView.anyMachine : machine)")
         .accessibilityIdentifier("machine-pill")
     }

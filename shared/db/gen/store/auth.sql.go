@@ -26,17 +26,17 @@ func (q *Queries) AddPasskey(ctx context.Context, arg AddPasskeyParams) error {
 	return err
 }
 
-const addRecoveryCode = `-- name: AddRecoveryCode :exec
-INSERT INTO recovery_codes (user_id, code_hash) VALUES ($1, $2)
+const addRecoveryCodes = `-- name: AddRecoveryCodes :exec
+INSERT INTO recovery_codes (user_id, code_hash) SELECT $1, unnest($2::bytea[])
 `
 
-type AddRecoveryCodeParams struct {
-	UserID   string
-	CodeHash []byte
+type AddRecoveryCodesParams struct {
+	UserID     string
+	CodeHashes [][]byte
 }
 
-func (q *Queries) AddRecoveryCode(ctx context.Context, arg AddRecoveryCodeParams) error {
-	_, err := q.db.Exec(ctx, addRecoveryCode, arg.UserID, arg.CodeHash)
+func (q *Queries) AddRecoveryCodes(ctx context.Context, arg AddRecoveryCodesParams) error {
+	_, err := q.db.Exec(ctx, addRecoveryCodes, arg.UserID, arg.CodeHashes)
 	return err
 }
 
@@ -124,21 +124,6 @@ func (q *Queries) CreateUserWith(ctx context.Context, arg CreateUserWithParams) 
 	return err
 }
 
-const createWebSession = `-- name: CreateWebSession :exec
-INSERT INTO web_sessions (token_hash, user_id, expires_at) VALUES ($1, $2, $3)
-`
-
-type CreateWebSessionParams struct {
-	TokenHash []byte
-	UserID    string
-	ExpiresAt pgtype.Timestamptz
-}
-
-func (q *Queries) CreateWebSession(ctx context.Context, arg CreateWebSessionParams) error {
-	_, err := q.db.Exec(ctx, createWebSession, arg.TokenHash, arg.UserID, arg.ExpiresAt)
-	return err
-}
-
 const createWebSessionMFA = `-- name: CreateWebSessionMFA :exec
 INSERT INTO web_sessions (token_hash, user_id, expires_at, mfa_ok) VALUES ($1, $2, $3, $4)
 `
@@ -176,26 +161,6 @@ DELETE FROM web_sessions WHERE token_hash = $1
 func (q *Queries) DeleteWebSession(ctx context.Context, tokenHash []byte) error {
 	_, err := q.db.Exec(ctx, deleteWebSession, tokenHash)
 	return err
-}
-
-const firstUser = `-- name: FirstUser :one
-SELECT id, name, created_at, email, github_id, github_login, apple_sub, workspace_id FROM users ORDER BY created_at LIMIT 1
-`
-
-func (q *Queries) FirstUser(ctx context.Context) (User, error) {
-	row := q.db.QueryRow(ctx, firstUser)
-	var i User
-	err := row.Scan(
-		&i.ID,
-		&i.Name,
-		&i.CreatedAt,
-		&i.Email,
-		&i.GithubID,
-		&i.GithubLogin,
-		&i.AppleSub,
-		&i.WorkspaceID,
-	)
-	return i, err
 }
 
 const getEmailCode = `-- name: GetEmailCode :one
@@ -394,20 +359,6 @@ UPDATE web_sessions SET stepup_at = now() WHERE token_hash = $1
 
 func (q *Queries) SetSessionStepUp(ctx context.Context, tokenHash []byte) error {
 	_, err := q.db.Exec(ctx, setSessionStepUp, tokenHash)
-	return err
-}
-
-const setUserEmail = `-- name: SetUserEmail :exec
-UPDATE users SET email = $2 WHERE id = $1
-`
-
-type SetUserEmailParams struct {
-	ID    string
-	Email pgtype.Text
-}
-
-func (q *Queries) SetUserEmail(ctx context.Context, arg SetUserEmailParams) error {
-	_, err := q.db.Exec(ctx, setUserEmail, arg.ID, arg.Email)
 	return err
 }
 

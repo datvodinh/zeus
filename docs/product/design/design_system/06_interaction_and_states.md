@@ -28,7 +28,8 @@ The buttons in the bars stay where they are in every state.
 
 ## Sending
 
-- While offline your message waits in its bubble, dimmed, and goes out in order when the connection is back.
+- Your message has its full color from its first picture, while it is still on its way.
+- While offline it waits in its bubble, dimmed, and goes out in order when the connection is back.
 - After three refused tries it stays with "Not sent" and Retry; holding it offers Edit and Delete.
 
 ## Undo
@@ -71,9 +72,9 @@ On the Mac and the wide web a pointer gets an answer before it clicks. An iPad h
 | Under the pointer | What shows |
 | --- | --- |
 | A row | It fills with `hover`. The open row is `lens` |
-| A message | React, Reply, Copy and More at its corner; they take no room |
+| A message | React, Reply, Copy and More once the pointer rests on it, never while the conversation moves under it: beside it, or over the upper corner of what can fill the width: an agent's plain words, and an answer in the pane. They take no room. From then on its words can be selected |
 | A button with only an icon | Its name, and its key if it has one, after the system's pause |
-| The edge of the sidebar or the pane | The resize pointer. A double click sets the width back |
+| The edge of the sidebar or the pane | The resize pointer. A double click sets the width back (on the Mac the pane's only) |
 | Right-click | The menu of a hold, at the pointer, while what it is about stays lit |
 
 ## The desk's keys
@@ -124,16 +125,37 @@ both read the same one.
 A pointer gets each spring a quarter faster.
 
 - **What stays, stays.** From page to page the bars, the message box and the search button keep their place and
-  change; a project's face goes from its row to the title.
-- **On a phone** a page comes in from the right over the one it leaves, which moves back by 28% and dims. A live
-  picture, a file and an artifact grow from where you pressed them. Tabs change at once.
-- **On the desk** another place opens at once: the old fades, the new comes with a shift of 10 in the direction of the
-  sidebar's order. In the pane a level deeper comes 24 from the right, a tab 28 from its side.
+  change; a project's face goes from its row to the title. What only one of the two pages has, such as a question's
+  card, goes with its page.
+- **On a phone** a project, a thread, a file, an artifact and a live screen open out of the row you pressed and close
+  back into it (`.zooms(from:)`). Any other page comes in from the right over the one it leaves, which moves back by 28%
+  and dims. Tabs change at once, with every face on them.
+- **A segment** turns its page: the new one comes from its side (64 on a phone, 28 on the desk), the old one leaves the
+  other way as it fades, and each keeps where you were in it (`Turning`).
+- **Nothing cuts.** A line of words that changes, a row that comes or goes, a sheet's next step, a button that becomes
+  another: each moves with settle or fades. A list that changes keeps its other rows in one piece (`.geometryGroup()`).
+- **On the desk** another place opens at once: the old lies over the new and fades away, while the new takes its place
+  under it with a shift of 10 in the direction of the sidebar's order. So the page is never empty between them, nor
+  darker (`Takeover`, `useLeaves`), and the page that comes is whole from its first frame. The pane's pages change with
+  it. In the pane a level deeper comes 24 from the right, a tab 28 from its side.
 - **The box and the question** are one shape: it grows from its old height with its bottom in place while the words
   change by a fade.
-- **What unfolds** opens under your finger: its first line stays where it is, also when the page has little to scroll.
-- **The keyboard leads.** What moves because of it uses its curve (`Animation.keyboard`).
-- Under Reduce Motion everything fades, nothing travels, and Mochi holds a picture.
+- **What unfolds** opens under your finger: its first line stays where it is, and what is under it makes room. A
+  conversation that fits on the page stands at its end, so there the lines above make room, in the same movement.
+- **The keyboard leads.** What moves because of it uses its curve (`Animation.keyboard`, `lib/window/keyboard.ts`): the
+  box grows to two rows and the end of the conversation rises with it, in one movement. The words keep their distance to
+  the box in every frame, in a chat of one line as in one of many screens (`FeedLaying.least`). What has to make room,
+  as Mochi over a new chat, gets smaller with the keyboard and is never cut away (`Yields`).
+- **A conversation moves as one page.** A new message slides in from under the box, and the line of what runs with it,
+  while the others rise to make room. What is above a message you delete comes down into its place. An answer comes out
+  from behind the line of what runs, which stands still, and a long one comes in as its last page. All of it starts where
+  it stood and goes the same way at the same time, so no gap opens and nothing lies over anything (`Rides`,
+  `lib/window/rows.ts`). The button to the end glides there in one movement of 0.46 s, from however far up (`Glide`).
+- **Every frame counts.** The iPhone app asks for 120 frames a second where the display has them. Pictures are decoded
+  away from the main thread, and Mochi's movement is played by the system from pictures drawn once
+  ([mascot.md](../mascot.md)).
+- Under Reduce Motion nothing travels: what would move is in its place at once, and Mochi holds a picture. The springs
+  do that themselves (`Theme/Motion.swift`, `base.css`), so no screen asks.
 
 ## Feedback on iPhone
 
@@ -151,6 +173,7 @@ ended while you watch, a failure.
   has a label.
 - **VoiceOver says each thing once.** A control with only an icon has its name; a chosen row says it is selected; a
   value that is on its way says so.
+- **What is covered is out of reach.** While the plan lies over a thread, VoiceOver finds the plan and not the page under it.
 - **Identifiers** for tests go on the control itself. A place that only holds others uses `.region("id")` in Swift, a
   point that exists in Debug builds only.
 
@@ -162,5 +185,8 @@ ended while you watch, a failure.
   themselves. Nothing is marked as recommended.
 - What failed is one line ("Couldn’t load the Inbox"), said with what helps.
 - A computer that runs agents is a **machine**. An agent is named by its product, a model by its name.
-- Apostrophes are curly, an ellipsis ends the name of a command that asks for more.
+- Apostrophes are curly. An ellipsis ends the name of a command that asks for more before it is done (Move…,
+  Forward…, New Thread…, Remove…); one that acts at once has none.
+- In the Mac's menu bar a command keeps its place and is gray when it can't be used, and says what it will do now
+  (Show Plan, Hide Plan). In the menu of a thing it is left out.
 - The product's name comes from `product.json`, never a string in a screen.

@@ -41,6 +41,7 @@ func running(t *testing.T, st *State, b *tlsBroker) (*Daemon, context.CancelFunc
 func runningWith(t *testing.T, st *State, b *tlsBroker, cfg Config) (*Daemon, context.CancelFunc, chan error) {
 	t.Helper()
 	st.DaemonURL = b.srv.URL
+	cfg.Rclone = "off" // or each daemon downloads one, and writes it when the test's folder is gone already
 	d, err := New(st, cfg, quiet)
 	if err != nil {
 		t.Fatal(err)
@@ -208,6 +209,38 @@ func TestAnAnswerToAnAppGoesOutOnTheNextConnection(t *testing.T) {
 	again := b.await(t, "the answer on the next connection", 2, func(r *pb.Request) bool { return r.GetRelayReply() != nil }).GetRelayReply()
 	if again.Id != "rl_1" || again.GetResult().GetHostInfo().GetMachine() != "mac_test" {
 		t.Fatalf("the answer = %v", again)
+	}
+}
+
+// The last version waits until a new one connects, and has the agents again as soon as that one ends.
+func TestANewVersionThatCannotOpenTheJournalsEnds(t *testing.T) {
+	for _, trial := range []string{common.Version, ""} {
+		alone(t)
+		t.Setenv("DAEMON_UPDATE_TRIAL", trial)
+		a := newAuthority(t)
+		st := pairedState(t, a)
+		if err := os.MkdirAll(filepath.Join(st.Dir, "agents.db", "in the way"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		b := newTLSBroker(t, a, "/v1/daemon", func(c *wire.Conn) { challenge(c, "nonce-1") }, func(*wire.Conn, *pb.Request) (*pb.Response, error) {
+			return nil, nil
+		})
+		_, _, done := running(t, st, b)
+		if trial == "" {
+			b.await(t, "the hello of the only daemon there is", 1, isHello)
+			continue
+		}
+		select {
+		case err := <-done:
+			if err == nil {
+				t.Error("it does not say why it ended")
+			}
+		case <-time.After(30 * time.Second):
+			t.Error("a new version goes on without the agents")
+		}
+		if n := len(b.all()); n > 0 {
+			t.Errorf("it said hello: %d requests", n)
+		}
 	}
 }
 

@@ -35,7 +35,6 @@ func TestStartErrors(t *testing.T) {
 	}
 	for _, c := range cases {
 		a, s, _ := newFake(t, c.opts)
-		s.Prompt = "hi"
 		p, err := a.Start(context.Background(), s)
 		if err == nil {
 			p.Kill()
@@ -97,7 +96,7 @@ func TestStartFailsWhenTheHomeCannotBeMade(t *testing.T) {
 func TestStartFailsWhenTheAgentTakesNoModel(t *testing.T) {
 	t.Parallel()
 	a, s, r := newFake(t, "noconfig", "nosetmodel")
-	s.Prompt, s.Model = "hi", "m1"
+	s.Model = "m1"
 	_, err := a.Start(context.Background(), s)
 	if err == nil || !strings.Contains(err.Error(), "set model m1") {
 		t.Fatalf("Start error = %v", err)

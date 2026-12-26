@@ -1,9 +1,9 @@
 import type { Project } from "@app/protocol";
+import { useDesk } from "@app/ui";
 import { useState } from "react";
 import { Gone } from "../../../components/chrome/Gone.tsx";
 import { Page } from "../../../components/chrome/Page.tsx";
 import { LookSheet } from "../../../components/look/index.ts";
-import { useWideWindow } from "../../../hooks/page/useWide.ts";
 import { useProjects } from "../../../hooks/useProjects.ts";
 import { backTo, navigate } from "../../../lib/router.ts";
 import { MachineAccess } from "./MachineAccess.tsx";
@@ -45,7 +45,7 @@ function Front({ p }: { p: Project }) {
 }
 
 export function CoordinatorScreen({ project }: { project: string }) {
-  const wide = useWideWindow();
+  const wide = useDesk();
   const p = useProjects().projects.find((x) => x.id === project);
   const home = `/p/${project}`;
   return (

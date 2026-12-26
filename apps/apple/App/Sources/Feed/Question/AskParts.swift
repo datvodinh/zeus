@@ -18,6 +18,17 @@ struct AskCard<Content: View>: View {
     }
 }
 
+struct Corner {
+    var icon = "xmark"
+    var label = "Close"
+    let id: String
+    let action: () -> Void
+
+    static func tuck(_ action: (() -> Void)?) -> Self? {
+        action.map { Self(icon: "chevron.down", label: "Write a Message", id: "question-fold", action: $0) }
+    }
+}
+
 struct AskWords<Line: View>: View {
     private let question: String
     private let look: Look?
@@ -25,12 +36,12 @@ struct AskWords<Line: View>: View {
     private let reason: String
     private let step: String
     private let at: String
-    private let tucks: Bool
+    private let corner: Corner?
     private let line: Line
     private var opens: (() -> Void)?
 
     init(
-        question: String, look: Look? = nil, who: String = "", reason: String = "", step: String = "", at: String = "", tucks: Bool = false,
+        question: String, look: Look? = nil, who: String = "", reason: String = "", step: String = "", at: String = "", corner: Corner? = nil,
         @ViewBuilder line: () -> Line = { EmptyView() }
     ) {
         self.question = question
@@ -39,7 +50,7 @@ struct AskWords<Line: View>: View {
         self.reason = reason
         self.step = step
         self.at = at
-        self.tucks = tucks
+        self.corner = corner
         self.line = line()
     }
 
@@ -49,6 +60,8 @@ struct AskWords<Line: View>: View {
         return words
     }
 
+    private var asked: Bool { look != nil || !who.isEmpty || !step.isEmpty || !at.isEmpty }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Kit.pick(7, pad: 6, mac: 5)) {
             if !reason.isEmpty {
@@ -57,7 +70,7 @@ struct AskWords<Line: View>: View {
                     .foregroundStyle(Theme.danger)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
-            } else if look != nil || !who.isEmpty || !step.isEmpty || !at.isEmpty {
+            } else if asked {
                 from
             }
             Text(verbatim: question)
@@ -69,9 +82,15 @@ struct AskWords<Line: View>: View {
         }
         .padding(.top, Kit.pick(9, pad: 6, mac: 3))
         .padding(.leading, Kit.pick(11, pad: 8, mac: 6))
-        .padding(.trailing, tucks ? Kit.pick(48, pad: 44, mac: 36) : Kit.pick(11, pad: 8, mac: 6))
+        .padding(.trailing, corner == nil ? Kit.pick(11, pad: 8, mac: 6) : Kit.pick(48, pad: 44, mac: 36))
         .padding(.bottom, Kit.pick(14, pad: 12, mac: 11))
         .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(alignment: .trailingFirstTextBaseline) {
+            if let corner {
+                let middle = !reason.isEmpty || asked ? Kit.pick(4.7, pad: 4.7, mac: 4.3) : Kit.pick(7.2, pad: 6.6, mac: 5.4)
+                CornerButton(corner: corner).alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + middle }
+            }
+        }
     }
 
     private var from: some View {
@@ -94,23 +113,22 @@ struct AskWords<Line: View>: View {
     }
 }
 
-struct TuckButton: View {
-    let action: () -> Void
+private struct CornerButton: View {
+    let corner: Corner
 
     var body: some View {
         let side: CGFloat = Kit.pick(32, pad: 32, mac: 26)
-        Button(action: action) {
-            Image(systemName: "chevron.down")
+        Button(action: corner.action) {
+            Image(systemName: corner.icon)
                 .font(.drawn(Kit.pick(13, pad: 13, mac: 11), .bold))
                 .foregroundStyle(Theme.text2)
                 .frame(width: side, height: side)
                 .contentShape(Circle().inset(by: -6))
         }
         .buttonStyle(.press)
-        .padding(Kit.pick(14, pad: 12, mac: 12))
-        .help("Write a Message")
-        .accessibilityLabel("Write a Message")
-        .accessibilityIdentifier("question-fold")
+        .help(corner.label)
+        .accessibilityLabel(corner.label)
+        .accessibilityIdentifier(corner.id)
     }
 }
 

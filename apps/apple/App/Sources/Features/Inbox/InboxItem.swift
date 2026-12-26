@@ -48,9 +48,14 @@ enum InboxItem: Identifiable, Equatable {
         return id == given
     }
 
-    var refusal: Params? {
+    var refusal: Params {
         switch self {
-        case .login: nil
+        case .login(let l):
+            .signInClose(
+                .with {
+                    $0.machine = l.machine
+                    $0.harness = l.harness
+                })
         case .step(let a): a.answer(allows: false)
         case .question(let q, _):
             .questionAnswer(
@@ -69,7 +74,7 @@ extension InboxView {
         let out: (String) -> Bool = { Later.shared.isOut($0) || Answers.shared.isHeld($0) }
         let open: [InboxItem] = questions.filter { !out($0.id) }.map { q in .question(q, step: pending.first { $0.question == q.id }?.id) }
         let steps: [InboxItem] = pending.filter { !out($0.id) && !asked.contains($0.question) }.map { .step($0) }
-        return (open + steps + logins.map { .login($0) }).sorted { $0.createdMs > $1.createdMs }
+        return (open + steps + logins.filter { !out($0.id) }.map { .login($0) }).sorted { $0.createdMs > $1.createdMs }
     }
 
     @MainActor var waiting: Int { items.count }

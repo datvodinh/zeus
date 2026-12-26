@@ -1,7 +1,7 @@
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { cx } from "../../lib/cx.ts";
 
-export interface ScreenInput {
+interface ScreenInput {
   action: "click" | "key" | "type" | "scroll";
   x?: number;
   y?: number;

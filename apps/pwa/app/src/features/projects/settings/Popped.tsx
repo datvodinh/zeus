@@ -1,9 +1,8 @@
 import type { Project } from "@app/protocol";
-import { cx, IconButton } from "@app/ui";
+import { cx, IconButton, useDesk } from "@app/ui";
 import { type CSSProperties, useLayoutEffect, useState } from "react";
 import { LookPicker } from "../../../components/look/index.ts";
 import { Popover } from "../../../components/overlays/Popover.tsx";
-import { useWideWindow } from "../../../hooks/page/useWide.ts";
 import { useProjects } from "../../../hooks/useProjects.ts";
 import {
   closeProjectSettings,
@@ -23,7 +22,7 @@ export function ProjectSettingsHost() {
   const path = usePath();
   const p = useProjects().projects.find((x) => x.id === project);
   const [from, setFrom] = useState<HTMLElement | null>(null);
-  const asked = useWideWindow() ? match("/p/:project/settings", path)?.project : undefined;
+  const asked = useDesk() ? match("/p/:project/settings", path)?.project : undefined;
   useLayoutEffect(() => {
     if (!asked) return;
     navigate(`/p/${asked}`, true);

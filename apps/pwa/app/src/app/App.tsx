@@ -1,5 +1,5 @@
 import { type AuthState, authState, Client } from "@app/client";
-import { Light } from "@app/ui";
+import { Light, useDesk } from "@app/ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { NewProject } from "../features/new-project/index.ts";
 import {
@@ -11,18 +11,19 @@ import {
   WelcomeScreen,
 } from "../features/onboarding/index.ts";
 import { useDeletedProjects } from "../features/projects/index.ts";
+import { useSchedulesAhead } from "../features/schedules/index.ts";
 import { useEdgeBack } from "../hooks/page/useEdgeBack.ts";
-import { useWideWindow as useWide } from "../hooks/page/useWide.ts";
 import { AuthContext, useAuth } from "../hooks/useAuth.ts";
 import { ClientContext, useClient, useConnection, useLoad } from "../hooks/useClient.ts";
 import { ProjectsContext, useProjects } from "../hooks/useProjects.ts";
 import { useSettings } from "../hooks/useSettings.ts";
 import { isTab, navigate, usePath } from "../lib/router.ts";
+import { zoneToTake } from "../lib/settings/zone.ts";
 import { useToast } from "../lib/toast.ts";
 import { FirstSteps } from "./FirstSteps.tsx";
 import { Hosts } from "./Hosts.tsx";
 import { MacShell } from "./mac/MacShell.tsx";
-import { movedTo } from "./mac/routes.tsx";
+import { movedTo } from "./movedTo.ts";
 import { PhoneTabs } from "./PhoneTabs.tsx";
 import { phoneRoute } from "./phoneRoutes.tsx";
 
@@ -51,9 +52,23 @@ export function App() {
       setError((e as Error).message);
     }
   }, []);
+  // The server may be starting again when the page opens: it is asked until it answers.
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    if (auth) return;
+    let next: ReturnType<typeof setTimeout> | undefined;
+    let live = true;
+    const ask = async () => {
+      const state = await authState().catch(() => null);
+      if (!live) return;
+      if (state) setAuth(state);
+      else next = setTimeout(() => void ask(), 2000);
+    };
+    void ask();
+    return () => {
+      live = false;
+      clearTimeout(next);
+    };
+  }, [auth]);
   useEffect(() => {
     const f = () => {
       if (/^#(setup|recover|auth)=/.test(location.hash)) location.reload();
@@ -157,6 +172,11 @@ function SignedOut({
 function Signed() {
   const c = useClient();
   const { s: settings, put } = useSettings();
+  const zone = settings && zoneToTake(settings.timeZone);
+  useEffect(() => {
+    if (zone) void put({ timeZone: zone }).catch(() => undefined);
+  }, [zone, put]);
+  useSchedulesAhead();
   const projects = useLoad((c) => c.call("projectList", {}, "projects"), []);
   const archived = useLoad((c) => c.call("projectList", { archived: true }, "projects"), []);
   const reloadActive = projects.reload;
@@ -211,7 +231,7 @@ function Signed() {
 
 function Shell() {
   const path = usePath();
-  const wide = useWide();
+  const wide = useDesk();
   const { projects } = useProjects();
   const conn = useConnection();
   const [newProject, setNewProject] = useState(false);

@@ -8,6 +8,8 @@ extension Project {
 
     var asks: Bool { openQuestions > 0 || needsYou > 0 }
 
+    var needsRepository: Bool { repository.isEmpty && lostWith.isEmpty }
+
     var mood: Mood? {
         if archived { return nil }
         if asks { return .ask }

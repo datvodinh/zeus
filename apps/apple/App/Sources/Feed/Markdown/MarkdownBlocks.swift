@@ -1,3 +1,4 @@
+import AppRules
 import Foundation
 
 /// One block of a message's Markdown. Inline marks (bold, italic, code, links) stay in the text
@@ -31,42 +32,31 @@ enum MarkdownBlock: Equatable {
         if case .heading = self { return true }
         return false
     }
-
-    var isPara: Bool {
-        if case .para = self { return true }
-        return false
-    }
 }
 
 /// Parsed once per text: a row parses its text every time it is drawn or scrolls back on screen.
 @MainActor
 enum MarkdownBlocks {
-    private static var parsed: [String: [MarkdownBlock]] = [:]
+    private static var parsed = Recent<String, [MarkdownBlock]>(1_024)
 
     /// With `images`, a line that is only a picture is a block of its own; without, it stays words, as in a message.
     static func parse(_ text: String, images: Bool = false) -> [MarkdownBlock] {
         let key = images ? "\u{1}\(text)" : text
         if let b = parsed[key] { return b }
         let b = MarkdownParse.blocks(text, images: images)
-        if parsed.count >= 256 { parsed.removeAll(keepingCapacity: true) }
         parsed[key] = b
         return b
-    }
-
-    /// Whether a text has anything but paragraphs: a heading, a list, code, a quote, a table or a rule. Plain prose
-    /// keeps its one `Text`, which is cheaper and is cut at six lines by line count.
-    static func has(_ text: String) -> Bool {
-        guard text.contains("\n") || MarkdownParse.startsBlock(text) else { return false }
-        return parse(text).contains { !$0.isPara }
     }
 }
 
 /// The line-by-line parser: the Markdown agents write in chat, not all of CommonMark.
+@MainActor
 enum MarkdownParse {
-    static func startsBlock(_ line: String) -> Bool {
-        guard let c = line.first(where: { $0 != " " }) else { return false }
-        return "#>-*+|`~".contains(c) || c.isNumber
-    }
+    private static let headed = /(#{1,6})\s+(.*?)(?:\s+#+)?/
+    private static let listed = /(\s*)([-*+]|\d{1,3}[.)])\s+(.*)/
+    private static let task = /\[([ xX])\]\s+(.*)/
+    private static let dashes = /:?-+:?/
+    private static let picture = /!\[([^\]\n]*)\]\(([^)\s]+)(?:\s+"[^"\n]*")?\)/
 
     static func blocks(_ text: String, images: Bool = false) -> [MarkdownBlock] {
         let lines = text.components(separatedBy: "\n")
@@ -103,7 +93,7 @@ enum MarkdownParse {
             } else if item(raw) != nil {
                 flush()
                 out.append(list(lines, &i))
-            } else if images, let m = l.wholeMatch(of: /!\[([^\]\n]*)\]\(([^)\s]+)(?:\s+"[^"\n]*")?\)/) {
+            } else if images, let m = l.wholeMatch(of: picture) {
                 flush()
                 out.append(.image(alt: String(m.1), src: String(m.2)))
                 i += 1
@@ -117,14 +107,14 @@ enum MarkdownParse {
     }
 
     private static func heading(_ l: String) -> MarkdownBlock? {
-        guard let m = l.wholeMatch(of: /(#{1,6})\s+(.*?)(?:\s+#+)?/) else { return nil }
+        guard l.hasPrefix("#"), let m = l.wholeMatch(of: headed) else { return nil }
         return .heading(level: m.1.count, text: String(m.2))
     }
 
     private static func isRule(_ l: String) -> Bool {
+        guard let first = l.first, "-*_".contains(first) else { return false }
         let marks = l.filter { $0 != " " }
-        guard marks.count >= 3, let first = marks.first, "-*_".contains(first) else { return false }
-        return marks.allSatisfy { $0 == first }
+        return marks.count >= 3 && marks.allSatisfy { $0 == first }
     }
 
     /// A fenced block: everything up to the closing fence, or to the end while the text is still arriving.
@@ -187,19 +177,21 @@ enum MarkdownParse {
         guard line.contains("-") else { return nil }
         var out: [MarkdownBlock.Align] = []
         for c in cells(line) {
-            guard c.wholeMatch(of: /:?-+:?/) != nil else { return nil }
+            guard c.wholeMatch(of: dashes) != nil else { return nil }
             out.append(c.hasPrefix(":") && c.hasSuffix(":") ? .center : c.hasSuffix(":") ? .trailing : .leading)
         }
         return out.isEmpty ? nil : out
     }
 
     private static func item(_ raw: String) -> MarkdownBlock.Item? {
-        guard let m = raw.wholeMatch(of: /(\s*)([-*+]|\d{1,3}[.)])\s+(.*)/) else { return nil }
+        guard let first = raw.first(where: { !$0.isWhitespace }), "-*+".contains(first) || first.isNumber,
+            let m = raw.wholeMatch(of: listed)
+        else { return nil }
         let indent = m.1.reduce(0) { $0 + ($1 == "\t" ? 4 : 1) }
         let ordered = m.2.first?.isNumber == true
         var text = String(m.3)
         var check: Bool?
-        if let t = text.wholeMatch(of: /\[([ xX])\]\s+(.*)/) {
+        if let t = text.wholeMatch(of: task) {
             check = t.1 != " "
             text = String(t.2)
         }

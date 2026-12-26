@@ -1,4 +1,4 @@
-import { Button } from "@app/ui";
+import { Button, useDesk } from "@app/ui";
 import { type MouseEvent, useState } from "react";
 import { Gone } from "../../../components/chrome/Gone.tsx";
 import { MoreMenu } from "../../../components/chrome/MoreMenu.tsx";
@@ -19,7 +19,6 @@ import {
 import { openMenu, toggles } from "../../../components/menu/menu.ts";
 import { AskBox } from "../../../components/upload/AskBox.tsx";
 import { usePlace } from "../../../hooks/page/usePlace.ts";
-import { useWideWindow } from "../../../hooks/page/useWide.ts";
 import { useClient } from "../../../hooks/useClient.ts";
 import { filePath, useOpenedFile } from "../../../lib/fileOpen.ts";
 import { dayTime } from "../../../lib/format.ts";
@@ -33,7 +32,7 @@ import { useFile } from "./useFile.ts";
 
 export function FilePage({ project, path }: { project: string; path: string }) {
   const c = useClient();
-  const wide = useWideWindow();
+  const wide = useDesk();
   const main = usePlace() === "main" && wide;
   const seed = useOpenedFile(project, path);
   const [version, setVersion] = useState(seed?.version ?? 0);
@@ -91,7 +90,7 @@ export function FilePage({ project, path }: { project: string; path: string }) {
           : [
               { label: "Rename", onClick: () => setOver("rename" as const), testId: "file-rename" },
               {
-                label: "Move",
+                label: "Move…",
                 value: folder(parent(path)),
                 onClick: () => setOver("move" as const),
                 testId: "file-move",
@@ -141,7 +140,7 @@ export function FilePage({ project, path }: { project: string; path: string }) {
       backLabel={wide ? "Back" : "Close"}
       title={title}
       sub={entry && line([v > 1 ? `v${v}` : "", madeBy(entry)])}
-      extra={v > 1 && !over ? `v${v}` : undefined}
+      extra={!wide && v > 1 && !over ? `v${v}` : undefined}
       capsule
       late={late}
       onTitle={over || (locked && !kept) ? undefined : press}

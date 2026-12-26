@@ -133,7 +133,7 @@ func TestCreateRefusesBeforeAnythingIsWritten(t *testing.T) {
 			if h == nil {
 				h = &fakeHost{}
 			}
-			_, err := New(nil, nil, h, 0).Create(context.Background(), who.Identity{UserID: "u1"}, c.in)
+			_, err := New(nil, nil, h).Create(context.Background(), who.Identity{UserID: "u1"}, c.in)
 			if c.is != nil {
 				if !errors.Is(err, c.is) {
 					t.Fatalf("Create error = %v, want %v", err, c.is)
@@ -177,7 +177,7 @@ func TestStandbyChoice(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			h := &fakeHost{hostErr: map[string]error{"bad": cannot}}
-			s := New(nil, nil, h, 0)
+			s := New(nil, nil, h)
 			got, err := s.standbyChoice(context.Background(),
 				store.Project{CoordinatorMachine: c.on, CoordinatorStandby: c.had},
 				&pb.ProjectUpdate{CoordinatorMachine: c.moveTo, CoordinatorStandby: c.asked})

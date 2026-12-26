@@ -53,7 +53,7 @@ a crash and a reboot: on Linux with no login, on macOS and Windows once someone 
 | `daemon run` | Connect and take work |
 | `daemon version` | Print the version |
 | `daemon hook`, `daemon mcp`, `daemon git-credential`, `daemon egress-bridge` | Helpers each harness session starts; they call back on the run's unix socket. Not for people |
-| `daemon keep` | Holds the program of one agent of the [durable core](#agents-that-outlive-the-daemon). The daemon starts it. Not for people |
+| `daemon keep` | Holds the program of one agent, so that it [outlives the daemon](#agents-that-outlive-the-daemon). The daemon starts it. Not for people |
 
 `run` flags:
 
@@ -73,7 +73,7 @@ a crash and a reboot: on Linux with no login, on macOS and Windows once someone 
 | `-commands` | A capability node's commands file |
 | `-sock`, `-computer` | Internal: the session socket and whether to offer computer tools, passed when the daemon starts itself as a session's hook or MCP server |
 | `-release-key` | Release public key to pin at install (built in with `-ldflags`) |
-| `-update-health` | How long a new version has to connect before rollback (default 1m) |
+| `-update-health` | How long a new version has to connect before rollback (default 45s) |
 | `-signin-look` | How often to look at which agents are signed in on this computer (default 1m; [What it reports](#what-it-reports)) |
 | `-records-url` (`DAEMON_RECORDS_URL`) | A Postgres database to keep the records of the projects this computer hosts in; without it the daemon runs its own ([Records](#records)) |
 | `-records-bin` (`DAEMON_RECORDS_BIN`) | A folder with `initdb`, `pg_ctl` and `postgres` to run in place of the pinned download |
@@ -92,7 +92,7 @@ messages for this computer open with; on Windows both are `.dpapi` files only th
 release key, `homes/<harness>` (each harness's own config and the sign-ins made on this computer; `homes/codex-key`
 for Codex on `OPENAI_API_KEY`; Claude Code has none and uses the computer's own config folder),
 `work/<thread id>` (thread folders and worktrees, kept between runs; beside each, `.base` holds the commit its branch started at, `.from` the checkpoint put into it, and `.making` stands there while it is being made; `work/repos/<owner>/<name>` is the daemon's own clone of a repository no `-repo` names, cloned with the run's read token and fetched for each new thread; `work/projects/<project>/<thread id>` is a run's copy of the project's files; a deleted project's go with `ProjectForget`, [hosts.md](hosts.md#deleting-a-project)), `records/` and `project/` on a computer that hosts a project
-([Records](#records)), `settings.json` (what you chose on the computer's page), `agents.db`, `boxes/`, `talks/` and `push.sock` for [agents of the durable core](#agents-that-outlive-the-daemon), and markers such as `codex-login-offered`.
+([Records](#records)), `settings.json` (what you chose on the computer's page), `agents.db`, `boxes/`, `desks/`, `talks/` and `push.sock` for [the agents that are here](#agents-that-outlive-the-daemon), and markers such as `codex-login-offered`.
 
 ### Connection
 
@@ -100,45 +100,54 @@ A daemon URL is `https://host:port` (the broker's daemon port) or `via+https://h
 the same TLS connection inside a WebSocket at `/v1/via`, for a broker behind a tunnel,
 [run-a-broker.md](run-a-broker.md#machines-through-the-public-address)).
 The daemon keeps one WebSocket to `<daemon-url>/v1/daemon` over mutual TLS, answers the broker's challenge, and then
-sends a heartbeat every 15 seconds listing the runs and the coordinator turns it holds. With each it pings the broker,
+sends a heartbeat every 15 seconds listing the runs it holds, a coordinator's among them. With each it pings the broker,
 and when no answer comes within 15 seconds it drops the connection and makes a new one: a line lost without a word (a
 Wi-Fi left, a router restarted) looks open for many minutes. The broker marks it offline after two missed
 heartbeats, and moves its runs elsewhere if it stays away for a minute. On reconnect the broker re-sends runs that were still queued or starting, and each
 heartbeat reconciles both ways: a run the daemon holds that the broker has ended or moved elsewhere is cancelled
 (never one whose project's computer is only away or not yet back after a broker restart,
-[hosts.md](hosts.md#following-the-coordinator)), and a run the
-broker shows as running that the daemon no longer holds (it restarted) is ended and its thread placed again
-([placement.md](placement.md#moves-and-checkpoints)). Reconnects back off from 1 s to
+[hosts.md](hosts.md#following-the-coordinator)), a run the
+broker shows as running that the daemon no longer holds is ended and its thread placed again
+([placement.md](placement.md#moves-and-checkpoints)), and one that got lost on its way to the daemon is sent once more. A heartbeat that comes while the project's database does not
+answer decides nothing: the next one does. Reconnects back off from 1 s to
 30 s. Requests made while the socket is down wait for the next connection, and one whose connection ended before its
 answer goes out again on it. A running agent outlives the connection it was started on the same way: its next command,
-its agent tools and an approval it waits for wait too, and go on when the broker is back. Only an agent's tool call
-that was already sent is not repeated, since it may have been carried out: the agent is told to look before it does it
-again (`link.ErrMaybeDone`). A coordinator's turn numbers its calls, so those are sent again
-([coordinator.md](../agents/coordinator.md#when-the-connection-ends-during-a-turn)).
+its agent tools and an approval it waits for wait too, and go on when the broker is back. A tool call that was already
+sent goes out again and is still carried out once, because it has an id ([protocol.md](protocol.md#journals)).
 
 An app's question that reaches the computer just before its connection ends is answered on the next one, as long as the
 app still waits (15 seconds).
 
 ### Agents that outlive the daemon
 
-A harness is a child of the daemon and ends with it, so its run starts again ([above](#connection)). An agent of the
-[durable core](../../projects/durable-core/README.md), which no project uses yet
-([protocol.md](protocol.md#journals)), is held by a process of its own instead, `daemon keep`, one a run: its keeper.
-A daemon that stops, crashes or is replaced leaves both at work, and the next one goes on with them.
+The program of an agent is not a child of the daemon. A process of its own holds it, `daemon keep`, one a run: its keeper.
+Another, `daemon desk`, holds the desktop that an agent works on. And all that is said to the agent and all that it does is
+in its journal, on this computer's disk before anything follows from it, with a copy where the project's records are
+([protocol.md](protocol.md#journals)). So whatever ends, the thread goes on, and so do the project's coordinator, a
+scheduled script and the built-in computer-use agent:
+
+| What ends | What becomes of the agent |
+| --- | --- |
+| The connection, the broker, the project's computer | It works on. What it did meanwhile is sent when they are back |
+| The daemon, by a crash, a restart or an update | It works on, on its desktop too. The next daemon goes on with the program that is there |
+| The program | The turn goes on in a new one, in the same session, which is told what became of the step that was cut off. One that does nothing for 30 minutes (3 hours in the middle of a step) is ended, and counts as one that ended by itself. After three in a row that came to nothing the thread fails, with Retry. A script is not told anything: its command runs again |
+| The computer, by a restart or a power cut | The same, from the journal. The agent is told that the last minute of its files may be missing. Its next step on a screen boots a new desktop |
+| The computer, for more than a minute | A new agent goes on elsewhere, from the lines and the work that had left it ([placement.md](placement.md#moves-and-checkpoints)) |
 
 | On the computer | What |
 | --- | --- |
 | `agents.db` | The journal of every agent that is or was here, one SQLite file. A line is on the disk before anything follows from it. A journal of an agent that is gone is deleted after 7 days. A file that cannot be read is put aside (`agents.db.broken`), and the journals come from the project again |
 | `boxes/<box>/` | One keeper: what its harness has said, for a daemon that comes later. Values of connections are hidden in it. Deleted when the run is over |
+| `desks/<box>/` | One desktop of a run: whose it is and the command that boots it. Deleted when the run is over |
 | `talks/<thread id>.md` | The talk so far, where it is too long for the note that a new program begins with |
 | `push.sock` | Where the keepers ask whether a push may go out |
 
 What a harness needs from the daemon waits for the next one: a step to allow, one of its tools, a question, git's
-credentials. Only a sandbox desktop ends with the daemon, and the agent's next step on a screen starts a new one. A
-keeper that no daemon comes back to ends its harness and itself after an hour, and within a second when its folder is
-deleted. So after the service was stopped for good, an agent may work on for that hour: delete `boxes/` in the state
-folder to end them all at once. On Linux with systemd each keeper is a unit of its own beside the daemon's
-(`systemctl --user list-units 'apart-*'`), so a stop of the service does not end it.
+credentials. Only what shows the computer's real screen is the daemon's child: an agent's next step there starts it again.
+A keeper that no daemon comes back to ends its harness and itself after an hour, and within a second when its folder is
+deleted, and a desktop does the same. So after the service was stopped for good, an agent may work on for that hour: delete
+`boxes/` and `desks/` in the state folder to end them all at once. On Linux with systemd each of them is a unit of its own
+beside the daemon's (`systemctl --user list-units 'apart-*'`), so a stop of the service does not end it.
 
 ### What it reports
 
@@ -267,7 +276,7 @@ The computer that hosts a project keeps a database for that project's records
 
 ```mermaid
 flowchart LR
-    first["First coordinator turn or relayed call<br/>(or a records folder from before)"] --> given{"-records-url given?"}
+    first["First relayed call<br/>(or a records folder from before)"] --> given{"-records-url given?"}
     given -- yes --> use["Use that database"]
     given -- no --> bin{"Postgres unpacked<br/>in the user cache?"}
     bin -- no --> dl["Download the pinned build,<br/>check its SHA-256, unpack"]
@@ -278,9 +287,10 @@ flowchart LR
     schema --> ready["records: ready"]
 ```
 
-- **When it opens.** With the first coordinator turn or relayed call the computer gets, and at start on a computer
-  that has a `records/` folder from before (the folder is made also when the database is one it was given, as the
-  mark that this computer keeps records). It opens in the background: a turn never waits for it.
+- **When it opens.** With the first relayed call the computer gets, which a new project begins with, and once the daemon
+  has connected on a computer that has a `records/` folder from before (the folder is made also when the database is one it
+  was given, as the mark that this computer keeps records). It opens in the background, and `HostInfo.records` says how far
+  it is.
 - **Its own Postgres.** Without `-records-url` the daemon runs PostgreSQL 17 itself. The build comes from the
   embedded-postgres-binaries releases on Maven Central (Linux and macOS on x86-64 and arm64, Windows on x86-64), is
   checked against a SHA-256 pinned in the daemon and unpacked once into `<user cache dir>/app-daemon`. `-records-bin`
@@ -288,14 +298,18 @@ flowchart LR
 - **Where it lives.** `<state>/records/data` is the data folder, `password` the one password (0600), `postgres.log`
   its log. It listens on `127.0.0.1` on a free port chosen at each start, has no unix socket and asks for the
   password (`scram-sha-256`).
-- **Life.** It stops with the daemon. A daemon that died leaves it running; the next one stops that server and
-  starts its own. Postgres does not run as root, so a daemon that runs as root needs `-records-url`.
+- **Life.** It stops with the daemon, and before a new version of that is tried
+  ([updates.md](updates.md#self-update)). A daemon that died leaves it running; the next one stops that server and starts its
+  own. One that ends while the daemon runs, killed or for want of memory, is started again within seconds; until then the
+  project side is closed, as while a daemon restarts, so agents work on and what they say waits. A database you gave is
+  yours to keep up. Postgres does not run as root, so a daemon that runs as root needs `-records-url`.
 - **When the computer is removed.** Its records stay on it, and the broker hands on each project they held: to a
   standby with a copy, to a restore from the backup, or listed as lost with it until you archive it
   ([hosts.md](hosts.md#a-removed-computers-projects)).
 - **What it says.** `HostInfo.records` through the relay: `state` (`starting`, `ready`, `failed`), `engine`
   ("PostgreSQL 17.12"), `managed`, `error`, `since_ms` (when this computer first made the database) and `schema`
-  (the newest migration applied). A failure is tried again after a minute.
+  (the newest migration applied). A failure is tried again, after a second and then after longer and longer, a minute at
+  most.
 - **The project side runs on it.** Once the database answers, the daemon applies the same migrations the broker
   applies to its own (`db.Up`) and starts the project side on it (`worker/daemon/host`): the same
   assembly the broker runs (`project/side`), with its own event log, its housekeeping every second and
@@ -306,7 +320,8 @@ flowchart LR
   computer says hello to the broker when its project side starts and each time it connects, and the broker sends
   it a copy: at hello, when a computer connects or leaves, at once when you change a computer, the settings or an agent
   (added, changed or removed) in an app, so a thread started right after runs where the agent may, and within a second of any other change
-  (`broker/internal/gateway/homes`). The copy also says which computers are connected.
+  (`broker/internal/gateway/homes`). The copy also says which computers are connected, and which have been away for
+  longer than `-move-after`: what runs on one of those moves ([placement.md](placement.md#moves-and-checkpoints)).
   The broker's fleet decides which computers the records have (`host.mirrorFleet`): a row that holds one of its keys
   under another id, left by an earlier pairing or another broker, gives the key up, and a row the
   fleet does not have goes, or stays as a removed computer while a run still names it.
@@ -319,7 +334,7 @@ sequenceDiagram
     participant H as Computer with records
     participant B as Broker
     H->>B: host_frame hello {schema}
-    B->>H: host_frame mirror {machines, settings, online, paces}
+    B->>H: host_frame mirror {machines, settings, online, away, paces}
     H->>H: write the rows into its records
     Note over B: a computer is paired, changed, connects or leaves, or a setting changes
     B->>H: host_frame mirror (only when it differs from the last one taken)

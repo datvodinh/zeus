@@ -116,7 +116,7 @@ func (o *office) write(l *pb.AgentLine) {
 		o.Fatal(err)
 	}
 	l.N, l.Run = j.N+1, o.run
-	if err := o.s.Store(bg, j, []*pb.AgentLine{l}, "thread:"+o.agent, nil); err != nil {
+	if err := o.s.Store(bg, j, []*pb.AgentLine{l}, "thread:"+o.agent, nil, nil); err != nil {
 		o.Fatal(err)
 	}
 	o.n = l.N
@@ -130,7 +130,10 @@ func (o *office) ask(id string, line uint64, wait time.Duration) {
 	fails := rapid.Bool().Draw(o.T, "fails")
 	o.wg.Go(func() {
 		defer cancel()
-		res, err := s.Call(ctx, o.agent, run, id, line, func(ctx context.Context) (string, error) {
+		res, err := s.Call(ctx, o.agent, run, id, line, func(ctx context.Context, again bool) (string, error) {
+			if again {
+				return "", ErrUnknown
+			}
 			if life.Err() != nil {
 				runtime.Goexit()
 			}

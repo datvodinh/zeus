@@ -10,6 +10,15 @@ SELECT * FROM agent_journals WHERE agent = $1;
 -- From here on only this run adds to it.
 UPDATE agent_journals SET run = $2 WHERE agent = $1;
 
+-- name: LetJournalGo :exec
+-- This run adds nothing more to it, and no other one has it yet.
+UPDATE agent_journals SET run = '' WHERE agent = $1 AND run = $2;
+
+-- name: OverWithAgent :many
+-- The runs of a computer that are over and still have their agent, without those that it says are there.
+SELECT r.* FROM agent_journals j JOIN runs r ON r.id = j.run
+WHERE r.machine_id = sqlc.arg(machine) AND r.state IN ('finished', 'failed') AND r.id <> ALL(sqlc.arg(here)::text[]);
+
 -- name: AdvanceJournal :execrows
 -- No row when another run has the agent by now, or somebody else added these lines first.
 UPDATE agent_journals SET n = sqlc.arg(upto), ended = sqlc.arg(ended), waits = sqlc.arg(waits)::text[], idle = sqlc.arg(idle)

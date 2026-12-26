@@ -55,25 +55,28 @@ struct MachinePicture: View {
         switch source {
         case .none: image = nil
         case .run(let run):
-            show(client.lastFrame(run)?.jpeg, first: true)
-            for await frame in client.screenFrames(run) { show(frame.jpeg) }
+            await show(client.lastFrame(run)?.jpeg, first: true)
+            for await frame in client.screenFrames(run) { await show(frame.jpeg) }
         case .still:
             let stream = Snapshots.stream(m.id)
-            show(client.lastDesktopFrame(stream)?.jpeg, first: true)
-            if image == nil { image = Snapshots.kept(m.id) }
+            await show(client.lastDesktopFrame(stream)?.jpeg, first: true)
+            if image == nil, let kept = await Snapshots.kept(m.id) { image = kept }
             for await frame in client.desktopFrames(stream, thumb: true) {
-                show(frame.jpeg)
+                await show(frame.jpeg)
                 Snapshots.keep(frame.jpeg, of: m.id, client.info(m.id)?.snapshots)
             }
         case .desktop(let id):
-            show(client.lastDesktopFrame(id)?.jpeg, first: true)
-            for await frame in client.desktopFrames(id, thumb: true) { show(frame.jpeg) }
+            await show(client.lastDesktopFrame(id)?.jpeg, first: true)
+            for await frame in client.desktopFrames(id, thumb: true) { await show(frame.jpeg) }
         }
     }
 
-    private func show(_ jpeg: Data?, first: Bool = false) {
-        let next = jpeg.flatMap { PlatformImage(data: $0) }
-        if next != nil || first { image = next }
+    private func show(_ jpeg: Data?, first: Bool = false) async {
+        guard let jpeg else {
+            if first { image = nil }
+            return
+        }
+        if let next = await PlatformImage.ready(jpeg, most: 1000), !Task.isCancelled { image = next }
     }
 }
 

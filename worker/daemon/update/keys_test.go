@@ -47,7 +47,7 @@ func standInWithKeys(healthy bool) int {
 	if healthy {
 		// This process is the version on trial.
 		common.Version = os.Getenv(trialEnv)
-		u := New(dir, "", time.Minute, slog.New(slog.NewTextHandler(io.Discard, nil)), nil, func() int { return 0 })
+		u := New(dir, "", time.Minute, slog.New(slog.NewTextHandler(io.Discard, nil)), nil)
 		if u.MarkHealthy() {
 			if _, err := s.Settle(); err != nil {
 				return 5

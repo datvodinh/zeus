@@ -72,6 +72,41 @@ func TestRunMovesWhenAMachineDies(t *testing.T) {
 	}
 }
 
+// Bug: that a computer stayed away was said once, to the project's computer. When that one or the broker was started
+// again just then, the threads of the computer that was gone stayed "working" with nobody at work.
+func TestAComputerThatIsGoneForGoodIsMissed(t *testing.T) {
+	for name, meanwhile := range map[string]func(b *stack.Broker, host *stack.Machine, goes func()){
+		"the broker is started again": func(b *stack.Broker, _ *stack.Machine, goes func()) {
+			goes()
+			b.Restart()
+		},
+		"the project's computer is away": func(_ *stack.Broker, host *stack.Machine, goes func()) {
+			host.Proc.Stop()
+			goes()
+			time.Sleep(4 * time.Second)
+			host.Run()
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			b := stack.StartBroker(t, stack.Options{MoveAfter: 2 * time.Second})
+			br, app := b.Owner()
+			pr := kit.NewProject(t, app, "Gone")
+			host := b.StartCoordinator(kit.CoordStart)
+			alpha := b.Pair(app, stack.MachineOpts{Name: "alpha", Role: "code", Scenario: workerLong})
+			th := kit.StartThread(t, app, pr.Id, "start: long")
+			app.Wait("thread:"+th.Id, 20*time.Second, "first words", func(ev *pb.StreamEvent) bool { return ev.GetAgentMessage() != nil })
+			b.Pair(app, stack.MachineOpts{Name: "beta", Role: "code", Scenario: workerLong})
+			meanwhile(b, host, alpha.PowerCut)
+			app = br.Open()
+			app.Subscribe("thread:" + th.Id)
+			stack.Eventually(t, 40*time.Second, "beta goes on with it", func() bool {
+				txt := app.Text("thread:" + th.Id)
+				return len(txt) > 0 && txt[len(txt)-1] == "Picked up where it stopped."
+			})
+		})
+	}
+}
+
 // The broker restarts while a worker is mid-turn: the daemon reconnects, resends what the broker had not stored, and
 // a reconnecting app sees every event exactly once, in order.
 func TestBrokerRestartLosesNothing(t *testing.T) {
@@ -111,9 +146,9 @@ func TestBrokerRestartLosesNothing(t *testing.T) {
 	}
 }
 
-// The broker restarts while the computer that holds the project is away: nobody can say whose the run on the other
-// computer is, so it is left to work. Its next step is asked of a project that cannot answer; the turn still ends,
-// and the thread has all of it once the project's computer is back, in the one run it started with.
+// The broker restarts while the project's computer is away. Nobody can say whose the run on the other computer is, so it
+// is left to work, and whoever writes to the thread hears that the project is away. The turn ends, though its next step has
+// nobody to ask, and once that computer is back the thread has all of it, in one run.
 func TestBrokerRestartLeavesARunWhoseProjectIsAway(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	br, app := b.Owner()
@@ -127,11 +162,14 @@ func TestBrokerRestartLeavesARunWhoseProjectIsAway(t *testing.T) {
 	})
 	home.Proc.Stop()
 	b.Restart()
+	app2 := br.Open()
+	if _, err := app2.Try(&pb.Request_ThreadSend{ThreadSend: &pb.ThreadSend{Thread: th.Id, Text: "Still there?"}}); err == nil || !strings.Contains(err.Error(), "the project's machine is offline") {
+		t.Errorf("a message to its thread: %v", err)
+	}
 	stack.Eventually(t, 30*time.Second, "the agent reaches its second step", func() bool {
 		return len(kit.Calls(box.Calls(), "asks")) == 2
 	})
 	home.Run()
-	app2 := br.Open()
 	stack.Eventually(t, 30*time.Second, "the project's computer answers again", func() bool {
 		_, err := app2.Try(&pb.Request_ThreadGet{ThreadGet: &pb.ThreadGet{Thread: th.Id}})
 		return err == nil

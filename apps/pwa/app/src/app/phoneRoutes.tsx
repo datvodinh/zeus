@@ -1,7 +1,7 @@
 import { ArtifactScreen } from "../features/artifacts/index.ts";
 import { ChatScreen } from "../features/chat/index.ts";
 import { ScreenPage } from "../features/desktops/index.ts";
-import { AllFilesScreen, FilePage } from "../features/files/index.ts";
+import { FilePage, FolderScreen } from "../features/files/index.ts";
 import { GettingStarted } from "../features/getting-started/index.ts";
 import { ChangePage } from "../features/git/index.ts";
 import { InboxScreen } from "../features/inbox/index.ts";
@@ -30,8 +30,10 @@ export function phoneRoute(path: string, onNewProject: () => void) {
   for (const tab of overviewTabs)
     if ((m = match(`/p/:project/${tab}`, path)))
       return <Overview key={m.project} project={m.project as string} tab={tab} />;
-  if ((m = match("/p/:project/files/all", path) ?? match("/p/:project/files/all/:dir", path)))
-    return <AllFilesScreen key={m.dir ?? ""} project={m.project as string} dir={m.dir} />;
+  if ((m = match("/p/:project/files/all", path)))
+    return <Overview key={m.project} project={m.project as string} tab="files" />;
+  if ((m = match("/p/:project/files/all/:dir", path)))
+    return <FolderScreen key={m.dir} project={m.project as string} dir={m.dir as string} />;
   if ((m = match("/p/:project/file/:path", path) ?? match("/p/:project/file/:path/full", path)))
     return <FilePage key={m.path} project={m.project as string} path={m.path as string} />;
   if ((m = match("/p/:project/settings", path) ?? match("/p/:project/settings/:part", path)))

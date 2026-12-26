@@ -4,33 +4,27 @@ import DesignSystem
 import SwiftUI
 
 struct StepRow: View {
+    @Environment(OpenSteps.self) private var opened
     let entry: CallEntry
     let step: StepRowVm?
     let live: FeedLive
     let thread: String
-    @State private var open = false
 
     var body: some View {
         let call = entry.call
         let runs = live.inTurn && call?.running == true
         VStack(spacing: 0) {
-            FoldButton(open: $open) {
-                HStack(spacing: 14) {
-                    Text(call.map { CallWords.title($0.fact, now: runs) } ?? "Thought")
-                        .foregroundStyle(runs ? Theme.text : Theme.text2)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+            FoldButton(open: opened.binding(entry.id)) {
+                StepHead(
+                    words: call.map { CallWords.title($0.fact, now: runs) } ?? "Thought", runs: runs, moves: runs && !live.blocked,
+                    failed: call?.fact.failed == true
+                ) {
                     aside(runs: runs)
-                        .monospacedDigit()
-                        .layoutPriority(1)
                 }
-                .font(.system(size: size, weight: .medium))
-                .lineLimit(1)
-                .padding(.horizontal, Kit.pick(18, pad: 16, mac: 14))
-                .frame(minHeight: Kit.pick(40, pad: 38, mac: 28))
             }
             .buttonStyle(.row)
             .accessibilityIdentifier("call-row")
-            Unfold(open: open) {
+            Unfold(open: opened.has(entry.id)) {
                 StepBody(entry: entry, step: step, live: live, thread: thread)
                     .padding(.horizontal, entry.call == nil ? 18 : 12)
                     .padding(.top, 2)
@@ -38,8 +32,6 @@ struct StepRow: View {
             }
         }
     }
-
-    private var size: CGFloat { TextScale.shared.font(Kit.pick(15, pad: 15, mac: 13)) }
 
     @ViewBuilder private func aside(runs: Bool) -> some View {
         if runs, !live.blocked {
@@ -62,5 +54,76 @@ struct StepRow: View {
             return ms > 0 ? Fmt.took(ms) : ""
         case .thought(_, _, _, let ms): return Fmt.took(ms ?? 1000)
         }
+    }
+}
+
+struct StepRun: View {
+    @Environment(OpenSteps.self) private var opened
+    let id: String
+    let entries: [CallEntry]
+    let steps: [String: StepRowVm]
+    let live: FeedLive
+    let thread: String
+
+    var body: some View {
+        let facts = entries.compactMap { $0.call?.fact }
+        VStack(spacing: 0) {
+            FoldButton(open: opened.binding(id)) {
+                StepHead(words: CallWords.summary(facts)) {
+                    Text(CallWords.changed(facts.map(\.diff).joined(separator: "\n"))).foregroundStyle(Theme.text3)
+                }
+            }
+            .buttonStyle(.row)
+            .accessibilityIdentifier("call-group")
+            Unfold(open: opened.has(id)) {
+                VStack(spacing: 0) {
+                    ForEach(entries) { StepRow(entry: $0, step: steps[$0.id], live: live, thread: thread) }
+                }
+                .padding(.leading, Kit.pick(30, pad: 14, mac: 14))
+            }
+        }
+        .onAppear { if entries.contains(where: { opened.has($0.id) }) { opened.set(id, true) } }
+    }
+}
+
+private struct StepHead<Aside: View>: View {
+    let words: String
+    var runs = false
+    var moves = false
+    var failed = false
+    @ViewBuilder let aside: Aside
+
+    var body: some View {
+        HStack(spacing: Kit.wide ? 14 : 12) {
+            if !Kit.wide { StepMark(runs: moves, failed: failed).frame(width: 18) }
+            Text(words)
+                .foregroundStyle(runs ? Theme.text : Theme.text2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            aside.monospacedDigit().layoutPriority(1)
+        }
+        .font(.system(size: TextScale.shared.font(Kit.pick(15, pad: 15, mac: 13)), weight: .medium))
+        .lineLimit(1)
+        .padding(.horizontal, Kit.pick(18, pad: 16, mac: 14))
+        .frame(minHeight: Kit.pick(40, pad: 38, mac: 28))
+    }
+}
+
+private struct StepMark: View {
+    let runs: Bool
+    let failed: Bool
+
+    var body: some View {
+        ZStack {
+            if runs {
+                Circle().fill(Theme.text).frame(width: 7, height: 7).transition(.scale.combined(with: .opacity))
+            } else {
+                Image(systemName: failed ? "xmark" : "checkmark")
+                    .font(.drawn(13, failed ? .bold : .semibold))
+                    .foregroundStyle(failed ? Theme.danger : Theme.text3)
+                    .transition(.scale(scale: 0.4).combined(with: .opacity))
+            }
+        }
+        .animation(.snap, value: runs)
+        .accessibilityHidden(true)
     }
 }

@@ -49,6 +49,20 @@ public struct AgendaDays: Equatable, Sendable {
         public var slots: [Slot]
     }
 
+    public enum Line: Equatable, Sendable, Identifiable {
+        case day(String)
+        case slot(Slot)
+        case now
+
+        public var id: String {
+            switch self {
+            case .day(let words): "day \(words)"
+            case .slot(let slot): slot.id
+            case .now: "now"
+            }
+        }
+    }
+
     private static let day: Int64 = 86_400_000
 
     public let waits: [Slot]
@@ -67,6 +81,13 @@ public struct AgendaDays: Equatable, Sendable {
             if days.last?.id == head { days[days.count - 1].slots.append(slot) } else { days.append(Day(id: head, slots: [slot])) }
         }
         later = days
+    }
+
+    /// The days as one list of lines, for one `ForEach` (`ThreadGroup.lines`): what was tomorrow's is the same row today.
+    public var lines: [Line] {
+        let soon = later.flatMap { [.day($0.id)] + $0.slots.map(Line.slot) }
+        let idle = waits.isEmpty ? [] : [.day("Not started")] + waits.map(Line.slot)
+        return [.day("Today")] + past.map(Line.slot) + [.now] + next.map(Line.slot) + soon + idle
     }
 
     private static func before(_ a: Slot, _ b: Slot) -> Bool { a.ms == b.ms ? a.name.localizedCompare(b.name) == .orderedAscending : a.ms < b.ms }

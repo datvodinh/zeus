@@ -1,12 +1,11 @@
 import type { EditorSession } from "@app/protocol";
-import { Button } from "@app/ui";
+import { Button, useDesk } from "@app/ui";
 import { type MouseEvent, type ReactNode, useCallback, useState } from "react";
 import { NavButton } from "../../components/chrome/NavButton.tsx";
 import { Page } from "../../components/chrome/Page.tsx";
 import { EditorFrame } from "../../components/editor/EditorFrame.tsx";
 import { openMenu, toggles } from "../../components/menu/menu.ts";
 import { PlaceContext } from "../../hooks/page/usePlace.ts";
-import { useWideWindow } from "../../hooks/page/useWide.ts";
 import { harnessName } from "../../lib/names.ts";
 import { backTo } from "../../lib/router.ts";
 import { TreesPanel } from "./TreesPanel.tsx";
@@ -21,7 +20,7 @@ export function EditorPage({
   thread?: string;
   threadPanel: (id: string) => ReactNode;
 }) {
-  const wide = useWideWindow();
+  const wide = useDesk();
   const at = useTrees(project, thread);
   const { machine, machineName, trees, shown, holders } = at;
   const [panel, setPanel] = useState<"trees" | "thread" | "">(thread ? "thread" : "trees");

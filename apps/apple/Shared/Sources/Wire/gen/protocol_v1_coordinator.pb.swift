@@ -8,7 +8,8 @@
 // For information on using the generated types, please see the documentation:
 //   https://github.com/apple/swift-protobuf/
 
-// The coordinator service: wakes and its tools.
+// How a coordinator without a journal worked: turns that were handed out one by one. Nothing of this is sent since v1.99,
+// and it stays because the contract only grows. A coordinator is an agent like any other now (AgentStay.wake).
 
 import SwiftProtobuf
 
@@ -22,7 +23,9 @@ fileprivate nonisolated struct _GeneratedWithProtocGenSwiftVersion: SwiftProtobu
   typealias Version = _2
 }
 
-/// Wake is one coordinator turn: an event turned into an envelope, serialized per project.
+/// Wake was one turn.
+///
+/// NOTE: This message was marked as deprecated in the .proto file.
 public nonisolated struct Protocol_V1_Wake: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -32,16 +35,12 @@ public nonisolated struct Protocol_V1_Wake: Sendable {
 
   public var project: String = String()
 
-  /// chat.message | thread.done | thread.failed | question | approval.requested | brief | schedule.fired | ...
   public var kind: String = String()
 
-  /// The envelope text the host reads.
   public var envelope: String = String()
 
-  /// Context pack for a new host: instructions, memory, open threads, last chat messages.
   public var contextPack: String = String()
 
-  /// Host session to resume while the same host stays in use.
   public var resumeSession: String = String()
 
   public var host: Protocol_V1_CoordinatorHost {
@@ -53,10 +52,8 @@ public nonisolated struct Protocol_V1_Wake: Sendable {
   /// Clears the value of `host`. Subsequent reads from it will return its default value.
   public mutating func clearHost() {self._host = nil}
 
-  /// How long the turn may run: 3 minutes for a wake from your message, 5 for others.
   public var timeoutMs: Int64 = 0
 
-  /// Which hand-out of the wake this is, from 1 (v1.93). What the turn sends carries it, and only the latest counts.
   public var attempt: Int32 = 0
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -66,7 +63,9 @@ public nonisolated struct Protocol_V1_Wake: Sendable {
   fileprivate var _host: Protocol_V1_CoordinatorHost? = nil
 }
 
-/// WakeDone ends a wake.
+/// WakeDone ended one.
+///
+/// NOTE: This message was marked as deprecated in the .proto file.
 public nonisolated struct Protocol_V1_WakeDone: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -76,7 +75,6 @@ public nonisolated struct Protocol_V1_WakeDone: Sendable {
 
   public var hostSession: String = String()
 
-  /// ok | limit | error | no_login | timed_out
   public var outcome: String = String()
 
   public var error: String = String()
@@ -90,7 +88,6 @@ public nonisolated struct Protocol_V1_WakeDone: Sendable {
   /// Clears the value of `usage`. Subsequent reads from it will return its default value.
   public mutating func clearUsage() {self._usage = nil}
 
-  /// The Wake's attempt (v1.93).
   public var attempt: Int32 = 0
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -100,7 +97,9 @@ public nonisolated struct Protocol_V1_WakeDone: Sendable {
   fileprivate var _usage: Protocol_V1_Usage? = nil
 }
 
-/// CoordToolCall is one coordinator MCP tool call, executed by the broker.
+/// CoordToolCall was a call of one of its tools.
+///
+/// NOTE: This message was marked as deprecated in the .proto file.
 public nonisolated struct Protocol_V1_CoordToolCall: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -114,10 +113,8 @@ public nonisolated struct Protocol_V1_CoordToolCall: Sendable {
 
   public var argsJson: String = String()
 
-  /// The Wake's attempt (v1.93).
   public var attempt: Int32 = 0
 
-  /// The turn's number for this call, from 1 (v1.93): a call sent again after a dropped connection is carried out once.
   public var call: Int64 = 0
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -125,7 +122,9 @@ public nonisolated struct Protocol_V1_CoordToolCall: Sendable {
   public init() {}
 }
 
-/// CoordEvents carries the host's live output during a wake (thinking, text, tool calls, in order) for the project chat.
+/// CoordEvents carried its live output.
+///
+/// NOTE: This message was marked as deprecated in the .proto file.
 public nonisolated struct Protocol_V1_CoordEvents: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -135,10 +134,8 @@ public nonisolated struct Protocol_V1_CoordEvents: Sendable {
 
   public var events: [Protocol_V1_StreamEvent] = []
 
-  /// The Wake's attempt (v1.93).
   public var attempt: Int32 = 0
 
-  /// The number of the first event, counting the turn's events from 1 (v1.93): a batch sent again is stored once.
   public var first: Int64 = 0
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -146,7 +143,9 @@ public nonisolated struct Protocol_V1_CoordEvents: Sendable {
   public init() {}
 }
 
-/// CoordToolResult answers CoordToolCall.
+/// CoordToolResult answered CoordToolCall.
+///
+/// NOTE: This message was marked as deprecated in the .proto file.
 public nonisolated struct Protocol_V1_CoordToolResult: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for

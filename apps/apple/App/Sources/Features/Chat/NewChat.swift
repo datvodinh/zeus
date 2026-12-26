@@ -19,7 +19,7 @@ struct NewChat: View {
                 hello(face: false)
                 Color.clear
             }
-            VStack(spacing: 0) { below }.frame(maxWidth: .infinity)
+            ZStack(alignment: .bottom) { below.transition(.opacity) }.frame(maxWidth: .infinity).animation(.fade, value: project.needsRepository)
         }
         .padding(.horizontal, Kit.pick(16, pad: 28, mac: 28))
         .padding(.bottom, Kit.pick(5, pad: 10, mac: 10))
@@ -31,7 +31,8 @@ struct NewChat: View {
     private func hello(face: Bool) -> some View {
         VStack(spacing: 0) {
             if face {
-                Face(project.look, mood: away ? .sleep : .hello, size: Kit.pick(140, pad: 136, mac: 128), seat: .whole)
+                let size = Greeting.face
+                Yields(size: size, least: 56) { Face(project.look, mood: away ? .sleep : .hello, size: size, seat: .whole) }
                     .padding(.bottom, Kit.pick(16, pad: 14, mac: 12))
             }
             Text(project.name)
@@ -50,14 +51,14 @@ struct NewChat: View {
             }
         }
         .multilineTextAlignment(.center)
-        .padding(.vertical, 8)
+        .padding(.vertical, 14)
     }
 
     @ViewBuilder private var below: some View {
         if !project.lostWith.isEmpty {
             EmptyView()
         } else if project.repository.isEmpty {
-            ChooseRepository(project: project)
+            ChooseRepository(project: project, alone: true)
         } else if !facts.away {
             starts.region("first-messages")
         }

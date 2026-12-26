@@ -22,6 +22,9 @@ type entry struct {
 
 func (e entry) String() string { return "[" + e.who + "] " + e.text }
 
+// before is who says a Talk.
+const before = "before this journal"
+
 // step is one step of a turn that a program told of, and call one of our tools that it called.
 type step struct {
 	id, tool, args string
@@ -31,6 +34,7 @@ type step struct {
 // talk is a journal as another agent reads it. It hears an item where a turn took it, not where it was said: a session
 // that was open in between never heard of it.
 type talk struct {
+	o       *Options
 	s       *State
 	entries []entry
 	at      map[string]int   // event -> entry
@@ -47,6 +51,7 @@ type talk struct {
 	boot      string
 	restarted bool
 	goal      string
+	where     string // the rest of a talk that is too long to be told
 }
 
 func read(log []Line) *talk {
@@ -72,10 +77,14 @@ func (t *talk) add(l *Line) {
 	for _, id := range l.Takes {
 		if k := slices.IndexFunc(t.s.Waiting, func(i Item) bool { return i.ID == id }); k >= 0 {
 			i := t.s.Waiting[k]
-			if t.goal == "" && i.Do == "" {
-				t.goal = i.Text
+			by := who(i.From)
+			if isTalk(i) {
+				by = before
 			}
-			t.put(l, who(i.From), i.Text)
+			if t.goal == "" && (i.Do == "" || isTalk(i)) {
+				t.goal = i.Text // a talk begins with it
+			}
+			t.put(l, by, i.Text)
 		}
 	}
 	t.s.Read(l)
@@ -116,7 +125,7 @@ func (t *talk) end(l *Line) {
 		for _, c := range t.loose {
 			if broken(c) {
 				t.put(l, "the app", "The turn ended before this step did, so its result does not come any more. Look before you do it again: "+
-					cut(c.Tool+" "+c.Args, stepMax))
+					deed(c.Tool, c.Args))
 			}
 		}
 		t.loose = slices.DeleteFunc(t.loose, broken)
@@ -149,13 +158,15 @@ func (t *talk) close(l *Line) {
 				k = slices.IndexFunc(calls, func(c Line) bool { return c.Tool == st.tool })
 			}
 		}
-		what := cut(st.tool+" "+st.args, stepMax)
+		what := deed(st.tool, st.args)
 		switch {
 		case k >= 0 && !st.over:
 			t.result(l, &calls[k])
 		case st.over:
 		case st.ours:
 			t.put(l, "the app", "This step did not happen: "+what)
+		case l.Kind == KindGone:
+			t.put(l, "the app", "This step was cut off, and nothing of it runs any more. Look what it has done before you do it again: "+what)
 		default:
 			t.put(l, "the app", "Nobody knows how this step ended, so look before you do it again: "+what)
 		}
@@ -171,7 +182,7 @@ func (t *talk) close(l *Line) {
 
 // result is what came of a call that was carried out.
 func (t *talk) result(l, c *Line) {
-	what := cut(c.Tool+" "+c.Args, stepMax)
+	what := deed(c.Tool, c.Args)
 	if was, ok := t.answers[c.Call]; !ok {
 		t.loose = append(t.loose, *c)
 	} else if a := answer(&was); a.Failed {
@@ -219,7 +230,7 @@ func (t *talk) tool(l *Line, key string, c *pb.ToolCall) {
 		}
 		t.steps = append(t.steps, s)
 		k = len(t.steps) - 1
-		t.put(l, "the agent runs", cut(strings.TrimSpace(c.Tool.GetTitle()+" "+s.args), stepMax))
+		t.put(l, "the agent runs", deed(c.Tool.GetTitle(), s.args))
 	}
 	if finished(c) && !t.steps[k].over {
 		t.steps[k].over = true
@@ -229,6 +240,15 @@ func (t *talk) tool(l *Line, key string, c *pb.ToolCall) {
 		}
 		t.put(l, how, cut(c.Output, stepMax))
 	}
+}
+
+// asWritten is JSON as its author wrote it: the adapters' has <, > and & as numbers. The first pair is for a backslash
+// that stands before what only looks like one.
+var asWritten = strings.NewReplacer(`\\`, `\\`, `\u003c`, "<", `\u003e`, ">", `\u0026`, "&")
+
+// deed is a step as another agent is told it.
+func deed(what, args string) string {
+	return cut(strings.TrimSpace(what+" "+asWritten.Replace(args)), stepMax)
 }
 
 // ownTool is the name of one of our tools in the name a harness gives it.

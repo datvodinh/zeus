@@ -46,3 +46,23 @@ test("words typed while a send is in flight stay in the box when it lands", asyn
   await waitFor(() => expect(send().disabled).toBe(false));
   expect(field().value).toBe("Note 17");
 });
+
+test("on a phone the box takes a second row for the model while you write in it, and one row after", async () => {
+  render(<Composer onSend={() => {}} grows accessory={<button type="button">Opus</button>} />);
+  const line = field().parentElement as HTMLElement;
+  expect(line.className).toBe("line bare grows");
+  await userEvent.click(field());
+  expect(line.classList.contains("tall")).toBe(true);
+  expect(send().disabled).toBe(true);
+  await userEvent.click(screen.getByRole("button", { name: "Opus" }));
+  expect(document.activeElement).toBe(field());
+  expect(line.classList.contains("tall")).toBe(true);
+  field().blur();
+  await waitFor(() => expect(line.classList.contains("tall")).toBe(false));
+});
+
+test("a box without a model stays one row", async () => {
+  render(<Composer onSend={() => {}} grows />);
+  await userEvent.click(field());
+  expect(field().parentElement?.classList.contains("tall")).toBe(false);
+});

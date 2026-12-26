@@ -1,10 +1,9 @@
-import { Button } from "@app/ui";
+import { Button, useDesk } from "@app/ui";
 import { useState } from "react";
 import { NavButton } from "../../components/chrome/NavButton.tsx";
 import { Nothing } from "../../components/chrome/Nothing.tsx";
 import { Page } from "../../components/chrome/Page.tsx";
 import { areOffline, useHostsOff } from "../../hooks/machines/useOff.ts";
-import { useWideWindow } from "../../hooks/page/useWide.ts";
 import { useNow } from "../../hooks/useNow.ts";
 import { useProjects } from "../../hooks/useProjects.ts";
 import { navigate } from "../../lib/router.ts";
@@ -19,7 +18,7 @@ const today = (now: number) =>
   new Date(now).toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
 
 export function AgendaScreen({ on }: { on?: string }) {
-  const wide = useWideWindow();
+  const wide = useDesk();
   const { projects } = useProjects();
   const { list, loaded, reload } = useSchedules(projects.map((p) => p.id));
   const now = useNow(30_000);

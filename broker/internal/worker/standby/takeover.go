@@ -3,6 +3,7 @@ package standby
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"time"
 
 	"example.com/app/broker/internal/gateway/homes"
@@ -19,9 +20,9 @@ func (s *Service) takeovers(ctx context.Context, held []homes.Held, kept map[str
 	var seen map[string]time.Time
 	for _, p := range held {
 		if p.StandbyFor != "" {
-			// It runs on its standby. The computer it was taken for is asked only once it put its old rows aside,
-			// which it does before it is running.
-			if p.StandbyFor != p.Machine && p.Coordinator == p.Machine && s.homes.Running(p.Machine) && s.homes.Running(p.StandbyFor) && time.Now().After(s.later[p.Project]) {
+			// It runs on its standby. The computer it was taken for gets it back once it put its old rows aside, which
+			// it does before it is running, and once what was late in them is reported.
+			if p.StandbyFor != p.Machine && p.Coordinator == p.Machine && s.homes.Running(p.Machine) && s.homes.Running(p.StandbyFor) && time.Now().After(s.later[p.Project]) && s.reported(ctx, p) {
 				s.later[p.Project] = time.Now().Add(retryAfter)
 				body, _ := json.Marshal(tunnel.CopyTake{Project: p.Project, Machine: p.Machine, For: p.StandbyFor})
 				if _, err := s.homes.Ask(ctx, p.Machine, &pb.HostFrame{Kind: tunnel.KindCopyReturn, Body: body}); err != nil {
@@ -61,6 +62,14 @@ func (s *Service) takeovers(ctx context.Context, held []homes.Held, kept map[str
 		}
 		s.logger.Info("standby took the project over", "project", p.Project, "standby", p.Standby, "for", p.Machine, "away", away.String())
 	}
+}
+
+// reported says whether the computer that a project was taken for keeps none of its rows aside any more. The next time
+// it is taken over, the rows set aside then take the place of these.
+func (s *Service) reported(ctx context.Context, p homes.Held) bool {
+	body, err := s.homes.Ask(ctx, p.StandbyFor, &pb.HostFrame{Kind: tunnel.KindLateList})
+	var left []string
+	return err == nil && json.Unmarshal(body, &left) == nil && !slices.Contains(left, p.Project)
 }
 
 // errBack is why a project is not taken: its computer is here again.

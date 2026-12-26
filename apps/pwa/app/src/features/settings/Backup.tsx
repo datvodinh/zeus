@@ -6,7 +6,7 @@ import { Nothing } from "../../components/chrome/Nothing.tsx";
 import { useBackups } from "../../hooks/useBackups.ts";
 import { useClient, useView } from "../../hooks/useClient.ts";
 import { useProjects } from "../../hooks/useProjects.ts";
-import { backupTime } from "../../lib/backup.ts";
+import { backupTime } from "../../lib/settings/backup.ts";
 import { toast } from "../../lib/toast.ts";
 
 export function Backup() {

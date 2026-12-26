@@ -32,6 +32,22 @@ def boards(broker, begin, steps, **extra):
                 note(f"skipped {left.pop(0)[0]}: {e} ({screen()})")
 
 
+def parts(env, role):
+    """Everything of this role in what `snapshot` answered."""
+    found = []
+
+    def walk(x):
+        if isinstance(x, dict):
+            if x.get("role") == role:
+                found.append(x)
+            x = list(x.values())
+        for v in x if isinstance(x, list) else ():
+            walk(v)
+
+    walk(env.get("data"))
+    return found
+
+
 def running():
     run = subprocess.run(["pgrep", "-n", "-f", f"{APP}/Contents/MacOS/"], capture_output=True, text=True, check=False)
     return int(run.stdout.strip() or 0)
@@ -63,6 +79,8 @@ class App:
         if not self.alive():
             self.ended()
             return
+        if self.words.exists():
+            shutil.copy(self.words, OUT / f"log-{self.words.stem}.txt")
         self.words.unlink(missing_ok=True)
         os.kill(self.pid, signal.SIGTERM)
         try:
@@ -128,7 +146,8 @@ class App:
         note(f"window answers after {int(time.time() - began)} s")
 
     def windows(self):
-        """This instance's windows, the largest first (a sheet or a popover is a smaller window of its own)."""
+        """This instance's windows, the largest first (a sheet or a popover is a smaller window of its own). The system
+        keeps an empty one of 500 by 500 beside them, which holds nothing of the app."""
         mine = []
 
         def walk(x):
@@ -142,11 +161,12 @@ class App:
                     walk(v)
 
         walk(ad("list-windows", check=False).get("data"))
-        area = lambda w: (w.get("bounds") or {}).get("width", 0) * (w.get("bounds") or {}).get("height", 0)
-        return sorted(mine, key=area, reverse=True)
+        size = lambda w: ((w.get("bounds") or {}).get("width", 0), (w.get("bounds") or {}).get("height", 0))
+        return sorted((w for w in mine if size(w) != (500, 500)), key=lambda w: size(w)[0] * size(w)[1], reverse=True)
 
     def scope(self, window):
-        return ["--window-id", window["id"]] + (["--app", window["app_name"]] if window.get("app_name") else [])
+        """The window alone: with the app's name beside it, two copies of the app are an ambiguous target."""
+        return ["--window-id", window["id"]]
 
     def matches(self, id="", window=None, name="", role=""):
         args = ["find", *self.scope(window or self.window)]
@@ -162,20 +182,38 @@ class App:
             self.tree(what.replace(" ", "-").replace("/", "-"))
             raise
 
-    def see(self, id="", seconds=30, window=None, name=""):
-        return self.wait(id or name, seconds, lambda: self.matches(id, window, name))
+    def see(self, id="", seconds=30, window=None, name="", other=""):
+        """What has this id, or the `other` one it has in its second form."""
+        return self.wait(id or name, seconds, lambda: self.matches(id, window, name) or (other and self.matches(other, window)))
 
     def held(self, id, seconds=20):
         """The window that holds this: a sheet and a popover are windows of their own."""
         return self.wait(id, seconds, lambda: next((w for w in self.windows() if self.matches(id, w)), None))
 
-    def click(self, id="", words="", seconds=20, window=None, name="", role=""):
-        """Presses the first match whose name has these words (its accessibility press: no pointer, no focus)."""
+    def click(self, id="", words="", seconds=20, window=None, name="", role="", headed=False):
+        """Presses the first match whose name has these words (its accessibility press: no pointer, no focus). Headed, it
+        may open a menu in front of the screen, which only a runner allows."""
         refs = lambda: [m["ref_id"] for m in self.matches(id, window, name, role) if m.get("ref_id") and words in (m.get("name") or "")]
-        ad("click", self.wait(f"{id or name} {words}".strip(), seconds, refs)[0])
+        ad("click", self.wait(f"{id or name} {words}".strip(), seconds, refs)[0], *(["--headed"] if headed else []))
 
-    def write(self, id, words, window=None):
-        ad("set-value", self.see(id, 10, window)[0]["ref_id"], words)
+    def menu(self, window):
+        """The rows of the menu that is open, with what `find` says of a match; the whole answer stays beside the pictures."""
+        env = ad("snapshot", *self.scope(window), "--surface", "menu", "--timeout-ms", "20000", check=False)
+        (OUT / f"menu-{look[0]}-tree.json").write_text(json.dumps(env, indent=1))
+        return parts(env, "menuitem")
+
+    def stands(self):
+        """Where the page's list stands, from 0 at its start to 1 at its end: the value of the window's last scroll bar."""
+        env = ad("snapshot", *self.scope(self.window), "-i", "--compact", "--include-bounds", "--timeout-ms", "20000")
+        bars = [b for b in parts(env, "scrollbar") if b.get("value") not in (None, "")]
+        if not bars:
+            raise Skip("no scroll bar in the window")
+        return float(max(bars, key=lambda b: b["bounds"]["x"])["value"])
+
+    def write(self, id, words, window=None, headed=False):
+        """Fills a field. A message box hears only real keys, which only a runner allows."""
+        ref = self.see(id, 10, window)[0]["ref_id"]
+        ad(*(("type", ref, words, "--headed") if headed else ("set-value", ref, words)))
 
     def tree(self, name):
         """What the window offers, kept beside the pictures when a wait finds nothing."""

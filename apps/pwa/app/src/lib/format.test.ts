@@ -2,7 +2,9 @@ import { describe, expect, test } from "vitest";
 import {
   age,
   clock,
+  count,
   dayTime,
+  doneAt,
   mark,
   midway,
   minutesLeft,
@@ -17,6 +19,10 @@ const at = (y: number, mo: number, d: number, h = 0, mi = 0) => new Date(y, mo -
 const noon = at(2026, 3, 10, 12);
 const own = (h: number, m: number) =>
   new Date(2000, 0, 1, h, m).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
+test("one of a thing is named alone, none and many with an s", () => {
+  expect([0, 1, 2].map((n) => count(n, "file"))).toEqual(["0 files", "1 file", "2 files"]);
+});
 
 test("clock is empty for no time and a time of day otherwise", () => {
   expect(clock(0)).toBe("");
@@ -69,6 +75,14 @@ describe("dayTime", () => {
     expect(out).toContain("2");
     expect(out).not.toMatch(/Today|Tomorrow|Yesterday|Tonight/);
   });
+});
+
+test("a finished thread says the time today, the day before that, and only Done without one", () => {
+  expect(doneAt(at(2026, 3, 10, 9, 5), noon)).toBe("Done at 9:05");
+  expect(doneAt(at(2026, 3, 9, 9, 5), noon)).toBe("Done yesterday");
+  expect(doneAt(at(2026, 3, 6, 9, 5), noon)).toBe("Done Friday");
+  expect(doneAt(at(2026, 1, 2, 9, 5), noon)).toBe("Done Jan 2");
+  expect(doneAt(0, noon)).toBe("Done");
 });
 
 describe("minutesLeft", () => {

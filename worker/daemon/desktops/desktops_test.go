@@ -72,7 +72,6 @@ func TestADesktopClosedWhileItBootsIsNotHandedOut(t *testing.T) {
 	ready := k.ready
 	k.mu.Unlock()
 	k.Close()
-	w.endLife()
 	select {
 	case <-ready:
 	case <-time.After(30 * time.Second):

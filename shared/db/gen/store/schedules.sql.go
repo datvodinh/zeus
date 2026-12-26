@@ -11,9 +11,9 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const addScheduleRun = `-- name: AddScheduleRun :one
-INSERT INTO schedule_runs (id, schedule_id, for_at, state, attempt) VALUES ($1, $2, $3, $4, $5)
-ON CONFLICT (schedule_id, for_at, attempt) DO NOTHING RETURNING id, schedule_id, for_at, state, attempt, machine_id, thread_id, exit_code, log, started_at, ended_at, created_at
+const addScheduleRun = `-- name: AddScheduleRun :exec
+INSERT INTO schedule_runs (id, schedule_id, for_at, state, attempt, allowed) VALUES ($1, $2, $3, $4, $5, $6)
+ON CONFLICT (schedule_id, for_at, attempt) DO NOTHING
 `
 
 type AddScheduleRunParams struct {
@@ -22,41 +22,36 @@ type AddScheduleRunParams struct {
 	ForAt      pgtype.Timestamptz
 	State      string
 	Attempt    int32
+	Allowed    string
 }
 
-func (q *Queries) AddScheduleRun(ctx context.Context, arg AddScheduleRunParams) (ScheduleRun, error) {
-	row := q.db.QueryRow(ctx, addScheduleRun,
+func (q *Queries) AddScheduleRun(ctx context.Context, arg AddScheduleRunParams) error {
+	_, err := q.db.Exec(ctx, addScheduleRun,
 		arg.ID,
 		arg.ScheduleID,
 		arg.ForAt,
 		arg.State,
 		arg.Attempt,
+		arg.Allowed,
 	)
-	var i ScheduleRun
-	err := row.Scan(
-		&i.ID,
-		&i.ScheduleID,
-		&i.ForAt,
-		&i.State,
-		&i.Attempt,
-		&i.MachineID,
-		&i.ThreadID,
-		&i.ExitCode,
-		&i.Log,
-		&i.StartedAt,
-		&i.EndedAt,
-		&i.CreatedAt,
-	)
-	return i, err
+	return err
 }
 
-const claimDueSchedules = `-- name: ClaimDueSchedules :many
-SELECT id, project_id, body, state, next_run_at, created_at, path, mirrored, rendered FROM schedules WHERE state = 'active' AND next_run_at <= now() ORDER BY next_run_at LIMIT 20 FOR UPDATE SKIP LOCKED
+const deleteSchedule = `-- name: DeleteSchedule :exec
+DELETE FROM schedules WHERE id = $1
 `
 
-// Every broker replica ticks; SKIP LOCKED makes each due schedule fire once.
-func (q *Queries) ClaimDueSchedules(ctx context.Context) ([]Schedule, error) {
-	rows, err := q.db.Query(ctx, claimDueSchedules)
+func (q *Queries) DeleteSchedule(ctx context.Context, id string) error {
+	_, err := q.db.Exec(ctx, deleteSchedule, id)
+	return err
+}
+
+const dueSchedules = `-- name: DueSchedules :many
+SELECT id, project_id, body, state, next_run_at, created_at, path, mirrored, rendered FROM schedules WHERE state = 'active' AND next_run_at <= now() ORDER BY next_run_at
+`
+
+func (q *Queries) DueSchedules(ctx context.Context) ([]Schedule, error) {
+	rows, err := q.db.Query(ctx, dueSchedules)
 	if err != nil {
 		return nil, err
 	}
@@ -85,13 +80,33 @@ func (q *Queries) ClaimDueSchedules(ctx context.Context) ([]Schedule, error) {
 	return items, nil
 }
 
-const deleteSchedule = `-- name: DeleteSchedule :exec
-DELETE FROM schedules WHERE id = $1
+const endScheduleRun = `-- name: EndScheduleRun :execrows
+UPDATE schedule_runs SET state = $2, exit_code = $3, log = $4, machine_id = $5, ended_at = $6
+WHERE id = $1 AND state IN ('queued', 'running')
 `
 
-func (q *Queries) DeleteSchedule(ctx context.Context, id string) error {
-	_, err := q.db.Exec(ctx, deleteSchedule, id)
-	return err
+type EndScheduleRunParams struct {
+	ID        string
+	State     string
+	ExitCode  int32
+	Log       string
+	MachineID pgtype.Text
+	EndedAt   pgtype.Timestamptz
+}
+
+func (q *Queries) EndScheduleRun(ctx context.Context, arg EndScheduleRunParams) (int64, error) {
+	result, err := q.db.Exec(ctx, endScheduleRun,
+		arg.ID,
+		arg.State,
+		arg.ExitCode,
+		arg.Log,
+		arg.MachineID,
+		arg.EndedAt,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const getSchedule = `-- name: GetSchedule :one
@@ -111,30 +126,6 @@ func (q *Queries) GetSchedule(ctx context.Context, id string) (Schedule, error) 
 		&i.Path,
 		&i.Mirrored,
 		&i.Rendered,
-	)
-	return i, err
-}
-
-const getScheduleRun = `-- name: GetScheduleRun :one
-SELECT id, schedule_id, for_at, state, attempt, machine_id, thread_id, exit_code, log, started_at, ended_at, created_at FROM schedule_runs WHERE id = $1
-`
-
-func (q *Queries) GetScheduleRun(ctx context.Context, id string) (ScheduleRun, error) {
-	row := q.db.QueryRow(ctx, getScheduleRun, id)
-	var i ScheduleRun
-	err := row.Scan(
-		&i.ID,
-		&i.ScheduleID,
-		&i.ForAt,
-		&i.State,
-		&i.Attempt,
-		&i.MachineID,
-		&i.ThreadID,
-		&i.ExitCode,
-		&i.Log,
-		&i.StartedAt,
-		&i.EndedAt,
-		&i.CreatedAt,
 	)
 	return i, err
 }
@@ -174,23 +165,12 @@ func (q *Queries) ListAllSchedules(ctx context.Context) ([]Schedule, error) {
 }
 
 const listScheduleRuns = `-- name: ListScheduleRuns :many
-SELECT r.id, r.schedule_id, r.for_at, r.state, r.attempt, r.machine_id, r.thread_id, r.exit_code, r.log, r.started_at, r.ended_at, r.created_at, coalesce(m.name, '') AS machine_name FROM schedule_runs r LEFT JOIN machines m ON m.id = r.machine_id
+SELECT r.id, r.schedule_id, r.for_at, r.state, r.attempt, r.machine_id, r.thread_id, r.exit_code, r.log, r.started_at, r.ended_at, r.created_at, r.allowed, coalesce(m.name, '') AS machine_name FROM schedule_runs r LEFT JOIN machines m ON m.id = r.machine_id
 WHERE r.schedule_id = $1 ORDER BY r.for_at DESC, r.attempt DESC LIMIT 50
 `
 
 type ListScheduleRunsRow struct {
-	ID          string
-	ScheduleID  string
-	ForAt       pgtype.Timestamptz
-	State       string
-	Attempt     int32
-	MachineID   pgtype.Text
-	ThreadID    pgtype.Text
-	ExitCode    int32
-	Log         string
-	StartedAt   pgtype.Timestamptz
-	EndedAt     pgtype.Timestamptz
-	CreatedAt   pgtype.Timestamptz
+	ScheduleRun ScheduleRun
 	MachineName string
 }
 
@@ -204,18 +184,19 @@ func (q *Queries) ListScheduleRuns(ctx context.Context, scheduleID string) ([]Li
 	for rows.Next() {
 		var i ListScheduleRunsRow
 		if err := rows.Scan(
-			&i.ID,
-			&i.ScheduleID,
-			&i.ForAt,
-			&i.State,
-			&i.Attempt,
-			&i.MachineID,
-			&i.ThreadID,
-			&i.ExitCode,
-			&i.Log,
-			&i.StartedAt,
-			&i.EndedAt,
-			&i.CreatedAt,
+			&i.ScheduleRun.ID,
+			&i.ScheduleRun.ScheduleID,
+			&i.ScheduleRun.ForAt,
+			&i.ScheduleRun.State,
+			&i.ScheduleRun.Attempt,
+			&i.ScheduleRun.MachineID,
+			&i.ScheduleRun.ThreadID,
+			&i.ScheduleRun.ExitCode,
+			&i.ScheduleRun.Log,
+			&i.ScheduleRun.StartedAt,
+			&i.ScheduleRun.EndedAt,
+			&i.ScheduleRun.CreatedAt,
+			&i.ScheduleRun.Allowed,
 			&i.MachineName,
 		); err != nil {
 			return nil, err
@@ -262,6 +243,75 @@ func (q *Queries) ListSchedules(ctx context.Context, projectID string) ([]Schedu
 	return items, nil
 }
 
+const openScheduleRuns = `-- name: OpenScheduleRuns :many
+SELECT r.id, r.schedule_id, r.for_at, r.state, r.attempt, r.machine_id, r.thread_id, r.exit_code, r.log, r.started_at, r.ended_at, r.created_at, r.allowed, s.id, s.project_id, s.body, s.state, s.next_run_at, s.created_at, s.path, s.mirrored, s.rendered, coalesce(t.in_turn OR t.state = 'paused', false)::bool AS at_work,
+  coalesce(t.state, 'failed')::text AS thread_state, coalesce(t.harness, '')::text AS harness,
+  coalesce(l.machine_id, '')::text AS machine, coalesce(l.state = 'failed', false)::bool AS never_began
+FROM schedule_runs r JOIN schedules s ON s.id = r.schedule_id LEFT JOIN threads t ON t.id = r.thread_id
+LEFT JOIN LATERAL (SELECT u.machine_id, u.state FROM runs u WHERE u.thread_id = r.thread_id ORDER BY u.created_at DESC LIMIT 1) l ON true
+WHERE r.state IN ('queued', 'running') ORDER BY r.thread_id IS NULL, r.for_at, r.attempt
+`
+
+type OpenScheduleRunsRow struct {
+	ScheduleRun ScheduleRun
+	Schedule    Schedule
+	AtWork      bool
+	ThreadState string
+	Harness     string
+	Machine     string
+	NeverBegan  bool
+}
+
+// Every run that is not over, those with a thread first and then the oldest, with how its thread stands: at_work also
+// while that waits for a machine, and never_began when no machine could begin its last run.
+func (q *Queries) OpenScheduleRuns(ctx context.Context) ([]OpenScheduleRunsRow, error) {
+	rows, err := q.db.Query(ctx, openScheduleRuns)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []OpenScheduleRunsRow
+	for rows.Next() {
+		var i OpenScheduleRunsRow
+		if err := rows.Scan(
+			&i.ScheduleRun.ID,
+			&i.ScheduleRun.ScheduleID,
+			&i.ScheduleRun.ForAt,
+			&i.ScheduleRun.State,
+			&i.ScheduleRun.Attempt,
+			&i.ScheduleRun.MachineID,
+			&i.ScheduleRun.ThreadID,
+			&i.ScheduleRun.ExitCode,
+			&i.ScheduleRun.Log,
+			&i.ScheduleRun.StartedAt,
+			&i.ScheduleRun.EndedAt,
+			&i.ScheduleRun.CreatedAt,
+			&i.ScheduleRun.Allowed,
+			&i.Schedule.ID,
+			&i.Schedule.ProjectID,
+			&i.Schedule.Body,
+			&i.Schedule.State,
+			&i.Schedule.NextRunAt,
+			&i.Schedule.CreatedAt,
+			&i.Schedule.Path,
+			&i.Schedule.Mirrored,
+			&i.Schedule.Rendered,
+			&i.AtWork,
+			&i.ThreadState,
+			&i.Harness,
+			&i.Machine,
+			&i.NeverBegan,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const putSchedule = `-- name: PutSchedule :exec
 INSERT INTO schedules (id, project_id, body, state, next_run_at) VALUES ($1, $2, $3, $4, $5)
 ON CONFLICT (id) DO UPDATE SET body = $3, state = $4, next_run_at = $5
@@ -287,7 +337,7 @@ func (q *Queries) PutSchedule(ctx context.Context, arg PutScheduleParams) error 
 }
 
 const runningScheduleRuns = `-- name: RunningScheduleRuns :many
-SELECT id, schedule_id, for_at, state, attempt, machine_id, thread_id, exit_code, log, started_at, ended_at, created_at FROM schedule_runs WHERE schedule_id = $1 AND state IN ('queued', 'running')
+SELECT id, schedule_id, for_at, state, attempt, machine_id, thread_id, exit_code, log, started_at, ended_at, created_at, allowed FROM schedule_runs WHERE schedule_id = $1 AND state IN ('queued', 'running')
 `
 
 func (q *Queries) RunningScheduleRuns(ctx context.Context, scheduleID string) ([]ScheduleRun, error) {
@@ -312,6 +362,7 @@ func (q *Queries) RunningScheduleRuns(ctx context.Context, scheduleID string) ([
 			&i.StartedAt,
 			&i.EndedAt,
 			&i.CreatedAt,
+			&i.Allowed,
 		); err != nil {
 			return nil, err
 		}
@@ -324,7 +375,7 @@ func (q *Queries) RunningScheduleRuns(ctx context.Context, scheduleID string) ([
 }
 
 const scheduleRunByThread = `-- name: ScheduleRunByThread :one
-SELECT id, schedule_id, for_at, state, attempt, machine_id, thread_id, exit_code, log, started_at, ended_at, created_at FROM schedule_runs WHERE thread_id = $1 ORDER BY created_at DESC LIMIT 1
+SELECT id, schedule_id, for_at, state, attempt, machine_id, thread_id, exit_code, log, started_at, ended_at, created_at, allowed FROM schedule_runs WHERE thread_id = $1 ORDER BY created_at DESC LIMIT 1
 `
 
 func (q *Queries) ScheduleRunByThread(ctx context.Context, threadID pgtype.Text) (ScheduleRun, error) {
@@ -343,49 +394,45 @@ func (q *Queries) ScheduleRunByThread(ctx context.Context, threadID pgtype.Text)
 		&i.StartedAt,
 		&i.EndedAt,
 		&i.CreatedAt,
+		&i.Allowed,
 	)
 	return i, err
 }
 
-const setScheduleNext = `-- name: SetScheduleNext :exec
-UPDATE schedules SET next_run_at = $2 WHERE id = $1
+const setScheduleNext = `-- name: SetScheduleNext :execrows
+UPDATE schedules SET next_run_at = $2 WHERE id = $1 AND state = 'active' AND next_run_at = $3
 `
 
 type SetScheduleNextParams struct {
-	ID        string
-	NextRunAt pgtype.Timestamptz
+	ID   string
+	Next pgtype.Timestamptz
+	Due  pgtype.Timestamptz
 }
 
-func (q *Queries) SetScheduleNext(ctx context.Context, arg SetScheduleNextParams) error {
-	_, err := q.db.Exec(ctx, setScheduleNext, arg.ID, arg.NextRunAt)
-	return err
+// The next time of a schedule whose time has come, unless the schedule was changed since that was read.
+func (q *Queries) SetScheduleNext(ctx context.Context, arg SetScheduleNextParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setScheduleNext, arg.ID, arg.Next, arg.Due)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
-const updateScheduleRun = `-- name: UpdateScheduleRun :exec
-UPDATE schedule_runs SET state = $2, machine_id = coalesce($4, machine_id), thread_id = coalesce($5, thread_id),
-  exit_code = $3, log = CASE WHEN $6::text = '' THEN log ELSE $6::text END,
-  started_at = coalesce(started_at, CASE WHEN $2 = 'running' THEN now() END),
-  ended_at = CASE WHEN $2 IN ('succeeded', 'failed', 'timed_out', 'missed', 'skipped') THEN now() ELSE ended_at END
-WHERE id = $1
+const startScheduleRun = `-- name: StartScheduleRun :execrows
+UPDATE schedule_runs SET state = 'running', thread_id = $3, started_at = $2
+WHERE id = $1 AND state IN ('queued', 'running') AND thread_id IS NULL
 `
 
-type UpdateScheduleRunParams struct {
+type StartScheduleRunParams struct {
 	ID        string
-	State     string
-	ExitCode  int32
-	MachineID pgtype.Text
-	ThreadID  pgtype.Text
-	Log       string
+	StartedAt pgtype.Timestamptz
+	Thread    pgtype.Text
 }
 
-func (q *Queries) UpdateScheduleRun(ctx context.Context, arg UpdateScheduleRunParams) error {
-	_, err := q.db.Exec(ctx, updateScheduleRun,
-		arg.ID,
-		arg.State,
-		arg.ExitCode,
-		arg.MachineID,
-		arg.ThreadID,
-		arg.Log,
-	)
-	return err
+func (q *Queries) StartScheduleRun(ctx context.Context, arg StartScheduleRunParams) (int64, error) {
+	result, err := q.db.Exec(ctx, startScheduleRun, arg.ID, arg.StartedAt, arg.Thread)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }

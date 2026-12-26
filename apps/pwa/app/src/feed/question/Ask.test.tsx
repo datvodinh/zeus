@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { AuthContext } from "../../hooks/useAuth.ts";
 import { keepDraft } from "../../lib/drafts.ts";
+import { clearLater } from "../../lib/later.ts";
 import { hideToast, useToast } from "../../lib/toast.ts";
 import { FakeClient } from "../../test/fakeClient.ts";
 import { item } from "../../test/feedItems.ts";
@@ -11,7 +12,6 @@ import { wrapper } from "../../test/render.tsx";
 import { fleetView, machineVm, questionVm } from "../../test/vm.ts";
 import { Answered } from "./Answered.tsx";
 import { AskOr, useOpenQuestions } from "./AskOr.tsx";
-import { undoAnswer } from "./held.ts";
 
 vi.mock("@app/client", async (orig) => ({
   ...(await orig<typeof import("@app/client")>()),
@@ -23,7 +23,7 @@ beforeEach(() => {
   vi.mocked(stepUp).mockReset().mockResolvedValue(undefined);
 });
 afterEach(() => {
-  undoAnswer("q1");
+  clearLater();
   keepDraft("chat:p1", "");
   hideToast();
   vi.useRealTimers();
@@ -36,7 +36,7 @@ function Chat({ qs }: { qs: QuestionVm[] }) {
       {qs.map((q) => (
         <Answered key={q.id} q={q} from="chat" />
       ))}
-      <AskOr open={open} stream="chat:p1" from="chat">
+      <AskOr open={open} stream="chat:p1" project="p1" from="chat">
         {(tucked) => (
           <div data-testid="box">
             {tucked}

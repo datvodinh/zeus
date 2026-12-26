@@ -54,6 +54,7 @@ struct ChangePage: View {
                         .id(file.path)
                     }
                 }
+                .animation(.fade, value: change.loaded)
                 .overlayPreferenceValue(HeldLines.Key.self) { held in
                     if let held { LinesMenu(held: held, thread: change.thread(client)).onChange(of: stage) { _, _ in held.close() } }
                 }

@@ -58,13 +58,13 @@ type bucketStage struct {
 	fail bool
 }
 
-func (b *bucketStage) stage(_ context.Context, project, thread, p, path, sum string) (key string, size int64, err error) {
+func (b *bucketStage) stage(_ context.Context, project, thread string, dir *os.Root, p, sum string) (key string, size int64, err error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	if b.fail {
 		return "", 0, errors.New("the bucket did not answer")
 	}
-	body, err := os.ReadFile(path)
+	body, err := dir.ReadFile(p)
 	if err != nil || sumOf(body) != sum {
 		return "", 0, errors.New("the file changed while it was sent")
 	}

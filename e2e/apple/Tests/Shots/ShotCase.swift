@@ -22,9 +22,23 @@ class ShotCase: AppCase {
         add(picture)
     }
 
-    func film(_ board: String, _ seconds: TimeInterval = 5) {
-        print("RECORD:\(board)")
-        rest(seconds)
+    /// A film of a walk, kept with the run as `P<board>.mov` or `D<board>.mov`: `films.py` records while the log is
+    /// between ROLL and CUT. `slow` plays every movement ten times slower, to see what happens inside it.
+    func film(_ board: String, slow: Bool = false, _ walk: @MainActor () async throws -> Void) async rethrows {
+        if slow { say("SLOW:1") }
+        say("ROLL:\(board)")
+        rest(3)
+        try await walk()
+        rest(1)
+        say("CUT:\(board)")
+        if slow { say("SLOW:0") }
+        rest(3)
+    }
+
+    /// `films.py` reads the log while the test runs, so the line must not wait in a buffer.
+    private func say(_ line: String) {
+        print(line)
+        fflush(nil)
     }
 
     func one(_ id: String, _ label: String = "") -> XCUIElement {
@@ -57,9 +71,9 @@ class ShotCase: AppCase {
 
     func at(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate { app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)) }
 
-    /// Closes an open menu.
+    /// Closes an open menu or popover. An iPad's top edge is the system's own.
     func outside() {
-        at(0.5, 0.03).tap()
+        at(0.5, wide ? 0.065 : 0.03).tap()
         rest(1.5)
     }
 

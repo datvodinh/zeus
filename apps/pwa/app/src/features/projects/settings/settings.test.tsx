@@ -69,6 +69,20 @@ test("the page tells the code, where it runs, and how many machines it may alway
   expect(row("project-machines")).toBe("Machines2 of 3");
 });
 
+test("a project without a repository chooses it here, also once the card in its chat is closed", async () => {
+  const client = new FakeClient().on("repositoryList", () => ({
+    case: "repositories",
+    value: { app: true, owners: ["acme"], repositories: [{ name: "acme/site", private: true, takenBy: "" }] },
+  }));
+  show({ client, projects: [project({ closed: ["repository"] })] });
+  expect(row("project-code")).toBe("CodeNone");
+  await userEvent.click(screen.getByTestId("project-code"));
+  await userEvent.click(await screen.findByRole("radio", { name: /site/ }));
+  await userEvent.click(screen.getByTestId("sheet-primary"));
+  await waitFor(() => expect(screen.queryByTestId("choose-repository-sheet")).toBeNull());
+  expect(client.sentOf("projectUpdate")).toEqual([expect.objectContaining({ repository: "acme/site" })]);
+});
+
 test("a new name is saved when you leave its field, with all the project already has", async () => {
   const { client, reloadProjects } = show();
   const name = screen.getByTestId("project-name");

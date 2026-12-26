@@ -19,12 +19,16 @@ type work struct {
 	err  error
 }
 
-// unknown is what an agent hears of a call that was begun before the project's side was started again.
-const unknown = "Nobody knows whether this was done: the app was started again meanwhile. Look before you do it again."
+// ErrUnknown is what an agent hears of a call that was begun before the project's side was started again.
+var ErrUnknown = errors.New("Nobody knows whether this was done: the app was started again meanwhile. Look before you do it again.") //nolint:revive,staticcheck // an agent reads it as a sentence
+
+// Do carries out a call. again says that it was begun already, before the project's side was started again: one that cannot
+// go on with that is ErrUnknown.
+type Do func(ctx context.Context, again bool) (string, error)
 
 // Call has do carry out a call of one of our tools: once, however often it is sent, and only when the journal has its
 // line. Who sends it again gets what came of it. do goes on when the one who sent it is gone.
-func (s *Service) Call(ctx context.Context, agent, run, id string, line uint64, do func(context.Context) (string, error)) (*pb.AgentToolResult, error) {
+func (s *Service) Call(ctx context.Context, agent, run, id string, line uint64, do Do) (*pb.AgentToolResult, error) {
 	for {
 		if err := s.shown(ctx, agent, run, line); err != nil {
 			return nil, err
@@ -95,12 +99,12 @@ var (
 	errNobody = wire.Errf("conflict", "nobody waits for this call any more")
 )
 
-func (s *Service) once(ctx context.Context, agent, run, id string, line uint64, do func(context.Context) (string, error)) (*pb.AgentToolResult, error) {
+func (s *Service) once(ctx context.Context, agent, run, id string, line uint64, do Do) (*pb.AgentToolResult, error) {
 	n, err := s.q.AddCall(ctx, store.AddCallParams{Agent: agent, Run: run, ID: id, Line: int64(line)})
 	if err != nil {
 		return nil, err
 	}
-	was := &pb.AgentToolResult{Refused: unknown}
+	was := &pb.AgentToolResult{}
 	if n == 0 {
 		c, err := s.q.GetCall(ctx, store.GetCallParams{Agent: agent, ID: id})
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -111,10 +115,9 @@ func (s *Service) once(ctx context.Context, agent, run, id string, line uint64, 
 		if c.Answer != nil {
 			return was, jsonIn.Unmarshal(c.Answer, was)
 		}
-	} else if text, err := do(ctx); err != nil {
+	}
+	if was.ResultJson, err = do(ctx, n == 0); err != nil {
 		was = &pb.AgentToolResult{Refused: err.Error()}
-	} else {
-		was = &pb.AgentToolResult{ResultJson: text}
 	}
 	b, err := pack(was)
 	if err != nil {

@@ -12,7 +12,12 @@ import Testing
                 PatchLine(kind: .add, new: 45, text: "new one"), PatchLine(kind: .same, old: 47, new: 46, text: "total")
             ])
         #expect(Patch.lines("").isEmpty)
-        #expect(Patch.lines(String(repeating: "+x\n", count: 5000)).count == Patch.most)
+    }
+
+    @Test func aLongPatchStopsAtTheMostLinesShown() {
+        let long = "\\ No newline at end of file\n" + String(repeating: "+x\n", count: 5000)
+        #expect(Patch.lines(long).count == Patch.most)
+        #expect(Patch.lines("+\tx").map(\.text) == ["    x"])
     }
 
     @Test func sideBySideWhatWentStandsAgainstWhatCame() {

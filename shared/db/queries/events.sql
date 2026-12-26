@@ -1,10 +1,3 @@
--- name: NextSeq :one
-INSERT INTO stream_heads (stream, seq) VALUES ($1, 1)
-ON CONFLICT (stream) DO UPDATE SET seq = stream_heads.seq + 1 RETURNING seq;
-
--- name: InsertEvent :exec
-INSERT INTO events (stream, seq, id, kind, ts, body) VALUES ($1, $2, $3, $4, $5, $6);
-
 -- name: EventsSince :many
 SELECT * FROM events WHERE stream = $1 AND seq > $2 ORDER BY seq LIMIT $3;
 

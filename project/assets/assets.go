@@ -25,9 +25,6 @@ type Config struct {
 	Prefix string
 }
 
-// Use reports whether a bucket is named.
-func (c Config) Use() bool { return c.Endpoint != "" && c.Bucket != "" }
-
 // Store reads and writes the projects' folders.
 type Store struct {
 	c      *minio.Client

@@ -3,11 +3,12 @@ import SwiftUI
 extension Theme {
     public static func rounded(_ radius: CGFloat) -> RoundedRectangle { RoundedRectangle(cornerRadius: radius, style: .continuous) }
 
-    static let litTop = line(dark: 0.13, light: 0.03)
+    static let litTop = line(dark: 0.1, light: 0)
     static let litSide = line(dark: 0.03, light: 0.03)
 }
 
 struct Lit<S: InsettableShape>: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
     let shape: S
     let fill: Color
     let on: Bool
@@ -20,9 +21,15 @@ struct Lit<S: InsettableShape>: ViewModifier {
                     .shadow(color: Theme.shadow(dark: 0, light: on ? 0.035 : 0), radius: 10, y: 6)
             }
             .overlay {
-                shape.strokeBorder(LinearGradient(colors: [Theme.litTop, Theme.litSide], startPoint: .top, endPoint: .center), lineWidth: 0.5)
-                    .opacity(on ? 1 : 0)
-                    .allowsHitTesting(false)
+                ZStack {
+                    shape.strokeBorder(Theme.litSide, lineWidth: 0.5)
+                    if scheme == .dark {
+                        shape.strokeBorder(Theme.litTop, lineWidth: 0.5)
+                            .mask { LinearGradient(colors: [Theme.mask, .clear], startPoint: .top, endPoint: .center) }
+                    }
+                }
+                .opacity(on ? 1 : 0)
+                .allowsHitTesting(false)
             }
     }
 }

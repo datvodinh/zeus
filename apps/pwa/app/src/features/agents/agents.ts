@@ -1,7 +1,7 @@
 import type { MachineVm, UsageVm } from "@app/client";
 import type { Agent, CoordinatorHost, Machine, MachineSignIn, Settings } from "@app/protocol";
 import { keptOff } from "../../components/agents/allow.ts";
-import { signsIn } from "../../components/agents/SignInSheet.tsx";
+import { signsIn } from "../../components/agents/signin/ways.ts";
 import { signInOn } from "../../components/agents/signs.ts";
 import { clock } from "../../lib/format.ts";
 import { harnessName } from "../../lib/names.ts";
@@ -14,7 +14,7 @@ export interface Limit {
   resetsMs: number;
 }
 
-export interface Limits {
+interface Limits {
   session?: Limit;
   week?: Limit;
   key?: { spent: number; cap: number };
@@ -70,7 +70,7 @@ export function limitsOf(usage: UsageVm[], harness: string, now: number): Limits
   };
 }
 
-export function busyWords(hosts: CoordinatorHost[], i: number, modelName: (id: string) => string): string {
+function busyWords(hosts: CoordinatorHost[], i: number, modelName: (id: string) => string): string {
   const before = hosts[i - 1];
   if (!before) return "";
   const same = before.harness === hosts[i]?.harness;

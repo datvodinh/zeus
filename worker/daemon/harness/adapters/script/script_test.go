@@ -64,28 +64,28 @@ func collect(t *testing.T, p harness.Process) result {
 	}
 }
 
-func run(t *testing.T, s harness.Spec) result {
+// begin has a script run a command.
+func begin(t *testing.T, command string) harness.Process {
 	t.Helper()
 	needSh(t)
-	p, err := Adapter{}.Start(context.Background(), s)
-	if err != nil {
-		t.Fatalf("Start: %v", err)
+	p, err := Adapter{}.Start(context.Background(), harness.Spec{})
+	if err == nil {
+		err = p.Send(context.Background(), command)
 	}
-	return collect(t, p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return p
 }
 
 func TestKillAndInterruptEndARunningScript(t *testing.T) {
 	t.Parallel()
-	needSh(t)
 	for name, stop := range map[string]func(harness.Process){
 		"kill":      func(p harness.Process) { p.Kill() },
 		"interrupt": func(p harness.Process) { _ = p.Interrupt(context.Background()) },
 		"twice":     func(p harness.Process) { p.Kill(); p.Kill() },
 	} {
-		p, err := Adapter{}.Start(context.Background(), harness.Spec{Prompt: "sleep 300"})
-		if err != nil {
-			t.Fatal(err)
-		}
+		p := begin(t, "sleep 300")
 		stop(p)
 		r := collect(t, p)
 		if r.last().GetStatus() != "failed" || r.reason != "error" {
@@ -96,11 +96,7 @@ func TestKillAndInterruptEndARunningScript(t *testing.T) {
 
 func TestAScriptTakesNoMessagesAndIgnoresAModel(t *testing.T) {
 	t.Parallel()
-	needSh(t)
-	p, err := Adapter{}.Start(context.Background(), harness.Spec{Prompt: "true"})
-	if err != nil {
-		t.Fatal(err)
-	}
+	p := begin(t, "true")
 	if err := p.Send(context.Background(), "hello"); err == nil {
 		t.Error("Send to a script returned no error")
 	}
@@ -110,9 +106,50 @@ func TestAScriptTakesNoMessagesAndIgnoresAModel(t *testing.T) {
 	collect(t, p)
 }
 
+// A script can be started before anybody has said what its command is. The first text is that, and its time begins then.
+func TestTheFirstTextIsTheCommand(t *testing.T) {
+	t.Parallel()
+	needSh(t)
+	open := func(s harness.Spec) harness.Process {
+		p, err := Adapter{}.Start(t.Context(), s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	send := func(p harness.Process, text string) error { return p.Send(t.Context(), text) }
+
+	p := open(harness.Spec{Timeout: time.Second})
+	time.Sleep(1100 * time.Millisecond)
+	if err := send(p, ""); err == nil {
+		t.Error("it runs nothing at all")
+	}
+	if err := send(p, "echo one"); err != nil {
+		t.Fatal(err)
+	}
+	if err := send(p, "echo two"); err == nil {
+		t.Error("it takes another command")
+	}
+	if r := collect(t, p); r.last().GetOutput() != "one\n" || r.reason != "completed" || r.last().GetTool().GetTitle() != "echo one" {
+		t.Errorf("it ends %q with %v", r.reason, r.last())
+	}
+
+	none := open(harness.Spec{Binary: "/nonexistent/sh"})
+	if err := send(none, "echo one"); err == nil {
+		t.Error("it runs without a shell")
+	}
+	none.Kill()
+	if r := collect(t, none); len(r.order) > 0 {
+		t.Errorf("one that never ran says %q", r.order)
+	}
+	if err := send(none, "echo one"); err == nil {
+		t.Error("it runs after its end")
+	}
+}
+
 func TestLongOutputKeepsItsTail(t *testing.T) {
 	t.Parallel()
-	r := run(t, harness.Spec{Prompt: `i=0; while [ $i -lt 3000 ]; do echo "line $i padding padding padding padding padding"; i=$((i+1)); done; echo THE-END`})
+	r := collect(t, begin(t, `i=0; while [ $i -lt 3000 ]; do echo "line $i padding padding padding padding padding"; i=$((i+1)); done; echo THE-END`))
 	out := r.last().GetOutput()
 	if len(out) > maxOutput+1024 {
 		t.Errorf("output is %d bytes, over the %d limit", len(out), maxOutput)

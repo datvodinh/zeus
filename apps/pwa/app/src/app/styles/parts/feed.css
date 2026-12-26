@@ -1,17 +1,15 @@
-.turn.new {
+.turn.new,
+.when.new,
+.alive.new {
   animation: turn-in var(--settle);
 }
 @keyframes turn-in {
   from {
     opacity: 0;
-    transform: translateY(14px);
   }
 }
 .turn > .under:first-child {
   margin-top: 0;
-}
-.me {
-  transition: opacity var(--fade);
 }
 button.quietline {
   font-weight: 600;
@@ -74,6 +72,15 @@ button.quietline {
 .says > .mtools {
   left: calc(100% + 6px);
 }
+.plainsay > .mtools,
+.slim .says > .mtools {
+  top: -24px;
+  left: max(100% - 116px, 0px);
+  box-shadow: var(--lit);
+}
+.plainsay > .mtools {
+  top: -28px;
+}
 .mtools > button {
   display: grid;
   place-items: center;
@@ -85,13 +92,13 @@ button.quietline {
   background: var(--lens);
   color: var(--t1);
 }
-:is(.me, .says):hover > .mtools,
+:is(.me, .says, .plainsay):hover > .mtools,
 .mtools:focus-within {
   opacity: 1;
   visibility: visible;
   transition: opacity 0.12s ease-out;
 }
-:is(.me, .says)[data-lit] > .mtools {
+:is(.me, .says, .plainsay)[data-lit] > .mtools {
   visibility: hidden;
   transition: none;
 }
@@ -108,8 +115,14 @@ button.quietline {
 .sent.wait {
   opacity: var(--wait);
 }
-.sent > :is(.photo, .file) {
+.sent > .photo {
   width: 148px;
+}
+.sent > .fchip {
+  --h: 46px;
+}
+[data-desk] .sent > .fchip {
+  --h: 34px;
 }
 .photo {
   aspect-ratio: 4 / 3;
@@ -133,15 +146,8 @@ button.quietline {
   max-width: 100%;
   max-height: 280px;
 }
-.feed .files {
-  align-self: stretch;
-  padding: 0;
-}
 [data-desk] .sent {
   max-width: 72%;
-}
-[data-desk] .feed .files {
-  grid-template-columns: repeat(auto-fill, minmax(150px, 216px));
 }
 
 .tray {
@@ -173,14 +179,30 @@ button.quietline {
 .held-file:is(.uploading, .failed) > .pv {
   opacity: 0.5;
 }
-.held-file > .nm {
-  display: block;
-  margin: 4px 4px 0;
-  color: var(--t2);
-  font-size: var(--small);
-  line-height: var(--small-l);
-  font-weight: 500;
-  text-align: center;
+.held-file.named {
+  width: auto;
+  max-width: 220px;
+}
+.held-file.named > .pv {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 69px;
+  padding: 0 34px 0 12px;
+  aspect-ratio: auto;
+}
+.held-file.named:is(.uploading, .failed) > .pv {
+  opacity: 1;
+}
+.held-file.named:is(.uploading, .failed) .front {
+  visibility: hidden;
+}
+.held-file .front {
+  width: var(--lead);
+}
+.held-file.named > :is(.ring, .again) {
+  left: 12px;
+  width: var(--lead);
 }
 .held-file > :is(.ring, .again) {
   position: absolute;
@@ -223,25 +245,6 @@ button.quietline {
 .ask {
   display: block;
 }
-.tuck {
-  position: absolute;
-  right: 14px;
-  top: 14px;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  color: var(--t2);
-}
-.tuck::after {
-  content: "";
-  position: absolute;
-  inset: -6px;
-}
-.ask:has(> .tuck) > .words {
-  padding-right: 48px;
-}
 .q.long {
   font-size: var(--voice);
   line-height: var(--voice-l);
@@ -279,22 +282,6 @@ button.quietline {
   display: flex;
   align-items: center;
   gap: 10px;
-}
-[data-desk] .tuck {
-  right: 12px;
-  top: 12px;
-  width: 26px;
-  height: 26px;
-  transition:
-    background-color 0.12s,
-    color 0.12s;
-}
-[data-desk] .tuck:hover {
-  background: var(--lens);
-  color: var(--t1);
-}
-[data-desk] .ask:has(> .tuck) > .words {
-  padding-right: 36px;
 }
 [data-desk] .tucked {
   height: 34px;

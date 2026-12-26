@@ -1,6 +1,7 @@
 package homes
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"io"
@@ -17,6 +18,7 @@ import (
 
 // handler is the computer's side of one HTTP request through the tunnel.
 type handler struct {
+	id     string // of its request, req1 when none is given
 	mu     sync.Mutex
 	opened []tunnel.HTTPOpen
 	pieces [][]byte
@@ -41,9 +43,9 @@ func (h *handler) serve(fr *pb.HostFrame) ([]byte, error) {
 			return nil, err
 		}
 		h.opened = append(h.opened, o)
-		return []byte("req1"), nil
+		return []byte(cmp.Or(h.id, "req1")), nil
 	case tunnel.KindHTTPWrite:
-		if fr.Stream != "req1" {
+		if fr.Stream != cmp.Or(h.id, "req1") {
 			return nil, errors.New("a piece for another request")
 		}
 		h.pieces = append(h.pieces, fr.Body)
@@ -134,15 +136,14 @@ func TestPassFailures(t *testing.T) {
 	}
 }
 
-func TestPassEndsTheAnswerWhereTheComputerWentAway(t *testing.T) {
+func TestPassSendsNoMoreThanTheComputerWants(t *testing.T) {
 	t.Parallel()
 	s := newService(t, noDatabase(t))
 	f := ready(t, s, "home")
-	h := &handler{head: &tunnel.HTTPHead{Status: http.StatusOK}, body: [][]byte{[]byte("first "), nil, []byte("never")}}
+	h := &handler{head: &tunnel.HTTPHead{Status: http.StatusRequestEntityTooLarge}, doneAfter: 2}
 	f.answers(h.serve)
-	res, body := pass(t, s, httptest.NewRequest(http.MethodGet, "/v1/files/x", http.NoBody), "home", "")
-	if res.StatusCode != http.StatusOK || body != "first " {
-		t.Fatalf("answer = %d %q, want what arrived before the break", res.StatusCode, body)
+	res, _ := pass(t, s, httptest.NewRequest(http.MethodPut, "/v1/files/x", strings.NewReader(strings.Repeat("x", 5*tunnel.HTTPPiece))), "home", "")
+	if res.StatusCode != http.StatusRequestEntityTooLarge || len(h.pieces) != 2 {
+		t.Fatalf("it answers %d after %d pieces", res.StatusCode, len(h.pieces))
 	}
-	eventually(t, "the computer was told to drop the request", func() bool { return len(f.frames(tunnel.KindHTTPDrop)) == 1 })
 }

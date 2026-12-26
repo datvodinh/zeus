@@ -38,7 +38,7 @@ struct DiffLines: View {
                     }
                 }
                 .overlay(alignment: .topLeading) { mark(rows, ruler) }
-                if file.truncated { says("The rest is too large to show") }
+                if file.truncated || lines.count >= Patch.most { says("The rest is too large to show") }
             }
             #if os(iOS)
                 .sensoryFeedback(.impact(weight: .medium), trigger: held != nil) { _, now in now }
@@ -109,12 +109,11 @@ struct DiffLines: View {
 
 @MainActor
 private enum PatchCache {
-    private static var parsed: [String: [PatchLine]] = [:]
+    private static var parsed = Recent<String, [PatchLine]>(64)
 
     static func lines(_ patch: String) -> [PatchLine] {
         if let found = parsed[patch] { return found }
         let lines = Patch.lines(patch)
-        if parsed.count >= 64 { parsed.removeAll(keepingCapacity: true) }
         parsed[patch] = lines
         return lines
     }

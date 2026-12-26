@@ -40,7 +40,7 @@ func TestValuesAreKeptPerWorkspaceInOpenBao(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := a.SetValues(t.Context(), "connection", "stripe", map[string]string{"STRIPE_KEY": "sk", "HOOK": "wh"}); err != nil {
+	if err := a.SetValuesAt(t.Context(), "connection", "stripe", map[string]string{"STRIPE_KEY": "sk", "HOOK": "wh"}, 0); err != nil {
 		t.Fatal(err)
 	}
 	if err := a.PutNamed(t.Context(), "github_token", "github", "ghp_x"); err != nil {
@@ -66,7 +66,7 @@ func TestValuesAreKeptPerWorkspaceInOpenBao(t *testing.T) {
 	if err := a.Delete(t.Context(), "connection", "stripe"); err != nil || f.Secret("workspaces/w1/connectors/stripe") != nil {
 		t.Fatalf("Delete: %v", err)
 	}
-	if err := a.SetValues(t.Context(), "env_var", "x", map[string]string{"X": "y"}); err == nil {
+	if err := a.SetValuesAt(t.Context(), "env_var", "x", map[string]string{"X": "y"}, 0); err == nil {
 		t.Fatal("a value of an old kind was kept")
 	}
 }

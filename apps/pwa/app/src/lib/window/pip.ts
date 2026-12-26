@@ -1,45 +1,29 @@
-import { useSyncExternalStore } from "react";
+import { store, useStore } from "../store.ts";
 
-export type Corner = "tl" | "tr" | "bl" | "br";
+type Corner = "tl" | "tr" | "bl" | "br";
 
 interface Pip {
   thread: string;
   corner: Corner;
 }
 
-let state: Pip = { thread: "", corner: "tr" };
-const listeners = new Set<() => void>();
+const pip = store<Pip>({ thread: "", corner: "tr" });
 
-function set(next: Partial<Pip>) {
-  state = { ...state, ...next };
-  for (const f of listeners) f();
-}
+const change = (next: Partial<Pip>) => pip.set({ ...pip.get(), ...next });
+
+export const pipNow = pip.get;
+
+export const usePip = (): Pip => useStore(pip);
 
 /** Floats a thread's screen over the app (the Apple apps' `nav.pip`). */
-export function floatPip(thread: string) {
-  set({ thread });
-}
+export const floatPip = (thread: string) => change({ thread });
 
 /** Closes the tile, or only the tile of this thread when one is named. */
 export function closePip(thread?: string) {
-  if (!state.thread || (thread && state.thread !== thread)) return;
-  set({ thread: "" });
+  if (!thread || pip.get().thread === thread) change({ thread: "" });
 }
 
-export function settlePip(corner: Corner) {
-  set({ corner });
-}
-
-export function pipNow(): Pip {
-  return state;
-}
-
-export function usePip(): Pip {
-  return useSyncExternalStore((f) => {
-    listeners.add(f);
-    return () => listeners.delete(f);
-  }, pipNow);
-}
+export const settlePip = (corner: Corner) => change({ corner });
 
 /** The corner nearest where a drag let go, the tile's centre against the window's halves. */
 export function nearestCorner(x: number, y: number, width: number, height: number): Corner {

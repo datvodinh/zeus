@@ -39,26 +39,46 @@ export function useView<T>(streams: string[], read: (c: Client) => T): T {
   return read(c);
 }
 
-/** Loads a request result and reloads it when `deps` change or reload() is called. */
-export function useLoad<T>(
-  load: (c: Client) => Promise<T>,
-  deps: unknown[],
-): { data: T | undefined; error: string; reload: () => void } {
+const answers = new WeakMap<Client, Map<string, unknown>>();
+
+function answersOf(c: Client): Map<string, unknown> {
+  const all = answers.get(c) ?? new Map<string, unknown>();
+  answers.set(c, all);
+  return all;
+}
+
+export interface Loaded<T> {
+  data: T | undefined;
+  loaded: boolean;
+  error: string;
+  reload: () => void;
+}
+
+/** Loads a request result and reloads it when `deps` change or reload() is called. With `keep`, a page opened again
+ * starts with the last answer kept under that name. */
+export function useLoad<T>(load: (c: Client) => Promise<T>, deps: unknown[], keep = ""): Loaded<T> {
   const c = useClient();
-  const [data, setData] = useState<T>();
+  const [data, setData] = useState(() => (keep ? (answersOf(c).get(keep) as T | undefined) : undefined));
+  const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
   const [n, setN] = useState(0);
   useEffect(() => {
     let live = true;
     load(c)
-      .then((d) => live && (setData(d), setError("")))
+      .then((d) => {
+        if (keep) answersOf(c).set(keep, d);
+        if (!live) return;
+        setData(d);
+        setLoaded(true);
+        setError("");
+      })
       .catch((e: Error) => live && setError(e.message));
     return () => {
       live = false;
     };
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- the caller passes deps
   }, [c, n, ...deps]);
-  return { data, error, reload: useCallback(() => setN((x) => x + 1), []) };
+  return { data, loaded, error, reload: useCallback(() => setN((x) => x + 1), []) };
 }
 
 export function useConnection() {

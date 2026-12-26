@@ -2,8 +2,10 @@ package schedules
 
 import (
 	"context"
+	"errors"
 	"fmt"
-	"math/rand/v2"
+	"hash/crc32"
+	"slices"
 	"strings"
 	"time"
 
@@ -15,82 +17,60 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
+// Tick records the runs whose time has come, and takes on every run that is not over (GoOn). The project side calls it
+// each second. What is still to be done stands in the records only, so a stop at any moment loses nothing of it.
 func (s *Service) Tick(ctx context.Context) {
-	tx, err := s.pool.Begin(ctx)
+	due, err := s.q.DueSchedules(ctx)
 	if err != nil {
 		return
 	}
-	defer func() { _ = tx.Rollback(ctx) }()
-	q := s.q.WithTx(tx)
-	due, err := q.ClaimDueSchedules(ctx)
-	if err != nil || len(due) == 0 {
-		return
-	}
 	now := time.Now()
-	type fire struct {
-		sc    *pb.Schedule
-		forAt time.Time
-	}
-	var fires []fire
-	var missed []string
 	for _, row := range due {
-		sc := Of(row)
-		trig, err := triggerOf(sc)
-		forAt := row.NextRunAt.Time
-		if err != nil {
-			continue
-		}
-		mode, window := catchup(sc.Catchup)
-		late := now.Sub(forAt)
-		var next time.Time
-		switch {
-		case late > window:
-			// Too old: recorded as missed, never run.
-			missedID := ids.New("sr")
-			if _, err := q.AddScheduleRun(ctx, store.AddScheduleRunParams{ID: missedID, ScheduleID: sc.Id, ForAt: pgval.Tsz(forAt), State: "missed", Attempt: 1}); err == nil {
-				missed = append(missed, missedID)
-			}
-			if mode == "all" {
-				next = trig.Next(forAt)
-			} else {
-				next = trig.Next(now)
-			}
-			// latest:<window>: the most recent missed time still inside the window runs once.
-			if mode == "latest" && window > 0 {
-				if prev := latestWithin(trig, forAt, now, window); !prev.IsZero() {
-					fires = append(fires, fire{sc, prev})
-				}
-			}
-		default:
-			if s.cfg.Late != nil {
-				s.cfg.Late(late)
-			}
-			fires = append(fires, fire{sc, forAt})
-			if mode == "all" {
-				next = trig.Next(forAt)
-			} else {
-				next = trig.Next(now)
-			}
-		}
-		nt := pgval.Tsz(next)
-		nt.Valid = !next.IsZero()
-		_ = q.SetScheduleNext(ctx, store.SetScheduleNextParams{ID: sc.Id, NextRunAt: nt})
+		s.due(ctx, row, now)
 	}
-	if tx.Commit(ctx) != nil {
+	s.GoOn(ctx)
+}
+
+// due records what comes of a schedule's time, together with its next one: a run, or that the time was missed, as it is
+// older than the catch-up rule allows.
+func (s *Service) due(ctx context.Context, row store.Schedule, now time.Time) {
+	sc, at := Of(row), row.NextRunAt.Time
+	trig, err := triggerOf(sc)
+	late := now.Sub(at) - s.spread(sc, at)
+	if err != nil || late < 0 {
 		return
 	}
-	for _, id := range missed {
-		s.scheduleRunChanged(ctx, id, "schedule.missed")
+	mode, window := catchup(sc.Catchup)
+	next, runs := trig.Next(now), []store.ScheduleRun{{ForAt: row.NextRunAt}}
+	if mode == "all" {
+		next = trig.Next(at)
 	}
-	for _, f := range fires {
-		delay := time.Duration(0)
-		// Runs on the hour get a small random delay so they don't all start at once.
-		if j := s.jitter.Load(); f.sc.Cron != "" && f.forAt.Minute() == 0 && f.forAt.Second() == 0 && j > 0 {
-			delay = time.Duration(rand.Int64N(j)) //nolint:gosec // G404: spreads start times, not a secret
+	if late > window {
+		runs[0].State = "missed"
+		// The most recent time still inside the window runs once.
+		if last := latestWithin(trig, at, now, window); mode == "latest" && !last.IsZero() {
+			runs = append(runs, store.ScheduleRun{ForAt: pgval.Tsz(last)})
 		}
-		sc, at := f.sc, f.forAt
-		time.AfterFunc(delay, func() { s.fireSchedule(context.WithoutCancel(ctx), sc, at, 1) })
 	}
+	then := pgval.Tsz(next)
+	then.Valid = !next.IsZero()
+	sc.NextRunMs = pgval.Ms(then)
+	err = s.fire(ctx, sc, runs, func(q *store.Queries) error {
+		return one(q.SetScheduleNext(ctx, store.SetScheduleNextParams{ID: sc.Id, Next: then, Due: row.NextRunAt}))
+	})
+	if err == nil && late <= window && s.cfg.Late != nil {
+		s.cfg.Late(late)
+	}
+}
+
+// spread is the small delay of a run that is due on the hour, so that they do not all start at once. It is always the
+// same one for the same time, as a stop may come before it is over.
+func (s *Service) spread(sc *pb.Schedule, at time.Time) time.Duration {
+	most := s.jitter.Load() / int64(time.Millisecond)
+	if sc.Cron == "" || at.Minute() != 0 || at.Second() != 0 || most <= 0 {
+		return 0
+	}
+	return time.Duration(int64(crc32.ChecksumIEEE(fmt.Appendf(nil, "%s %d", sc.Id, at.Unix())))%most) * time.Millisecond
 }
 
 // catchup parses none | latest:<d> | all:<d>.
@@ -122,192 +102,61 @@ func latestWithin(trig cronexpr.Trigger, from, now time.Time, window time.Durati
 	return last
 }
 
-// fireSchedule starts one run, honoring the overlap policy.
-func (s *Service) fireSchedule(ctx context.Context, sc *pb.Schedule, forAt time.Time, attempt int32) {
-	running, _ := s.q.RunningScheduleRuns(ctx, sc.Id)
-	if len(running) > 0 && attempt == 1 {
-		switch sc.Overlap {
-		case "allow":
-		case "replace":
-			for _, r := range running {
-				s.cancelScheduleRun(ctx, r, "replaced by a newer run")
-			}
-		case "queue":
-			for _, r := range running {
-				if r.State == "queued" {
-					s.recordRun(ctx, sc, forAt, "skipped", attempt)
-					return
-				}
-			}
-			s.recordRun(ctx, sc, forAt, "queued", attempt)
-			return
-		default:
-			s.recordRun(ctx, sc, forAt, "skipped", attempt)
-			return
+// fire records new runs of a schedule. One that was not missed begins by the overlap rule. What also writes is stored with
+// them, or nothing is.
+func (s *Service) fire(ctx context.Context, sc *pb.Schedule, runs []store.ScheduleRun, also func(*store.Queries) error) error {
+	s.firing.Lock()
+	defer s.firing.Unlock()
+	open, err := s.q.RunningScheduleRuns(ctx, sc.Id)
+	if err != nil {
+		return err
+	}
+	for i := range runs {
+		r := &runs[i]
+		r.ID, r.ScheduleID, r.Attempt = ids.New("sr"), sc.Id, 1
+		if r.State == "" {
+			r.State = begins(sc.Overlap, open)
 		}
 	}
-	sr, ok := s.recordRun(ctx, sc, forAt, "running", attempt)
-	if !ok {
-		return
-	}
-	s.startScheduleRun(ctx, sc, sr)
-}
-
-func (s *Service) recordRun(ctx context.Context, sc *pb.Schedule, forAt time.Time, state string, attempt int32) (store.ScheduleRun, bool) {
-	sr, err := s.q.AddScheduleRun(ctx, store.AddScheduleRunParams{ID: ids.New("sr"), ScheduleID: sc.Id, ForAt: pgval.Tsz(forAt), State: state, Attempt: attempt})
-	if err != nil {
-		// Already recorded (another replica, or a duplicate Run Now in the same instant).
-		return store.ScheduleRun{}, false
-	}
-	s.scheduleRunChanged(ctx, sr.ID, "schedule.fired")
-	return sr, true
-}
-
-func (s *Service) startScheduleRun(ctx context.Context, sc *pb.Schedule, sr store.ScheduleRun) {
-	needs := &pb.Needs{Kind: "code", Secrets: sc.Secrets, Runtime: sc.Runtime}
-	if sc.Machine != "" {
-		needs.Prefer = []string{sc.Machine}
-	}
-	a := StartArgs{Project: sc.Project, Title: sc.Name, Needs: needs, Label: "Scheduled · " + sc.Label, ScheduleRun: sr.ID}
-	if sc.Kind == "script" {
-		a.Goal, a.Harness, a.Hidden = sc.Run, "script", true
-	} else {
-		a.Goal = sc.Goal
-	}
-	t, err := s.host.StartThread(ctx, a)
-	if err != nil {
-		s.finishScheduleRun(ctx, sr.ID, "failed", 1, err.Error())
-		return
-	}
-	_ = s.q.UpdateScheduleRun(ctx, store.UpdateScheduleRunParams{ID: sr.ID, State: "running", ThreadID: pgval.PText(t.Id)})
-	s.scheduleRunChanged(ctx, sr.ID, "schedule.run_started")
-}
-
-func (s *Service) cancelScheduleRun(ctx context.Context, r store.ScheduleRun, why string) {
-	if r.ThreadID.Valid {
-		if run, err := s.q.LastRunForThread(ctx, r.ThreadID.String); err == nil {
-			s.host.CancelRun(ctx, pgval.Text(run.MachineID), run.ID, why)
+	return s.store(ctx, sc, runs, func(q *store.Queries) error {
+		for _, r := range runs {
+			if err := add(ctx, q, r); err != nil {
+				return err
+			}
 		}
-	}
-	s.finishScheduleRun(ctx, r.ID, "failed", 1, why)
+		return also(q)
+	})
 }
 
-// ThreadEnded is called when a thread ends; if a schedule started it, the run is recorded and reported.
-func (s *Service) ThreadEnded(ctx context.Context, t store.Thread, failed bool, infra bool) {
-	sr, err := s.q.ScheduleRunByThread(ctx, pgval.PText(t.ID))
-	if err != nil || sr.State != "running" {
-		return
-	}
-	exit, log := s.scriptResult(ctx, t.ID)
-	if failed && exit == 0 {
-		exit = 1
-	}
-	state := "succeeded"
+// begins is how a new run stands while older ones of its schedule are not over: it runs, waits for them or is skipped.
+func begins(overlap string, open []store.ScheduleRun) string {
+	waits := slices.ContainsFunc(open, func(r store.ScheduleRun) bool { return r.State == "queued" && r.Attempt == 1 })
 	switch {
-	case failed && exit == 124 && t.Harness == "script":
-		// The script runner stops a script at the schedule's time limit and reports exit 124.
-		state = "timed_out"
-	case failed:
-		state = "failed"
+	case len(open) == 0, overlap == "allow", overlap == "replace":
+		return "running"
+	case overlap == "queue" && !waits:
+		return "queued"
 	}
-	s.finishScheduleRun(ctx, sr.ID, state, exit, log)
-	row, err := s.q.GetSchedule(ctx, sr.ScheduleID)
-	if err != nil {
-		return
-	}
-	sc := Of(row)
-	// Infrastructure failures retry with backoff; a script's own non-zero exit does not.
-	if failed && infra && sr.Attempt <= sc.Retries {
-		at := sr.ForAt.Time
-		time.AfterFunc(time.Duration(sr.Attempt)*time.Duration(s.retry.Load()), func() {
-			s.fireSchedule(context.WithoutCancel(ctx), sc, at, sr.Attempt+1)
-		})
-		return
-	}
-	s.notifySchedule(ctx, sc, sr.ID, state, exit)
-	// A queued run starts now.
-	if rs, err := s.q.RunningScheduleRuns(ctx, sc.Id); err == nil {
-		for _, r := range rs {
-			if r.State == "queued" {
-				_ = s.q.UpdateScheduleRun(ctx, store.UpdateScheduleRunParams{ID: r.ID, State: "running"})
-				s.startScheduleRun(ctx, sc, r)
-				break
-			}
-		}
-	}
+	return "skipped"
 }
 
-func (s *Service) finishScheduleRun(ctx context.Context, id, state string, exit int32, log string) {
-	// The machine first: whoever sees the run finished also sees where it ran.
-	if sr, err := s.q.GetScheduleRun(ctx, id); err == nil && sr.ThreadID.Valid {
-		if r, err := s.q.LastRunForThread(ctx, sr.ThreadID.String); err == nil && r.MachineID.Valid {
-			_, _ = s.pool.Exec(ctx, `UPDATE schedule_runs SET machine_id = $2 WHERE id = $1`, id, r.MachineID.String)
-		}
+// store writes how runs stand with what the apps are shown of that: all of it, or nothing.
+func (s *Service) store(ctx context.Context, sc *pb.Schedule, runs []store.ScheduleRun, write func(*store.Queries) error) error {
+	var evs []*pb.StreamEvent
+	for _, r := range runs {
+		evs = append(evs, s.shown(ctx, sc, r))
 	}
-	_ = s.q.UpdateScheduleRun(ctx, store.UpdateScheduleRunParams{ID: id, State: state, ExitCode: exit, Log: log})
-	s.scheduleRunChanged(ctx, id, finishedKind(state))
+	return s.host.EmitWith(ctx, eventlog.SchedulesStream(sc.Project), evs, write)
 }
 
-// scriptResult reads the exit code and output of a script thread's last tool call.
-func (s *Service) scriptResult(ctx context.Context, thread string) (int32, string) {
-	evs, err := s.log.Last(ctx, eventlog.ThreadStream(thread), []string{"tool_call", "agent_message"}, 200)
-	if err != nil {
-		return 0, ""
-	}
-	var exit int32
-	var out, summary string
-	for _, ev := range evs {
-		if tc := ev.GetToolCall(); tc != nil && strings.HasSuffix(ev.Id, "t:script") {
-			exit, out = tc.ExitCode, tc.Output
-		}
-		if m := ev.GetAgentMessage(); m != nil {
-			summary = m.Text
-		}
-	}
-	if out == "" {
-		out = summary
-	}
-	return exit, out
+func add(ctx context.Context, q *store.Queries, r store.ScheduleRun) error {
+	return q.AddScheduleRun(ctx, store.AddScheduleRunParams{ID: r.ID, ScheduleID: r.ScheduleID, ForAt: r.ForAt, State: r.State, Attempt: r.Attempt, Allowed: r.Allowed})
 }
 
-// notifySchedule posts in chat per the schedule's notify setting: always, on_failure (default) or never (digest, from when there was a daily brief, is never).
-func (s *Service) notifySchedule(ctx context.Context, sc *pb.Schedule, runID, state string, exit int32) {
-	failed := state != "succeeded"
-	switch sc.Notify {
-	case "never", "digest":
-		return
-	case "always":
-	default:
-		if !failed {
-			return
-		}
+// one is an error when a write found no row any more to write to.
+func one(rows int64, err error) error {
+	if err == nil && rows == 0 {
+		return errors.New("somebody else was there first")
 	}
-	text := sc.Name + " finished."
-	if state == "timed_out" {
-		text = fmt.Sprintf("%s timed out after %ds.", sc.Name, sc.TimeoutS)
-	} else if failed {
-		text = sc.Name + " failed."
-		if exit != 0 {
-			text = fmt.Sprintf("%s failed (exit %d).", sc.Name, exit)
-		}
-	}
-	s.host.Emit(ctx, eventlog.ChatStream(sc.Project), &pb.StreamEvent{Id: "sched:" + runID, Body: &pb.StreamEvent_ChatMessage{ChatMessage: &pb.ChatMessage{
-		Author: "coordinator", AuthorName: "Coordinator", Text: text,
-		Outputs: []*pb.Output{{Id: runID, Kind: "log", Name: "Log", Url: "schedule:" + sc.Id + ":" + runID}},
-	}}})
+	return err
 }
-
-// OfThread is the schedule a script thread runs for (empty when none).
-func (s *Service) OfThread(ctx context.Context, thread string) *pb.Schedule {
-	sr, err := s.q.ScheduleRunByThread(ctx, pgval.PText(thread))
-	if err != nil {
-		return &pb.Schedule{}
-	}
-	row, err := s.q.GetSchedule(ctx, sr.ScheduleID)
-	if err != nil {
-		return &pb.Schedule{}
-	}
-	return Of(row)
-}
-
-// Arg reads coordinator tool args into a schedule.

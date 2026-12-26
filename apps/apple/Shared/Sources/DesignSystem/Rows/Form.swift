@@ -58,12 +58,7 @@ struct FormButton: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: 6) {
             configuration.label.lineLimit(1)
-            if opens {
-                Image(systemName: "chevron.up.chevron.down")
-                    .font(.system(size: CGFloat(9).grown, weight: .semibold))
-                    .foregroundStyle(Theme.text3)
-                    .accessibilityHidden(true)
-            }
+            if opens { UpDown(size: 9) }
         }
         .font(.role(.body))
         .foregroundStyle(danger ? Theme.danger : Theme.text)

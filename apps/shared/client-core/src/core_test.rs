@@ -83,6 +83,10 @@ fn ingest_json_refuses_malformed_truncated_and_oversized_input_and_keeps_nothing
             r#"{"stream":7}"#.to_owned(),
         ),
         (
+            "no stream".to_owned(),
+            r#"{"seq":"7","id":"m1","agentMessage":{"text":"hello"}}"#.to_owned(),
+        ),
+        (
             "a body that is not an object".to_owned(),
             r#"{"agentMessage":"hello"}"#.to_owned(),
         ),
@@ -110,6 +114,21 @@ fn ingest_json_refuses_malformed_truncated_and_oversized_input_and_keeps_nothing
         core.cursors().is_empty(),
         "a refused event leaves no stream"
     );
+}
+
+#[test]
+fn ingest_json_passes_over_what_only_a_newer_broker_knows() {
+    let mut core = Core::new();
+    let more = r#"{"stream":"chat:p1","seq":"7","id":"m1","sky":"clear","agentMessage":{"text":"hello","mood":{"eyes":[1]}}}"#;
+    let kind = r#"{"stream":"chat:p1","seq":"8","id":"m2","skyChanged":{"clouds":[{"at":3}]}}"#;
+    for (line, items) in [(more, 1), (kind, 1)] {
+        assert_eq!(
+            core.ingest_json(line).expect("a newer event is read"),
+            Some("chat:p1".to_owned())
+        );
+        assert_eq!(core.chat("p1").items.len(), items, "{line}");
+    }
+    assert_eq!(core.cursors(), [("chat:p1".to_owned(), 8)]);
 }
 
 #[test]
@@ -202,6 +221,19 @@ fn a_restored_core_shows_what_the_snapshot_held_and_resubscribes_after_it() {
         None,
         "what the snapshot held is a duplicate after a restore"
     );
+}
+
+#[test]
+fn a_snapshot_says_what_the_core_held_when_it_was_taken_whatever_comes_while_it_is_written() {
+    let mut core = Core::new();
+    core.ingest(ev("thread:t1", 1, "m", agent("One")));
+    core.mark_loaded("thread:t1");
+    let before = core.snapshot(10);
+    let kept = core.keep(10);
+    core.ingest(ev("thread:t1", 2, "m", agent("Another")));
+    core.ingest(ev("thread:t1", 3, "n", agent("Two")));
+    assert_eq!(kept.json(), before);
+    assert_ne!(core.snapshot(10), before);
 }
 
 #[test]

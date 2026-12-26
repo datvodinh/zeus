@@ -52,10 +52,14 @@ private struct AgentTable: View {
     @Environment(AppModel.self) private var model
     @Environment(Nav.self) private var nav
     let list: [AgentFacts]
-    @State private var narrow = false
+    @State private var width: CGFloat = 900
 
+    private var narrow: Bool { width < 732 }
+    private var week: Bool { width >= Kit.pick(452, pad: 500, mac: 452) }
     private var limit: CGFloat { narrow ? 104 : 128 }
-    private var columns: Columns { Columns(widths: [.part(1), .fixed(limit), .fixed(limit)] + (narrow ? [] : [.fixed(90)])) }
+    private var columns: Columns {
+        Columns(widths: [.part(1), .fixed(limit)] + (week ? [.fixed(limit)] : []) + (narrow ? [] : [.fixed(90)]))
+    }
 
     var body: some View {
         ScrollView {
@@ -63,7 +67,7 @@ private struct AgentTable: View {
                 columns {
                     Text("Name")
                     Text("This session")
-                    Text("This week")
+                    if week { Text("This week") }
                     if !narrow { Text("Model") }
                 }
                 .words(.small, .semibold)
@@ -77,10 +81,10 @@ private struct AgentTable: View {
             .padding(.top, 12)
             .padding(.bottom, 40)
         }
-        .onGeometryChange(for: Bool.self) {
-            $0.size.width < 732
+        .onGeometryChange(for: CGFloat.self) {
+            $0.size.width
         } action: {
-            narrow = $0
+            width = $0
         }
         .region("agent-list")
     }
@@ -97,7 +101,7 @@ private struct AgentTable: View {
                     columns {
                         AgentName(a: a)
                         Used(limit: a.session)
-                        Used(limit: a.week)
+                        if week { Used(limit: a.week) }
                         if !narrow { Text(a.on.isEmpty ? "" : Fmt.model(chosen(a))).words(.body).foregroundStyle(Theme.text2).lineLimit(1) }
                     }
                 }

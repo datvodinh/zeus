@@ -243,6 +243,13 @@ public nonisolated struct Protocol_V1_Project: @unchecked Sendable {
     set {_uniqueStorage()._machinesOnce = newValue}
   }
 
+  /// The cards in the project's chat you closed (v1.101): `repository`, which asks for the project's repository. No
+  /// app shows a closed one again; what it offered stays in the project's settings.
+  public var closed: [String] {
+    get {_storage._closed}
+    set {_uniqueStorage()._closed = newValue}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -364,7 +371,7 @@ public nonisolated struct Protocol_V1_Thread: @unchecked Sendable {
     set {_uniqueStorage()._scheduleLabel = newValue}
   }
 
-  /// When paused: user (you paused it; Resume carries the last summary) | no_computer (nothing fits; reason and fix say why).
+  /// When paused: user (you paused it; Resume goes on with what was left open) | no_computer (nothing fits; reason and fix say why).
   public var pauseReason: String {
     get {_storage._pauseReason}
     set {_uniqueStorage()._pauseReason = newValue}
@@ -630,8 +637,7 @@ public nonisolated struct Protocol_V1_Machine: @unchecked Sendable {
     set {_uniqueStorage()._fingerprint = newValue}
   }
 
-  /// What is left to finish on it, as its daemon found at start and each hour (v1.72): kept in memory while it is
-  /// online, so empty while it is offline, once all is done, or from a daemon too old to say.
+  /// What is left to finish on it, as its daemon found at start and each hour (v1.72). Empty while offline or once done.
   public var setup: [Protocol_V1_SetupItem] {
     get {_storage._setup}
     set {_uniqueStorage()._setup = newValue}
@@ -647,10 +653,17 @@ public nonisolated struct Protocol_V1_Machine: @unchecked Sendable {
   /// Clears the value of `settings`. Subsequent reads from it will return its default value.
   public mutating func clearSettings() {_uniqueStorage()._settings = nil}
 
-  /// Its daemon keeps the journals of its agents itself (v1.96): see AgentStay.
+  /// Its daemon keeps the journals of all its agents itself (v1.98): see AgentStay. Nobody reads `agents`, v1.96's word.
+  ///
+  /// NOTE: This field was marked as deprecated in the .proto file.
   public var agents: Bool {
     get {_storage._agents}
     set {_uniqueStorage()._agents = newValue}
+  }
+
+  public var allAgents: Bool {
+    get {_storage._allAgents}
+    set {_uniqueStorage()._allAgents = newValue}
   }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -681,7 +694,7 @@ public nonisolated struct Protocol_V1_SetupItem: Sendable {
 }
 
 /// MachineSignIn is whether one agent's CLI is signed in on a computer. The broker stores this and nothing of the
-/// sign-in itself: no token, no key.
+/// sign-in itself: no token, no key. starts (v1.100): an app can start that sign-in there, see SignInStart.
 public nonisolated struct Protocol_V1_MachineSignIn: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -699,6 +712,8 @@ public nonisolated struct Protocol_V1_MachineSignIn: Sendable {
   public var account: String = String()
 
   public var plan: String = String()
+
+  public var starts: Bool = false
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -1315,29 +1330,6 @@ public nonisolated struct Protocol_V1_RuleInfo: Sendable {
   public init() {}
 }
 
-/// LeaseInfo is one live credential lease.
-public nonisolated struct Protocol_V1_LeaseInfo: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var run: String = String()
-
-  public var machineName: String = String()
-
-  public var harness: String = String()
-
-  public var threadTitle: String = String()
-
-  public var issuedMs: Int64 = 0
-
-  public var expiresMs: Int64 = 0
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-}
-
 // MARK: - Code below here is support for the SwiftProtobuf runtime.
 
 fileprivate nonisolated let _protobuf_package = "protocol.v1"
@@ -1409,7 +1401,7 @@ nonisolated extension Protocol_V1_Needs: SwiftProtobuf.Message, SwiftProtobuf._M
 
 nonisolated extension Protocol_V1_Project: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Project"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}instructions\0\u{3}created_ms\0\u{3}needs_you\0\u{1}repos\0\u{1}machines\0\u{4}\u{2}open_threads\0\u{3}session_visibility\0\u{1}icon\0\u{1}color\0\u{3}active_threads\0\u{1}avatar\0\u{3}last_message\0\u{1}unread\0\u{3}open_questions\0\u{1}pinned\0\u{1}muted\0\u{1}archived\0\u{3}coordinator_machine\0\u{3}coordinator_state\0\u{3}coordinator_standby\0\u{3}standby_for\0\u{3}restoring_on\0\u{2}\u{5}repository\0\u{3}integration_branch\0\u{3}state_unpushed\0\u{3}lost_with\0\u{3}machines_once\0\u{b}env\0\u{c}\u{8}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}instructions\0\u{3}created_ms\0\u{3}needs_you\0\u{1}repos\0\u{1}machines\0\u{4}\u{2}open_threads\0\u{3}session_visibility\0\u{1}icon\0\u{1}color\0\u{3}active_threads\0\u{1}avatar\0\u{3}last_message\0\u{1}unread\0\u{3}open_questions\0\u{1}pinned\0\u{1}muted\0\u{1}archived\0\u{3}coordinator_machine\0\u{3}coordinator_state\0\u{3}coordinator_standby\0\u{3}standby_for\0\u{3}restoring_on\0\u{2}\u{5}repository\0\u{3}integration_branch\0\u{3}state_unpushed\0\u{3}lost_with\0\u{3}machines_once\0\u{1}closed\0\u{b}env\0\u{c}\u{8}\u{1}")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -1441,6 +1433,7 @@ nonisolated extension Protocol_V1_Project: SwiftProtobuf.Message, SwiftProtobuf.
     var _stateUnpushed: Int32 = 0
     var _lostWith: String = String()
     var _machinesOnce: [String] = []
+    var _closed: [String] = []
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -1480,6 +1473,7 @@ nonisolated extension Protocol_V1_Project: SwiftProtobuf.Message, SwiftProtobuf.
       _stateUnpushed = source._stateUnpushed
       _lostWith = source._lostWith
       _machinesOnce = source._machinesOnce
+      _closed = source._closed
     }
   }
 
@@ -1527,6 +1521,7 @@ nonisolated extension Protocol_V1_Project: SwiftProtobuf.Message, SwiftProtobuf.
         case 32: try { try decoder.decodeSingularInt32Field(value: &_storage._stateUnpushed) }()
         case 33: try { try decoder.decodeSingularStringField(value: &_storage._lostWith) }()
         case 34: try { try decoder.decodeRepeatedStringField(value: &_storage._machinesOnce) }()
+        case 35: try { try decoder.decodeRepeatedStringField(value: &_storage._closed) }()
         default: break
         }
       }
@@ -1626,6 +1621,9 @@ nonisolated extension Protocol_V1_Project: SwiftProtobuf.Message, SwiftProtobuf.
       if !_storage._machinesOnce.isEmpty {
         try visitor.visitRepeatedStringField(value: _storage._machinesOnce, fieldNumber: 34)
       }
+      if !_storage._closed.isEmpty {
+        try visitor.visitRepeatedStringField(value: _storage._closed, fieldNumber: 35)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -1664,6 +1662,7 @@ nonisolated extension Protocol_V1_Project: SwiftProtobuf.Message, SwiftProtobuf.
         if _storage._stateUnpushed != rhs_storage._stateUnpushed {return false}
         if _storage._lostWith != rhs_storage._lostWith {return false}
         if _storage._machinesOnce != rhs_storage._machinesOnce {return false}
+        if _storage._closed != rhs_storage._closed {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -2019,7 +2018,7 @@ nonisolated extension Protocol_V1_Run: SwiftProtobuf.Message, SwiftProtobuf._Mes
 
 nonisolated extension Protocol_V1_Machine: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Machine"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}role\0\u{2}\u{2}os\0\u{1}arch\0\u{1}apps\0\u{1}harnesses\0\u{1}status\0\u{1}online\0\u{1}activity\0\u{3}last_seen_ms\0\u{1}repos\0\u{1}version\0\u{1}sandbox\0\u{3}host_scripts\0\u{1}commands\0\u{3}last_active_ms\0\u{1}screen\0\u{3}can_host\0\u{3}host_blocker\0\u{3}hosted_projects\0\u{1}hardware\0\u{1}load\0\u{1}description\0\u{1}labels\0\u{1}editor\0\u{3}sign_ins\0\u{1}fingerprint\0\u{1}setup\0\u{1}settings\0\u{1}agents\0\u{b}env\0\u{c}\u{4}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}role\0\u{2}\u{2}os\0\u{1}arch\0\u{1}apps\0\u{1}harnesses\0\u{1}status\0\u{1}online\0\u{1}activity\0\u{3}last_seen_ms\0\u{1}repos\0\u{1}version\0\u{1}sandbox\0\u{3}host_scripts\0\u{1}commands\0\u{3}last_active_ms\0\u{1}screen\0\u{3}can_host\0\u{3}host_blocker\0\u{3}hosted_projects\0\u{1}hardware\0\u{1}load\0\u{1}description\0\u{1}labels\0\u{1}editor\0\u{3}sign_ins\0\u{1}fingerprint\0\u{1}setup\0\u{1}settings\0\u{1}agents\0\u{3}all_agents\0\u{b}env\0\u{c}\u{4}\u{1}")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -2053,6 +2052,7 @@ nonisolated extension Protocol_V1_Machine: SwiftProtobuf.Message, SwiftProtobuf.
     var _setup: [Protocol_V1_SetupItem] = []
     var _settings: Protocol_V1_MachineSettingsState? = nil
     var _agents: Bool = false
+    var _allAgents: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -2094,6 +2094,7 @@ nonisolated extension Protocol_V1_Machine: SwiftProtobuf.Message, SwiftProtobuf.
       _setup = source._setup
       _settings = source._settings
       _agents = source._agents
+      _allAgents = source._allAgents
     }
   }
 
@@ -2143,6 +2144,7 @@ nonisolated extension Protocol_V1_Machine: SwiftProtobuf.Message, SwiftProtobuf.
         case 30: try { try decoder.decodeRepeatedMessageField(value: &_storage._setup) }()
         case 31: try { try decoder.decodeSingularMessageField(value: &_storage._settings) }()
         case 32: try { try decoder.decodeSingularBoolField(value: &_storage._agents) }()
+        case 33: try { try decoder.decodeSingularBoolField(value: &_storage._allAgents) }()
         default: break
         }
       }
@@ -2248,6 +2250,9 @@ nonisolated extension Protocol_V1_Machine: SwiftProtobuf.Message, SwiftProtobuf.
       if _storage._agents != false {
         try visitor.visitSingularBoolField(value: _storage._agents, fieldNumber: 32)
       }
+      if _storage._allAgents != false {
+        try visitor.visitSingularBoolField(value: _storage._allAgents, fieldNumber: 33)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -2288,6 +2293,7 @@ nonisolated extension Protocol_V1_Machine: SwiftProtobuf.Message, SwiftProtobuf.
         if _storage._setup != rhs_storage._setup {return false}
         if _storage._settings != rhs_storage._settings {return false}
         if _storage._agents != rhs_storage._agents {return false}
+        if _storage._allAgents != rhs_storage._allAgents {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -2344,7 +2350,7 @@ nonisolated extension Protocol_V1_SetupItem: SwiftProtobuf.Message, SwiftProtobu
 
 nonisolated extension Protocol_V1_MachineSignIn: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".MachineSignIn"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}harness\0\u{1}state\0\u{1}kind\0\u{1}account\0\u{1}plan\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}harness\0\u{1}state\0\u{1}kind\0\u{1}account\0\u{1}plan\0\u{1}starts\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2357,6 +2363,7 @@ nonisolated extension Protocol_V1_MachineSignIn: SwiftProtobuf.Message, SwiftPro
       case 3: try { try decoder.decodeSingularStringField(value: &self.kind) }()
       case 4: try { try decoder.decodeSingularStringField(value: &self.account) }()
       case 5: try { try decoder.decodeSingularStringField(value: &self.plan) }()
+      case 6: try { try decoder.decodeSingularBoolField(value: &self.starts) }()
       default: break
       }
     }
@@ -2378,6 +2385,9 @@ nonisolated extension Protocol_V1_MachineSignIn: SwiftProtobuf.Message, SwiftPro
     if !self.plan.isEmpty {
       try visitor.visitSingularStringField(value: self.plan, fieldNumber: 5)
     }
+    if self.starts != false {
+      try visitor.visitSingularBoolField(value: self.starts, fieldNumber: 6)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -2387,6 +2397,7 @@ nonisolated extension Protocol_V1_MachineSignIn: SwiftProtobuf.Message, SwiftPro
     if lhs.kind != rhs.kind {return false}
     if lhs.account != rhs.account {return false}
     if lhs.plan != rhs.plan {return false}
+    if lhs.starts != rhs.starts {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -3511,61 +3522,6 @@ nonisolated extension Protocol_V1_RuleInfo: SwiftProtobuf.Message, SwiftProtobuf
     if lhs.expiresMs != rhs.expiresMs {return false}
     if lhs.createdBy != rhs.createdBy {return false}
     if lhs.createdMs != rhs.createdMs {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-nonisolated extension Protocol_V1_LeaseInfo: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".LeaseInfo"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}run\0\u{3}machine_name\0\u{1}harness\0\u{3}thread_title\0\u{3}issued_ms\0\u{3}expires_ms\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.run) }()
-      case 2: try { try decoder.decodeSingularStringField(value: &self.machineName) }()
-      case 3: try { try decoder.decodeSingularStringField(value: &self.harness) }()
-      case 4: try { try decoder.decodeSingularStringField(value: &self.threadTitle) }()
-      case 5: try { try decoder.decodeSingularInt64Field(value: &self.issuedMs) }()
-      case 6: try { try decoder.decodeSingularInt64Field(value: &self.expiresMs) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.run.isEmpty {
-      try visitor.visitSingularStringField(value: self.run, fieldNumber: 1)
-    }
-    if !self.machineName.isEmpty {
-      try visitor.visitSingularStringField(value: self.machineName, fieldNumber: 2)
-    }
-    if !self.harness.isEmpty {
-      try visitor.visitSingularStringField(value: self.harness, fieldNumber: 3)
-    }
-    if !self.threadTitle.isEmpty {
-      try visitor.visitSingularStringField(value: self.threadTitle, fieldNumber: 4)
-    }
-    if self.issuedMs != 0 {
-      try visitor.visitSingularInt64Field(value: self.issuedMs, fieldNumber: 5)
-    }
-    if self.expiresMs != 0 {
-      try visitor.visitSingularInt64Field(value: self.expiresMs, fieldNumber: 6)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: Protocol_V1_LeaseInfo, rhs: Protocol_V1_LeaseInfo) -> Bool {
-    if lhs.run != rhs.run {return false}
-    if lhs.machineName != rhs.machineName {return false}
-    if lhs.harness != rhs.harness {return false}
-    if lhs.threadTitle != rhs.threadTitle {return false}
-    if lhs.issuedMs != rhs.issuedMs {return false}
-    if lhs.expiresMs != rhs.expiresMs {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

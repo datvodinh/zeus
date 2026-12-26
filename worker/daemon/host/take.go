@@ -81,10 +81,6 @@ func (s *Service) take(ctx context.Context, t tunnel.CopyTake) error {
 	if _, err := tx.Exec(ctx, `UPDATE projects SET coordinator_machine = $2, standby_for = $3, coordinator_standby = '' WHERE id = $1`, t.Project, t.Machine, t.For); err != nil {
 		return err
 	}
-	// A turn that was running there is asked again here.
-	if _, err := tx.Exec(ctx, `UPDATE wakes SET state = 'queued' WHERE project_id = $1 AND state = 'running'`, t.Project); err != nil {
-		return err
-	}
 	// The computer it is taken for may have written events after this copy was made, under the numbers that come
 	// next. What is written here from now on is numbered well past them, so an app that saw those reads on from
 	// here without taking a new event for one it has.

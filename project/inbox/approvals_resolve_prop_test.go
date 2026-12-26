@@ -22,7 +22,7 @@ func TestADecisionIsFollowedThroughWhenTheCallerLeaves(t *testing.T) {
 	n := 0
 	rapid.Check(t, func(rt *rapid.T) {
 		n++
-		action := rapid.SampledFrom([]string{"peer_message", "push_branch", "shell", "network", "schedule"}).Draw(rt, "action")
+		action := rapid.SampledFrom([]string{"peer_message", "shell", "network", "schedule"}).Draw(rt, "action")
 		decision := rapid.SampledFrom([]string{"allow", "deny"}).Draw(rt, "decision")
 		scope := rapid.SampledFrom([]string{"once", "conversation", "always"}).Draw(rt, "scope")
 		id := fmt.Sprintf("ap_%d", n)

@@ -68,6 +68,7 @@
   bottom: 0;
   transform: translateX(-50%);
   font-weight: 500;
+  white-space: nowrap;
 }
 .thead .track b:first-child {
   transform: none;
@@ -77,11 +78,15 @@
   overflow: hidden;
 }
 .thead .track b.is {
+  left: min(var(--at), calc(100% - 8px));
   margin-bottom: -1px;
   padding: 0 5px;
   font-weight: 600;
   color: var(--t1);
   background: var(--page);
+}
+[data-halves] .thead .track b.is {
+  left: min(var(--at), calc(100% - 14px));
 }
 .tbody .track i {
   position: absolute;
@@ -163,6 +168,16 @@
 }
 .ktable .tbody > * {
   min-height: 40px;
+}
+@container (max-width: 568px) {
+  .agenda .track {
+    display: none;
+  }
+}
+@container (max-width: 420px) {
+  .agents .c1 + .c1 {
+    display: none;
+  }
 }
 @container (max-width: 700px) {
   .rp,

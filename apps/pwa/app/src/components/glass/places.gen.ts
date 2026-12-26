@@ -7,7 +7,7 @@ export interface Spot {
   holdX: number;
   holdY: number;
 }
-export type Fit = Record<"dy" | "wide" | "high", readonly [awake: number, flat: number]> & { at: number };
+export type Fit = Record<"dy" | "wide" | "high" | "at", number>;
 
 export const VIEW = {"x":4,"y":8,"size":440} as const;
 export const BODY = {"x":56,"y":108,"size":336} as const;
@@ -29,11 +29,11 @@ export const pools: Record<string, { dark: string; light: string }> = {
   mint: { dark: "0,213,150", light: "0,134,110" },
 };
 export const worn: Record<string, Fit> = {
-  glasses: {"dy":[-3,58],"wide":[1.15,0],"high":[1.2,-0.12],"at":311},
-  shades: {"dy":[-93,86],"wide":[1,-0.03],"high":[1,-0.1],"at":311},
-  goggles: {"dy":[-13,88],"wide":[1,0],"high":[1,-0.1],"at":229},
-  headphones: {"dy":[0,88],"wide":[1,0.24],"high":[1,-0.34],"at":256},
-  scarf: {"dy":[2,20],"wide":[1,0.27],"high":[1,-0.3],"at":390},
+  glasses: {"dy":-3,"wide":1.15,"high":1.2,"at":311},
+  shades: {"dy":-93,"wide":1,"high":1,"at":311},
+  goggles: {"dy":-13,"wide":1,"high":1,"at":229},
+  headphones: {"dy":0,"wide":1,"high":1,"at":256},
+  scarf: {"dy":2,"wide":1,"high":1,"at":390},
 };
 export const spots: Record<string, Spot> = {
   mug: {"x":378,"y":427,"scale":0.84,"floats":false,"holdX":0.52,"holdY":0.919},

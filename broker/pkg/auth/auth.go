@@ -17,7 +17,6 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"example.com/app/shared/common/ids"
-	"example.com/app/shared/common/who"
 	"example.com/app/shared/db/gen/store"
 )
 
@@ -125,66 +124,6 @@ func (a *Auth) loadUser(ctx context.Context, id string) (*user, error) {
 	return out, nil
 }
 
-// Identity is the signed-in user.
-type Identity = who.Identity
-
-type ctxKey struct{}
-
-// FromContext returns the identity set by Require.
-func FromContext(ctx context.Context) (Identity, bool) {
-	id, ok := ctx.Value(ctxKey{}).(Identity)
-	return id, ok
-}
-
-// Check reads the session cookie.
-func (a *Auth) Check(r *http.Request) (Identity, bool) {
-	c, err := r.Cookie(CookieName)
-	if err != nil || c.Value == "" {
-		return Identity{}, false
-	}
-	h := hashToken(c.Value)
-	row, err := a.q.GetWebSessionFull(r.Context(), h)
-	if err != nil || !row.MfaOk {
-		return Identity{}, false
-	}
-	return Identity{UserID: row.UserID, Name: row.Name, Workspace: row.WorkspaceID, Session: h}, true
-}
-
-// partial is a session that passed its first factor and still needs the passkey.
-func (a *Auth) partial(r *http.Request) (string, []byte, bool) {
-	c, err := r.Cookie(CookieName)
-	if err != nil || c.Value == "" {
-		return "", nil, false
-	}
-	h := hashToken(c.Value)
-	row, err := a.q.GetWebSessionFull(r.Context(), h)
-	if err != nil || row.MfaOk {
-		return "", nil, false
-	}
-	return row.UserID, h, true
-}
-
-// SteppedUp says the session confirmed with a passkey in the last two minutes, or the owner has no passkey yet.
-func (a *Auth) SteppedUp(ctx context.Context, id Identity) bool {
-	if n, err := a.q.CountPasskeys(ctx, id.UserID); err == nil && n == 0 {
-		return true
-	}
-	row, err := a.q.GetWebSessionFull(ctx, id.Session)
-	return err == nil && row.StepupAt.Valid && time.Since(row.StepupAt.Time) < 2*time.Minute
-}
-
-// Require wraps a handler so only a signed-in member reaches it.
-func (a *Auth) Require(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		id, ok := a.Check(r)
-		if !ok {
-			http.Error(w, "sign in first", http.StatusUnauthorized)
-			return
-		}
-		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxKey{}, id)))
-	})
-}
-
 // Routes mounts the auth endpoints.
 func (a *Auth) Routes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /v1/auth/state", a.state)
@@ -216,8 +155,13 @@ func (a *Auth) Routes(mux *http.ServeMux) {
 
 func (a *Auth) state(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
-	n, _ := a.q.CountUsers(ctx)
-	id, ok := a.Check(r)
+	n, err := a.q.CountUsers(ctx)
+	id, nobody := a.whose(r)
+	if err != nil || nobody != nil && !errors.Is(nobody, errSignedOut) {
+		notNow(w)
+		return
+	}
+	ok := nobody == nil
 	out := map[string]any{
 		"setup": n == 0, "signedIn": ok, "name": id.Name,
 		"providers": map[string]bool{"email": a.emailOn(), "github": a.cfg.GitHub.ClientID != "", "apple": a.cfg.Apple.ClientID != ""},
@@ -334,7 +278,10 @@ func (a *Auth) registerFinish(w http.ResponseWriter, r *http.Request) {
 		first = a.unusedRecoveryCodes(ctx, u.id) == 0
 	}
 	if first {
-		codes = a.issueRecoveryCodes(ctx, u.id)
+		if codes, err = a.issueRecoveryCodes(ctx, u.id); err != nil {
+			httpErr(w, err)
+			return
+		}
 	}
 	b, _ := json.Marshal(cred)
 	if err := a.q.AddPasskey(ctx, store.AddPasskeyParams{ID: cred.ID, UserID: u.id, Credential: b}); err != nil {

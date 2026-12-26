@@ -12,7 +12,7 @@ public struct StepWords: Equatable, Sendable {
     public var denied = "Not allowed"
 
     private static let effects = [
-        "push": "Publish outside the machine?", "push_branch": "Push this branch?", "file_write": "Write this file?",
+        "push": "Publish outside the machine?", "file_write": "Write this file?",
         "file_read": "Read outside the project?", "network": "Reach this address?", "capability": "Use this on the machine?",
         "cu_action": "Do this on the screen?", "secret": "Hand this connection to the thread?"
     ]

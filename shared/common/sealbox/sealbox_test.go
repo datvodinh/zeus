@@ -2,60 +2,10 @@ package sealbox
 
 import (
 	"bytes"
-	"crypto/ecdsa"
 	"crypto/ed25519"
-	"crypto/elliptic"
 	"crypto/rand"
-	"crypto/x509"
-	"crypto/x509/pkix"
-	"math/big"
-	"strings"
 	"testing"
-	"time"
 )
-
-var now = time.Unix(1_800_000_000, 0)
-
-type authority struct {
-	cert *x509.Certificate
-	key  ed25519.PrivateKey
-}
-
-func newCA(t *testing.T) authority {
-	t.Helper()
-	pub, priv, err := ed25519.GenerateKey(rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	tmpl := &x509.Certificate{
-		SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "ca"},
-		NotBefore: now.Add(-time.Hour), NotAfter: now.Add(24 * time.Hour),
-		IsCA: true, BasicConstraintsValid: true, KeyUsage: x509.KeyUsageCertSign,
-	}
-	der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, pub, priv)
-	if err != nil {
-		t.Fatal(err)
-	}
-	cert, err := x509.ParseCertificate(der)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return authority{cert, priv}
-}
-
-// leaf issues a certificate for name over pub, valid from an hour before now to an hour after.
-func (a authority) leaf(t *testing.T, name string, pub any) []byte {
-	t.Helper()
-	tmpl := &x509.Certificate{
-		SerialNumber: big.NewInt(2), Subject: pkix.Name{CommonName: name},
-		NotBefore: now.Add(-time.Hour), NotAfter: now.Add(time.Hour),
-	}
-	der, err := x509.CreateCertificate(rand.Reader, tmpl, a.cert, pub, a.key)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return der
-}
 
 func TestSealedMessageOpensWithItsKeyAndInfo(t *testing.T) {
 	t.Parallel()
@@ -165,92 +115,5 @@ func TestCheckSigAcceptsOnlyTheMachinesOwnWordForThatKey(t *testing.T) {
 				t.Fatal("accepted")
 			}
 		})
-	}
-}
-
-func TestCheckAcceptsABoxKeySignedByTheNamedComputersCertificate(t *testing.T) {
-	t.Parallel()
-	ca := newCA(t)
-	pub, priv, _ := ed25519.GenerateKey(rand.Reader)
-	box, _ := NewKey()
-	key := box.PublicKey().Bytes()
-	cert := ca.leaf(t, "m_1", pub)
-	if err := Check(ca.cert, "m_1", cert, key, SignKey(priv, key), now); err != nil {
-		t.Fatal(err)
-	}
-}
-
-func TestCheckRefusesEachBrokenLink(t *testing.T) {
-	t.Parallel()
-	ca, otherCA := newCA(t), newCA(t)
-	pub, priv, _ := ed25519.GenerateKey(rand.Reader)
-	_, otherPriv, _ := ed25519.GenerateKey(rand.Reader)
-	ec, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	box, _ := NewKey()
-	key := box.PublicKey().Bytes()
-	sig := SignKey(priv, key)
-	good := ca.leaf(t, "m_1", pub)
-	cases := []struct {
-		name    string
-		ca      *x509.Certificate
-		machine string
-		cert    []byte
-		sig     []byte
-		at      time.Time
-		want    string
-	}{
-		{"certificate is not DER", ca.cert, "m_1", []byte("-----BEGIN CERTIFICATE-----"), sig, now, "does not parse"},
-		{"certificate is empty", ca.cert, "m_1", nil, sig, now, "does not parse"},
-		{"certificate cut short", ca.cert, "m_1", good[:len(good)/2], sig, now, "does not parse"},
-		{"from another CA", otherCA.cert, "m_1", good, sig, now, "not from this broker's CA"},
-		{"before it starts", ca.cert, "m_1", good, sig, now.Add(-2 * time.Hour), "out of date"},
-		{"after it ends", ca.cert, "m_1", good, sig, now.Add(2 * time.Hour), "out of date"},
-		{"names another computer", ca.cert, "m_2", good, sig, now, "another computer's"},
-		{"no computer asked for", ca.cert, "", ca.leaf(t, "", pub), sig, now, "another computer's"},
-		{"key is not Ed25519", ca.cert, "m_1", ca.leaf(t, "m_1", &ec.PublicKey), sig, now, "not Ed25519"},
-		{"box key signed by another key", ca.cert, "m_1", good, SignKey(otherPriv, key), now, "not signed by its computer"},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-			err := Check(tc.ca, tc.machine, tc.cert, key, tc.sig, tc.at)
-			if err == nil || !strings.Contains(err.Error(), tc.want) {
-				t.Fatalf("Check = %v, want %q", err, tc.want)
-			}
-		})
-	}
-}
-
-func TestInfoAndCallBytesTellEveryFieldApart(t *testing.T) {
-	t.Parallel()
-	if GrantInfo("codex", "r1") == GrantInfo("codex", "r2") || GrantInfo("codex", "r1") == GrantInfo("gemini", "r1") {
-		t.Fatal("two grants share an info")
-	}
-	if GrantInfo("codex", "") == KeepInfo("codex") {
-		t.Fatal("a grant and a kept login share an info")
-	}
-	if KeepInfo("codex") == KeepInfo("gemini") {
-		t.Fatal("two harnesses share a keep info")
-	}
-	base := string(SealCall("codex", "r1", "m1", []byte{1, 2}))
-	for name, other := range map[string][]byte{
-		"harness": SealCall("gemini", "r1", "m1", []byte{1, 2}),
-		"ref":     SealCall("codex", "r2", "m1", []byte{1, 2}),
-		"machine": SealCall("codex", "r1", "m2", []byte{1, 2}),
-		"key":     SealCall("codex", "r1", "m1", []byte{1, 3}),
-	} {
-		if string(other) == base {
-			t.Errorf("a seal call with another %s has the same bytes", name)
-		}
-	}
-	if bytes.Equal(KeepCall("codex", []byte("a")), KeepCall("codex", []byte("b"))) ||
-		bytes.Equal(KeepCall("codex", []byte("a")), KeepCall("gemini", []byte("a"))) {
-		t.Fatal("two keep calls share their bytes")
-	}
-	if bytes.Equal(KeepCall("codex", nil), SealCall("codex", "", "", nil)) {
-		t.Fatal("a keep call and a seal call share their bytes")
 	}
 }

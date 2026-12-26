@@ -1,4 +1,4 @@
-// The editor page: VS Code full width on the agents' own trees, from a project's All Files or a thread's menu.
+// The editor page: VS Code full width on the agents' own trees, from a project's Files or a thread's menu.
 // The machine's daemon runs a stand-in for VS Code's server (e2e/go/fakes/editor) that names the workspace's folders.
 import { coordinator, worker } from "../../support/scenarios.ts";
 import { expect, startThread, test, threadMenu, virtualPasskey } from "../../support/stack.ts";
@@ -13,7 +13,7 @@ const slowWorker = JSON.stringify({
 
 const threadOf = (url: string) => new URL(url).pathname.split("/")[2] ?? "";
 
-test("Open in Editor from All Files asks for the passkey, then opens the trees full width with their list", async ({
+test("Open in Editor from Files asks for the passkey, then opens the trees full width with their list", async ({
   page,
   context,
   newBroker,
@@ -30,14 +30,14 @@ test("Open in Editor from All Files asks for the passkey, then opens the trees f
   await broker.editorMachine("dev-box", worker);
   await startThread(app, broker, p, "start: fix Safari checkout");
 
-  await app.goto(`${broker.url}/p/${p}/files/all`);
-  await expect(app.getByTestId("files-page")).toBeVisible();
+  await app.goto(`${broker.url}/p/${p}/files`);
+  await expect(app.getByTestId("files-root")).toBeVisible();
   const stepped = app.waitForResponse((r) => r.url().endsWith("/v1/auth/stepup/finish") && r.ok());
   await app.getByTestId("files-more").click();
   await app.getByTestId("files-editor").click();
   await expect(app).toHaveURL(new RegExp(`/p/${p}/editor$`));
   await expect(app.getByTestId("editor-page")).toBeVisible();
-  await expect(app.getByTestId("files-page")).toHaveCount(0);
+  await expect(app.getByTestId("files-root")).toHaveCount(0);
   // No editor before the passkey: the frame comes after the step-up's answer.
   await stepped;
   const frame = app.getByTestId("editor-frame");
@@ -58,8 +58,8 @@ test("Open in Editor from All Files asks for the passkey, then opens the trees f
   await tab.close();
 
   await app.getByTestId("editor-page").getByTestId("back").click();
-  await expect(app).toHaveURL(new RegExp(`/p/${p}/files/all$`));
-  await expect(app.getByTestId("files-page")).toBeVisible();
+  await expect(app).toHaveURL(new RegExp(`/p/${p}/files$`));
+  await expect(app.getByTestId("files-root")).toBeVisible();
 });
 
 test("a thread's menu opens its tree with the conversation beside it; the line above follows the agent's turn", async ({

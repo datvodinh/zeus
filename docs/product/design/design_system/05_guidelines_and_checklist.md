@@ -38,7 +38,8 @@ is one page of the interaction contract, a look at the web and at the iPhone, iP
 | Do | Don't |
 | --- | --- |
 | Tell surfaces apart by their gray | Draw a border or a divider box |
-| Let Mochi say what is going on | Use a spinner, dots, a colored tag or a status icon |
+| Let Mochi say what is going on, while it goes on | Use a spinner, dots, a colored tag or a status icon, or leave Mochi beside work that is done |
+| Give a card that suggests something an x, and remember it | Bring back what you closed |
 | Show a decision in the Inbox and where it was asked | Repeat it on another page, in a list or as a banner |
 | Use the accent for what is yours and for the one main button | Use it for a state, a link or a second button |
 | Keep red for what failed or removes | Color a pull request, a diff, a chart or a tag |
@@ -59,9 +60,10 @@ is one page of the interaction contract, a look at the web and at the iPhone, iP
 - [ ] No helper text, no borders, no icon beside a label.
 - [ ] Loading, empty, offline and failed states exist ([states](06_interaction_and_states.md#screen-states)).
 - [ ] What can be taken back has Undo; what can't asks once, with your passkey where the contract says so.
+- [ ] Every card that suggests something can be closed, on every device at once.
 - [ ] Nothing moves when live data arrives, when a row opens, or when the appearance changes.
 - [ ] It holds at the largest text size: nothing clipped, a pair of answers stacks.
-- [ ] Under Reduce Motion it fades and Mochi holds still.
+- [ ] Under Reduce Motion nothing travels and Mochi holds still.
 - [ ] VoiceOver and the keyboard reach everything a finger and a pointer do.
-- [ ] New shared parts are in `design/components.json`.
+- [ ] New shared parts are in the table of [Components](04_components_and_assets.md#the-component-set).
 - [ ] The e2e test that drives the screen ships with it.

@@ -58,3 +58,33 @@ func TestAComputerThatRefusesTheMirrorIsNotRoutedToUntilItTakesOne(t *testing.T)
 		t.Fatal("the computer took the mirror and is still not routed to")
 	}
 }
+
+// A project side knows since when a computer is away. That one that is connected spoke again is no news.
+func TestTheMirrorSaysSinceWhenAComputerIsAway(t *testing.T) {
+	t.Parallel()
+	pool := dbtest.Pool(t)
+	s := newService(t, pool)
+	addMachine(t, pool, "here")
+	addMachine(t, pool, "away")
+	connect(t, s, "here")
+	mirror := func() string {
+		t.Helper()
+		if _, err := pool.Exec(t.Context(), `UPDATE machines SET last_seen = clock_timestamp() WHERE id = 'here' OR last_seen IS NULL`); err != nil {
+			t.Fatal(err)
+		}
+		snap, err := s.snapshot(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, m := range snap.Fields["machines"].GetListValue().Values {
+			row := m.GetStructValue().Fields
+			if id := row["id"].GetStringValue(); (row["last_seen"].GetStringValue() != "") != (id == "away") {
+				t.Errorf("%s has the time %v", id, row["last_seen"])
+			}
+		}
+		return snap.String()
+	}
+	if first := mirror(); mirror() != first {
+		t.Error("a computer that spoke again changed the mirror")
+	}
+}

@@ -1,6 +1,6 @@
 import type { FileEntry } from "@app/protocol";
-import { useSyncExternalStore } from "react";
 import { navigate } from "./router.ts";
+import { store, useStore } from "./store.ts";
 
 export interface FileOpen {
   project: string;
@@ -10,25 +10,17 @@ export interface FileOpen {
   entry?: FileEntry;
 }
 
-let opened: FileOpen | null = null;
-const listeners = new Set<() => void>();
+const opened = store<FileOpen | null>(null);
 
 export const filePath = (project: string, path: string) =>
   `/p/${encodeURIComponent(project)}/file/${encodeURIComponent(path)}`;
 
 export function openFile(f: FileOpen) {
-  opened = f;
-  for (const tell of listeners) tell();
+  opened.set(f);
   navigate(filePath(f.project, f.path));
 }
 
 export function useOpenedFile(project: string, path: string): FileOpen | null {
-  const f = useSyncExternalStore(
-    (tell) => {
-      listeners.add(tell);
-      return () => listeners.delete(tell);
-    },
-    () => opened,
-  );
+  const f = useStore(opened);
   return f?.project === project && f.path === path ? f : null;
 }

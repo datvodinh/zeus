@@ -1,0 +1,114 @@
+import type { Page } from "@playwright/test";
+
+interface Row {
+  id: number;
+  top: number;
+  bottom: number;
+  shows: number;
+  showsTo: number;
+  gap: number;
+}
+
+export interface Picture {
+  at: number;
+  top: number;
+  box: number;
+  rows: Row[];
+}
+
+/** Every picture the browser paints of a chat's rows while `act` happens, and for `ms` from its start. */
+export async function pictures(app: Page, act: () => Promise<unknown>, ms = 1500): Promise<Picture[]> {
+  await app.evaluate((ms) => {
+    const w = window as unknown as { film: Promise<unknown>; ids?: WeakMap<Element, number>; last?: number };
+    const ids = (w.ids ??= new WeakMap());
+    const id = (el: Element) => {
+      if (!ids.has(el)) ids.set(el, (w.last = (w.last ?? 0) + 1));
+      return ids.get(el) ?? 0;
+    };
+    const picture = () => {
+      const feed = document.querySelector(".feed");
+      const page = feed?.parentElement?.getBoundingClientRect();
+      const box = document.querySelector(".dockwrap > .dock")?.getBoundingClientRect();
+      const [top, low] = [page?.top ?? 0, box?.top ?? innerHeight];
+      const all = Array.from(feed?.children ?? []).filter(
+        (el) => (el as HTMLElement).offsetHeight,
+      ) as HTMLElement[];
+      const rows = all.map((el, i) => {
+        const at = el.getBoundingClientRect();
+        const next = all[i + 1];
+        const gap = next ? next.offsetTop - el.offsetTop - el.offsetHeight : 0;
+        const shown = at.bottom > top && at.top < low;
+        const cut = shown
+          ? /^inset\((.+)\)$/.exec(getComputedStyle(el).clipPath)?.[1]?.split(" ")
+          : undefined;
+        const [over = 0, , under = over] = (cut ?? []).map((side) => Math.max(0, Number.parseFloat(side)));
+        return {
+          id: id(el),
+          top: at.top,
+          bottom: at.bottom,
+          shows: at.top + over,
+          showsTo: at.bottom - under,
+          gap,
+        };
+      });
+      return { at: Number(document.timeline.currentTime), top, box: low, rows };
+    };
+    w.film = (async () => {
+      const film = [picture()];
+      const from = performance.now();
+      while (performance.now() - from < ms) {
+        await new Promise(requestAnimationFrame);
+        await new Promise<void>((painted) => {
+          const { port1, port2 } = new MessageChannel();
+          port1.addEventListener("message", () => {
+            port1.close();
+            painted();
+          });
+          port1.start();
+          port2.postMessage(0);
+        });
+        film.push(picture());
+      }
+      return film;
+    })();
+  }, ms);
+  await act();
+  return app.evaluate(() => (window as unknown as { film: Promise<never> }).film);
+}
+
+const FASTEST = 0.0125;
+const ROOM = 24;
+
+// What is wrong in them: a hole between two rows that nothing left behind, a row that shows over the next one, and one that
+// did not go to its new place but stood there from one picture to the next.
+export function faults(film: Picture[]): string[] {
+  const found: string[] = [];
+  const highs = new Map<number, number>();
+  const seen = new Map<number, number[]>();
+  for (const { rows } of film) for (const { id, top } of rows) seen.set(id, [...(seen.get(id) ?? []), top]);
+  const way = (id: number) => Math.max(...(seen.get(id) ?? [0])) - Math.min(...(seen.get(id) ?? [0]));
+  for (const [i, { at, top, box, rows }] of film.entries()) {
+    const show = (from: number, to: number) => Math.min(to, box) - Math.max(from, top);
+    const high = new Map(rows.map((row) => [row.id, row.bottom - row.top]));
+    for (const [id, now] of high) highs.set(id, Math.max(now, highs.get(id) ?? 0));
+    const left = Array.from(highs, ([id, most]) => (high.has(id) ? most - (high.get(id) ?? 0) : most + ROOM));
+    const free = 2 + left.reduce((sum, one) => sum + one, 0);
+    const say = (what: string, by: number, row: number) =>
+      found.push(`${i}, ${Math.round(at)} ms: ${what} ${Math.round(by)}, row ${row}`);
+    for (const [k, row] of rows.entries()) {
+      const next = rows[k + 1];
+      if (next) {
+        const hole = show(row.bottom + row.gap, next.shows);
+        if (hole > free) say("a hole of", hole, k);
+        const over = show(next.shows, row.showsTo);
+        if (over > 2) say("shows over the next by", over, k);
+      }
+      const last = film[i - 1];
+      const was = last?.rows.find(({ id }) => id === row.id);
+      if (!last || !was || show(was.shows, was.showsTo) <= 0 || show(row.shows, row.showsTo) <= 0) continue;
+      const by = Math.abs(row.top - was.top);
+      if (by > 6 + way(row.id) * Math.min(1, (at - last.at) * FASTEST)) say("jumps by", by, k);
+    }
+  }
+  return found;
+}

@@ -62,15 +62,6 @@ func (s *Service) Tombstone(ctx context.Context, project, name, holder string, m
 	return nil
 }
 
-// Untombstone takes a tombstone back: the place that holds the project refused to delete it, so nothing went.
-func (s *Service) Untombstone(ctx context.Context, project string) {
-	_, _ = s.pool.Exec(ctx, `DELETE FROM project_drops WHERE project_id = $1`, project)
-	_, _ = s.pool.Exec(ctx, `DELETE FROM deleted_projects WHERE id = $1`, project)
-	s.mu.Lock()
-	delete(s.gone, project)
-	s.mu.Unlock()
-}
-
 // Dropped says a computer removed what it was told to of a deleted project.
 func (s *Service) Dropped(ctx context.Context, project, machine, what string) {
 	_, _ = s.pool.Exec(ctx, `DELETE FROM project_drops WHERE project_id = $1 AND machine_id = $2 AND what = $3`, project, machine, what)
@@ -139,7 +130,7 @@ func (s *Service) drops(ctx context.Context, h *home) {
 // TellForgets has a computer that connected remove the folders and copies of each project deleted while it was
 // away.
 func (s *Service) TellForgets(ctx context.Context, d *computers.Machine) {
-	if s.pool == nil {
+	if s.pool.Pool == nil {
 		return
 	}
 	rows, err := s.pool.Query(ctx, `SELECT project_id FROM project_drops WHERE machine_id = $1 AND what = 'files'`, d.ID)

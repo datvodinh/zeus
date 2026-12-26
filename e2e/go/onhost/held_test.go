@@ -15,7 +15,7 @@ const workerHeld = `{"rules":[
  {"match":["start: wait"],"steps":[{"text":"Waiting."},{"sleep_ms":120000},{"text":"never"}]}
 ]}`
 
-// T3.1: a message for a run whose computer is away is held in the records of the computer that holds the project.
+// T3.1: a message for an agent whose computer is away waits in the records of the computer that holds the project.
 // That computer's daemon restarts (and its project side with it) while the message waits; when the run's computer
 // is back after a power cut, its run is found gone and the thread starts again with the message.
 func TestAHeldMessageSurvivesARestart(t *testing.T) {
@@ -36,7 +36,7 @@ func TestAHeldMessageSurvivesARestart(t *testing.T) {
 	app.Do(&pb.Request_ThreadSend{ThreadSend: &pb.ThreadSend{Thread: th.Id, Text: "the held words"}})
 	schema := host.RecordsSchema()
 	held := func() string {
-		return b.Strings(`SELECT ((SELECT count(*) FROM ` + schema + `.held_inputs) + (SELECT count(*) FROM ` + schema + `.agent_mail))::text`)[0]
+		return b.Strings(`SELECT count(*)::text FROM `+schema+`.agent_mail WHERE agent = $1`, th.Id)[0]
 	}
 	stack.Eventually(t, 10*time.Second, "the message held in the records", func() bool { return held() == "1" })
 
