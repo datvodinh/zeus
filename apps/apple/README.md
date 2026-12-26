@@ -155,7 +155,10 @@ and a screen is built from the parts below.
   itself is drawn only when it changes: with pointer colors of your own macOS 27 draws it anew each time it is set. Once
   the page rests the app looks for what lies under it, and once more if that can be selected from then on (`Pointed`);
   only the last shape is drawn, or it would flicker (`PointerRest`). AppKit lets a page that gets slow skip every second
-  frame, half a second before it rests, and `MacPageRate` keeps all of them. A card is two shapes and no mask, and one that holds words is not cut round (`Card`).
+  frame, half a second before it rests, and `MacPageRate` keeps all of them. A card is two shapes and no mask, and one
+  that holds words is not cut round (`Card`). A button in a message or a step is a light one, `.lightPress` or
+  `.lightRow`: SwiftUI's own has the window go through its toolbar, its menus and the menu bar's item each time one comes
+  into view (`Light`).
 - The box (`Box/`) is one view for a chat, a thread, a file and an artifact. It rides the keyboard with the keyboard's
   own spring. On a phone `BarLayout` puts its parts in one row at rest and in two while you write.
 - **System callbacks**: a closure made in a `@MainActor` type is on the main actor, and Swift ends the app when the
