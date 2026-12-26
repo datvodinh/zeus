@@ -21,7 +21,7 @@ import (
 )
 
 // ErrSignedOut: this computer's Codex has no ChatGPT sign-in and the run has no API key.
-var ErrSignedOut = errors.New("codex is not signed in to ChatGPT on this computer")
+var ErrSignedOut = errors.New("codex is not signed in to ChatGPT on this machine")
 
 // Adapter runs `codex app-server`, one process per session across turns.
 type Adapter struct{}
@@ -198,12 +198,6 @@ func (a Adapter) Start(ctx context.Context, s harness.Spec) (harness.Process, er
 	p.thread = res.Thread.ID
 	p.emit(harness.Item{Session: p.thread})
 	go p.wait()
-	if s.Prompt != "" {
-		if err := p.Send(ctx, s.Prompt); err != nil {
-			p.Kill()
-			return nil, err
-		}
-	}
 	return p, nil
 }
 

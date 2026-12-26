@@ -67,8 +67,8 @@ func newFake(t *testing.T, opts ...string) (Adapter, harness.Spec, *rec) {
 	return a, s, r
 }
 
-// start runs a session and ends it with the test.
-func start(t *testing.T, a Adapter, s harness.Spec) harness.Process {
+// start runs a session that is told what, and ends it with the test.
+func start(t *testing.T, a Adapter, s harness.Spec, what ...string) harness.Process {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	t.Cleanup(cancel)
@@ -81,6 +81,11 @@ func start(t *testing.T, a Adapter, s harness.Spec) harness.Process {
 		for range p.Items() {
 		}
 	})
+	for _, text := range what {
+		if err := p.Send(ctx, text); err != nil {
+			t.Fatal(err)
+		}
+	}
 	return p
 }
 

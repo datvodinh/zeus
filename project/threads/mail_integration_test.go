@@ -24,8 +24,8 @@ func (w *world) turnsHeardOf() int {
 }
 
 func TestAMessageIsSentUntilTheAgentHasIt(t *testing.T) {
-	w := durableWorld(t)
-	c := w.durably("m1")
+	w := projectWorld(t)
+	c := w.pc("m1")
 	th := w.start("Make a page")
 	c.hear()
 	lost := func(when string, again func()) {
@@ -54,7 +54,7 @@ func TestAMessageIsSentUntilTheAgentHasIt(t *testing.T) {
 // A daemon that has just started asks what waits before it starts a program. A run that is over by then is not told what
 // the next one is to do.
 func TestWhatWaitsComesWithTheAnswer(t *testing.T) {
-	w := durableWorld(t)
+	w := projectWorld(t)
 	th, c := w.agentAtWork()
 	ask := func() []*pb.AgentItem {
 		t.Helper()
@@ -85,7 +85,7 @@ func TestWhatWaitsComesWithTheAnswer(t *testing.T) {
 }
 
 func TestAMessageInATurnKeepsTheThreadInOne(t *testing.T) {
-	w := durableWorld(t)
+	w := projectWorld(t)
 	th, c := w.agentAtWork()
 	w.message(th, "And in blue")
 	c.end("done")
@@ -105,7 +105,7 @@ func TestAMessageInATurnKeepsTheThreadInOne(t *testing.T) {
 
 // An agent goes on by itself when a command that it left running has ended.
 func TestATurnThatTheAgentBeginsByItself(t *testing.T) {
-	w := durableWorld(t)
+	w := projectWorld(t)
 	th, c := w.agentAtWork()
 	turn := func(heard int, in bool) {
 		t.Helper()
@@ -126,7 +126,7 @@ func TestATurnThatTheAgentBeginsByItself(t *testing.T) {
 }
 
 func TestWhatIsSaidAsAStayEndsStartsTheNextOne(t *testing.T) {
-	w := durableWorld(t)
+	w := projectWorld(t)
 	th, c := w.agentAtWork()
 	c.end("done")
 	c.post(100, true)
@@ -144,7 +144,7 @@ func TestWhatIsSaidAsAStayEndsStartsTheNextOne(t *testing.T) {
 	c.post(100, true)
 	c.leave("")
 	w.message(th, "In red")
-	w.side.Hub.SetState(w.ctx, th, "paused", threads.PausedByYou, "")
+	w.side.Hub.Move(w.ctx, th, "paused", threads.PausedByYou, "")
 	c.post(100, true)
 	if n := len(c.l.assigned()); n != 2 {
 		t.Error("a thread that you paused goes on")
@@ -153,7 +153,7 @@ func TestWhatIsSaidAsAStayEndsStartsTheNextOne(t *testing.T) {
 
 // A turn's end can reach the project side with the stay after it. What it came to is what that agent said then.
 func TestATurnThatEndedUnheardIsStillThatRunsOwn(t *testing.T) {
-	w := durableWorld(t)
+	w := projectWorld(t)
 	_, c := w.agentAtWork()
 	c.say("The page is made.")
 	c.end("done")
@@ -168,20 +168,21 @@ func TestATurnThatEndedUnheardIsStillThatRunsOwn(t *testing.T) {
 	}
 }
 
-func TestTheLastLinesOfAStayYouEndedChangeNothing(t *testing.T) {
-	w := durableWorld(t)
+func TestTheLastWordsOfAStayYouEndedChangeNothing(t *testing.T) {
+	w := projectWorld(t)
 	th, c := w.agentAtWork()
 	w.act(th, "pause")
 	c.say("One more word.")
+	c.leave("it was killed")
 	c.post(100, true)
-	if th := w.thread(th); th.State != "paused" || th.InTurn {
-		t.Errorf("the thread is %s, in a turn %v", th.State, th.InTurn)
+	if th, r := w.thread(th), w.run(c.run); !c.finished || th.State != "paused" || th.InTurn || r.State != "finished" {
+		t.Errorf("the thread is %s, in a turn %v, and the run %s", th.State, th.InTurn, r.State)
 	}
 }
 
 func TestAMessageForAStayThatFailedHasOneOfItsOwn(t *testing.T) {
-	w := durableWorld(t)
-	c := w.durably("m1")
+	w := projectWorld(t)
+	c := w.pc("m1")
 	th := w.start("Make a page")
 	c.hear()
 	w.message(th, "In blue")
@@ -217,10 +218,10 @@ func answered(t *testing.T, w *world, th string, c *pc) {
 
 func TestAnAnswerNobodyHeardIsHeardOnTheNextStay(t *testing.T) {
 	t.Run("its computer is lost", func(t *testing.T) {
-		w := durableWorld(t)
+		w := projectWorld(t)
 		th, c := w.agentAtWork()
 		answered(t, w, th, c)
-		other := w.durably("m2")
+		other := w.pc("m2")
 		c.away()
 		w.side.MachineLost(w.ctx, "m1", "offline")
 		if len(other.l.assigned()) != 1 || !w.thread(th).InTurn {
@@ -228,7 +229,7 @@ func TestAnAnswerNobodyHeardIsHeardOnTheNextStay(t *testing.T) {
 		}
 	})
 	t.Run("its computer lost it", func(t *testing.T) {
-		w := durableWorld(t)
+		w := projectWorld(t)
 		th, c := w.agentAtWork()
 		answered(t, w, th, c)
 		c.finished = true
@@ -241,7 +242,7 @@ func TestAnAnswerNobodyHeardIsHeardOnTheNextStay(t *testing.T) {
 }
 
 func TestAModelIsForTheNextTurnOfTheSameStay(t *testing.T) {
-	w := durableWorld(t)
+	w := projectWorld(t)
 	w.models.listed = map[string]bool{"claude-code/n": true}
 	th, c := w.agentAtWork()
 	if err := w.side.Hub.SetModel(w.ctx, th, "claude-code", "n", "you"); err != nil {
@@ -257,7 +258,7 @@ func TestAModelIsForTheNextTurnOfTheSameStay(t *testing.T) {
 // Property: lines that come again while the first copy is being stored are stored once, and each sender hears so. A
 // computer that is told "conflict" takes its agent for gone.
 func TestLinesThatComeTwiceAtOnce(t *testing.T) {
-	w := durableWorld(t)
+	w := projectWorld(t)
 	th, c := w.agentAtWork()
 	for range 5 {
 		c.say("More.")
@@ -289,7 +290,7 @@ func TestLinesThatComeTwiceAtOnce(t *testing.T) {
 }
 
 func TestNobodyWritesInTheNameOfAnotherThread(t *testing.T) {
-	w := durableWorld(t)
+	w := projectWorld(t)
 	_, c := w.agentAtWork()
 	mine := c.run
 	other := w.start("Make a song")
@@ -303,7 +304,7 @@ func TestNobodyWritesInTheNameOfAnotherThread(t *testing.T) {
 
 // A computer whose disk was put back has other lines where the project has some. They would be two agents in one.
 func TestAComputerWithAnotherJournalLosesTheAgent(t *testing.T) {
-	w := durableWorld(t)
+	w := projectWorld(t)
 	th, c := w.agentAtWork()
 	c.say("It is blue.")
 	c.post(100, true)
@@ -321,7 +322,7 @@ func TestAComputerWithAnotherJournalLosesTheAgent(t *testing.T) {
 
 // A project that goes on from a copy knows nothing of its last seconds, nor of a run that began in them.
 func TestTheLinesOfARunThatTheProjectLost(t *testing.T) {
-	w := durableWorld(t)
+	w := projectWorld(t)
 	th, c := w.agentAtWork()
 	c.end("done")
 	c.leave("")
@@ -359,7 +360,7 @@ func TestTheLinesOfARunThatTheProjectLost(t *testing.T) {
 
 // A CLI can say more of a call that it said was over.
 func TestACallThatIsOverTwiceIsOneStep(t *testing.T) {
-	w := durableWorld(t)
+	w := projectWorld(t)
 	th, c := w.agentAtWork()
 	c.step()
 	again := func() {

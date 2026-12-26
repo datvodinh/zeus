@@ -147,7 +147,7 @@ func boxed(t testing.TB) (*Box, *daemon) {
 
 func mark(t testing.TB, b *Box) (m apart.Mark) {
 	t.Helper()
-	raw, err := os.ReadFile(b.path(markFile))
+	raw, err := os.ReadFile(filepath.Join(b.Dir(), "mark.json"))
 	if err == nil {
 		err = json.Unmarshal(raw, &m)
 	}
@@ -441,8 +441,7 @@ func goesOn(t *testing.T, root, dir string) {
 	b := all[0]
 	t.Cleanup(b.End)
 	if !b.Alive() {
-		log, _ := os.ReadFile(b.path(logFile))
-		t.Fatalf("the keeper is gone with its daemon:\n%s", log)
+		t.Fatalf("the keeper is gone with its daemon:\n%s", b.Said())
 	}
 	if n := living(t, dir); n != 1 {
 		t.Fatalf("%d programs", n)

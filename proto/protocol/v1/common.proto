@@ -57,7 +57,7 @@ message Project {
   string color = 12;
   // Threads with a turn running now, for the sidebar spinner.
   int32 active_threads = 13;
-  // The project's Mochi: <look>-<tone>, a key from design/avatars.json (contract 18). Assigned at creation.
+  // Its Glass: <hat>.<color>[.<item>], keys from design/avatars.json (contract 18). Assigned at creation.
   string avatar = 14;
   // The latest post in the project chat, as plain text (at most 140 characters).
   LastMessage last_message = 15;
@@ -133,7 +133,7 @@ message Thread {
   int64 updated_ms = 15;
   // Set when a schedule started it ("Scheduled · daily 8 AM").
   string schedule_label = 16;
-  // When paused: user (you paused it; Resume carries the last summary) | no_computer (nothing fits; reason and fix say why).
+  // When paused: user (you paused it; Resume goes on with what was left open) | no_computer (nothing fits; reason and fix say why).
   string pause_reason = 17;
   // Messages from other threads: accept | ask | refuse. Empty inherits Settings.inbound.
   string inbound = 18;
@@ -221,8 +221,9 @@ message Machine {
   repeated SetupItem setup = 30;
   // What you set for it on its page. Unset for a daemon too old to take any.
   MachineSettingsState settings = 31;
-  // Its daemon keeps the journals of its agents itself (v1.96): see AgentStay.
-  bool agents = 32;
+  // Its daemon keeps the journals of all its agents itself (v1.98): see AgentStay. Nobody reads `agents`, v1.96's word.
+  bool agents = 32 [deprecated = true];
+  bool all_agents = 33;
 }
 
 // SetupItem is one thing to finish on a computer, in its daemon's words. key: service | linger | autologin | harness.
@@ -363,6 +364,15 @@ message Usage {
   int32 max_parallel = 8;
   double spend_today_usd = 9;
   double spend_cap_usd = 10;
+  // Each limit the agent reports, as last heard.
+  repeated UsageWindow windows = 11;
+}
+
+// UsageWindow is how much of one limit of a subscription is used, 0..1. Its name is session or week.
+message UsageWindow {
+  string name = 1;
+  double utilization = 2;
+  int64 resets_ms = 3;
 }
 
 // ToolCall is one harness tool call, mapped to a category.

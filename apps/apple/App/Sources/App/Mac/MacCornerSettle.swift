@@ -4,9 +4,8 @@
     import DesignSystem
     import SwiftUI
 
-    /// Settles its window in the nearest corner of the display once a drag ends (mac-spec, The live screen: picture in
-    /// picture). It watches the window move, waits for the mouse button to come up, then slides the window 25 in from
-    /// that corner's edges.
+    /// Settles its window in the nearest corner of the display once a drag ends: it watches the window move, waits for
+    /// the mouse button to come up, then slides the window 25 in from that corner's edges.
     struct MacCornerSettle: NSViewRepresentable {
         func makeNSView(context: Context) -> NSView { Probe() }
         func updateNSView(_ view: NSView, context: Context) {}

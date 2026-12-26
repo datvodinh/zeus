@@ -17,7 +17,7 @@ import (
 )
 
 const workerLong = `{"rules":[
- {"match":["start: long","another computer"],"steps":[{"text":"Picked up where it stopped."}]},
+ {"match":["start: long","another machine"],"steps":[{"text":"Picked up where it stopped."}]},
  {"match":["start: long"],"steps":[{"text":"Working on it."},{"sleep_ms":60000},{"text":"never"}]},
  {"match":["start: steady"],"steps":[
    {"text":"step one"},{"tool":"Bash","input":{"command":"echo one","description":"First"}},{"sleep_ms":4000},
@@ -50,7 +50,7 @@ func TestRunMovesWhenAMachineDies(t *testing.T) {
 	}
 	app.Wait("chat:"+pr.Id, 5*time.Second, "quiet line", func(ev *pb.StreamEvent) bool {
 		q := ev.GetQuietLine()
-		return q != nil && strings.Contains(q.Text, "moved to another computer")
+		return q != nil && strings.Contains(q.Text, "moved to another machine")
 	})
 	kit.WaitFinished(t, app, th.Id, 1)
 	turns := kit.Calls(other.Calls(), "turn")
@@ -69,6 +69,41 @@ func TestRunMovesWhenAMachineDies(t *testing.T) {
 	}
 	if len(ids) != 2 {
 		t.Fatalf("agent messages from %d runs", len(ids))
+	}
+}
+
+// Bug: that a computer stayed away was said once, to the project's computer. When that one or the broker was started
+// again just then, the threads of the computer that was gone stayed "working" with nobody at work.
+func TestAComputerThatIsGoneForGoodIsMissed(t *testing.T) {
+	for name, meanwhile := range map[string]func(b *stack.Broker, host *stack.Machine, goes func()){
+		"the broker is started again": func(b *stack.Broker, _ *stack.Machine, goes func()) {
+			goes()
+			b.Restart()
+		},
+		"the project's computer is away": func(_ *stack.Broker, host *stack.Machine, goes func()) {
+			host.Proc.Stop()
+			goes()
+			time.Sleep(4 * time.Second)
+			host.Run()
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			b := stack.StartBroker(t, stack.Options{MoveAfter: 2 * time.Second})
+			br, app := b.Owner()
+			pr := kit.NewProject(t, app, "Gone")
+			host := b.StartCoordinator(kit.CoordStart)
+			alpha := b.Pair(app, stack.MachineOpts{Name: "alpha", Role: "code", Scenario: workerLong})
+			th := kit.StartThread(t, app, pr.Id, "start: long")
+			app.Wait("thread:"+th.Id, 20*time.Second, "first words", func(ev *pb.StreamEvent) bool { return ev.GetAgentMessage() != nil })
+			b.Pair(app, stack.MachineOpts{Name: "beta", Role: "code", Scenario: workerLong})
+			meanwhile(b, host, alpha.PowerCut)
+			app = br.Open()
+			app.Subscribe("thread:" + th.Id)
+			stack.Eventually(t, 40*time.Second, "beta goes on with it", func() bool {
+				txt := app.Text("thread:" + th.Id)
+				return len(txt) > 0 && txt[len(txt)-1] == "Picked up where it stopped."
+			})
+		})
 	}
 }
 

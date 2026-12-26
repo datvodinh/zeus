@@ -84,6 +84,9 @@ func newWorld(seed uint64, pcs int, trace *[]string) *world {
 		w.pcs = append(w.pcs, c)
 		c.start()
 	}
+	if w.r.IntN(2) == 0 {
+		w.side.before()
+	}
 	w.in(tick, w.tick)
 	return w
 }

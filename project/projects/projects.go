@@ -45,14 +45,12 @@ type Service struct {
 	q    *store.Queries
 	log  *eventlog.Log
 	host Host
-	// core is the one that the agents of a new project use.
-	core int32
 	// rows paces project.changed on the projects stream.
 	rows rowPacer
 }
 
-func New(q *store.Queries, log *eventlog.Log, host Host, core int32) *Service {
-	return &Service{q: q, log: log, host: host, core: core}
+func New(q *store.Queries, log *eventlog.Log, host Host) *Service {
+	return &Service{q: q, log: log, host: host}
 }
 
 func bad(format string, args ...any) error { return wire.Errf("bad_request", format, args...) }
@@ -62,7 +60,8 @@ func (s *Service) Create(ctx context.Context, who who.Identity, p *pb.ProjectCre
 	if err != nil {
 		return nil, err
 	}
-	if err := checkAvatar(p.Avatar); err != nil {
+	look, err := checkLook(p.Avatar)
+	if err != nil {
 		return nil, err
 	}
 	if err := checkInstructions(p.Instructions); err != nil {
@@ -81,9 +80,8 @@ func (s *Service) Create(ctx context.Context, who who.Identity, p *pb.ProjectCre
 		return nil, err
 	}
 	id := ids.New("p")
-	avatar := p.Avatar
-	if avatar == "" {
-		avatar = s.pickAvatar(ctx, id)
+	if look == "" {
+		look = s.pickLook(ctx, id)
 	}
 	machines := s.approved(ctx, p.Machines)
 	if len(machines) > 0 && !s.host.SteppedUp(ctx, who) {
@@ -91,7 +89,7 @@ func (s *Service) Create(ctx context.Context, who who.Identity, p *pb.ProjectCre
 	}
 	pr, err := s.q.CreateProjectScoped(ctx, store.CreateProjectScopedParams{
 		ID: id, Name: f.name, Instructions: p.Instructions, Repos: []string{repo}, Machines: machines,
-		SessionVisibility: f.vis, Icon: p.Icon, Color: p.Color, Avatar: avatar, Repository: repo, Core: s.core,
+		SessionVisibility: f.vis, Icon: p.Icon, Color: p.Color, Avatar: look, Repository: repo,
 	})
 	if err != nil {
 		return nil, err
@@ -133,7 +131,8 @@ func (s *Service) Update(ctx context.Context, who who.Identity, p *pb.ProjectUpd
 	if err != nil {
 		return nil, err
 	}
-	if err := checkAvatar(p.Avatar); err != nil {
+	look, err := checkLook(p.Avatar)
+	if err != nil {
 		return nil, err
 	}
 	if err := checkInstructions(p.Instructions); err != nil {
@@ -151,8 +150,8 @@ func (s *Service) Update(ctx context.Context, who who.Identity, p *pb.ProjectUpd
 	if old.Repository != "" {
 		repos = []string{old.Repository}
 	}
-	if p.Avatar != "" {
-		if err := s.q.SetProjectAvatar(ctx, store.SetProjectAvatarParams{ID: p.Id, Avatar: p.Avatar}); err != nil {
+	if look != "" {
+		if err := s.q.SetProjectAvatar(ctx, store.SetProjectAvatarParams{ID: p.Id, Avatar: look}); err != nil {
 			return nil, err
 		}
 	}

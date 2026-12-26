@@ -23,6 +23,7 @@ type kept struct {
 	d      *Disk
 	lines  []agent.Line
 	stored uint64
+	saved  uint64
 	stay   Stay
 	over   bool
 }
@@ -84,6 +85,9 @@ func (f *file) same(rt *rapid.T) {
 		}
 		if n, err := k.d.Stored(); err != nil || n != k.stored {
 			rt.Fatalf("%s is stored up to %d (%v), not %d", id, n, err, k.stored)
+		}
+		if n, err := k.d.Saved(); err != nil || n != k.saved {
+			rt.Fatalf("%s is saved after %d (%v), not %d", id, n, err, k.saved)
 		}
 		want := ""
 		if k.stay.Run != "" && !k.over {
@@ -224,12 +228,18 @@ func TestAJournalIsWhatWasWritten(t *testing.T) {
 				}
 				n := rapid.IntRange(0, len(k.lines)).Draw(rt, "stored")
 				must(k.d.SetStored(uint64(n)))
-				k.stored = uint64(n)
+				k.stored, k.saved = uint64(n), min(k.saved, uint64(n))
 				for i := range k.lines[:n] {
 					if st := k.lines[i].Event.GetStep(); st != nil {
 						k.lines[i].Event = proto.CloneOf(k.lines[i].Event)
 						k.lines[i].Event.GetStep().Screenshot = nil
 					}
+				}
+			},
+			"its folder is saved": func(*rapid.T) {
+				if k := one(); k.stay.Run != "" {
+					k.saved = rapid.Uint64Range(0, k.stored).Draw(rt, "saved")
+					must(k.d.SetSaved(k.saved))
 				}
 			},
 			"its place": func(*rapid.T) {

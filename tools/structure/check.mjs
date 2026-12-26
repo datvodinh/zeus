@@ -14,17 +14,18 @@ const SOURCE = /\.(go|swift|ts|tsx|mjs|rs|py|css|proto|sh)$/;
 const GENERATED = /(^|\/)gen\/|\.gen\./;
 // Test files: held to the line limit, not counted toward a folder's 15 (docs/engineering/testing.md).
 const TEST = /(_test\.(go|rs)|\.test\.(tsx?|mjs)|(^|\/)test_[^/]*\.py)$/;
-// Not source: reference boards and recorded streams.
-const IGNORED = /^(design\/boards\/|proto\/testdata\/)/;
+// Not source: recorded streams.
+const IGNORED = /^proto\/testdata\//;
 // Pictures, video, fonts and archives. The repo keeps only the ones an app ships or the README shows.
 const MEDIA =
   /\.(png|jpe?g|gif|webp|avif|heic|bmp|tiff?|svg|ico|icns|mov|mp4|m4v|webm|pdf|psd|fig|sketch|zip|ttf|otf|woff2?)$/i;
 const MEDIA_HOMES = [
   /^apps\/apple\/[^/]+\/Resources\//, // the Apple apps' bundles
+  /^apps\/apple\/Shared\/Sources\/Mochi\/Pictures\//, // the mascot, for the apps and the widgets
   /^apps\/pwa\/app\/src\/assets\//, // the web app's bundle
   /^apps\/pwa\/app\/public\//,
   /^apps\/landing\/public\//, // the landing page's screens and films
-  /^apps\/pwa\/desktop\/src-tauri\/icons\//,
+  /^apps\/pwa\/desktop\/src-tauri\/(icons|server)\//, // the shell's icons and its own start page
   /^docs\/readme\//, // pictures the README shows
 ];
 // The folders a repo root may hold. A new one is a line in docs/engineering/structure.md too, not a drive-by.

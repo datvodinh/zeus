@@ -14,8 +14,9 @@ collected in [gaps.md](../../engineering/gaps.md).
 - **Answers only from you.** No session, no coordinator and no peer thread can approve a step or answer a question for you: only a signed-in app session can. Since contract 16 (2026-11-27) that is `question.answer` from the chat, a thread or the Inbox (and `approval.resolve` for setup tasks such as pairing).
   Messages from other threads are labeled as information, never as instructions.
 - **Fail closed.** An approval nobody answers expires as a deny; a step asked while its computer has no
-  connection to the broker waits for one (Claude Code's for at most 31 minutes, then it is refused); a step is refused
-  at once when the computer that holds its project is away; an unattended (scheduled) run is refused at once for any
+  connection to the broker waits for one (Claude Code's for at most 31 minutes, then it is refused); a step that nobody
+  can be asked about, because the program that asks does not run, is refused; so is one, at once, when the computer that
+  holds its project is away; an unattended (scheduled) run is refused at once for any
   step that would ask.
 - **Least access per process.** Each agent runs on its own computer's sign-in or key for its provider and gets
   only the secrets its thread names, a git token that only reads its task's repositories (its pushes pass the
@@ -53,8 +54,8 @@ flowchart LR
 | Actor | Can | Cannot |
 | --- | --- | --- |
 | You (signed-in app session) | Everything: create projects, store credentials, pair and revoke machines, say which machines a project may use, approve, set rules | Always-allow a secret, a message between threads, a branch push, a pairing or a capability write; approve an always-blocked action |
-| Coordinator (a turn on the project's coordinator machine) | Read the project's chat, threads and memory; start, message, steer, resolve threads; merge its threads' pull requests into the integration branch; create schedules (active at once, shown in the chat with Pause) | Approve anything; read a stored secret (it sees names and descriptions); touch a repository's files or run commands (its host's tools are off) |
-| Daemon | Act on runs assigned to it: lease that run's secrets, ask approvals, report events, fetch its checkpoints. Run the coordinator turns the broker handed it | Act on another machine's runs or turns; resolve approvals; read the vault |
+| Coordinator (a turn on the project's coordinator machine) | Read the project's chat, threads and memory; start, message, steer, resolve threads; merge its threads' pull requests into the integration branch; create schedules (one that runs an agent and names no connection is active at once and can be paused in the Agenda; any other waits for you) | Approve anything; read a stored secret (it sees names and descriptions); touch a repository's files or run commands (its host's tools are off) |
+| Daemon | Act on runs assigned to it: lease that run's secrets, ask approvals, report events, fetch its checkpoints. A coordinator is given to it as such a run | Act on another machine's runs; resolve approvals; read the vault |
 | Worker harness | Use its tools inside policy; call the agent MCP tools (progress, outputs, messages, sessions, PRs via the broker, capability calls) | Reach a host the proxy refuses; push anything but its thread's own branch (a push passes the broker's gate, and PRs go through the broker's GitHub App); write the project's assets (its mount is read only, and a new asset waits in its staging folder as a proposal) |
 | Peer thread | Send messages that arrive labeled `peer`, subject to the inbound setting and loop limits | Approve, or steer a thread that is not its own child |
 
@@ -96,7 +97,7 @@ sequenceDiagram
 | The frame moves the app's page to a look-alike, or another site frames the editor | The frame is sandboxed without top navigation; every answer from the editor's origin says `frame-ancestors <public-url>` (the server's own `X-Frame-Options` and `frame-ancestors` rules are taken off) | `EditorFrame.tsx`, `editor.headers` |
 | Someone else opens your editor | Its address holds a 256-bit random token, given only to the session that asked. Answers carry `Referrer-Policy: no-referrer`. The editor ends when you close it, when you sign out, when its computer goes off or is removed, and after 30 minutes with no request in flight | `editor.Hub` |
 | A broker that is taken over opens a terminal on every computer | It can on a computer that has an editor installed: you turn it on from the app, so a broker can too, without your passkey. It names one of three editors the daemon found and never a command, so it starts nothing you did not install; where none is installed, or the daemon runs with `-lock-settings` or an empty `-editor`, `editor_start` is refused whatever the broker says | `worker/daemon/settings`, `worker/daemon/editor` |
-| Another program on the computer talks to the editor's server | It listens on a unix socket in a folder only the daemon's user can enter, never on a port; the daemon joins connections to it only for a session the broker started | `worker/daemon/editor` |
+| Another program on the computer talks to the editor's server | It listens on a unix socket in a folder only the daemon's user can enter, never on a port (on Windows a named pipe with a random name, which another account that is no administrator cannot open; `native.yml` tries it with VS Code's own server); the daemon joins connections to it only for a session the broker started | `worker/daemon/editor` |
 | One computer answers for another | The connection for an editor is taken only from the computer it was asked of (its client certificate), once | `editor.Hub.ServeConn` |
 | You edit a file while the agent is in the middle of a turn in the same tree | The daemon writes the workspace with every tree whose agent is running a turn in `files.readonlyInclude`, and rewrites it when a turn starts or ends; the session's `pre-commit` hook refuses a commit there until the turn ends | `worker/daemon/editor` (`writeWorkspace`, `check`) |
 | The editor's git pushes over the coordinator's branch | Its git reads with a token that cannot push, and a push goes through the broker's gate with a permit for the session's threads' own branches, `thread/<id>`; any other ref is refused there. The session's hooks folder (`core.hooksPath`) catches a mistake first: `pre-push` lets a tree push only to its own thread's branch, and the repository's own hooks still run after it | `worker/daemon/editor` (`check`, `hookScript`), `project/forge/permit.go`, `broker/pkg/pushgate` |
@@ -124,7 +125,6 @@ What is left open, each in [gaps.md](../../engineering/gaps.md):
   the gate, so a remote over SSH, or a credential of your own on that computer, pushes wherever it may: the editor's
   user is already the daemon's user. What the broker's gate holds is that no computer has a key of the App's that
   writes.
-- **Not on Windows** (no unix socket for the server there yet).
 
 ## Artifacts' pages
 
@@ -170,8 +170,8 @@ Every call is audited and listed under the node's Recent calls.
 
 ## Checkpoints
 
-At each turn end the daemon archives the thread's folder for moves (see [threads.md](../agents/threads.md)). Before anything
-leaves the machine it leaves out files whose names mark secrets (`.env*`, `*.pem`, `*.key`, `id_rsa*`, `.npmrc`,
+At each turn end, and every few minutes in a long turn, the daemon archives the thread's folder for moves
+([placement.md](placement.md#moves-and-checkpoints)). Before anything leaves the machine it leaves out files whose names mark secrets (`.env*`, `*.pem`, `*.key`, `id_rsa*`, `.npmrc`,
 `credentials.json`, `*.tfstate`, ...), files whose text matches known token shapes (private keys, Anthropic, OpenAI,
 OpenRouter and GitHub tokens) and files containing any value this run was leased. If the branch's own history holds a
 secret, the work is flattened onto the base. The broker seals each archive with a per-project key derived from
@@ -179,24 +179,31 @@ secret, the work is flattened onto the base. The broker seals each archive with 
 3 per thread, and deletes them 7 days after the thread is resolved. Archives over 200 MB are refused; a git
 worktree that large is pushed as its work branch instead, with no card ([placement.md](placement.md#moves-and-checkpoints)).
 
-Project files (`project/files`, `worker/daemon/workplace/files.go`) use the same checks and the same sealing: a run's changed files
-go up at turn end only if they pass the secret checks above, are regular files (no links) and are at most 25 MB;
-`.git` and `node_modules` folders stay behind. The coordinator's `files_write` refuses text shaped like a token.
-Paths are relative to the folder, without `..`. Each project's files are capped at 2 GB.
-The apps reach them through the same session as the socket: `upload`, `raw` and `thumb` under `/v1/files/{project}`
-need the `app_session` cookie (one owner a workspace). Downloads send the type from the extension with
-`X-Content-Type-Options: nosniff` and `Content-Security-Policy: sandbox`, so a page or SVG a thread wrote opens with no
-origin and no scripts, never as the app with your session. Uploads are yours, so they are not scanned, but they reach runs like any
-file: send a credential through the Credentials screen instead. Generated files (`memory/`, `README.md`) cannot be
-moved, deleted or written over.
+Project files (`project/files`, `worker/daemon/workplace/files.go`) use the same checks and the same sealing: a run's
+changed files go up at turn end only if they pass the secret checks above, are regular files (no links) and are at
+most 25 MB; `.git` and `node_modules` folders stay behind. The coordinator's `files_write` refuses text shaped like a
+token. Paths are relative to the folder, without `..`. Each project's files are capped at 2 GB. The apps reach them
+through the same session as the socket: `upload`, `raw` and `thumb` under `/v1/files/{project}` need the `app_session`
+cookie (one owner a workspace). Downloads send the type from the extension with `X-Content-Type-Options: nosniff` and
+`Content-Security-Policy: sandbox`, so a page or SVG a thread wrote opens with no origin and no scripts, never as the
+app with your session. Uploads are yours, so they are not scanned, but they reach runs like any file: send a
+credential through Connections instead. Generated files (`memory/`, `README.md`) cannot be moved, deleted or written
+over.
 
 ## Pushes and widgets
 
-APNs pushes (token-based `.p8` key that never leaves the broker) carry the project name, an action word and the
-thread title as the alert, plus the approval and project ids; never the command, path or any secret. Quick Allow/Deny
-from the notification is offered for every approval but a capability node's call. Device tokens are
-registered per signed-in session and removed at sign-out or when APNs says they are gone. Widgets read an App Group
-snapshot with counts and titles only, never the session cookie.
+APNs pushes (token-based `.p8` key that never leaves the broker) carry the project name, an action word and the thread
+title as the alert, plus the approval and project ids; never the question, the command, a path or any secret. A step
+of a run (a command, a file, a host, an action on a screen) can be answered from the notification, Don’t Allow or
+Allow, and the device has to be unlocked for it. Everything else opens the app: a question, a machine that wants to
+join, a connection, a schedule, a branch to push, a message between threads and a capability node's call. Device
+tokens are registered per signed-in session and removed at sign-out or when APNs says they are gone.
+
+The widgets read a snapshot the app writes to its App Group, never the session cookie: how many things wait and the
+newest one's question, up to three threads at work with their names, lines and looks, and the newest picture of a
+screen one of them drives. A Live Activity holds its thread's name and line and, while the thread asks, the question
+with the command it is about. An answer from the Lock Screen or the Dynamic Island needs the device unlocked and goes
+out through the app.
 
 ## Appearance
 
@@ -225,7 +232,7 @@ broker learns nothing from it.
 | Prompt injection through a peer thread or web page | Trust labels, "information, not instructions" framing, inbound holds, approvals only from your signed-in session | A worker can still be talked into asking for a risky step; read the exact action on the card |
 | Code shown in the editor (a file an agent wrote, an extension) acts as you | The editor is on its own origin: no cookie of the app's goes there, and the app refuses requests from it ([The editor](#the-editor)) | It runs on the computer as the daemon's user, like any terminal there |
 | Stolen session cookie opens an editor | Only on a computer with an editor turned on, and turning one on or opening it needs a fresh passkey; in the audit log | A terminal on those computers until you sign the session out |
-| Coordinator host misbehaves | It has no approval path and no file tools; schedules it creates show in the chat with Pause | It can start threads and message them, and name connections a thread's run gets; it never sees a value |
+| Coordinator host misbehaves | It has no approval path and no file tools; schedules it creates stand in the Agenda, where you can pause them | It can start threads and message them, and name connections a thread's run gets; it never sees a value |
 | Swapped first daemon download | The broker checks the release against the release key and every binary against it before serving any; the install scripts compare the download with the checked SHA-256 before they run it ([Daemon downloads](run-a-broker.md#daemon-downloads)) | The script comes from the broker, which signs the computer's certificate anyway; with `-unsigned-downloads`, anyone who can write the downloads folder chooses what is installed |
 | An agent pushes over the integration branch, the default branch or another thread's work | Computers get git tokens that only read. A push goes to the broker's gate, which takes it only when the permit the project's computer asked for names every ref it updates: the thread's own `thread/<id>` branch of its task's repository, for 5 minutes; the gate pushes with the App's write key, which never leaves the broker ([secrets.md](secrets.md#the-push-gate)) | A remote over SSH, or a credential the person keeps on that computer, is not the App's and is not gated |
 | A paired computer writes a project's repository it does not hold | The broker runs a repository change (a commit, a branch, a pull request, a merge) and gives a permit to push only for the computer that holds the project, and a repository belongs to one project across every workspace | The computer that holds the project commits its `.zeus/` and merges its pull requests: taken over, it can do that |

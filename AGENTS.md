@@ -8,7 +8,7 @@ every module has unit and integration tests, and the end-to-end suites are in `e
 | Folder | What | Tool |
 | --- | --- | --- |
 | `proto/` | Wire types, package `protocol.v1`. The only hand-written schema | Buf |
-| `design/` | `tokens.json`, `components.json`, `icons.json`, `avatars.json`; `boards/` (reference) | Style Dictionary |
+| `design/` | What every app shares of the design: `tokens.json`, `avatars.json`, `icons.json` | Style Dictionary |
 | `broker/` | Go module: the broker (`cmd/broker`) and the media process (`cmd/media`, `pkg/media`, imports only `shared/`); wiring in `internal/server`, the edge in `internal/gateway`, background passes in `internal/worker`, control-side features in `pkg/` | go |
 | `project/` | Go module: the project side (threads, chat, inbox, schedules, memory, files), run by the broker and by the daemon that hosts a project | go |
 | `shared/` | Go module: what every Go module uses: wire types (`gen/`), `db` (migrations, queries), `eventlog`, `computers`, `seam`, `media`, `common` | go, sqlc, goose |
@@ -20,15 +20,19 @@ every module has unit and integration tests, and the end-to-end suites are in `e
 | `compose.yaml`, `.env.example`, `volumes/` | The broker's stack, one for a laptop and a server: `mise run configure` writes `.env` and starts it; everything it keeps is under `volumes/` | Docker |
 | `deploy/` | The stack's parts: `compose/` (one file a service, `https.yaml` for a domain), `openbao/`, `scripts/` (configure, doctor, clear-data), `docker/` (the broker's image and the web app's), `web/` (its nginx config) | Docker |
 | `changes/` | What the next version will say: one file for each change a person would notice, turned into `CHANGELOG.md` by the release (`changes/README.md`) | |
-| `tools/` | `affected` (CI lanes), `lint` (lint and format, every language), `structure` (structure check), `docs` (docs check, diagrams), `formal` (TLC over the checked models), `rename` (product.json), `publish` (public snapshot), `gen-components`, `gen-icons` (project icon maps), `testkit` (throwaway git repos for the tools' tests) | |
+| `tools/` | `affected` (the lanes of a change), `verify` (the tests before a push), `lint` (lint and format, every language), `structure` (structure check), `docs` (docs check, diagrams), `formal` (TLC over the checked models), `rename` (product.json), `publish` (public snapshot), `gen-icons` (what Glass wears and how it is drawn), `testkit` (throwaway git repos for the tools' tests) | |
 | `docs/` | Start at `docs/README.md`. `product/` and `engineering/` describe the system as it is now (`product/` in two layers, `agents/` and `infrastructure/`, beside the model, the apps and the design system; development, structure, CI, gaps); `projects/` is work in flight; `audits/`, `research/` and `releases/` are point in time | |
 
 ## Commands
 
 ```sh
 mise install                 # every pinned tool
-mise run gen                 # proto + tokens + component contracts + Swift core bindings (commit the output)
-mise run check               # lint, type-check, build and unit-test every lane that runs on Linux
+mise run gen                 # proto + tokens + the looks of Glass + Swift core bindings (commit the output)
+mise run verify              # the tests your change needs, end-to-end included; run it before you push (--list shows them)
+mise run verify:github       # the Mac and Windows runs the finished work still needs (--start starts them once)
+mise run release             # release everything merged since the last version (--check starts nothing)
+mise run testflight          # upload a released version's iPhone app to TestFlight: only when the owner says so
+mise run check               # lint, type-check, build and unit-test every lane, touched or not
 mise run //broker:check      # one Go module (shared, project, broker, worker/daemon)
 mise run test                # every unit and in-process integration test (also part of each //<lane>:check)
 mise run integration         # the Go tests that need Postgres (starts the one in e2e/compose.yaml)
@@ -36,16 +40,17 @@ mise run e2e                 # every end-to-end test: e2e:go, then e2e:web (broa
 mise run configure           # the broker stack: .env, volumes/, start, doctor (then up, down, logs, doctor)
 mise run affected            # lanes your diff touches
 mise run lint                # lint and format checks for every language; lint:fix rewrites (docs/engineering/development.md)
-mise run structure           # file and folder size, generated names (also the pre-push hook; docs/engineering/structure.md)
+mise run structure           # file and folder size, generated names (also in the pre-push hook; docs/engineering/structure.md)
 mise run docs                # docs check: links, text GitHub drops (docs:diagrams also parses every Mermaid block)
 mise run changelog           # CHANGELOG.md and the files in changes/ (changelog:next prints what the next release says)
 mise run //apps/apple:open   # macOS only: build core, generate Xcode project
-mise run gen:verify          # fail if generated code is out of date (CI)
+mise run gen:verify          # fail if generated code is out of date
 mise run structure:update    # drop fixed entries from tools/structure/baseline.json
-mise run hooks               # use the repo's git hooks (pre-commit, pre-push)
+mise run hooks               # use the repo's git hooks: quick checks on a commit, the tests on a push
 mise run e2e:openapi         # e2e under the OpenAPI check, then fail on any undriven operation
 mise run perf                # speed tests against the real binaries (docs/engineering/performance.md)
-mise run formal              # TLC over the checked models in docs/engineering/formal (weekly in CI)
+mise run e2e:real            # the agents' own CLIs on your sign-ins, by hand (docs/engineering/testing.md)
+mise run formal              # TLC over the checked models in docs/engineering/formal
 mise run clear-data          # stop the stack and move volumes/ to volumes/_backups/
 mise run downloads           # build the daemons machines download into volumes/broker/downloads
 mise run publish:check       # what going public would publish: tree, history, authors; changes nothing
@@ -77,8 +82,10 @@ mise run rename              # apply product.json across the repo
   only a link to this file.
 - A change file ships with the change: what a person using an app or running a broker would notice adds one file,
   `changes/<a-few-words>.<fix|feature|breaking>.md`, with plain lines under the parts it changes
-  (`changes/README.md`). Never edit `CHANGELOG.md` or a version number by hand: every push to `main` that changes
-  a part is released as the next version by `release.yml` (`docs/engineering/development.md`, Releases).
+  (`changes/README.md`). Never edit `CHANGELOG.md` or a version number by hand: the release writes both.
+- One pull request for one piece of work, and one release for many (`docs/engineering/development.md`, Releases).
+  Merging releases nothing. When the work in flight is merged, `mise run release` puts all of it out as one version;
+  never release after each merge.
 - Docs ship with the change, in the same pull request: every doc the change makes wrong is fixed in it, never later.
   That is the page in `docs/product/` or `docs/engineering/` that describes the behavior, `docs/engineering/gaps.md`
   when you open or close a gap, the layout in `docs/engineering/structure.md` when you add or remove a package, and
@@ -96,9 +103,13 @@ mise run rename              # apply product.json across the repo
   packages), an integration test only where no flow crosses (`*_integration_test.go` behind the `integration` tag
   when it needs Postgres), one test per behavior, and a bug fix also ships a property test for the rule it restored
   (`*_prop_test.go`, `docs/engineering/property-tests.md`).
-- GitHub runs every test layer for the lanes a pull request or a push to `main` touches (`ci.yml`), and releases
-  every push to `main` that changes a part (`release.yml`), with the iPhone app's upload to TestFlight when the
-  app changed. Never dispatch `testflight.yml` after a merge.
-  A pull request runs the Apple tests its change touches (`apple.yml`); the whole iPhone suite runs weekly.
-  Before pushing, run `mise run //<lane>:check` for the lanes you touched and the e2e tests of the feature you
-  changed. See `docs/engineering/ci.md`.
+- Everything Linux can test is tested here, never on GitHub (`docs/engineering/ci.md`). The pre-commit hook runs the
+  quick checks and the pre-push hook every test the change needs, end-to-end included, and refuses the push when one
+  fails. Run `mise run verify` first, in the background: it takes minutes, it remembers what passed, and the push
+  after it takes seconds. Never use `--no-verify`. Decide whether the change needs the end-to-end suites: for one that
+  alters no behavior, `E2E=0 git push` leaves them out; say so in the pull request.
+- GitHub is only for what needs a Mac or Windows, and for the release. No push, pull request or schedule starts a run.
+  Think before you start one: the work is finished, `mise run verify` passed, and everything that waits for a Mac
+  goes in one run (`mise run verify:github --start`). Never start a run to see whether something passes.
+- TestFlight is by hand: no merge and no release uploads the iPhone app. Run `mise run testflight` only when the owner
+  has asked for that upload, never because a release or a change to the app is done.

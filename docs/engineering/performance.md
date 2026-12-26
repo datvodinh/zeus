@@ -18,9 +18,9 @@ and compare medians: a busy machine moves the small numbers by 10 to 30 percent.
 | Test | What it times |
 | --- | --- |
 | `TestSpeedOpenLongThread` | A new device opening a long thread: `subscribe` from seq 0 until the answer, over a seeded thread (default 20,064 events: streamed thoughts and answers, tool calls with output). `open_thread.fold_print` is a fingerprint of the folded result; a change to replay must leave it the same |
-| `TestSpeedIngest` | The broker taking in live output on the coordinator socket: one event per call (a streaming reply) and 200 per call (a burst) |
+| `TestSpeedIngest` | The project taking in an agent's live output as its computer sends it: one line of its journal per call (a streaming reply) and 200 per call (a burst) |
 | `TestSpeedChatSend` | Your message: `chat.send` until it is back on the chat stream |
-| `TestSpeedFirstWords` | Your message until the coordinator's first words: the wake, the host process starting, its tools connecting, the text streaming back |
+| `TestSpeedFirstWords` | Your message until the coordinator's first words: the wake, the text streaming back. Of its ten messages only the first starts the host's program |
 | `TestSpeedStartThread` | Your message until the thread exists, and until its agent's first words on a paired machine |
 | `TestSpeedStartup` | The broker from start until `/v1/health` answers, on a migrated database |
 
@@ -69,9 +69,9 @@ have, so it is not used.
 ## Where the time is
 
 - The system's own share of a turn is small: about 30 to 45 ms before a reply's first words and under 200 ms before a new
-  thread's. What you wait for in practice is the model and the harness CLI starting (the coordinator starts its host
-  process again for every wake, see [agents/coordinator.md](../product/agents/coordinator.md#wakes)). Keeping that process warm between wakes is the
-  one change left that a person would feel on every message; it is not built.
+  thread's. What you wait for in practice is the model, and the harness CLI where it has to start: for a new thread, and
+  for your first message to a coordinator after a while. Between your messages its program stays open
+  ([agents/coordinator.md](../product/agents/coordinator.md#wakes)).
 - A single write (one event, one chat message) is one Postgres commit with a disk flush: 2 to 6 ms. Turning the flush
   off would make it sub-millisecond and lose the last moments of a stream in a crash; it stays on.
 - Opening a thread costs about 18 µs per stored event, and a stream stores every delta of every streamed message
@@ -144,3 +144,25 @@ The feeds these tests scroll are long, so they are lazy as before.
 For the 80-message chat alone it was a small gain: in this test the feed was already drawn lazily and the app used about 15 percent of one core while
 scrolling. Not changed, and the next place to look: while a reply streams, its whole text is laid out again on every
 frame to pulse the dot at its end (`StreamingText`), and the activity line animates the same way.
+
+### The durable core (2026-12-25)
+
+Each step of an agent is on disk before anything acts on it: what is said to it in the journal, the order to its program,
+the lines that come back. On the way to the first words that is a few disk flushes more than before, and none of it grows
+with the thread. The two cores of 1.30.0 on the same server, before the old one was deleted, as medians while the disk had
+little else to do (a chat message took 3 ms):
+
+| Path | Old core | Durable core |
+| --- | --- | --- |
+| First words of a reply | 14 ms | 16 to 17 ms |
+| Start a thread, to the thread | 17 ms | 23 ms |
+| Start a thread, to its first words | 81 ms | 90 to 98 ms |
+| Open a 20,064-event thread | 97 to 109 ms | 96 to 100 ms, with the same `open_thread.fold_print` |
+
+With a busy disk (a chat message took 10 ms) both cores took two to three times as long, and a new thread's first words
+came after 125 to 320 ms on either.
+
+What it saves is not in this table, because the harness of these tests starts at once. A coordinator's program is not
+started again for each message, and a thread's agent begins before its folder is there: behind a slow line after 3.2 s, and
+not after 23.4 s (`TestAThreadStartsAtOnce`).
+

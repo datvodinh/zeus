@@ -1,7 +1,6 @@
 package workplace
 
 import (
-	"encoding/json"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -44,7 +43,7 @@ func TestAClickOrKeyWithoutAnIntentIsRefusedBeforeAnythingHappens(t *testing.T) 
 		{"computer_click", `{"x":1,"y":2,"intent":"maybe"}`},
 		{"computer_key", `{"keys":"enter"}`},
 	} {
-		res := p.Tool(t.Context(), c.tool, json.RawMessage(c.args))
+		res := use(t, p, c.tool, c.args)
 		if !strings.HasPrefix(res.Error, "State the intent of this ") {
 			t.Errorf("%s %s answered %+v", c.tool, c.args, res)
 		}
@@ -52,7 +51,7 @@ func TestAClickOrKeyWithoutAnIntentIsRefusedBeforeAnythingHappens(t *testing.T) 
 	if len(b.Approvals()) != 0 || len(acted()) != 0 {
 		t.Errorf("a call with no intent reached the broker (%d) or the screen (%v)", len(b.Approvals()), acted())
 	}
-	res := p.Tool(t.Context(), "computer_wave", json.RawMessage(`{}`))
+	res := use(t, p, "computer_wave", `{}`)
 	if res.Error != "unknown computer action wave" {
 		t.Errorf("an unknown action answered %+v", res)
 	}
@@ -70,8 +69,7 @@ func TestEveryHarnessAsksBeforeAComputerAction(t *testing.T) {
 				return &pb.Response{Ok: true, Result: &pb.Response_ApprovalDecision{ApprovalDecision: &pb.ApprovalDecision{Decision: d, Reason: "no"}}}, nil
 			}}
 			p, acted := atDesk(t, b, (&shown{}).stream(), harness, "Send")
-			click := json.RawMessage(`{"x":980,"y":720,"intent":"fill"}`)
-			if res := p.Tool(t.Context(), "computer_click", click); res.Error != "Denied: no" {
+			if res := use(t, p, "computer_click", `{"x":980,"y":720,"intent":"fill"}`); res.Error != "Denied: no" {
 				t.Fatalf("a denied click answered %+v", res)
 			}
 			if len(acted()) != 0 {
@@ -82,7 +80,7 @@ func TestEveryHarnessAsksBeforeAComputerAction(t *testing.T) {
 				t.Fatalf("asked %v", ap)
 			}
 			allow.Store(true)
-			if res := p.Tool(t.Context(), "computer_key", json.RawMessage(`{"keys":"enter","intent":"fill"}`)); res.Error != "" {
+			if res := use(t, p, "computer_key", `{"keys":"enter","intent":"fill"}`); res.Error != "" {
 				t.Fatalf("an allowed key answered %+v", res)
 			}
 			if !slices.Equal(acted(), []string{"key"}) {

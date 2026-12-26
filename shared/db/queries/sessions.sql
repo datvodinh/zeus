@@ -23,9 +23,6 @@ SELECT * FROM peer_messages WHERE id = $1;
 -- name: SetPeerMessageState :exec
 UPDATE peer_messages SET state = $2 WHERE id = $1;
 
--- name: FirstReply :one
-SELECT * FROM peer_messages WHERE reply_to = sqlc.arg(msg)::text AND state = 'delivered' ORDER BY created_at LIMIT 1;
-
 -- name: CountSentSince :one
 SELECT count(*) FROM peer_messages WHERE from_thread = $1 AND created_at > $2;
 

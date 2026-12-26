@@ -51,7 +51,7 @@ func TestMessageProjectRefusals(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			h := &fakeHost{}
-			_, err := unitCoordinator(h).messageProject(context.Background(), nil, "p1", c.to, c.text)
+			_, err := unitCoordinator(h).messageProject(context.Background(), false, "p1", c.to, c.text)
 			if codeOf(err) != "bad_request" || !strings.Contains(err.Error(), c.want) {
 				t.Fatalf("got %v, want bad_request with %q", err, c.want)
 			}
@@ -65,7 +65,7 @@ func TestMessageProjectRefusals(t *testing.T) {
 func TestMessageProjectPassesOnTheControlSideError(t *testing.T) {
 	t.Parallel()
 	boom := errors.New("that project's place is away")
-	_, err := unitCoordinator(&fakeHost{sendErr: boom}).messageProject(context.Background(), nil, "p1", "p2", "hello")
+	_, err := unitCoordinator(&fakeHost{sendErr: boom}).messageProject(context.Background(), false, "p1", "p2", "hello")
 	if !errors.Is(err, boom) {
 		t.Fatalf("got %v, want %v", err, boom)
 	}
@@ -80,5 +80,17 @@ func TestFromProjectRefusesAProjectThatIsNotHere(t *testing.T) {
 	}
 	if len(h.emits) != 0 {
 		t.Fatalf("a message for an unknown project reached a chat: %+v", h.emits)
+	}
+}
+
+func TestMessageThreadRefusesAThreadThatDoesNotExist(t *testing.T) {
+	t.Parallel()
+	h := &fakeHost{}
+	out, err := unitCoordinator(h).messageThread(context.Background(), "p1", "nowhere", "hello", false)
+	if codeOf(err) != "not_found" || out != "" {
+		t.Fatalf("got %q, %v; want not_found", out, err)
+	}
+	if len(h.emits) != 0 {
+		t.Fatalf("a relay line was written for a message that went nowhere: %+v", h.emits)
 	}
 }

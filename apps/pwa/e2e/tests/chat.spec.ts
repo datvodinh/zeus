@@ -1,7 +1,7 @@
 import { coordinator, worker } from "../support/scenarios.ts";
 import { expect, test } from "../support/stack.ts";
 
-test("project chat: you write, the coordinator answers and starts a thread with a live card", async ({
+test("project chat: you write, the coordinator answers and starts a thread whose row opens it", async ({
   app,
   broker,
 }) => {
@@ -9,8 +9,8 @@ test("project chat: you write, the coordinator answers and starts a thread with 
   await broker.coordinator(coordinator);
   await broker.machine("linux-02", worker);
   await app.goto(`${broker.url}/p/${p}`);
-  await expect(app.getByTestId("project-title")).toHaveText("Billing web");
-  await expect(app.getByTestId("chat-status")).toContainText("All quiet");
+  await expect(app.getByTestId("project-name-capsule").getByTestId("title")).toHaveText("Billing web");
+  await expect(app.getByTestId("chat-status")).toHaveText(await broker.repositoryOf(p));
 
   const box = app.getByRole("textbox", { name: "Message" });
   await box.fill("start: fix Safari checkout");
@@ -19,19 +19,44 @@ test("project chat: you write, the coordinator answers and starts a thread with 
   await expect(box).toHaveValue("");
   await expect(app.getByTestId("coordinator-message").filter({ hasText: "On it." })).toBeVisible();
 
-  // The thread lands inline as its connector line, and the status line counts it while it works.
-  const card = app.getByTestId("thread-chip").filter({ hasText: "start: fix Safari checkout" });
-  await expect(card).toBeVisible();
-  // When the thread finishes, the coordinator reports and the card shows it is done.
+  const row = app.getByTestId("thread-chip").filter({ hasText: "start: fix Safari checkout" });
+  await expect(row).toBeVisible();
+  // When the thread finishes, the coordinator reports and the row shows it is done.
   await expect(app.getByTestId("coordinator-message").filter({ hasText: "is done." })).toBeVisible({
     timeout: 60_000,
   });
-  await card.click();
+  await expect(row).toHaveAttribute("data-state", "done");
+  await row.click();
   await expect(app).toHaveURL(/\/t\//);
-  await expect(app.getByTestId("title")).toHaveText("start: fix Safari checkout");
+  await expect(app.getByTestId("thread-page").getByTestId("title")).toHaveText("start: fix Safari checkout");
 });
 
-test("the coordinator's decision is a question panel: recommended, Undo, then answered once", async ({
+test("a long chat that opens with a question shows its last line above the question", async ({
+  app,
+  broker,
+}) => {
+  const p = await broker.project("Billing web");
+  await broker.coordinator(coordinator);
+  await app.goto(`${broker.url}/p/${p}`);
+  const box = app.getByRole("textbox", { name: "Message" });
+  await box.fill(Array.from({ length: 40 }, (_, i) => `Line ${i + 1}`).join("\n"));
+  await box.press("Enter");
+  await expect(app.getByTestId("coordinator-message")).toHaveCount(1);
+  await box.fill("which account for refunds?");
+  await box.press("Enter");
+  await expect(app.getByTestId("question-option")).toHaveCount(2);
+  await app.reload();
+  await expect(app.getByTestId("question-option")).toHaveCount(2);
+  const above = async () => {
+    const line = await app.getByTestId("tail").boundingBox();
+    const asked = await app.getByTestId("question").boundingBox();
+    return !!line && !!asked && line.y + line.height <= asked.y;
+  };
+  await app.waitForTimeout(500);
+  expect(await above()).toBe(true);
+});
+
+test("the coordinator's decision stands over the message box: Undo opens it again, then it is answered once", async ({
   app,
   broker,
 }) => {
@@ -41,25 +66,32 @@ test("the coordinator's decision is a question panel: recommended, Undo, then an
   const box = app.getByRole("textbox", { name: "Message" });
   await box.fill("which account for refunds?");
   await box.press("Enter");
-  const d = app.getByTestId("question");
-  await expect(d).toContainText("Which Stripe account is canonical for refunds?");
-  await expect(d.getByTestId("question-option").first()).toContainText("Recommended");
+  const asked = app.getByTestId("question");
+  const options = asked.getByTestId("question-option");
+  await expect(asked).toContainText("Which Stripe account is canonical for refunds?");
+  await expect(options).toHaveCount(2);
   await expect(app.getByTestId("inbox-badge")).toHaveText("1");
-  // Undo inside the 5 seconds keeps it open.
-  await d.getByRole("button", { name: /acct_1Nx · US/ }).click();
-  await d.getByTestId("question-undo").click();
-  await expect(d).toHaveAttribute("data-state", "open");
-  await d.getByRole("button", { name: /acct_9Qa · EU/ }).click();
-  await expect(d.getByTestId("question-answered")).toBeVisible();
-  await expect(d).toHaveAttribute("data-state", "answered", { timeout: 15_000 });
-  // It is one line now, the answer; a tap shows the options again, read only.
-  await expect(d.getByTestId("question-answered")).toContainText("acct_9Qa · EU");
-  await expect(d.getByTestId("question-option")).toHaveCount(0);
-  await d.getByTestId("question-fold").click();
-  await expect(d.getByRole("button", { name: /acct_9Qa · EU/ })).toHaveAttribute("aria-pressed", "true");
-  await expect(d.getByRole("button", { name: /acct_1Nx · US/ })).toBeDisabled();
+  await expect(app.getByTestId("tail")).toHaveAttribute("data-mood", "ask");
+
+  // Undo inside the 5 seconds opens it again.
+  await options.filter({ hasText: "acct_1Nx · US" }).click();
+  await expect(asked).toHaveAttribute("data-state", "held");
+  await expect(app.getByTestId("inbox-badge")).toHaveCount(0);
+  await asked.getByTestId("question-undo").click();
+  await expect(app.getByTestId("inbox-badge")).toHaveText("1");
+  await options.filter({ hasText: "acct_9Qa · EU" }).click();
+  await expect(asked.getByTestId("question-answered")).toHaveText("acct_9Qa · EU");
+  await expect(asked).toHaveAttribute("data-state", "answered", { timeout: 15_000 });
   await expect(app.getByTestId("coordinator-message").filter({ hasText: "Using" })).toContainText("acct_9Qa");
   await expect(app.getByTestId("inbox-badge")).toHaveCount(0);
+
+  // What was asked and what you said stay as two messages; a press on the question shows what was offered.
+  const fold = asked.getByTestId("question-fold");
+  await expect(fold).toHaveAttribute("aria-expanded", "false");
+  await fold.click();
+  await expect(fold).toHaveAttribute("aria-expanded", "true");
+  await expect(asked.getByText("acct_1Nx · US")).toBeVisible();
+  await expect(options).toHaveCount(0);
 });
 
 test("the coordinator names a thread inline: a live tag that opens it", async ({ app, broker }) => {
@@ -77,61 +109,73 @@ test("the coordinator names a thread inline: a live tag that opens it", async ({
   );
   await tag.click();
   await expect(app).toHaveURL(/\/t\//);
-  await expect(app.getByTestId("title")).toHaveText("start: tagged fix");
+  await expect(app.getByTestId("thread-page").getByTestId("title")).toHaveText("start: tagged fix");
 });
 
-test("sidebar: Inbox, Schedules, Machines, the projects as chat rows, and New Project", async ({
+test("sidebar: Inbox, Agenda, Machines, the projects by name, and New Project with a look of its own", async ({
   app,
   broker,
 }) => {
   await broker.project("Billing web");
   await broker.project("Data reports");
-  // New Project needs a computer for the coordinator.
+  // New Project needs a machine for the coordinator.
   await broker.coordinator(coordinator);
   // With no project opened before on this browser, Home opens the one at the top of the list, the latest one.
   await app.goto(broker.url);
   await app.evaluate(() => localStorage.removeItem("lastProject"));
   await app.goto(broker.url);
   const side = app.getByTestId("sidebar");
-  await expect(side.getByTestId("project-row")).toHaveText([/Data reports/, /Billing web/]);
-  await expect(app.getByTestId("project-title")).toHaveText("Data reports");
+  const title = app.getByTestId("project-name-capsule").getByTestId("title");
+  await expect(side.getByTestId("project-row")).toHaveText(["Data reports", "Billing web"]);
+  await expect(title).toHaveText("Data reports");
   await expect(side.getByTestId("project-row").first()).toHaveAttribute("aria-current", "page");
   for (const id of ["side-search", "side-inbox", "side-schedules", "side-machines", "side-account"])
     await expect(side.getByTestId(id)).toBeVisible();
   await side.getByTestId("project-row").filter({ hasText: "Billing web" }).click();
-  await expect(app.getByTestId("project-title")).toHaveText("Billing web");
+  await expect(title).toHaveText("Billing web");
 
-  // New Project: the name, a Mochi and its fill, the repository, then Create.
+  // The name, a hat and a color for its Glass, then Start; its code is a new repository named after it.
   await app.getByTestId("new-project").click();
-  await app.getByTestId("project-name").fill("Website");
-  await app.getByTestId("look-chef").click();
-  await app.getByTestId("tone-3").click();
-  await app.getByTestId("repo-search").click();
-  await app.getByTestId("make-repository").click();
-  await app.getByTestId("sheet-primary").click();
-  await expect(app.getByTestId("project-title")).toHaveText("Website");
+  const sheet = app.getByTestId("new-project-sheet");
+  await sheet.getByTestId("project-name").fill("Website");
+  await expect(sheet.getByTestId("project-code")).toContainText("acme/website");
+  await sheet.getByTestId("project-look").click();
+  await sheet.getByTestId("look-chef").click();
+  await sheet.getByTestId("tint-mint").click();
+  await sheet.getByTestId("sheet-back").click();
+  await sheet.getByTestId("sheet-primary").click();
+  await expect(title).toHaveText("Website");
   await expect(side).toContainText("Website");
   const list = await broker.do<{ projects: { projects: { name: string; avatar: string }[] } }>({
     projectList: {},
   });
-  expect(list.projects.projects.find((x) => x.name === "Website")?.avatar).toBe("chef-3");
+  expect(list.projects.projects.find((x) => x.name === "Website")?.avatar).toMatch(/^chef\.mint(\.|$)/);
 });
 
-test("the model capsule in the chat changes the coordinator's agent and model", async ({ app, broker }) => {
+test("the model button in the message box changes the coordinator's agent and model", async ({
+  app,
+  broker,
+}) => {
   const p = await broker.project("Billing web");
   await broker.coordinator(coordinator);
   await broker.machine("linux-02", worker);
   await app.goto(`${broker.url}/p/${p}`);
-  const capsule = app.getByTestId("model-capsule");
-  await expect(capsule).toBeVisible();
-  await capsule.click();
-  await expect(app.getByTestId("model-agent").locator("option")).toHaveText([
+  const model = app.getByTestId("model-capsule");
+  await expect(model).toBeVisible();
+  await model.click();
+  const picks = app.getByTestId("model-popover");
+  await expect(picks.getByTestId("model-agent").locator("option")).toHaveText([
     "Claude Code",
     "Codex",
     "OpenCode",
   ]);
-  await app.getByTestId("model-option").filter({ hasText: "Sonnet" }).click();
-  await expect(capsule).toHaveText("Sonnet");
-  await app.goto(`${broker.url}/machines/agents`);
-  await expect(app.getByTestId("host").first()).toContainText("Sonnet");
+  await picks.getByTestId("model-option").filter({ hasText: "Sonnet" }).click();
+  await expect(picks).toHaveCount(0);
+  await expect(model).toHaveText("Sonnet");
+  // The box shows the pick before it is saved, and a page that is left at once can take the request with it.
+  const saved = () =>
+    broker.do<{ settings: { coordinatorHosts: { model?: string }[] } }>({ settingsGet: {} });
+  await expect.poll(async () => (await saved()).settings.coordinatorHosts[0]?.model).toBe("sonnet");
+  await app.goto(`${broker.url}/machines/agents/claude-code`);
+  await expect(app.getByTestId("host-model").locator("option:checked")).toHaveText("Sonnet");
 });

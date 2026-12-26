@@ -16,6 +16,8 @@ type Item struct {
 	// Now stops the turn that runs when the item comes.
 	Now   bool   `json:"now,omitempty"`
 	Model string `json:"model,omitempty"`
+	// Context is how things stand, as the app says it with the item. It is told once and is no part of the talk.
+	Context string `json:"context,omitempty"`
 }
 
 // Do is what an item asks for. An item without one is there to be read and acted on.
@@ -30,6 +32,8 @@ const (
 	GoOn Do = "go on"
 	// Settle says that the work is over: the turn ends and nothing that was said before goes on.
 	Settle Do = "settle"
+	// Talk is what was said and done before the agent had a journal. There is nothing to do about it.
+	Talk Do = "talk"
 )
 
 // From is a sender.
@@ -100,7 +104,8 @@ type Line struct {
 	Model    string `json:"model,omitempty"`
 	// Boot is another one after its computer was started again.
 	Boot string `json:"boot,omitempty"`
-	// Session is the program's own session; in a KindOpen line the one it goes on with, and Upto how far that knows.
+	// Session is the program's own session; in a KindOpen line the one it goes on with, and Upto how far that knows. In a
+	// KindStay line it is one from before the journal.
 	Session string `json:"session,omitempty"`
 	Upto    uint64 `json:"upto,omitempty"`
 

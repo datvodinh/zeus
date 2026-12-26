@@ -7,20 +7,16 @@ import (
 	"pgregory.net/rapid"
 )
 
-// Bug: a computer that came back and left again had its runs moved by the first leaving's timer, after less than
-// the waiting time (PR 127). The fix asks how long the computer has been away without a break.
-// Property: for any run of sessions connecting and ending (the current one or an older one) and any waits, a
-// computer is away exactly when its current session ended, the time away counts from that ending, and an older
-// session ending changes nothing.
+// Bug: a computer that came back and left again had its runs moved by the first leaving's timer, too early (PR 127).
+// Property: whichever sessions connect and end, a computer is away exactly when it has none, and has been since its last
+// one ended or else since the start. An older session ending changes nothing.
 func TestAwayCountsFromTheLastLeaving(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
 		now := time.Unix(1_800_000_000, 0)
-		o := NewOnline()
-		o.now = func() time.Time { return now }
+		o := NewOnlineAt(func() time.Time { return now })
 		var cur *Machine
 		var old []*Machine
-		var leftAt time.Time
-		away := false
+		away, leftAt := true, now
 		for range rapid.IntRange(0, 50).Draw(t, "steps") {
 			switch rapid.SampledFrom([]string{"connect", "end", "end old", "wait"}).Draw(t, "step") {
 			case "connect":

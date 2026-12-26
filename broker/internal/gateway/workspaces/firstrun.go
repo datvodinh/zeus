@@ -147,15 +147,15 @@ func (r *firstRun) render() string {
 	case len(r.downloads) > 0 && r.release.Signed:
 		fmt.Fprintf(&b, "  ✓ Daemon downloads: %s\n", strings.Join(r.downloads, ", "))
 	case len(r.downloads) > 0 && r.release.Served:
-		fmt.Fprintf(&b, "  ! Daemon downloads: %s, unsigned: installs are checked against this broker only, and computers paired now never update themselves.\n", strings.Join(r.downloads, ", "))
+		fmt.Fprintf(&b, "  ! Daemon downloads: %s, unsigned: installs are checked against this broker only, and machines paired now never update themselves.\n", strings.Join(r.downloads, ", "))
 		b.WriteString("      Build them with RELEASE_KEY and sign them: docs/product/infrastructure/updates.md\n")
 	case len(r.downloads) > 0:
 		fmt.Fprintf(&b, "  ! Daemon downloads: %s, not served: %s, so pairing refuses.\n", strings.Join(r.downloads, ", "), r.release.Why)
 		b.WriteString("      Sign them (docs/product/infrastructure/updates.md), or allow unsigned ones: -unsigned-downloads (BROKER_UNSIGNED_DOWNLOADS=1)\n")
 	case r.downloadDir == "":
-		b.WriteString("  ! No downloads folder (-downloads): computers cannot install the daemon\n")
+		b.WriteString("  ! No downloads folder (-downloads): machines cannot install the daemon\n")
 	default:
-		b.WriteString("  ! No daemon downloads: computers cannot install the daemon. Build them: mise run downloads\n")
+		b.WriteString("  ! No daemon downloads: machines cannot install the daemon. Build them: mise run downloads\n")
 	}
 	switch {
 	case r.mail != "":
@@ -180,8 +180,8 @@ func (r *firstRun) render() string {
 		},
 		{done: r.passkeys > 0, label: "Passkey", detail: plural(r.passkeys, "registered"), todo: "Add a passkey in the app"},
 		{
-			done: !r.paired.IsZero(), label: "A computer paired", detail: joinDetail(r.pairedName, since(r.paired, r.claimed, "after the claim")),
-			todo: "Pair a computer: Add a Machine in the app",
+			done: !r.paired.IsZero(), label: "A machine paired", detail: joinDetail(r.pairedName, since(r.paired, r.claimed, "after the claim")),
+			todo: "Pair a machine: Add a Machine in the app",
 		},
 		{done: r.githubApp, label: "GitHub App", todo: "Add the GitHub App", action: "mise run configure --github-app"},
 		{done: !r.project.IsZero(), label: "First project", detail: since(r.project, r.claimed, "after the claim"), todo: "Create a project"},

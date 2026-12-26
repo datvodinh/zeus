@@ -362,8 +362,9 @@ public nonisolated struct Protocol_V1_Heartbeat: Sendable {
   /// Clears the value of `setup`. Subsequent reads from it will return its default value.
   public mutating func clearSetup() {self._setup = nil}
 
-  /// The coordinator turns it runs (v1.93): one it was given and does not list is given out again. Unset from an older
-  /// daemon.
+  /// Not set since v1.99: the coordinators it has are among its runs.
+  ///
+  /// NOTE: This field was marked as deprecated in the .proto file.
   public var wakes: Protocol_V1_MachineWakes {
     get {_wakes ?? Protocol_V1_MachineWakes()}
     set {_wakes = newValue}
@@ -383,7 +384,9 @@ public nonisolated struct Protocol_V1_Heartbeat: Sendable {
   fileprivate var _wakes: Protocol_V1_MachineWakes? = nil
 }
 
-/// MachineWakes is a list of its own, so "none running" differs from "not sent".
+/// MachineWakes were the turns of coordinators without a journal (coordinator.proto).
+///
+/// NOTE: This message was marked as deprecated in the .proto file.
 public nonisolated struct Protocol_V1_MachineWakes: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -396,7 +399,7 @@ public nonisolated struct Protocol_V1_MachineWakes: Sendable {
   public init() {}
 }
 
-/// RunningWake is one coordinator turn a computer runs, and which hand-out of it.
+/// NOTE: This message was marked as deprecated in the .proto file.
 public nonisolated struct Protocol_V1_RunningWake: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for

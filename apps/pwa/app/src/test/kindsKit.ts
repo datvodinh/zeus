@@ -1,14 +1,5 @@
 // Builders for an artifact's body and comments as the core gives them, every field present, overrides on top.
-import type {
-  ArtifactBodyVm,
-  ArtifactCommentsVm,
-  ArtifactCommentVm,
-  ChartVm,
-  DiagramVm,
-  MediaItemVm,
-  SlideVm,
-  TableVm,
-} from "@app/client";
+import type { ArtifactBodyVm, ChartVm, DiagramVm, MediaItemVm, SlideVm, TableVm } from "@app/client";
 
 export function bodyVm(over: Partial<ArtifactBodyVm> = {}): ArtifactBodyVm {
   return {
@@ -133,39 +124,5 @@ export function mediaVm(over: Partial<MediaItemVm> = {}): MediaItemVm {
     caption: "",
     media: "picture",
     ...over,
-  };
-}
-
-export function commentVm(over: Partial<ArtifactCommentVm> = {}): ArtifactCommentVm {
-  return {
-    id: "cm1",
-    anchor: "slide:cover",
-    pin: over.anchor ?? "slide:cover",
-    label: "Slide 1 · Q4 plan",
-    version: 1,
-    text: "Make the title shorter",
-    authorName: "Dana",
-    toAgent: true,
-    answered: false,
-    answeredIn: 0,
-    createdMs: 3_000,
-    answers: [],
-    ...over,
-  };
-}
-
-/** Comments with their pins counted the way the core counts them. */
-export function commentsVm(comments: ArtifactCommentVm[]): ArtifactCommentsVm {
-  const pins = new Map<string, { count: number; sent: boolean; waiting: boolean }>();
-  for (const c of comments) {
-    const p = pins.get(c.pin) ?? { count: 0, sent: false, waiting: false };
-    p.count += 1;
-    p.sent ||= c.toAgent;
-    p.waiting ||= c.toAgent && !c.answered;
-    pins.set(c.pin, p);
-  }
-  return {
-    comments,
-    pins: [...pins].map(([anchor, p]) => ({ anchor, count: p.count, done: p.sent && !p.waiting })),
   };
 }

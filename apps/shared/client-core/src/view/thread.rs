@@ -86,6 +86,26 @@ pub struct UsageVm {
     pub max_parallel: i32,
     pub spend_today_usd: f64,
     pub spend_cap_usd: f64,
+    pub windows: Vec<UsageWindowVm>,
+}
+
+#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+#[serde(rename_all = "camelCase")]
+pub struct UsageWindowVm {
+    pub name: String,
+    pub utilization: f64,
+    pub resets_ms: i64,
+}
+
+impl From<&pb::UsageWindow> for UsageWindowVm {
+    fn from(w: &pb::UsageWindow) -> Self {
+        Self {
+            name: w.name.clone(),
+            utilization: w.utilization,
+            resets_ms: w.resets_ms,
+        }
+    }
 }
 
 impl From<&pb::Usage> for UsageVm {
@@ -101,6 +121,7 @@ impl From<&pb::Usage> for UsageVm {
             max_parallel: u.max_parallel,
             spend_today_usd: u.spend_today_usd,
             spend_cap_usd: u.spend_cap_usd,
+            windows: u.windows.iter().map(UsageWindowVm::from).collect(),
         }
     }
 }

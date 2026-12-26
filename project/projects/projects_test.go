@@ -119,7 +119,7 @@ func TestCreateRefusesBeforeAnythingIsWritten(t *testing.T) {
 		is   error
 	}{
 		{name: "no name", in: &pb.ProjectCreate{Repository: "acme/web"}, code: "bad_request"},
-		{name: "unknown avatar", in: &pb.ProjectCreate{Name: "Web", Avatar: "wizard-9"}, code: "bad_request"},
+		{name: "unknown look", in: &pb.ProjectCreate{Name: "Web", Avatar: "wizard.gold"}, code: "bad_request"},
 		{name: "a secret in the instructions", in: &pb.ProjectCreate{Name: "Web", Instructions: "token AKIAIOSFODNN7EXAMPLE"}, code: "secret_in_state"},
 		{name: "a computer that cannot host", in: &pb.ProjectCreate{Name: "Web", CoordinatorMachine: "m1"}, host: &fakeHost{hostErr: map[string]error{"m1": noHost}}, is: noHost},
 		{name: "no repository", in: &pb.ProjectCreate{Name: "Web"}, code: "repository_required"},
@@ -133,7 +133,7 @@ func TestCreateRefusesBeforeAnythingIsWritten(t *testing.T) {
 			if h == nil {
 				h = &fakeHost{}
 			}
-			_, err := New(nil, nil, h, 0).Create(context.Background(), who.Identity{UserID: "u1"}, c.in)
+			_, err := New(nil, nil, h).Create(context.Background(), who.Identity{UserID: "u1"}, c.in)
 			if c.is != nil {
 				if !errors.Is(err, c.is) {
 					t.Fatalf("Create error = %v, want %v", err, c.is)
@@ -177,7 +177,7 @@ func TestStandbyChoice(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
 			h := &fakeHost{hostErr: map[string]error{"bad": cannot}}
-			s := New(nil, nil, h, 0)
+			s := New(nil, nil, h)
 			got, err := s.standbyChoice(context.Background(),
 				store.Project{CoordinatorMachine: c.on, CoordinatorStandby: c.had},
 				&pb.ProjectUpdate{CoordinatorMachine: c.moveTo, CoordinatorStandby: c.asked})

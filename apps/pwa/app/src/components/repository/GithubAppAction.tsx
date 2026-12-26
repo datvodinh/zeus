@@ -1,9 +1,8 @@
 import { githubApp } from "@app/client";
+import { Button } from "@app/ui";
 import { type ReactNode, useState } from "react";
 import { useGithubApp } from "./useGithubApp.ts";
 
-/** The owner's one step for the broker's GitHub App: make it on GitHub, or install it where projects live. Anyone
- * else gets `others`, the words saying the owner does it. */
 export function GithubAppAction({ app, others }: { app: boolean; others?: ReactNode }) {
   const view = useGithubApp();
   const [busy, setBusy] = useState(false);
@@ -13,7 +12,7 @@ export function GithubAppAction({ app, others }: { app: boolean; others?: ReactN
   if (app) {
     if (!view.status.installUrl) return null;
     return (
-      <a className="mbtn pri" href={view.status.installUrl} data-testid="install-github-app">
+      <a className="btn press main wide" href={view.status.installUrl} data-testid="install-github-app">
         Install on GitHub
       </a>
     );
@@ -31,17 +30,11 @@ export function GithubAppAction({ app, others }: { app: boolean; others?: ReactN
   };
   return (
     <>
-      <button
-        type="button"
-        className="mbtn pri"
-        disabled={busy}
-        onClick={create}
-        data-testid="create-github-app"
-      >
-        Create GitHub App
-      </button>
+      <Button main wide disabled={busy} onClick={create} testId="create-github-app">
+        Create the GitHub App
+      </Button>
       {error && (
-        <p className="err t-fn" role="alert" data-testid="github-app-error">
+        <p className="note red" role="alert" data-testid="github-app-error">
           {error}
         </p>
       )}

@@ -79,7 +79,7 @@ func (s *Service) Ask(ctx context.Context, user, name, machine, project string, 
 	}
 	out := &pb.Response{}
 	if err := proto.Unmarshal(res.GetResponse(), out); err != nil {
-		return nil, wire.Errf("internal", "the project's computer sent an answer that does not parse")
+		return nil, wire.Errf("internal", "the project's machine sent an answer that does not parse")
 	}
 	return out, nil
 }
@@ -99,7 +99,7 @@ func Stepped(ctx context.Context) context.Context { return context.WithValue(ctx
 func (s *Service) To(ctx context.Context, user, machine, project string, call *pb.RelayCall) (*pb.RelayResult, error) {
 	d := s.online.Get(machine)
 	if d == nil {
-		return nil, &wire.Error{Code: "unavailable", Message: "the project's computer is offline", Reason: "away"}
+		return nil, &wire.Error{Code: "unavailable", Message: "the project's machine is offline", Reason: "away"}
 	}
 	body, err := proto.Marshal(call)
 	if err != nil {
@@ -111,7 +111,7 @@ func (s *Service) To(ctx context.Context, user, machine, project string, call *p
 		Stepped: ctx.Value(stepped{}) != nil,
 	})
 	if err != nil {
-		return nil, &wire.Error{Code: "unavailable", Message: "the broker could not sign the call for the project's computer", Reason: "signer"}
+		return nil, &wire.Error{Code: "unavailable", Message: "the broker could not sign the call for the project's machine", Reason: "signer"}
 	}
 	w := waiter{machine: d.ID, answer: make(chan *pb.RelayReply, 1)}
 	s.mu.Lock()
@@ -123,7 +123,7 @@ func (s *Service) To(ctx context.Context, user, machine, project string, call *p
 		s.mu.Unlock()
 	}()
 	if err := d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RelayRequest{RelayRequest: &pb.RelayRequest{Id: id, Token: token, Call: body}}}); err != nil {
-		return nil, &wire.Error{Code: "unavailable", Message: "the project's computer is offline", Reason: "away"}
+		return nil, &wire.Error{Code: "unavailable", Message: "the project's machine is offline", Reason: "away"}
 	}
 	t := time.NewTimer(s.timeout)
 	defer t.Stop()
@@ -133,11 +133,11 @@ func (s *Service) To(ctx context.Context, user, machine, project string, call *p
 			return nil, &wire.Error{Code: r.ErrorCode, Message: r.ErrorMessage, Reason: r.ErrorReason}
 		}
 		if r.Result == nil {
-			return nil, wire.Errf("internal", "the project's computer sent no answer")
+			return nil, wire.Errf("internal", "the project's machine sent no answer")
 		}
 		return r.Result, nil
 	case <-t.C:
-		return nil, &wire.Error{Code: "unavailable", Message: "the project's computer did not answer", Reason: "timeout"}
+		return nil, &wire.Error{Code: "unavailable", Message: "the project's machine did not answer", Reason: "timeout"}
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}
@@ -156,7 +156,7 @@ func (s *Service) Reply(machine string, r *pb.RelayReply) error {
 		return nil
 	}
 	if w.machine != machine {
-		return wire.Errf("forbidden", "this call was not sent to this computer")
+		return wire.Errf("forbidden", "this call was not sent to this machine")
 	}
 	w.answer <- r
 	return nil

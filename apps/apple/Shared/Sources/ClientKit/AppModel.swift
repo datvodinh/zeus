@@ -37,6 +37,7 @@ public final class AppModel {
     /// Why the project list could not load, when nothing was cached.
     public private(set) var projectsError: String?
     public private(set) var settings: AppSettings?
+    @ObservationIgnored private var settingsSent: Task<String?, Never>?
     /// Design-review states from the `-state` launch argument (Debug builds): cold (skeletons stay), slow (every
     /// first load takes `-slow` seconds, 3 by default), offline, error, failing (sends, approvals and new projects refused).
     public let debugState: String
@@ -288,32 +289,52 @@ public final class AppModel {
 
     public func loadSettings() async {
         guard let client else { return }
-        if let s = try? await client.call(.settingsGet(.init()), { if case .settings(let x) = $0 { x } else { nil } }) {
-            settings = s
-            cache?.writeMessage("settings.pb", s)
-        }
+        let shown = settings
+        let got = try? await client.call(.settingsGet(.init())) { if case .settings(let x) = $0 { x } else { nil } }
+        guard let got, settings == shown else { return }
+        settings = got
+        cache?.writeMessage("settings.pb", got)
     }
 
     /// Saves the whole Settings message. A refusal is a toast, or with `refusal` the caller's to show in place.
     @discardableResult
     public func saveSettings(_ s: AppSettings, refusal: Bool = false) async -> String? {
         guard let client else { return nil }
-        do {
-            try await client.send(.settingsSet(s))
-            settings = s
-            cache?.writeMessage("settings.pb", s)
-            return nil
-        } catch {
-            if !refusal { show(error.localizedDescription) }
-            return error.localizedDescription
+        let before = settings
+        let last = settingsSent
+        settings = s
+        let sent = Task { () -> String? in
+            _ = await last?.value
+            do {
+                try await client.send(.settingsSet(s))
+                return nil
+            } catch {
+                return error.localizedDescription
+            }
         }
+        settingsSent = sent
+        let refused = await sent.value
+        guard settings == s else { return refused }
+        if let refused {
+            settings = before
+            if !refusal { show(refused) }
+        }
+        await loadSettings()
+        return refused
+    }
+
+    public func changeSettings(_ change: (inout AppSettings) -> Void) {
+        guard var next = settings else { return }
+        change(&next)
+        Task { await saveSettings(next) }
     }
 
     public func project(_ id: String) -> Project? { projects.first { $0.id == id } }
 
     /// Pin, mute or archive a project row; the row comes back as the broker has it.
-    public func setFlags(_ id: String, pinned: Bool? = nil, muted: Bool? = nil, archived: Bool? = nil) async {
-        guard let client else { return }
+    @discardableResult
+    public func setFlags(_ id: String, pinned: Bool? = nil, muted: Bool? = nil, archived: Bool? = nil) async -> Bool {
+        guard let client else { return false }
         var f = Protocol_V1_ProjectFlags()
         f.id = id
         if let pinned { f.pinned = pinned }
@@ -323,8 +344,10 @@ public final class AppModel {
             try await client.send(.projectFlags(f))
             if archived == true { projects.removeAll { $0.id == id } }
             await loadProjects()
+            return true
         } catch {
             show(error.localizedDescription)
+            return false
         }
     }
 
@@ -373,11 +396,11 @@ public final class AppModel {
         }
     }
 
-    public func show(_ text: String, action: String? = nil, onAction: (@MainActor () -> Void)? = nil) {
+    public func show(_ text: String, action: String? = nil, seconds: Double? = nil, onAction: (@MainActor () -> Void)? = nil) {
         toast = Toast(text: text, action: action, onAction: onAction)
         let id = toast?.id
         Task { [weak self] in
-            try? await Task.sleep(for: .seconds(action == nil ? 4 : 5))
+            try? await Task.sleep(for: .seconds(seconds ?? (action == nil ? 4 : 5)))
             if self?.toast?.id == id { self?.toast = nil }
         }
     }

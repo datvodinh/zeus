@@ -1,290 +1,235 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, expect, test, vi } from "vitest";
-import { useToast } from "../../lib/toast.ts";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { clearLater } from "../../lib/later.ts";
+import { match, usePath } from "../../lib/router.ts";
+import { hideToast, takeToastAction, useToast } from "../../lib/toast.ts";
 import { FakeClient } from "../../test/fakeClient.ts";
-import { renderScreen, wrapper } from "../../test/render.tsx";
+import { renderScreen } from "../../test/render.tsx";
 import { approvalVm, inboxView, loginVm, questionVm } from "../../test/vm.ts";
-import { clearDeletes } from "./deletes.ts";
-import { held } from "./held.ts";
-import { InboxScreen } from "./InboxScreen.tsx";
+import { InboxScreen, type Place } from "./InboxScreen.tsx";
+
+const FIVE = 5000;
+
+beforeEach(() => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  history.replaceState(null, "", "/inbox");
+});
 
 afterEach(() => {
-  for (const t of held.values()) clearTimeout(t);
-  held.clear();
-  clearDeletes();
+  clearLater();
+  hideToast();
   vi.useRealTimers();
 });
 
-function Toasts() {
-  const t = useToast();
+const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
+
+function Inbox({ beside }: { beside?: (p: Place) => React.ReactNode }) {
+  const said = useToast();
   return (
-    <output data-testid="toast">
-      {t?.text}
-      {t?.action && (
-        <button type="button" onClick={t.onAction}>
-          {t.action}
-        </button>
-      )}
-    </output>
-  );
-}
-
-function show(inbox: Parameters<typeof inboxView>[0], id?: string, wide = false): FakeClient {
-  const c = new FakeClient();
-  c.inbox = inboxView(inbox);
-  return renderScreen(
     <>
-      <Toasts />
-      <InboxScreen id={id} />
-    </>,
-    { client: c, wide },
+      <InboxScreen id={match("/inbox/:id", usePath())?.id} beside={beside} />
+      <output data-testid="said">{said?.text}</output>
+    </>
   );
 }
 
-const rowText = (el: Element, cls: string) => el.querySelector(`.${cls}`)?.textContent;
+function show(
+  inbox: Parameters<typeof inboxView>[0],
+  {
+    wide = false,
+    beside,
+    client = new FakeClient(),
+  }: Parameters<typeof Inbox>[0] & { wide?: boolean; client?: FakeClient } = {},
+) {
+  client.inbox = inboxView(inbox);
+  return renderScreen(<Inbox beside={beside} />, { client, wide });
+}
 
-test("one list, newest first: each row has the project, the ask and where it comes from", () => {
-  const now = Date.now();
-  show({
-    logins: [
-      loginVm({
-        id: "l1",
-        harness: "codex",
-        machineName: "Studio",
-        code: "ABCD-1234",
-        createdMs: now - 60_000,
-      }),
-    ],
-    pending: [
-      approvalVm({ id: "old", detail: "ls", why: "", createdMs: now - 3 * 60_000 }),
-      approvalVm({
-        id: "new",
-        action: "pair",
-        detail: "Laptop",
-        projectName: "",
-        threadTitle: "",
-        createdMs: now,
-      }),
-    ],
-    questions: [questionVm({ id: "q1", from: "coordinator", createdMs: now - 2 * 60_000 })],
-  });
-  const rows = screen.getAllByTestId("inbox-row");
-  expect(rows.map((r) => rowText(r, "m b"))).toEqual(["New machine", "Studio", "Site", "Site"]);
-  expect(rows.map((r) => rowText(r, "a"))).toEqual([
-    "Add Laptop",
-    "Sign in to ChatGPT",
-    "Which database?",
-    "ls",
-  ]);
-  expect(rows.map((r) => rowText(r, "c") ?? "")).toEqual([
-    "",
-    "ABCD-1234",
-    "Coordinator",
-    "Fix the login page",
-  ]);
-  expect(rows[1]?.querySelector(".c")?.className).toBe("c mono");
-  expect(rowText(rows[3] as Element, "m [data-age]")).toBe("3m");
-  expect(screen.queryByTestId("inbox-clear")).toBeNull();
-});
+const open = () => screen.queryByTestId("item-title")?.textContent;
+const rows = () =>
+  screen.queryAllByTestId("inbox-row").map((r) => r.querySelector(".ask1, .two")?.textContent);
+const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+const q = (id: string, prompt: string, createdMs: number) =>
+  questionVm({ id, createdMs, items: [{ ...questionVm().items[0], prompt } as never] });
 
-test("a sign-in opens its page: the code, and Open opens its address in a new tab", async () => {
-  const open = vi.spyOn(window, "open").mockReturnValue(null);
-  show({ logins: [loginVm({ id: "l1", machine: "coordinator", harness: "claude-code" })] }, "l1");
-  expect(screen.getByTestId("sign-in-page").textContent).toContain("Sign in to Claude for the coordinator");
-  await userEvent.click(screen.getByTestId("open-login"));
-  expect(open).toHaveBeenCalledExactlyOnceWith("https://example.com/device", "_blank", "noopener");
-});
-
-test("a question opens its own page with the question as the title and its options", async () => {
-  show({ questions: [questionVm({ id: "q1", createdMs: Date.now() })] });
-  await userEvent.click(screen.getByTestId("inbox-row"));
+test("on a phone the newest stands open and the rest are rows; a row opens in its place", async () => {
+  show({ questions: [q("q1", "Older?", 1), q("q2", "Newer?", 2)] });
+  expect(open()).toBe("Newer?");
+  expect(rows()).toEqual(["Older?"]);
+  await user.click(screen.getByTestId("inbox-row"));
   expect(location.pathname).toBe("/inbox/q1");
-  show({ questions: [questionVm({ id: "q2", createdMs: Date.now() })] }, "q2");
-  expect(screen.getByTestId("item-title").textContent).toBe("Which database?");
-  expect(
-    within(screen.getByTestId("question-page")).getAllByTestId("question-option").length,
-  ).toBeGreaterThan(0);
+  expect(open()).toBe("Older?");
+  expect(rows()).toEqual(["Newer?"]);
 });
 
-test("a decided step's page shows how it ended", () => {
-  show({ decided: [approvalVm({ id: "a1", status: "denied" })] }, "a1");
-  expect(screen.getByTestId("decided").textContent).toBe("Denied");
+test("an answer leaves the list, opens the next, and is sent once its Undo is over", async () => {
+  const c = show({ questions: [q("q1", "Older?", 1), q("q2", "Newer?", 2)] });
+  await user.click(screen.getAllByTestId("question-option")[1] as HTMLElement);
+  expect(open()).toBe("Older?");
+  expect(rows()).toEqual([]);
+  expect(screen.getByTestId("said").textContent).toBe("Answered");
+  await wait(FIVE - 200);
+  expect(c.sentOf("questionAnswer")).toEqual([]);
+  await wait(200);
+  expect(c.sentOf("questionAnswer")).toEqual([
+    { id: "q2", answers: [{ chosen: [1], text: "" }], from: "inbox" },
+  ]);
 });
 
-test("a message between threads opens the message page", () => {
-  show({ pending: [approvalVm({ id: "a1", action: "peer_message", detail: "hello" })] }, "a1");
-  expect(screen.getByTestId("message-text").textContent).toBe("hello");
-  expect(screen.getByTestId("allow-conversation")).toBeTruthy();
+test("Undo brings an answered question back and opens it", async () => {
+  const c = show({ questions: [q("q1", "Older?", 1), q("q2", "Newer?", 2)] });
+  await user.click(screen.getAllByTestId("question-option")[0] as HTMLElement);
+  act(() => void takeToastAction());
+  expect(open()).toBe("Newer?");
+  await wait(FIVE * 2);
+  expect(c.sentOf("questionAnswer")).toEqual([]);
 });
 
-const view = (id?: string) => <InboxScreen id={id} />;
-
-test("approving returns to the list, hides the step at once and sends allow once after the undo window", async () => {
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-  history.replaceState(null, "", "/inbox/a1");
-  const c = new FakeClient();
-  c.inbox = inboxView({
-    pending: [approvalVm({ id: "a1", question: "q1" }), approvalVm({ id: "a2", detail: "ls" })],
-    questions: [questionVm({ id: "q1" })],
-  });
-  const { rerender } = render(view("a1"), { wrapper: wrapper({ client: c }).Wrap });
-  await act(async () => {
-    screen.getByTestId("approve").click();
-    await Promise.resolve();
-  });
-  expect(location.pathname).toBe("/inbox");
-  rerender(view());
-  expect(screen.getAllByTestId("inbox-row").map((r) => rowText(r, "a"))).toEqual(["ls"]);
-  expect(c.sentOf("approvalResolve")).toEqual([]);
-  await act(() => vi.advanceTimersByTimeAsync(4000));
+test("a step waits for its Undo, then goes to the broker once", async () => {
+  const c = show({ pending: [approvalVm({ id: "a1", why: "Clean the build?" })] });
+  await user.click(screen.getByTestId("approve"));
+  expect(screen.getByTestId("said").textContent).toBe("Allowed");
+  expect(screen.getByTestId("inbox-clear")).toBeTruthy();
+  await wait(FIVE);
   expect(c.sentOf("approvalResolve")).toEqual([{ id: "a1", decision: "allow", scope: "once" }]);
-  expect(screen.getAllByTestId("inbox-row")).toHaveLength(2);
 });
 
-test("a held step's page says Approved while it waits", async () => {
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-  show({ pending: [approvalVm({ id: "a1" })] }, "a1");
-  await act(async () => {
-    screen.getByTestId("approve").click();
-    await Promise.resolve();
+test("while the app is away a step can't be allowed, by hand or by key", async () => {
+  const client = new FakeClient();
+  client.connection = "offline";
+  show(
+    { pending: [approvalVm({ id: "a1", thread: "t1", why: "Clean the build?" })] },
+    { wide: true, client },
+  );
+  const off = ["approve", "deny", "ask-why"].map((id) => screen.getByTestId<HTMLButtonElement>(id).disabled);
+  expect(off).toEqual([true, true, true]);
+  fireEvent.keyDown(window, { key: "Enter", ctrlKey: true });
+  await wait(FIVE * 2);
+  expect(client.sentOf("approvalResolve")).toEqual([]);
+  expect(open()).toBe("Clean the build?");
+});
+
+test("a message between threads can be allowed for the whole conversation", async () => {
+  const c = show({ pending: [approvalVm({ id: "a1", action: "peer_message", detail: "hello" })] });
+  expect(screen.getByTestId("message-text").textContent).toBe("hello");
+  await user.click(screen.getByTestId("allow-conversation"));
+  await wait(FIVE);
+  expect(c.sentOf("approvalResolve")).toEqual([{ id: "a1", decision: "allow", scope: "conversation" }]);
+});
+
+test("a new machine joins at the press, with nothing to undo", async () => {
+  const pair = approvalVm({
+    id: "a1",
+    action: "pair",
+    detail: "Mini",
+    project: "",
+    fingerprint: "AB12 CD34",
   });
-  expect(screen.getByTestId("decided").textContent).toBe("Approved");
+  const c = show({ pending: [pair] });
+  expect(screen.getByTestId("fingerprint").textContent).toBe("AB12 CD34");
+  await user.click(screen.getByTestId("approve"));
+  expect(c.sentOf("approvalResolve")).toHaveLength(1);
+  await waitFor(() => expect(screen.getByTestId("said").textContent).toBe("Mini joined"));
+  expect(takeToastAction()).toBe(false);
 });
 
-test("deleting a question takes its row out, the toast says Deleted, and it closes without an answer after five seconds", async () => {
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-  const c = show({ questions: [questionVm({ id: "q1" }), questionVm({ id: "q2" })] });
-  act(() => screen.getAllByTestId("inbox-delete")[0]?.click());
-  expect(screen.getAllByTestId("inbox-row")).toHaveLength(1);
-  expect(screen.getByTestId("toast").textContent).toBe("DeletedUndo");
-  await act(() => vi.advanceTimersByTimeAsync(4999));
-  expect(c.sentOf("questionAnswer")).toEqual([]);
-  await act(() => vi.advanceTimersByTimeAsync(1));
-  expect(c.sentOf("questionAnswer")).toEqual([{ id: "q1", answers: [], from: "inbox", dismiss: true }]);
-  expect(screen.getAllByTestId("inbox-row")).toHaveLength(1);
+test("a machine the broker refuses stays, and the reason is said", async () => {
+  const c = new FakeClient().fail("approvalResolve", "conflict", "This code is used up.");
+  show({ pending: [approvalVm({ id: "a1", action: "pair", detail: "Mini", project: "" })] }, { client: c });
+  await user.click(screen.getByTestId("approve"));
+  await waitFor(() => expect(screen.getByTestId("said").textContent).toBe("This code is used up."));
+  expect(open()).toBe("Add Mini?");
 });
 
-test("deletes in the same window are counted, and Undo brings them all back and sends nothing", async () => {
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-  const c = show({ questions: [questionVm({ id: "q1" }), questionVm({ id: "q2" })] });
-  act(() => screen.getAllByTestId("inbox-delete")[0]?.click());
-  act(() => screen.getAllByTestId("inbox-delete")[0]?.click());
-  expect(screen.queryAllByTestId("inbox-row")).toHaveLength(0);
-  expect(screen.getByTestId("toast").textContent).toBe("2 DeletedUndo");
-  act(() => within(screen.getByTestId("toast")).getByRole("button", { name: "Undo" }).click());
-  expect(screen.getAllByTestId("inbox-row")).toHaveLength(2);
-  await act(() => vi.advanceTimersByTimeAsync(6000));
-  expect(c.sentOf("questionAnswer")).toEqual([]);
+test("Ask Why writes to the thread that asks and goes there", async () => {
+  const c = show({ pending: [approvalVm({ id: "a1", detail: "rm -rf build" })] });
+  await user.click(screen.getByTestId("ask-why"));
+  expect(c.sentOf("threadSend")).toEqual([{ thread: "t1", text: "Why do you need this: rm -rf build?" }]);
+  await waitFor(() => expect(location.pathname).toBe("/t/t1"));
 });
 
-test("deleting a step denies it once after the undo window", async () => {
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-  const c = show({ pending: [approvalVm({ id: "a1", action: "pair", detail: "Laptop" })] });
-  act(() => screen.getByTestId("inbox-delete").click());
-  expect(screen.queryByTestId("inbox-row")).toBeNull();
-  await act(() => vi.advanceTimersByTimeAsync(5000));
-  expect(c.sentOf("approvalResolve")).toEqual([{ id: "a1", decision: "deny", scope: "once" }]);
-});
-
-test("Delete on an item's page deletes it and returns to the list", async () => {
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-  history.replaceState(null, "", "/inbox/a1");
-  const c = show({ pending: [approvalVm({ id: "a1" })] }, "a1");
-  act(() => screen.getByTestId("item-delete").click());
-  expect(location.pathname).toBe("/inbox");
-  await act(() => vi.advanceTimersByTimeAsync(5000));
-  expect(c.sentOf("approvalResolve")).toEqual([{ id: "a1", decision: "deny", scope: "once" }]);
-});
-
-test("Delete on the row that has the focus deletes it and moves the focus to the next row", async () => {
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-  const c = show({ questions: [questionVm({ id: "q1" }), questionVm({ id: "q2" })] }, undefined, true);
-  const rows = screen.getAllByTestId("inbox-row");
-  act(() => rows[0]?.focus());
-  act(() => {
-    fireEvent.keyDown(rows[0] as HTMLElement, { key: "Delete" });
-  });
-  expect(screen.getAllByTestId("inbox-row")).toHaveLength(1);
-  expect(document.activeElement).toBe(screen.getByTestId("inbox-row"));
-  expect(screen.getByTestId("toast").textContent).toBe("DeletedUndo");
-  await act(() => vi.advanceTimersByTimeAsync(5000));
-  expect(c.sentOf("questionAnswer")).toHaveLength(1);
-});
-
-test("what the shell puts over the list shows while the list stands alone, not beside an item", () => {
-  const head = <p data-testid="head">Getting Started</p>;
-  const clear = new FakeClient();
-  clear.inbox = inboxView({});
-  renderScreen(<InboxScreen head={head} />, { client: clear, wide: true });
-  expect(within(screen.getByTestId("inbox-list")).getByTestId("head")).toBeTruthy();
-  cleanup();
-  const waiting = new FakeClient();
-  waiting.inbox = inboxView({ questions: [questionVm({ id: "q1" })] });
-  renderScreen(<InboxScreen head={head} />, { client: waiting, wide: true });
-  expect(screen.getByTestId("inbox-row")).toBeTruthy();
-  expect(screen.queryByTestId("head")).toBeNull();
-});
-
-test("a refused delete brings the row back", async () => {
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-  const c = new FakeClient().fail("questionAnswer", "conflict", "already answered");
-  c.inbox = inboxView({ questions: [questionVm({ id: "q1" })] });
-  renderScreen(<InboxScreen />, { client: c });
-  act(() => screen.getByTestId("inbox-delete").click());
-  await act(() => vi.advanceTimersByTimeAsync(5000));
-  expect(screen.getByTestId("inbox-row")).toBeTruthy();
-});
-
-test("sign-ins have no delete, in the list or on their page", () => {
-  show({ logins: [loginVm({ id: "l1" })] });
+test("a sign-in shows its code and opens its page in a new tab; it can't be deleted", async () => {
+  const away = vi.spyOn(window, "open").mockReturnValue(null);
+  show({ logins: [loginVm({ id: "l1", harness: "codex", code: "ABCD-1234" })] });
+  expect(screen.getByTestId("sign-in-code").textContent).toBe("ABCD-1234");
+  await user.click(screen.getByTestId("open-login"));
+  expect(away).toHaveBeenCalledExactlyOnceWith("https://example.com/device", "_blank", "noopener");
   expect(screen.queryByTestId("inbox-delete")).toBeNull();
-  show({ logins: [loginVm({ id: "l1" })] }, "l1");
-  expect(screen.queryByTestId("item-delete")).toBeNull();
 });
 
-test("on the desk the list stays beside the item: the first is open until you pick, and the picked row is marked", async () => {
-  history.replaceState(null, "", "/inbox");
-  const now = Date.now();
+function deleteTwo() {
+  for (let i = 0; i < 2; i++) fireEvent.click(screen.getAllByTestId("inbox-delete")[0] as HTMLElement);
+}
+
+test("deletes close a question without an answer and turn a step down; Undo takes back all that wait", async () => {
+  const c = show(
+    { questions: [q("q1", "Older?", 1)], pending: [approvalVm({ id: "a1", createdMs: 2 })] },
+    { wide: true },
+  );
+  deleteTwo();
+  expect(screen.getByTestId("said").textContent).toBe("2 deleted");
+  expect(rows()).toEqual([]);
+  act(() => void takeToastAction());
+  expect(rows()).toHaveLength(2);
+  await wait(FIVE * 2);
+  expect(c.sent).toEqual([]);
+  deleteTwo();
+  await wait(FIVE);
+  expect(c.sentOf("questionAnswer")).toEqual([{ id: "q1", answers: [], from: "inbox", dismiss: true }]);
+  expect(c.sentOf("approvalResolve")).toEqual([{ id: "a1", decision: "deny", scope: "once" }]);
+});
+
+test("a wide window keeps the list beside the open item; Delete on a row moves the focus to the next", () => {
+  show({ questions: [q("q1", "Older?", 1), q("q2", "Newer?", 2)] }, { wide: true });
+  expect(rows()).toEqual(["Newer?", "Older?"]);
+  expect(within(screen.getByTestId("approval-detail")).getByTestId("item-title").textContent).toBe("Newer?");
+  const [first, second] = screen.getAllByTestId("inbox-row");
+  expect(first?.getAttribute("aria-current")).toBe("true");
+  act(() => second?.focus());
+  fireEvent.keyDown(second as HTMLElement, { key: "Delete" });
+  expect(rows()).toEqual(["Newer?"]);
+  expect(document.activeElement).toBe(first);
+});
+
+test("in a wide window the keys answer: a number picks, Ctrl and Return allows", async () => {
+  const c = show(
+    { questions: [q("q1", "Which?", 2)], pending: [approvalVm({ id: "a1", why: "Clean?", createdMs: 1 })] },
+    { wide: true },
+  );
+  fireEvent.keyDown(window, { key: "2" });
+  await waitFor(() => expect(open()).toBe("Clean?"));
+  fireEvent.keyDown(window, { key: "Enter", ctrlKey: true });
+  await wait(FIVE);
+  expect(c.sentOf("questionAnswer")[0]).toMatchObject({ id: "q1", answers: [{ chosen: [1] }] });
+  expect(c.sentOf("approvalResolve")).toEqual([{ id: "a1", decision: "allow", scope: "once" }]);
+});
+
+const beside = (p: Place) => <div data-testid="feed-of">{`${p.project} ${p.thread}`}</div>;
+
+test("beside the list stands the chat that asks; what no project asks stands alone", async () => {
   show(
     {
-      pending: [
-        approvalVm({ id: "a1", detail: "ls", createdMs: now }),
-        approvalVm({ id: "a2", detail: "pwd", createdMs: now - 60_000 }),
-      ],
+      questions: [q("q1", "Which?", 2)],
+      logins: [loginVm({ id: "l1", machineName: "Studio", createdMs: 1 })],
     },
-    undefined,
-    true,
+    { wide: true, beside },
   );
-  const rows = screen.getAllByTestId("inbox-row");
-  expect(rows.map((r) => r.classList.contains("on"))).toEqual([true, false]);
-  expect(within(screen.getByTestId("approval-detail")).getByTestId("item-title").textContent).toBe("ls");
-  expect(screen.queryByRole("button", { name: "Inbox" })).toBeNull();
-  await userEvent.click(rows[1] as HTMLElement);
-  expect(location.pathname).toBe("/inbox/a2");
+  expect(screen.getByTestId("feed-of").textContent).toBe("p1 t1");
+  await user.click(screen.getAllByTestId("inbox-row")[1] as HTMLElement);
+  expect(screen.queryByTestId("feed-of")).toBeNull();
+  expect(screen.getByTestId("sign-in-page")).toBeTruthy();
 });
 
-test("on the desk, answering opens the next item, and Command Return approves", async () => {
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-  history.replaceState(null, "", "/inbox/a1");
-  const c = new FakeClient();
-  c.inbox = inboxView({
-    pending: [approvalVm({ id: "a1", detail: "ls" }), approvalVm({ id: "a2", detail: "pwd" })],
-  });
-  const { rerender } = render(view("a1"), { wrapper: wrapper({ client: c, wide: true }).Wrap });
-  await act(async () => {
-    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", metaKey: true }));
-    await Promise.resolve();
-  });
-  expect(location.pathname).toBe("/inbox");
-  rerender(view());
-  expect(within(screen.getByTestId("approval-detail")).getByTestId("item-title").textContent).toBe("pwd");
-  await act(() => vi.advanceTimersByTimeAsync(5000));
-  expect(c.sentOf("approvalResolve")).toEqual([{ id: "a1", decision: "allow", scope: "once" }]);
+test("an item that is gone leads back to the Inbox", async () => {
+  history.replaceState(null, "", "/inbox/old");
+  show({ questions: [q("q1", "Which?", 1)] });
+  await waitFor(() => expect(location.pathname).toBe("/inbox"));
+  expect(open()).toBe("Which?");
 });
 
-test("on the desk an empty Inbox is one scene, with no column beside it", () => {
-  show({}, undefined, true);
-  expect(screen.getByTestId("inbox-clear")).toBeTruthy();
+test("with nothing asked the Inbox says so, on a wide window too", () => {
+  show({}, { wide: true });
+  expect(screen.getByTestId("inbox-clear").textContent).toContain("Nothing needs you");
   expect(screen.queryByTestId("approval-detail")).toBeNull();
 });

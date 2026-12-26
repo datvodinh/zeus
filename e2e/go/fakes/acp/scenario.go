@@ -6,7 +6,7 @@ import (
 	"regexp"
 )
 
-// Scenario is a list of rules; the first rule whose match strings all occur in the prompt runs.
+// Scenario is a list of rules; the first rule whose match strings all occur in the prompt's event runs.
 type Scenario struct {
 	Rules []Rule `json:"rules"`
 }

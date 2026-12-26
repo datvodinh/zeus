@@ -25,10 +25,10 @@ test("Choose is disabled until a repository is picked, then sends the whole proj
   const p = project({ instructions: "Be kind", machines: ["m1"], icon: "box", avatar: "a3" });
   const c = renderScreen(<ChooseRepository project={p} onChosen={onChosen} />, { client: reach() });
   await user.click(screen.getByTestId("choose-repository-open"));
-  await user.click(await screen.findByTestId("repo-open"));
+  const site = await screen.findByRole("radio", { name: /site/ });
   const primary = screen.getByTestId<HTMLButtonElement>("sheet-primary");
   expect(primary.disabled).toBe(true);
-  await user.click(screen.getByRole("option", { name: /site/ }));
+  await user.click(site);
   expect(primary.disabled).toBe(false);
   await user.click(primary);
   await waitFor(() => expect(onChosen).toHaveBeenCalledOnce());
@@ -56,7 +56,7 @@ test("a refused update shows the broker's words and keeps the sheet open", async
     client,
   });
   await user.click(screen.getByTestId("choose-repository-open"));
-  await screen.findByTestId("repo-chosen");
+  expect(await screen.findByRole("radio", { name: /site/, checked: true })).toBeTruthy();
   await user.click(screen.getByTestId("sheet-primary"));
   await screen.findByText("Another project has acme/site");
   expect(onChosen).not.toHaveBeenCalled();

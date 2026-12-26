@@ -1,0 +1,42 @@
+.page.dropping::after {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  z-index: 40;
+  border-radius: var(--r-card);
+  box-shadow: inset 0 0 0 2px var(--you);
+  pointer-events: none;
+}
+.starts > .askcard {
+  width: 100%;
+}
+[data-desk] .starts > .askcard {
+  max-width: 440px;
+}
+.center.first {
+  bottom: 60px;
+  pointer-events: none;
+}
+.center.first > * {
+  pointer-events: auto;
+}
+.center.first > .face {
+  --s: 140px;
+}
+.center.first > .t-title {
+  margin-top: 16px;
+}
+.center.first > .t-body {
+  margin-top: 6px;
+  text-align: center;
+  text-wrap: balance;
+}
+[data-desk] .center.first {
+  bottom: 130px;
+}
+[data-desk] .center.first > .face {
+  --s: 128px;
+}
+[data-desk] .center.first > .t-title {
+  margin-top: 12px;
+}

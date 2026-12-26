@@ -1,120 +1,88 @@
-import { ScheduleRow } from "@app/ui";
-import { type ReactNode, useState } from "react";
-import { Back } from "../../components/chrome/Back.tsx";
-import { SearchField } from "../../components/chrome/SearchField.tsx";
-import { Tbar } from "../../components/chrome/Tbar.tsx";
-import { scheduleMenu } from "../../components/menu/rows.ts";
-import { useHold } from "../../components/menu/useHold.ts";
-import { Mochi } from "../../components/mochi/Mochi.tsx";
-import { useClient, useLoad, useView } from "../../hooks/useClient.ts";
-import { usePress } from "../../hooks/usePress.ts";
-import { useWide } from "../../hooks/useWide.ts";
-import { dayTime } from "../../lib/format.ts";
+import type { Schedule } from "@app/protocol";
+import { useDesk } from "@app/ui";
+import { useState } from "react";
+import { Empty } from "../../components/chrome/Empty.tsx";
+import { Gone } from "../../components/chrome/Gone.tsx";
+import { Page } from "../../components/chrome/Page.tsx";
+import { usePress } from "../../hooks/page/usePress.ts";
+import { clock, plainTime } from "../../lib/format.ts";
 import { navigate } from "../../lib/router.ts";
-import { toast } from "../../lib/toast.ts";
+import { HeldSlot } from "./HeldSlot.tsx";
 import { NewScheduleSheet } from "./NewScheduleSheet.tsx";
-import { RunDetail } from "./RunDetail.tsx";
-import { Detail } from "./ScheduleDetail.tsx";
-import { lastWord } from "./words.ts";
+import { RunPage } from "./RunPage.tsx";
+import { repeatWords, rhythmOf, takesTime } from "./rhythm.ts";
+import { SchedulePage } from "./SchedulePage.tsx";
+import { byNext, useSchedules } from "./useSchedules.ts";
+import { nextWords } from "./words.ts";
 
-// Schedules: list with on/off, detail (action, grant and policy, runs), a run's log, and New Schedule.
 export function SchedulesScreen({
   project,
   id,
   run,
   adding = 0,
+  agenda,
 }: {
   project: string;
   id?: string;
   run?: string;
-  /** Counts presses of a New Schedule button outside the page (the Overview's plus). */
   adding?: number;
+  agenda?: boolean;
 }) {
-  const c = useClient();
-  const wide = useWide();
-  // Every schedule change and run state arrives on the project's schedules stream; reload when it moves.
-  const stream = `schedules:${project}`;
-  const head = useView([stream], (c) => c.core.cursors().find((x) => x.stream === stream)?.sinceSeq ?? "0");
-  const list = useLoad((c) => c.call("scheduleList", { project }, "schedules"), [project, head]);
-  const [q, setQ] = useState("");
+  const wide = useDesk();
+  const { list, loaded, reload, act, remove } = useSchedules([project], project);
   const [add, setAdd] = useState(false);
   usePress(adding, () => setAdd(true));
-  const items = (list.data?.schedules ?? []).filter((s) => s.name.toLowerCase().includes(q.toLowerCase()));
-  const sel = id ? items.find((s) => s.id === id) : wide ? items[0] : undefined;
-  const act = async (sid: string, action: string) => {
-    try {
-      await c.request("scheduleAct", { id: sid, action });
-      list.reload();
-    } catch (e) {
-      toast((e as Error).message);
-    }
-  };
+  const home = agenda ? "/schedules" : `/p/${project}/schedules`;
+  const path = (s: string) => (agenda ? `/schedules/${project}/${s}` : `/p/${project}/schedules/${s}`);
+  if (id) {
+    const s = list.find((x) => x.id === id);
+    if (!s) return loaded ? <Gone what="Schedule" home={home} /> : <Page title="" back={home} />;
+    if (run) return <RunPage s={s} runId={run} back={path(id)} act={act} />;
+    const back = agenda && wide ? undefined : home;
+    return (
+      <SchedulePage
+        key={id}
+        s={s}
+        home={home}
+        back={back}
+        path={path(id)}
+        act={act}
+        reload={reload}
+        onDelete={() => {
+          navigate(home, true, true);
+          remove(id);
+        }}
+      />
+    );
+  }
   return (
     <>
-      <Tbar
-        title={wide ? "Schedules" : id ? (sel?.name ?? "") : ""}
-        left={!wide && id && <Back to={run ? `/p/${project}/schedules/${id}` : `/p/${project}/schedules`} />}
-        right={
-          wide ? (
-            <>
-              <button
-                type="button"
-                className="mbtn"
-                style={{ marginRight: 8 }}
-                onClick={() => setAdd(true)}
-                data-testid="new-schedule"
-              >
-                New Schedule
-              </button>
-              <SearchField value={q} onChange={setQ} />
-            </>
-          ) : undefined
-        }
-      />
-      <div className="mcols">
-        <div
-          className={`mlist ${!wide && id ? "hide-mob" : ""} ${wide ? "" : "mrows"}`}
-          style={{ width: wide ? 320 : undefined }}
-          data-testid="schedule-list"
-        >
-          {list.data && list.data.schedules.length === 0 && (
-            <div className="empty-scene" data-testid="schedules-empty">
-              <Mochi state="idle" size={160} />
-              <b>No schedules yet</b>
-            </div>
-          )}
-          {items.map((s) => (
-            <Held key={s.id} s={s} after={list.reload}>
-              <ScheduleRow
-                name={s.name}
-                nextRun={s.state === "active" && s.nextRunMs ? dayTime(Number(s.nextRunMs)) : s.label}
-                lastResult={lastWord(s)}
-                on={s.state === "active"}
-                selected={sel?.id === s.id}
-                onToggle={(on) => void act(s.id, on ? "resume" : "pause")}
-                onClick={() => navigate(`/p/${project}/schedules/${s.id}`)}
-              />
-            </Held>
+      {loaded && list.length === 0 ? (
+        <Empty project={project} item="mug" words="No schedules yet" testId="schedules-empty" />
+      ) : (
+        <div data-testid="schedule-list">
+          {list.toSorted(byNext).map((s) => (
+            <HeldSlot
+              key={s.id}
+              s={s}
+              after={reload}
+              className={wide ? "srow2" : "slot rowpress"}
+              onClick={() => navigate(path(s.id))}
+              testId="schedule-row"
+            >
+              {wide ? <PaneLine s={s} /> : <PhoneLine s={s} />}
+            </HeldSlot>
           ))}
         </div>
-        {sel && (wide || id) && (
-          <div className="mdet" style={{ overflowY: "auto" }}>
-            {run ? (
-              <RunDetail s={sel} runId={run} project={project} onRunAgain={() => act(sel.id, "run_now")} />
-            ) : (
-              <Detail s={sel} project={project} act={act} />
-            )}
-          </div>
-        )}
-      </div>
+      )}
       {add && (
         <NewScheduleSheet
           project={project}
           onClose={() => setAdd(false)}
           onSaved={(s) => {
             setAdd(false);
-            list.reload();
-            navigate(`/p/${project}/schedules/${s.id}`);
+            reload();
+            navigate(path(s.id));
           }}
         />
       )}
@@ -122,17 +90,26 @@ export function SchedulesScreen({
   );
 }
 
-/** A schedule's row with its menu, by right-click or hold: Run Now, then Pause or Resume. */
-function Held({
-  s,
-  after,
-  children,
-}: {
-  s: { id: string; name: string; state: string };
-  after: () => void;
-  children: ReactNode;
-}) {
-  const c = useClient();
-  const hold = useHold(() => scheduleMenu(c, s, after));
-  return <div {...hold}>{children}</div>;
+function PaneLine({ s }: { s: Schedule }) {
+  return (
+    <>
+      <span className="grow tt">
+        <span className="t-strong one">{s.name}</span>
+        <span className="ts one">{repeatWords(s)}</span>
+      </span>
+      <span className={s.state === "paused" ? "t-small num t3" : "t-small num t2"}>{nextWords(s)}</span>
+    </>
+  );
+}
+
+function PhoneLine({ s }: { s: Schedule }) {
+  const r = rhythmOf(s);
+  const time = takesTime(r) ? plainTime(r.time) : clock(Number(s.nextRunMs));
+  return (
+    <>
+      <span className="at num">{time}</span>
+      <span className="t-strong one">{s.name}</span>
+      <span className="w2 t-sub t2 one">{s.state === "active" ? repeatWords(s) : nextWords(s)}</span>
+    </>
+  );
 }

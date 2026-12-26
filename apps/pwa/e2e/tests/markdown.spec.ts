@@ -1,4 +1,4 @@
-// Markdown in a chat message (design system 58): headings, lists, tasks, code, quotes and tables are drawn as blocks,
+// Markdown in a chat message: headings, lists, tasks, code, quotes and tables are drawn as blocks,
 // inline marks as marks, and none of the Markdown's own signs are left on screen. With SHOTS=<dir> it saves pictures
 // in dark and in light.
 import { worker } from "../support/scenarios.ts";
@@ -70,11 +70,11 @@ test("Markdown in chat: blocks are drawn, the signs are gone, and the lines sit 
     "https://stripe.com/docs/refunds",
   );
   // No sign of the Markdown itself is left.
-  const shown = await msg.locator(".ctext").innerText();
+  const shown = await msg.innerText();
   for (const sign of ["##", "**", "```", "| ---", "- [", "> Refunds", "]("])
     expect(shown).not.toContain(sign);
 
-  // A paragraph's two lines are one line height apart, and blocks are two thirds of the text size apart.
+  // A paragraph's two lines are one line height apart, and blocks not quite two thirds of the text size.
   const look = await msg.locator(".md").evaluate((md) => {
     const para = md.querySelector(".md-p") as HTMLElement;
     const s = getComputedStyle(para);
@@ -85,7 +85,7 @@ test("Markdown in chat: blocks are drawn, the signs are gone, and the lines sit 
       lines: para.getClientRects().length,
     };
   });
-  expect(look.gap).toBeCloseTo(0.667, 2);
+  expect(look.gap).toBeCloseTo(0.62, 2);
   expect(look.line).toBeLessThan(1.55);
 
   const dir = process.env.SHOTS;

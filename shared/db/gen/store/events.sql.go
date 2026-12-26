@@ -7,8 +7,6 @@ package store
 
 import (
 	"context"
-
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const eventsByID = `-- name: EventsByID :many
@@ -85,31 +83,6 @@ func (q *Queries) EventsSince(ctx context.Context, arg EventsSinceParams) ([]Eve
 	return items, nil
 }
 
-const insertEvent = `-- name: InsertEvent :exec
-INSERT INTO events (stream, seq, id, kind, ts, body) VALUES ($1, $2, $3, $4, $5, $6)
-`
-
-type InsertEventParams struct {
-	Stream string
-	Seq    int64
-	ID     string
-	Kind   string
-	Ts     pgtype.Timestamptz
-	Body   []byte
-}
-
-func (q *Queries) InsertEvent(ctx context.Context, arg InsertEventParams) error {
-	_, err := q.db.Exec(ctx, insertEvent,
-		arg.Stream,
-		arg.Seq,
-		arg.ID,
-		arg.Kind,
-		arg.Ts,
-		arg.Body,
-	)
-	return err
-}
-
 const lastEvents = `-- name: LastEvents :many
 SELECT stream, seq, id, kind, ts, body FROM (SELECT stream, seq, id, kind, ts, body FROM events WHERE stream = $1 AND kind = ANY($2::text[]) ORDER BY seq DESC LIMIT $3) e ORDER BY seq
 `
@@ -145,18 +118,6 @@ func (q *Queries) LastEvents(ctx context.Context, arg LastEventsParams) ([]Event
 		return nil, err
 	}
 	return items, nil
-}
-
-const nextSeq = `-- name: NextSeq :one
-INSERT INTO stream_heads (stream, seq) VALUES ($1, 1)
-ON CONFLICT (stream) DO UPDATE SET seq = stream_heads.seq + 1 RETURNING seq
-`
-
-func (q *Queries) NextSeq(ctx context.Context, stream string) (int64, error) {
-	row := q.db.QueryRow(ctx, nextSeq, stream)
-	var seq int64
-	err := row.Scan(&seq)
-	return seq, err
 }
 
 const stepEvents = `-- name: StepEvents :many

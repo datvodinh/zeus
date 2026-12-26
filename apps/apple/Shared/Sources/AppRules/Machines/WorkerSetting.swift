@@ -8,12 +8,18 @@ public enum WorkerSetting: String, Sendable {
     public enum Standing: Equatable, Sendable {
         case open, applying, offline, failed(String), local, locked
 
-        /// Whether the row has its control: a choice on its way has none until the worker answers.
-        public var changes: Bool {
+        public var isYours: Bool { self != .local && self != .locked }
+
+        public var words: String {
             switch self {
-            case .open, .offline, .failed: true
-            case .applying, .local, .locked: false
+            case .local: "Set on the machine itself"
+            case .offline: "When it is back online"
+            default: ""
             }
+        }
+
+        public var refusal: String {
+            if case .failed(let why) = self { Fmt.nice(why) } else { "" }
         }
     }
 

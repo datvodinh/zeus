@@ -1,205 +1,86 @@
-import { signOut } from "@app/client";
 import type { Project } from "@app/protocol";
-import { Icon, type IconName } from "@app/ui";
-import { useEffect, useRef, useState } from "react";
+import { Badge, cx, Icon, IconButton, type IconName, lookOf } from "@app/ui";
+import type { ReactNode } from "react";
+import { Face } from "../../components/glass/index.ts";
 import { projectMenu } from "../../components/menu/rows.ts";
 import { useHold } from "../../components/menu/useHold.ts";
-import { MochiAvatar } from "../../components/mochi/Avatar.tsx";
 import { useInboxCount } from "../../features/inbox/index.ts";
 import { useAuth } from "../../hooks/useAuth.ts";
 import { useClient } from "../../hooks/useClient.ts";
 import { useProjects } from "../../hooks/useProjects.ts";
-import { arrowKeys } from "../../lib/arrowKeys.ts";
+import { moodOf } from "../../lib/project.ts";
 import { navigate } from "../../lib/router.ts";
-import { paneOpen } from "./pane.ts";
+import { isApple } from "../../lib/window/appearance.ts";
+import { arrowKeys } from "../../lib/window/arrowKeys.ts";
+import { addressOf } from "./pane.ts";
 
 function SideRow({
   icon,
   label,
   on,
-  count = 0,
-  to,
+  home,
   testId,
+  children,
 }: {
   icon: IconName;
   label: string;
   on: boolean;
-  count?: number;
-  to: string;
+  home: string;
   testId: string;
+  children?: ReactNode;
 }) {
   return (
     <a
-      href={to}
-      className={on ? "srow on" : "srow"}
+      href={addressOf(home)}
+      className={cx("srow", on && "on")}
       aria-current={on ? "page" : undefined}
       onClick={(e) => {
         e.preventDefault();
-        navigate(to);
+        navigate(addressOf(home));
       }}
       data-testid={testId}
     >
-      <span className="smark">
-        <Icon name={icon} />
+      <span className="gl">
+        <Icon name={icon} size={20} />
       </span>
-      <span className="lb">{label}</span>
-      {count > 0 && (
-        <span className="badge" data-testid="inbox-badge">
-          {count}
-        </span>
-      )}
+      <span className="grow one">{label}</span>
+      {children}
     </a>
   );
 }
 
-/** "15:18" today, "Mon" within a week, "Nov 12" before (as the iPhone's rows write it). */
-function when(ms: number): string {
-  if (!ms) return "";
-  const d = new Date(ms);
-  const now = new Date();
-  if (d.toDateString() === now.toDateString())
-    return d.toLocaleTimeString([], {
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-    });
-  if (now.getTime() - ms < 6 * 86_400_000) return d.toLocaleDateString([], { weekday: "short" });
-  return d.toLocaleDateString([], { month: "short", day: "numeric" });
+const state = { ask: ", needs you", work: ", at work" };
+
+function says(p: Project): string {
+  const mood = moodOf(p);
+  return `${p.name}${mood ? state[mood] : ""}${p.muted ? ", muted" : ""}`;
 }
 
-/** The last message: yours start with "You:", a thread's with its title, a thread that asks with "<title> asks:". */
-function Preview({ p }: { p: Project }) {
-  const m = p.lastMessage;
-  const asks = p.openQuestions > 0;
-  if (!m) return <span className="pv">{p.repository || p.repos.join(", ")}</span>;
-  const lead =
-    m.from === "user"
-      ? "You: "
-      : m.from === "thread" && m.threadTitle
-        ? `${m.threadTitle}${asks ? " asks" : ""}: `
-        : "";
-  return (
-    <span className={asks ? "pv asks" : "pv"}>
-      {lead && <b>{lead}</b>}
-      {m.text}
-    </span>
-  );
-}
-
-/** A project in the sidebar (design system 03, The sidebar): 44 tall on two lines, a 28 Mochi, its name over the
- * last message on one line. */
 function ProjectRow({ p, on }: { p: Project; on: boolean }) {
-  const n = p.openQuestions > 0 ? p.openQuestions : p.unread;
-  const to = `/p/${p.id}${paneOpen() ? "/threads" : ""}`;
   const c = useClient();
   const { reload } = useProjects();
   const hold = useHold(() => projectMenu(c, p, reload));
+  const home = `/p/${p.id}`;
+  const mood = moodOf(p);
   return (
     <a
       {...hold}
-      href={to}
-      className={on ? "prow on" : "prow"}
+      href={addressOf(home)}
+      className={cx("prow", on && "on", mood === "ask" && "asks", p.muted && "muted")}
       aria-current={on ? "page" : undefined}
+      aria-label={says(p)}
       onClick={(e) => {
         e.preventDefault();
-        navigate(to);
+        navigate(addressOf(home));
       }}
       data-testid="project-row"
     >
-      <span className="pav">
-        <MochiAvatar id={p.id} avatar={p.avatar} size={28} />
-        {p.activeThreads > 0 && (
-          <span className="wdot" data-testid="working-dot">
-            <i />
-            <i />
-            <i />
-          </span>
-        )}
-      </span>
-      <span className="pbody">
-        <span className="ptop">
-          <b className="pname">{p.name}</b>
-          <span className="ptime">{when(Number(p.lastMessage?.atMs ?? p.createdMs))}</span>
-        </span>
-        <span className="pbot">
-          <Preview p={p} />
-          <span className="pcount">
-            {n > 0 && (
-              <span
-                className={p.openQuestions > 0 ? "badge" : "badge raised"}
-                data-testid={p.openQuestions > 0 ? "question-count" : "unread-count"}
-              >
-                {n}
-              </span>
-            )}
-          </span>
-        </span>
-      </span>
+      <Face look={lookOf(p.id, p.avatar)} mood={mood} />
+      <span className="pn one">{p.name}</span>
     </a>
   );
 }
 
-/** The account at the bottom of the sidebar: the initial, the name, and a menu with Settings and Sign Out. */
-function Account() {
-  const { auth } = useAuth();
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false);
-    };
-    window.addEventListener("mousedown", close);
-    return () => window.removeEventListener("mousedown", close);
-  }, [open]);
-  const name = auth.name || auth.email || "";
-  return (
-    <div className="sacct" ref={ref}>
-      {open && (
-        <div className="mmenu" role="menu" data-testid="account-menu-list">
-          <div
-            role="menuitem"
-            tabIndex={-1}
-            onClick={() => {
-              setOpen(false);
-              navigate("/settings");
-            }}
-            data-testid="side-settings"
-          >
-            Settings…
-          </div>
-          <div
-            role="menuitem"
-            tabIndex={-1}
-            onClick={() => {
-              setOpen(false);
-              void signOut().then(() => location.assign("/"));
-            }}
-            data-testid="side-sign-out"
-          >
-            Sign Out
-          </div>
-        </div>
-      )}
-      <button
-        type="button"
-        className="srow"
-        onClick={() => setOpen(!open)}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        data-testid="side-account"
-      >
-        <span className="smark acct">{name.trim().slice(0, 1).toUpperCase()}</span>
-        <span className="lb">{name}</span>
-        <Icon name="updown" size="xs" className="l3" />
-      </button>
-    </div>
-  );
-}
-
-/** The Mac's sidebar (design system 03, The sidebar): Hide Sidebar and New Project, Getting started while it lasts,
- * the search field, Inbox, Schedules and Machines, the projects, and the account pinned to the bottom. The arrow
- * keys move from row to row. */
 export function MacSidebar({
   path,
   project,
@@ -214,69 +95,59 @@ export function MacSidebar({
   onHide: () => void;
 }) {
   const { projects, archived = [] } = useProjects();
+  const { auth } = useAuth();
   const count = useInboxCount();
+  const mac = isApple();
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the arrow keys move between its rows
-    <nav className="mside" aria-label="Sidebar" onKeyDown={arrowKeys} data-testid="sidebar">
-      <div className="stop">
-        <button
-          type="button"
-          className="gbtn plain"
-          aria-label="Hide Sidebar"
-          title="Hide Sidebar (⌃⌘S)"
+    <nav className="side panel rim" aria-label="Sidebar" onKeyDown={arrowKeys} data-testid="sidebar">
+      <div className="side-top">
+        <IconButton
+          icon="sidebar"
+          label="Hide Sidebar"
+          hint={`Hide Sidebar (${mac ? "⌃⌘S" : "Ctrl Alt S"})`}
+          size={18}
+          weight={2}
           onClick={onHide}
-          data-testid="hide-sidebar"
-        >
-          <Icon name="sidebar" size="s" />
-        </button>
-        <button
-          type="button"
-          className="gbtn plain new-project"
-          aria-label="New Project"
-          title="New Project"
-          onClick={onNewProject}
-          data-testid="new-project"
-        >
-          <Icon name="plus" size="s" />
-        </button>
+          testId="hide-sidebar"
+        />
       </div>
-      <button
-        type="button"
-        className="ssearch"
-        title="Search (⌘K)"
-        onClick={onSearch}
-        data-testid="side-search"
-      >
-        <Icon name="search" size="s" />
-        <span className="lb">Search</span>
-        <kbd>⌘K</kbd>
+      <button type="button" className="srow find" onClick={onSearch} data-testid="side-search">
+        <span className="gl">
+          <Icon name="search" size={17} />
+        </span>
+        <span className="grow">Search</span>
+        <span className="k">{mac ? "⌘K" : "Ctrl K"}</span>
       </button>
-      <div className="srows">
-        <SideRow
-          icon="inbox"
-          label="Inbox"
-          on={path.startsWith("/inbox")}
-          count={count}
-          to="/inbox"
-          testId="side-inbox"
-        />
-        <SideRow
-          icon="calendar"
-          label="Schedules"
-          on={path === "/schedules" || path.startsWith("/schedules/")}
-          to="/schedules"
-          testId="side-schedules"
-        />
-        <SideRow
-          icon="monitor"
-          label="Machines"
-          on={path.startsWith("/machines")}
-          to="/machines"
-          testId="side-machines"
+      <SideRow icon="inbox" label="Inbox" on={path.startsWith("/inbox")} home="/inbox" testId="side-inbox">
+        <Badge count={count} testId="inbox-badge" />
+      </SideRow>
+      <SideRow
+        icon="calendar"
+        label="Agenda"
+        on={path === "/schedules" || path.startsWith("/schedules/")}
+        home="/schedules"
+        testId="side-schedules"
+      />
+      <SideRow
+        icon="monitor"
+        label="Machines"
+        on={path.startsWith("/machines")}
+        home="/machines"
+        testId="side-machines"
+      />
+      <div className="slabel">
+        <span>Projects</span>
+        <IconButton
+          icon="plus"
+          label="New Project"
+          size={15}
+          weight={2}
+          onClick={onNewProject}
+          testId="new-project"
         />
       </div>
-      {projects.length > 0 && <div className="sgroup">Projects</div>}
-      <div className="sprojects" data-testid="side-projects">
+      <div className="plist" data-testid="side-projects">
         {projects.map((p) => (
           <ProjectRow key={p.id} p={p} on={p.id === project} />
         ))}
@@ -285,13 +156,23 @@ export function MacSidebar({
             icon="archive"
             label="Archived"
             on={path === "/archived"}
-            count={archived.length}
-            to="/archived"
+            home="/archived"
             testId="side-archived"
-          />
+          >
+            <span className="t-small t3 num">{archived.length}</span>
+          </SideRow>
         )}
       </div>
-      <Account />
+      <button
+        type="button"
+        className="srow self"
+        title="Settings"
+        onClick={() => navigate("/settings")}
+        data-testid="side-account"
+      >
+        <Face />
+        <span className="grow one">{auth.name || auth.email || "You"}</span>
+      </button>
     </nav>
   );
 }

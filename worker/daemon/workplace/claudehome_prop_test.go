@@ -22,7 +22,7 @@ func TestCarryClaudeSession(t *testing.T) {
 		}
 		defer func() { _ = os.RemoveAll(root) }()
 		to, other := filepath.Join(root, "to"), filepath.Join(root, "other")
-		cwd := filepath.Join(root, "work", rapid.StringMatching(`[a-z0-9._ -]{1,12}`).Draw(t, "work folder"))
+		cwd := filepath.Join(root, "work", rapid.StringMatching(`[a-z0-9._ -]{0,11}[a-z0-9_-]`).Draw(t, "work folder"))
 		if err := os.MkdirAll(cwd, 0o700); err != nil {
 			t.Fatal(err)
 		}

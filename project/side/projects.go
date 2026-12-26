@@ -35,11 +35,11 @@ func (h projectsHost) CheckHost(ctx context.Context, machine string) error {
 	m, err := h.s.q.GetMachine(ctx, machine)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		// Not an answer about the computer: the records could not be read.
-		return fmt.Errorf("read computer %s: %w", machine, err)
+		return fmt.Errorf("read machine %s: %w", machine, err)
 	}
 	if err != nil || m.Status != "approved" {
 		h.s.logger.Info("not a computer for a coordinator", "machine", machine, "status", m.Status, "found", err == nil)
-		return wire.Errf("bad_request", "no such computer")
+		return wire.Errf("bad_request", "no such machine")
 	}
 	if ok, why := computers.CanHost(m, HostHarnesses(h.s.Settings(ctx))); !ok {
 		if why == "capability" {

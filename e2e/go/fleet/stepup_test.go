@@ -28,7 +28,7 @@ func pairCard(t *testing.T, app *stack.App, name string) *pb.Approval {
 func needsPasskey(t *testing.T, err error, what string) {
 	t.Helper()
 	var re *stack.RPCError
-	if !errors.As(err, &re) || re.Code != "forbidden" || re.Reason != "passkey" || re.Message != "Confirm with your passkey to approve a new computer" {
+	if !errors.As(err, &re) || re.Code != "forbidden" || re.Reason != "passkey" || re.Message != "Confirm with your passkey to approve a new machine" {
 		t.Fatalf("%s: %v, want forbidden with reason passkey", what, err)
 	}
 }

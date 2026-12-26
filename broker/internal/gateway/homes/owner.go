@@ -29,7 +29,7 @@ func (s *Service) Ask(ctx context.Context, machine string, f *pb.HostFrame) ([]b
 	h := s.homes[machine]
 	s.mu.Unlock()
 	if h == nil || !h.ready {
-		return nil, &wire.Error{Code: "unavailable", Message: "the project's computer is offline", Reason: "away"}
+		return nil, &wire.Error{Code: "unavailable", Message: "the project's machine is offline", Reason: "away"}
 	}
 	return h.tun.Call(ctx, f)
 }
@@ -40,7 +40,7 @@ func (s *Service) AskFor(ctx context.Context, machine string, f *pb.HostFrame, w
 	h := s.homes[machine]
 	s.mu.Unlock()
 	if h == nil || !h.ready {
-		return nil, &wire.Error{Code: "unavailable", Message: "the project's computer is offline", Reason: "away"}
+		return nil, &wire.Error{Code: "unavailable", Message: "the project's machine is offline", Reason: "away"}
 	}
 	if wait <= 0 {
 		return h.tun.Call(ctx, f)
@@ -54,7 +54,7 @@ func (s *Service) AskFor(ctx context.Context, machine string, f *pb.HostFrame, w
 func (s *Service) FromMachine(ctx context.Context, owner, machine string, req *pb.Request) (*pb.Response, error) {
 	h := s.readyHome(ctx, owner)
 	if h == nil {
-		return nil, &wire.Error{Code: "unavailable", Message: "the project's computer is offline", Reason: "away"}
+		return nil, &wire.Error{Code: "unavailable", Message: "the project's machine is offline", Reason: "away"}
 	}
 	body, err := proto.Marshal(req)
 	if err != nil {
@@ -66,7 +66,7 @@ func (s *Service) FromMachine(ctx context.Context, owner, machine string, req *p
 	}
 	out := &pb.Response{}
 	if err := proto.Unmarshal(res, out); err != nil {
-		return nil, wire.Errf("internal", "the project's computer sent an answer that does not parse")
+		return nil, wire.Errf("internal", "the project's machine sent an answer that does not parse")
 	}
 	// The secrets it granted this computer: it sent stand-ins, and the values go in here (broker/grants).
 	s.control.Fill(owner, machine, out)
@@ -232,24 +232,6 @@ func (s *Service) RemovedComputers(ctx context.Context) (map[string]string, erro
 	return out, rows.Err()
 }
 
-// ProjectHomes is the computer each project's records are on.
-func (s *Service) ProjectHomes(ctx context.Context) (map[string]string, error) {
-	rows, err := s.pool.Query(ctx, `SELECT project_id, machine_id FROM project_homes`)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := map[string]string{}
-	for rows.Next() {
-		var p, m string
-		if err := rows.Scan(&p, &m); err != nil {
-			return nil, err
-		}
-		out[p] = m
-	}
-	return out, rows.Err()
-}
-
 func (s *Service) remember(kind, id, machine string) {
 	s.mu.Lock()
 	s.owners[kind+":"+id] = machine
@@ -369,7 +351,7 @@ func (s *Service) Writes(ctx context.Context, host, repo string) error {
 		}
 	}
 	if len(named) > 0 {
-		return wire.Errf("forbidden", "%s is the repository of a project another computer holds: only that computer writes to it", repo)
+		return wire.Errf("forbidden", "%s is the repository of a project another machine holds: only that machine writes to it", repo)
 	}
 	if s.OtherWorkspaces == nil {
 		return nil

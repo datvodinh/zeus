@@ -9,17 +9,15 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
-	"regexp"
 	"sync"
-	"sync/atomic"
 	"testing"
 	"time"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"example.com/app/project/blob"
 	"example.com/app/project/side"
+	"example.com/app/project/side/sidetest"
 	"example.com/app/shared/common/who"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/computers"
@@ -40,15 +38,13 @@ type world struct {
 	blobs  *blob.Store
 	online *computers.Online
 	side   *side.Side
+	its    *pgxpool.Pool // the project side's own, for a test that has a hook in its queries
+	hook   *sidetest.Hook
 	models *models
 	ctl    *control
 }
 
 func newWorld(t *testing.T) *world {
-	return newWorldWith(t, side.Config{})
-}
-
-func newWorldWith(t *testing.T, cfg side.Config) *world {
 	t.Helper()
 	pool := dbtest.Pool(t)
 	blobs, err := blob.Open(t.TempDir())
@@ -57,73 +53,56 @@ func newWorldWith(t *testing.T, cfg side.Config) *world {
 	}
 	w := &world{
 		t: t, ctx: context.Background(), pool: pool, q: store.New(pool), log: eventlog.New(pool), blobs: blobs,
-		online: computers.NewOnline(), models: &models{}, ctl: &control{},
+		online: computers.NewOnline(), its: pool, models: &models{}, ctl: &control{},
 	}
-	w.build(cfg)
+	w.build(side.Config{})
+	return w
+}
+
+// projectWorld is a world that has a project.
+func projectWorld(t *testing.T) *world {
+	t.Helper()
+	w := newWorld(t)
+	w.project()
 	return w
 }
 
 // build makes the project side over the world's records and computers; built again, it is a restarted one.
 func (w *world) build(cfg side.Config) {
 	w.side = side.New(cfg.WithDefaults(), side.Deps{
-		Pool: w.pool, Q: w.q, Log: w.log, Blobs: w.blobs, Online: w.online, Logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Pool: w.its, Q: store.New(w.its), Log: eventlog.New(w.its), Blobs: w.blobs, Online: w.online,
+		Logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
 		Leases: leases{}, Logins: logins{}, Credentials: credentials{}, Models: w.models, StepUp: stepUp{}, GitHub: gitHub{},
 		Control: w.ctl,
 	})
 }
 
-// inBetween does something right before one of the queries that are to come, or of those that write.
-type inBetween struct {
-	writes bool
-	left   atomic.Int64
-	do     func()
-}
-
-var writes = regexp.MustCompile(`(?m)^(INSERT|UPDATE|DELETE|WITH)\b`)
-
-func (h *inBetween) TraceQueryStart(ctx context.Context, _ *pgx.Conn, q pgx.TraceQueryStartData) context.Context {
-	if (!h.writes || writes.MatchString(q.SQL)) && h.left.Add(-1) == 0 {
-		h.do()
-	}
-	return ctx
-}
-
-func (*inBetween) TraceQueryEnd(context.Context, *pgx.Conn, pgx.TraceQueryEndData) {}
-
 // inBetween builds the project side again, with a hook in its queries.
-func (w *world) inBetween(cfg side.Config) *inBetween {
+func (w *world) inBetween(cfg side.Config) *sidetest.Hook {
 	w.t.Helper()
-	hook := &inBetween{}
-	pc := w.pool.Config()
-	pc.ConnConfig.Tracer = hook
-	pool, err := pgxpool.NewWithConfig(w.ctx, pc)
-	if err != nil {
-		w.t.Fatal(err)
-	}
-	w.t.Cleanup(pool.Close)
-	w.pool, w.q, w.log = pool, store.New(pool), eventlog.New(pool)
+	w.hook = &sidetest.Hook{}
+	w.its = w.hook.Pool(w.t, w.pool)
 	w.build(cfg)
-	return hook
+	return w.hook
 }
 
-// before has do happen right before the n-th query of what, and says whether what has so many. what goes on after a
-// while when do needs something that what holds.
-func (h *inBetween) before(n int, do, what func()) bool {
-	over := make(chan struct{})
-	h.do = func() {
-		go func() { defer close(over); do() }()
-		select {
-		case <-over:
-		case <-time.After(20 * time.Millisecond):
-		}
+// wrong says that something came to nothing, as the project side was stopped in the middle of it. Any other error fails
+// the test.
+func (w *world) wrong(err error, fail func(string, ...any)) bool {
+	if err != nil && !w.hook.Stopped() {
+		fail("%v", err)
 	}
-	h.left.Store(int64(n))
-	what()
-	if h.left.Swap(0) > 0 {
-		return false
-	}
-	<-over
-	return true
+	return err != nil
+}
+
+// stopped has the project side stop right before the n-th query of what, and starts another one. It says whether what has
+// so many.
+func (w *world) stopped(cfg side.Config, n int, what func()) bool {
+	pool := w.its
+	so := w.hook.Stop(n, what)
+	w.inBetween(cfg)
+	go pool.Close() // waits for whoever still is at something
+	return so
 }
 
 func (w *world) project() store.Project {
@@ -167,12 +146,6 @@ func (l *link) events() []*pb.Event {
 	return append([]*pb.Event(nil), l.pushed...)
 }
 
-func (l *link) clear() {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	l.pushed = nil
-}
-
 func (l *link) assigned() []*pb.RunAssigned {
 	var out []*pb.RunAssigned
 	for _, ev := range l.events() {
@@ -207,7 +180,7 @@ func (w *world) connect(id string) (*computers.Machine, *link) {
 
 // computer is an approved, connected computer that has Claude Code.
 func (w *world) computer(id string) (*computers.Machine, *link) {
-	w.machine(id, computers.Facts{Harnesses: []string{"claude-code"}})
+	w.machine(id, computers.Facts{Harnesses: []string{"claude-code"}, AllAgents: true})
 	return w.connect(id)
 }
 

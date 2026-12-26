@@ -1,26 +1,34 @@
 import { Icon } from "@app/ui";
+import type { KeyboardEvent } from "react";
 
 export function SearchField({
   value,
   onChange,
   placeholder = "Search",
-  always = false,
+  autoFocus,
+  onKeyDown,
+  testId,
 }: {
   value: string;
   onChange: (v: string) => void;
   placeholder?: string;
-  /** Shown in a narrow place too (the pane), not only in a wide toolbar. */
-  always?: boolean;
+  autoFocus?: boolean;
+  onKeyDown?: (e: KeyboardEvent) => void;
+  testId?: string;
 }) {
   return (
-    <label className={always ? "mfield glass" : "mfield glass wide-only"}>
-      <Icon name="search" size="s" />
+    <label className="hunt">
+      <Icon name="search" size={16} />
       <input
         aria-label={placeholder}
         placeholder={placeholder}
         value={value}
+        autoFocus={autoFocus}
+        spellCheck={false}
+        autoComplete="off"
         onChange={(e) => onChange(e.target.value)}
-        style={{ flex: 1, minWidth: 0 }}
+        onKeyDown={onKeyDown}
+        data-testid={testId}
       />
     </label>
   );

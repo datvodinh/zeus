@@ -40,7 +40,9 @@ func TestAThreadInARepositoryAlwaysWorksInACheckoutOfIt(t *testing.T) {
 		n++
 		a := assigned(fmt.Sprintf("r%d", n), "codex")
 		a.Thread.Needs = &pb.Needs{Repo: rapid.SampledFrom([]string{"acme/web", "Acme/Web", "acme/web.git", "/acme/web/"}).Draw(rt, "repo")}
-		dir, err := d.Open(a, Stream{}).workdir(t.Context())
+		p := d.Open(a, Stream{})
+		defer p.Close()
+		dir, err := p.workdir(t.Context())
 		if err != nil {
 			rt.Fatalf("workdir: %v", err)
 		}

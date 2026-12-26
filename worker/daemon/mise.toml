@@ -25,10 +25,7 @@ depends = ["test"]
 
 [tasks.integration]
 description = "The packages with tests that need the Postgres of e2e/compose.yaml (build tag integration); test runs the rest"
-run = [
-  "docker compose -f {{config_root}}/../../e2e/compose.yaml up -d --wait postgres",
-  "../../tools/affected/integration.sh",
-]
+run = "../../tools/affected/integration.sh"
 
 [tasks.check]
 depends = ["lint", "compile", "test", "release:check"]

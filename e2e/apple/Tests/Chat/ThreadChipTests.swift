@@ -3,7 +3,7 @@ import XCTest
 // swiftlint:disable line_length - the scripted coordinator is JSON on single lines
 
 /// iPhone: a thread opens from its chip in the chat wherever the chip is when you go for it: pushed up by the words the
-/// coordinator is still writing, above the feed, or behind the status line (`AppCase.openThread`).
+/// coordinator is still writing, above the feed, or behind the bar over it (`AppCase.openThread`).
 final class ThreadChipTests: AppCase {
     /// Starts the thread first, then writes for about fifteen seconds, so the chip moves up a line at a time.
     static let writer = #"""
@@ -37,9 +37,9 @@ final class ThreadChipTests: AppCase {
     }
 
     private func backToChat() {
-        tap("thread-back")
+        leave()
         gone(el("thread-capsule"))
-        see(el("composer"))
+        see(el("chat-feed"))
     }
 
     func testAThreadOpensWhileTheCoordinatorIsStillWriting() async throws {
@@ -57,7 +57,7 @@ final class ThreadChipTests: AppCase {
         }
     }
 
-    func testAThreadOpensFromAChipAboveTheFeedAndBehindTheStatusLine() async throws {
+    func testAThreadOpensFromAChipAboveTheFeedAndBehindTheBar() async throws {
         try XCTSkipIf(wide)
         let pid = try await broker.project("Billing web")
         try await broker.coordinator(Scenarios.coordinator)
@@ -74,14 +74,14 @@ final class ThreadChipTests: AppCase {
         // Six threads fill more than the feed: the first chip is above it.
         let first = chip("alpha")
         see(first)
-        let top = el("chat-feed").frame.minY
+        let top = feedBand().lowerBound
         XCTAssertLessThan(first.frame.maxY, top, "the first chip starts above the feed")
         openThread(first)
         backToChat()
 
-        // Behind the status line XCTest calls a chip hittable, and a tap on its centre reaches the status line.
+        // Behind the bar XCTest calls a chip hittable, and a tap on its centre reaches the bar.
         park(first, at: top - 12)
-        XCTAssertLessThan(first.frame.midY, top, "the chip sits behind the status line")
+        XCTAssertLessThan(first.frame.midY, top, "the chip sits behind the bar")
         XCTAssertGreaterThan(first.frame.maxY, top - 24)
         openThread(first)
         backToChat()

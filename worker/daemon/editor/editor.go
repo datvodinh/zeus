@@ -1,6 +1,6 @@
-// Package editor runs an editor (VS Code's own server) on this computer for the person who owns it, once they turned
-// one on, and joins the connections the broker asks for to it. An editor is a terminal on this computer, so the
-// server listens on a unix socket in a folder only the daemon's user can enter, never on a port.
+// Package editor runs an editor (VS Code's own server) for the person who owns this computer, once they turned one on,
+// and joins the connections the broker asks for to it. An editor is a terminal here, so it listens on a unix socket
+// or a Windows named pipe that only the daemon's user can open, never on a port.
 package editor
 
 import (
@@ -14,7 +14,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -81,12 +80,12 @@ func New(cfg Config) *Service {
 	return &Service{cfg: cfg, run: map[string]*session{}}
 }
 
-// Available: this computer has an editor turned on and it is there. Not on Windows yet (no unix socket there).
+// Available: this computer has an editor turned on and it is there.
 func (s *Service) Available() bool { return Offered(s.cfg.Cmd()) }
 
 // Offered is Available for a command, before there is a Service (what the computer says of itself at pairing).
 func Offered(cmd []string) bool {
-	if len(cmd) == 0 || runtime.GOOS == "windows" {
+	if len(cmd) == 0 || !Runs(cmd) {
 		return false
 	}
 	_, err := exec.LookPath(cmd[0])
@@ -110,6 +109,15 @@ func (s *Service) folder(project, thread string) string {
 	// The work folder is made with the first run; an editor may come before one.
 	_ = os.MkdirAll(s.cfg.WorkDir, 0o700)
 	return s.cfg.WorkDir
+}
+
+// urlPath is a folder as the editor's page names it in its address: /C:/work on Windows.
+func urlPath(p string) string {
+	p = filepath.ToSlash(p)
+	if filepath.VolumeName(p) != "" {
+		return "/" + p
+	}
+	return p
 }
 
 // args are the server's own flags for the socket and the path it is reached under. code-server serves any path as
@@ -143,25 +151,25 @@ func (s *Service) Start(ctx context.Context, st *pb.EditorStart) {
 func (s *Service) start(ctx context.Context, st *pb.EditorStart, rep *pb.EditorReport) error {
 	cmd := s.cfg.Cmd()
 	if !Offered(cmd) {
-		return errors.New("this computer has no editor")
+		return errors.New("this machine has no editor")
 	}
 	if !safeID.MatchString(st.Session) {
 		return errors.New("bad session")
 	}
-	// A short path of its own: a unix socket's name is at most about a hundred bytes.
 	dir, err := os.MkdirTemp("", "ed-")
 	if err != nil {
 		return err
 	}
-	se := &session{id: st.Session, dir: dir, sock: filepath.Join(dir, "s"), done: make(chan struct{})}
+	se := &session{id: st.Session, dir: dir, sock: address(dir), done: make(chan struct{})}
 	args, strip := s.args(cmd, se.sock, st.BasePath)
-	rep.StripBase, rep.Folder = strip, s.folder(st.Project, st.Thread)
+	folder := s.folder(st.Project, st.Thread)
+	rep.StripBase, rep.Folder = strip, urlPath(folder)
 	if err := s.prepare(ctx, cmd, se, st, rep); err != nil {
 		se.release()
 		return err
 	}
 	se.cmd = exec.Command(cmd[0], args...) // the computer's own flag, or a command written in settings
-	se.cmd.Dir = rep.Folder
+	se.cmd.Dir = folder
 	if rep.Workspace {
 		se.cmd.Dir = s.cfg.WorkDir
 		se.cmd.Env = gitEnv(s.cfg.Self, se.git.Path(), filepath.Join(dir, "hooks"), se.gate)
@@ -180,7 +188,7 @@ func (s *Service) start(ctx context.Context, st *pb.EditorStart, rep *pb.EditorR
 	// Turned off since it was asked for: whoever turned it off stopped the ones it knew.
 	if !s.Available() {
 		close(se.done)
-		return errors.New("this computer has no editor")
+		return errors.New("this machine has no editor")
 	}
 	if err := se.cmd.Start(); err != nil {
 		close(se.done)
@@ -192,7 +200,7 @@ func (s *Service) start(ctx context.Context, st *pb.EditorStart, rep *pb.EditorR
 	}()
 	deadline := time.After(s.cfg.StartWait)
 	for {
-		if c, err := net.Dial("unix", se.sock); err == nil {
+		if c, err := dial(se.sock); err == nil {
 			_ = c.Close()
 			s.cfg.Log.Info("editor started", "session", st.Session, "folder", rep.Folder)
 			return nil
@@ -218,7 +226,7 @@ func (s *Service) Dial(ctx context.Context, d *pb.EditorDial) {
 		return
 	}
 	go func() {
-		local, err := net.Dial("unix", se.sock)
+		local, err := dial(se.sock)
 		if err != nil {
 			return
 		}
@@ -293,7 +301,7 @@ func (s *Service) prepare(ctx context.Context, cmd []string, se *session, st *pb
 			return err
 		}
 	}
-	rep.Folder, rep.Workspace = se.ws, true
+	rep.Folder, rep.Workspace = urlPath(se.ws), true
 	return nil
 }
 

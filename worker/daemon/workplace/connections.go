@@ -16,6 +16,9 @@ import (
 
 // Lease asks what the agent's connections give it now. A checkpoint leaves out the files that hold one of the values.
 func (p *Place) Lease(ctx context.Context) error {
+	if p.coordinates() {
+		return nil // nothing is given to it
+	}
 	res, err := p.d.call(ctx, &pb.Request{Params: &pb.Request_LeaseGet{LeaseGet: &pb.LeaseGet{Run: p.id}}})
 	if err != nil {
 		return err
@@ -95,6 +98,9 @@ func leased(env map[string]string, harness string) map[string]string {
 
 // Doors is what the agent's program reaches outside its folder. They are named by id.
 func (p *Place) Doors(id string) doors.Config {
+	if p.coordinates() {
+		return p.itsTools(id)
+	}
 	return doors.Config{
 		ID: id, Harness: p.a.Run.Harness, Cwd: p.cwd, Self: p.d.cfg.Self, Jail: p.jail(), Behind: p,
 		Push: &pushgate.Forwarder{Broker: p.d.httpClient}, Given: p.Given(), File: p.File(),
@@ -102,8 +108,8 @@ func (p *Place) Doors(id string) doors.Config {
 }
 
 // jail is how the agent's program is kept in. Where bubblewrap works, an agent's gets its own network namespace whose
-// only way out is its proxy, so a tool that ignores HTTPS_PROXY cannot connect directly. The built-in computer-use
-// agent runs inside the daemon.
+// only way out is its proxy, so a tool that ignores HTTPS_PROXY cannot connect directly. The computer-use agent is our
+// own code and runs no commands, and a script that is let out of the sandbox is out of it.
 func (p *Place) jail() doors.Jail {
 	h := p.a.Run.Harness
 	switch {

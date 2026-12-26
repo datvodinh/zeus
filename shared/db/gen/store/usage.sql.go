@@ -17,7 +17,7 @@ VALUES ($1, $2, current_date, $3::double precision)
 ON CONFLICT (login) DO UPDATE SET
   spend_today_usd = CASE WHEN usage_meters.spend_day = current_date THEN usage_meters.spend_today_usd + $3::double precision ELSE $3::double precision END,
   spend_day = current_date, updated_at = now()
-RETURNING login, provider, utilization, window_name, resets_at, status, spend_day, spend_today_usd, updated_at
+RETURNING login, provider, utilization, window_name, resets_at, status, spend_day, spend_today_usd, updated_at, windows
 `
 
 type AddSpendParams struct {
@@ -39,12 +39,13 @@ func (q *Queries) AddSpend(ctx context.Context, arg AddSpendParams) (UsageMeter,
 		&i.SpendDay,
 		&i.SpendTodayUsd,
 		&i.UpdatedAt,
+		&i.Windows,
 	)
 	return i, err
 }
 
 const getUsage = `-- name: GetUsage :one
-SELECT login, provider, utilization, window_name, resets_at, status, spend_day, spend_today_usd, updated_at FROM usage_meters WHERE login = $1
+SELECT login, provider, utilization, window_name, resets_at, status, spend_day, spend_today_usd, updated_at, windows FROM usage_meters WHERE login = $1
 `
 
 func (q *Queries) GetUsage(ctx context.Context, login string) (UsageMeter, error) {
@@ -60,12 +61,13 @@ func (q *Queries) GetUsage(ctx context.Context, login string) (UsageMeter, error
 		&i.SpendDay,
 		&i.SpendTodayUsd,
 		&i.UpdatedAt,
+		&i.Windows,
 	)
 	return i, err
 }
 
 const listUsage = `-- name: ListUsage :many
-SELECT login, provider, utilization, window_name, resets_at, status, spend_day, spend_today_usd, updated_at FROM usage_meters ORDER BY login
+SELECT login, provider, utilization, window_name, resets_at, status, spend_day, spend_today_usd, updated_at, windows FROM usage_meters ORDER BY login
 `
 
 func (q *Queries) ListUsage(ctx context.Context) ([]UsageMeter, error) {
@@ -87,6 +89,7 @@ func (q *Queries) ListUsage(ctx context.Context) ([]UsageMeter, error) {
 			&i.SpendDay,
 			&i.SpendTodayUsd,
 			&i.UpdatedAt,
+			&i.Windows,
 		); err != nil {
 			return nil, err
 		}
@@ -99,10 +102,11 @@ func (q *Queries) ListUsage(ctx context.Context) ([]UsageMeter, error) {
 }
 
 const upsertUsage = `-- name: UpsertUsage :one
-INSERT INTO usage_meters (login, provider, utilization, window_name, resets_at, status)
-VALUES ($1, $2, $3, $4, $5, $6)
-ON CONFLICT (login) DO UPDATE SET provider = $2, utilization = $3, window_name = $4, resets_at = $5, status = $6, updated_at = now()
-RETURNING login, provider, utilization, window_name, resets_at, status, spend_day, spend_today_usd, updated_at
+INSERT INTO usage_meters (login, provider, utilization, window_name, resets_at, status, windows)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+ON CONFLICT (login) DO UPDATE SET provider = $2, utilization = $3, window_name = $4, resets_at = $5, status = $6,
+  windows = usage_meters.windows || $7, updated_at = now()
+RETURNING login, provider, utilization, window_name, resets_at, status, spend_day, spend_today_usd, updated_at, windows
 `
 
 type UpsertUsageParams struct {
@@ -112,6 +116,7 @@ type UpsertUsageParams struct {
 	WindowName  string
 	ResetsAt    pgtype.Timestamptz
 	Status      string
+	Windows     []byte
 }
 
 func (q *Queries) UpsertUsage(ctx context.Context, arg UpsertUsageParams) (UsageMeter, error) {
@@ -122,6 +127,7 @@ func (q *Queries) UpsertUsage(ctx context.Context, arg UpsertUsageParams) (Usage
 		arg.WindowName,
 		arg.ResetsAt,
 		arg.Status,
+		arg.Windows,
 	)
 	var i UsageMeter
 	err := row.Scan(
@@ -134,6 +140,7 @@ func (q *Queries) UpsertUsage(ctx context.Context, arg UpsertUsageParams) (Usage
 		&i.SpendDay,
 		&i.SpendTodayUsd,
 		&i.UpdatedAt,
+		&i.Windows,
 	)
 	return i, err
 }

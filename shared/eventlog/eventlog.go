@@ -333,35 +333,19 @@ func (l *Log) publish(ev *pb.StreamEvent) {
 	}
 }
 
-// Fold merges events that share an id the way the apps fold a stream: a streamed append adds its text, any other
-// event with the id replaces the body (a message re-sent with its reactions, edit or delete). Events keep the place
-// and time of their id's first event.
+// Fold merges events that share an id the way the apps fold a stream: a streamed append adds its text, a tool call
+// sets the fields it carries, and any other event with the id replaces the body (a message re-sent with its reactions,
+// edit or delete). Events keep the place and time of their id's first event.
 func Fold(evs []*pb.StreamEvent) []*pb.StreamEvent {
 	var out []*pb.StreamEvent
 	at := map[string]int{}
 	for _, ev := range evs {
-		i, seen := at[ev.Id]
-		if !seen || ev.Id == "" {
-			at[ev.Id] = len(out)
-			out = append(out, proto.Clone(ev).(*pb.StreamEvent))
+		if i, seen := at[ev.Id]; seen && ev.Id != "" {
+			merge(out[i], ev)
 			continue
 		}
-		old := out[i]
-		switch b := ev.Body.(type) {
-		case *pb.StreamEvent_ChatMessage:
-			if a := old.GetChatMessage(); a != nil && b.ChatMessage.Append {
-				a.Text += b.ChatMessage.Text
-				continue
-			}
-		case *pb.StreamEvent_AgentMessage:
-			if a := old.GetAgentMessage(); a != nil && b.AgentMessage.Append {
-				a.Text += b.AgentMessage.Text
-				continue
-			}
-		}
-		ts := old.TsMs
-		out[i] = proto.Clone(ev).(*pb.StreamEvent)
-		out[i].TsMs = ts
+		at[ev.Id] = len(out)
+		out = append(out, proto.CloneOf(ev))
 	}
 	return out
 }

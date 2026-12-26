@@ -22,7 +22,7 @@ const SESSION: &[&str] = &[
     r#"{"stream":"chat:p1","seq":"7","id":"card:t1","tsMs":"1200","kind":"thread.started","threadStarted":{"thread":{"id":"t1","project":"p1","title":"Fold fix","state":"working","createdMs":"1200","updatedMs":"1200"}}}"#,
     r#"{"stream":"thread:t1","seq":"1","id":"run:r1","tsMs":"1210","kind":"run.placed","runPlaced":{"run":{"id":"r1","thread":"t1","machine":"m1","machineName":"Mac","state":"running","startedMs":"1210"}}}"#,
     r#"{"stream":"fleet","seq":"2","id":"m1","tsMs":"1215","computer":{"machine":{"id":"m1","name":"Mac","online":true,"screen":{"sandbox":true}}}}"#,
-    r#"{"stream":"fleet","seq":"3","id":"u:l1","tsMs":"1216","kind":"usage","usage":{"usage":{"login":"l1","provider":"openai","utilization":0.25,"running":1,"maxParallel":4}}}"#,
+    r#"{"stream":"fleet","seq":"3","id":"u:l1","tsMs":"1216","kind":"usage","usage":{"usage":{"login":"l1","provider":"openai","utilization":0.25,"running":1,"maxParallel":4,"windows":[{"name":"week","utilization":0.1,"resetsMs":"9000"}]}}}"#,
     r#"{"stream":"thread:t1","seq":"2","id":"plan","tsMs":"1220","kind":"plan","plan":{"steps":[{"text":"Read","state":"now"},{"text":"Write","state":"todo"}]}}"#,
     r#"{"stream":"thread:t1","seq":"3","id":"tool1","tsMs":"1230","kind":"tool_call","toolCall":{"status":"running","tool":{"category":"shell","title":"Run tests","native":"Bash","inputJson":"{\"command\":\"cargo test\"}"}}}"#,
     r#"{"stream":"fleet","seq":"4","id":"agent:r1","tsMs":"1235","kind":"desktop","desktopChanged":{"desktop":{"id":"agent:r1","machine":"m1","kind":"sandbox","state":"ready","driver":"agent","thread":"t1","run":"r1"}}}"#,
@@ -168,6 +168,11 @@ fn the_whole_session_folds_to_the_screens_a_user_expects() {
     let desktops: Vec<&str> = got.fleet.desktops.iter().map(|d| d.id.as_str()).collect();
     assert_eq!(desktops, ["agent:r1"]);
     assert_eq!(got.fleet.usage.len(), 1);
+    let week = &got.fleet.usage[0].windows[0];
+    assert_eq!(
+        (week.name.as_str(), week.utilization, week.resets_ms),
+        ("week", 0.1, 9000)
+    );
 
     assert_eq!(
         got.cursors,

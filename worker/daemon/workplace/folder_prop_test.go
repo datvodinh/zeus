@@ -13,6 +13,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -46,7 +47,7 @@ func makeFolder(ctx context.Context, job folderJob) (*Place, error) {
 	l := link.New(job.Broker, func() (*tls.Config, error) { return nil, nil })
 	d := New(Config{WorkDir: job.Work, Repos: fixed(map[string]string{"web": job.Checkout})}, slog.New(slog.DiscardHandler), nil, nil, l)
 	p := d.Open(a, Stream{})
-	if err := p.Folder(ctx); err != nil {
+	if err := p.folder(ctx); err != nil {
 		return nil, err
 	}
 	own, err := doors.Open(ctx, p.Doors(ids.New("t")))
@@ -76,6 +77,9 @@ func makeFolderFor(spec string) int {
 // Property: whenever and however often the computer stops while a folder is made, alone or with its git, the next run
 // has every file on the thread's branch, with the saved work if any, and a later run keeps the folder.
 func TestAFolderLeftHalfMadeIsMadeAgain(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("there nothing waits for a git that goes on after its daemon, and what is begun beside it fails")
+	}
 	if f := flag.Lookup("rapid.checks"); f != nil && f.Value.String() == f.DefValue {
 		_ = f.Value.Set("25") // each case makes a folder of 3,000 files two to four times
 		defer func() { _ = f.Value.Set(f.DefValue) }()
@@ -103,7 +107,7 @@ func TestAFolderLeftHalfMadeIsMadeAgain(t *testing.T) {
 	write(t, checkpoint.BaseFile(first), start)
 	saved := func(thread string) []byte {
 		var out bytes.Buffer
-		if _, err := checkpoint.Save(first, thread, "web", checkpoint.Scanner{}, &out); err != nil {
+		if _, err := checkpoint.Save(first, thread, "web", 0, checkpoint.Scanner{}, &out); err != nil {
 			t.Fatal(err)
 		}
 		return out.Bytes()
@@ -136,6 +140,7 @@ func TestAFolderLeftHalfMadeIsMadeAgain(t *testing.T) {
 	}
 	whole := time.Since(from)
 
+	left := shortDir(t) // whatever one that is stopped had in its hands
 	rapid.Check(t, func(rt *rapid.T) {
 		moved := rapid.Bool().Draw(rt, "with saved work")
 		job, a := job(moved)
@@ -144,7 +149,7 @@ func TestAFolderLeftHalfMadeIsMadeAgain(t *testing.T) {
 			after := whole * time.Duration(rapid.IntRange(0, 110).Draw(rt, "after, % of the way")) / 100
 			alone := rapid.Bool().Draw(rt, "its git goes on")
 			cmd := exec.Command(os.Args[0])
-			cmd.Env = append(os.Environ(), makeFolderVar+"="+string(spec))
+			cmd.Env = append(os.Environ(), makeFolderVar+"="+string(spec), "TMPDIR="+left)
 			procgroup.Own(cmd)
 			out, err := cmd.StdoutPipe()
 			if err != nil {

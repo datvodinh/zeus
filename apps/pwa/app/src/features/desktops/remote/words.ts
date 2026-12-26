@@ -1,14 +1,15 @@
 import type { Machine, RemoteDesktop } from "@app/protocol";
 import { age } from "../../../lib/format.ts";
 import { systemName } from "../../../lib/names.ts";
+import { machinePath } from "../../../lib/window/desktop.ts";
 
 /** The address of a computer's remote desktop. */
-export const remotePath = (machine: string) => `/machines/${encodeURIComponent(machine)}/remote`;
+export const remotePath = (machine: string) => `${machinePath(machine)}/remote`;
 
 /** The remote desktop's line on the computer's page: who has it, or whether it can be opened. */
 export function remoteLine(r: RemoteDesktop): string {
   if (r.state === "unavailable") return r.reason === "away" ? "Offline" : "Could not connect last time";
-  if (r.driver === "you") return "You’re in control";
+  if (r.driver === "you") return "You have control";
   if (r.viewers > 0) return r.viewers === 1 ? "Open in 1 app" : `Open in ${r.viewers} apps`;
   return "Ready";
 }
@@ -27,7 +28,7 @@ export function cannot(m: Machine, reason: string, message: string): { title: st
   if (reason === "away" || !m.online)
     return { title: `${m.name} is offline`, text: "Open it again when it is back." };
   if (reason === "off" || r?.state === "off")
-    return { title: "Remote Desktop is off", text: `Turn it on in the settings of ${m.name}.` };
+    return { title: "Remote Desktop is off", text: `Turn it on in the Details of ${m.name}.` };
   if (reason === "helper" || !r)
     return { title: `${m.name} can’t share its screen`, text: "Its daemon runs without a capture helper." };
   if (reason === "media")
@@ -49,8 +50,8 @@ export function cannot(m: Machine, reason: string, message: string): { title: st
 /** What a computer that has not sent its first picture waits for: a Mac asks its owner first. */
 export const allowSteps = (m: Machine) =>
   systemName(m.os) === "macOS"
-    ? "On the computer, open System Settings › Privacy & Security and allow it under Screen & System Audio Recording and Accessibility."
-    : "Sign in on the computer and leave its screen on. Its first picture can take half a minute.";
+    ? "On the machine, open System Settings › Privacy & Security and allow it under Screen & System Audio Recording and Accessibility."
+    : "Sign in on the machine and leave its screen on. Its first picture can take half a minute.";
 
 export const allowTitle = (m: Machine) =>
   systemName(m.os) === "macOS" ? `Allow it on ${m.name}` : `Waiting for ${m.name}’s screen`;

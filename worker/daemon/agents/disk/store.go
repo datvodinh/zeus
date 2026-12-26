@@ -19,11 +19,12 @@ import (
 	"example.com/app/worker/daemon/keeper/apart"
 )
 
-// Every daemon that knows a file can read it: columns are only ever added, and each says what it is without a value.
+// The file of an earlier daemon has these columns and no others: one that is added has to be added to that file too.
 const schema = `
 CREATE TABLE IF NOT EXISTS stays (
 	agent TEXT PRIMARY KEY, project TEXT NOT NULL, run TEXT NOT NULL, assigned BLOB NOT NULL, place BLOB,
-	accepted INTEGER NOT NULL DEFAULT 0, over INTEGER NOT NULL DEFAULT 0, stored INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL
+	accepted INTEGER NOT NULL DEFAULT 0, over INTEGER NOT NULL DEFAULT 0, stored INTEGER NOT NULL DEFAULT 0,
+	saved INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS lines (agent TEXT NOT NULL, n INTEGER NOT NULL, line BLOB NOT NULL, PRIMARY KEY (agent, n));
 CREATE TABLE IF NOT EXISTS shots (agent TEXT NOT NULL, n INTEGER NOT NULL, shot BLOB NOT NULL, PRIMARY KEY (agent, n));`

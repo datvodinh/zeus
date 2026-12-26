@@ -5,6 +5,7 @@ package gateway
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"sync"
 	"testing"
 
@@ -260,5 +261,18 @@ func TestSignInsAreKeptOnlyWhenTheyDifferFromWhatIsStored(t *testing.T) {
 	s.signIns(t.Context(), d, said)
 	if len(host.evs) != 1 {
 		t.Fatal("the same sign-ins said again were emitted again")
+	}
+
+	// Codex is removed and Gemini CLI installed while the computer is connected; its script runner has no sign-in.
+	if _, err := q.MergeMachineFacts(t.Context(), store.MergeMachineFactsParams{ID: "m1", Patch: []byte(`{"harnesses":["codex","script"]}`)}); err != nil {
+		t.Fatal(err)
+	}
+	s.signIns(t.Context(), d, &pb.MachineSignIns{SignIns: []*pb.MachineSignIn{{Harness: "gemini-cli", State: "no"}}})
+	<-host.re
+	if m, err = q.GetMachine(t.Context(), "m1"); err != nil {
+		t.Fatal(err)
+	}
+	if has := computers.FactsOf(m).Harnesses; !slices.Equal(has, []string{"gemini-cli", "script"}) {
+		t.Fatalf("agents = %v, want the one installed and not the one removed", has)
 	}
 }

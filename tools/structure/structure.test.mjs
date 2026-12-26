@@ -166,7 +166,7 @@ test("generated code named as generated is fine, at any length and in any number
   passes(
     fixture({
       "shared/gen/big.go": head + lines(900),
-      "apps/pwa/ui/contract.gen.ts": head + lines(900),
+      "apps/pwa/ui/looks.gen.ts": head + lines(900),
       ...folder("shared/db/gen/store", 30),
       "shared/a/readme.go": `package a\n${lines(300)}// the marker "Code generated x DO NOT EDIT" past the head is prose\n`,
       "docs/x.md": "@generated\n",
@@ -231,13 +231,8 @@ test("every folder the root may hold is accepted", () => {
   passes(fixture(Object.fromEntries(tops.map((t) => [`${t}/keep.md`, "x\n"]))));
 });
 
-test("reference boards and recorded streams are not source", () => {
-  passes(
-    fixture({
-      "design/boards/big.css": lines(900),
-      "proto/testdata/big.proto": `// @generated\n${lines(900)}`,
-    }),
-  );
+test("recorded streams are not source", () => {
+  passes(fixture({ "proto/testdata/big.proto": `// @generated\n${lines(900)}` }));
 });
 
 test("an ignored file is not read, and a deleted tracked file is not missed", () => {

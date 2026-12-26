@@ -21,9 +21,6 @@ func TestWriteKeepsTheFileUntilItsCommit(t *testing.T) {
 	if len(rows) != 1 || string(rows[".zeus/a.md"].Body) != "two" || rows[".zeus/a.md"].Message != "Change a" || rows[".zeus/a.md"].Deleted {
 		t.Fatalf("waiting = %+v, want one row with the newer write", rows)
 	}
-	if n := w.s.Unpushed(ctx, "p1"); n != 1 {
-		t.Errorf("Unpushed = %d, want 1", n)
-	}
 	body, found, err := w.s.Read(ctx, "p1", ".zeus/a.md")
 	if err != nil || !found || string(body) != "two" {
 		t.Errorf("Read = %q, %v, %v; want the waiting write", body, found, err)

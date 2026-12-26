@@ -1,12 +1,12 @@
 import type { Machine } from "@app/protocol";
 
 /** The settings the page changes, by the names a daemon uses for them. */
-export type Setting = "editor" | "desktops" | "idle";
+type Setting = "editor" | "desktops" | "idle";
 
-/** How a worker's row for a setting stands: yours to change, on its way, or not from here. */
+/** How a machine's row for a setting stands: yours to change, on its way, or not from here. */
 export type Standing = "open" | "applying" | "offline" | "failed" | "local" | "locked";
 
-/** What you chose for a setting, undefined where you never did, and what holds on the worker. */
+/** What you chose for a setting, undefined where you never did, and what holds on the machine. */
 export function values(m: Machine, key: Setting) {
   const { chosen, applied } = m.settings ?? {};
   switch (key) {

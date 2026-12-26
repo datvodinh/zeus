@@ -46,7 +46,7 @@ What runs where today:
 Not built: Lume macOS VMs, Windows Sandbox, the rootless Podman or QEMU fallbacks, and running agents as a separate
 task user. See [gaps.md](../../engineering/gaps.md).
 
-Designed, not built ([agent sandboxes](../../projects/agent-sandboxes/README.md), 2026-12-10): every agent runs in a
-sandbox by default, a container per thread for commands with its worktree, harness, secrets file and the egress
-proxy as its only way out. The host is an exception the coordinator asks for with a reason, only on a computer where
-you turned host runs on with your passkey.
+A thread has no container of its own. It works in a worktree or a new folder, on a branch of its own
+([agents.md](../agents/agents.md#worker-sessions)), and the owner decided on 2026-12-24 that this is enough: a container
+for each thread would make the code harder for something that agents do not do in practice
+([agent sandboxes](../../projects/agent-sandboxes/README.md), dropped).

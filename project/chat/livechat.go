@@ -8,7 +8,7 @@ import (
 
 // wakeReply marks a wake whose reply went out through post_message. cut is set at that call's next tool event in
 // the live stream (it arrives after the call ran), so text written before the call still shows and text after it
-// does not. Only coordEvents touches cut, one batch at a time per wake.
+// does not.
 type wakeReply struct{ cut bool }
 
 // postIsReply reports whether a post_message is the wake's reply. One that only points at threads is a note beside
@@ -17,12 +17,10 @@ func postIsReply(pointsAtThreads bool, shown int) bool {
 	return !pointsAtThreads || shown > 0
 }
 
-// liveChat turns one batch of a wake's live output into chat events: thinking and tool calls as they are, text as
-// the coordinator's message. A post_message call never shows as a tool call (the message it posts stands for it),
-// and once the wake has replied and that call has passed, later text is left out. reply is asked at each event (the
-// call runs on its own path while a batch is read) and returns nil while the wake has not replied through
-// post_message.
-func liveChat(wake string, events []*pb.StreamEvent, reply func() *wakeReply) []*pb.StreamEvent {
+// liveChat turns one batch of a wake's live output into chat events: text as the coordinator's message, the rest as it is.
+// A post_message call never shows: what it posts stands for it. Text after the one that was the wake's reply is left out:
+// it is the host narrating what it did. reply is nil until there is one.
+func liveChat(wake string, events []*pb.StreamEvent, reply *wakeReply) []*pb.StreamEvent {
 	var out []*pb.StreamEvent
 	for _, ev := range events {
 		id := "co:" + wake + ":" + ev.Id
@@ -31,8 +29,8 @@ func liveChat(wake string, events []*pb.StreamEvent, reply func() *wakeReply) []
 			out = append(out, &pb.StreamEvent{Id: id, TsMs: ev.TsMs, Turn: wake, Body: body})
 		case *pb.StreamEvent_ToolCall:
 			if strings.HasSuffix(body.ToolCall.GetTool().GetNative(), "post_message") {
-				if r := reply(); r != nil {
-					r.cut = true
+				if reply != nil {
+					reply.cut = true
 				}
 				continue
 			}
@@ -42,7 +40,7 @@ func liveChat(wake string, events []*pb.StreamEvent, reply func() *wakeReply) []
 			if !m.Append && strings.TrimSpace(m.Text) == "" {
 				continue
 			}
-			if r := reply(); r != nil && r.cut {
+			if reply != nil && reply.cut {
 				continue
 			}
 			out = append(out, &pb.StreamEvent{Id: id, TsMs: ev.TsMs, Turn: wake, Body: &pb.StreamEvent_ChatMessage{ChatMessage: &pb.ChatMessage{

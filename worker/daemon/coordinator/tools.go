@@ -65,7 +65,7 @@ func Tools() []m.Tool {
 			Schema: m.Obj(map[string]any{"thread": m.Str("thread id"), "text": m.Str("message"), "steer": map[string]any{"type": "boolean", "description": "interrupt the running turn with this message"}}, "thread", "text"),
 		},
 		{
-			Name: "list_threads", Description: "List the project's threads with state and latest line.",
+			Name: "list_threads", Description: "The project's threads as they are now: state, agent, model and machine, whether the agent is alive (or why not), when it did something last, and the latest line.",
 			Schema: m.Obj(map[string]any{"state": m.Str("optional filter: working | needs_you | review_ready | done | failed | paused")}),
 		},
 		{
@@ -173,7 +173,7 @@ func Tools() []m.Tool {
 			Schema: m.Obj(map[string]any{"query": m.Str("words"), "prefix": m.Str("only paths under this")}, "query"),
 		},
 		{Name: "usage", Description: "Subscription and API usage, limits and spend.", Schema: m.Obj(map[string]any{})},
-		{Name: "fleet", Description: "Your computers and how this project stands with each (access: always, once or ask). For one the project may use: role, OS, online, activity, apps, what you wrote of it (description, labels) and its hardware. For one it must ask for: only name, OS and online.", Schema: m.Obj(map[string]any{})},
+		{Name: "fleet", Description: "Your machines as they are now and how this project stands with each (access: always, once or ask): online, or for how long away. For one the project may use also its agents (each with what keeps a thread from starting with it there), how many threads run there and how many more fit, which of this project's do, role, apps, what you wrote of it (description, labels) and its hardware.", Schema: m.Obj(map[string]any{})},
 		{
 			Name: "request_machine", Description: "Ask the person to let this project use computers whose access is ask: a prompt in the chat and their Inbox with Allow Once (one thread), Always Allow (this project) and Don't Allow. Only when the work needs that computer; a thread that fits nowhere else asks by itself. After a Don't Allow, do not ask for it again unless the person brings it up.",
 			Schema: m.Obj(map[string]any{"machines": m.Arr(m.Str("machine name"), "1 to 4 names, as fleet names them")}, "machines"),
@@ -200,9 +200,9 @@ func Tools() []m.Tool {
 	}
 }
 
-// ToolNames are the allowed tool names for the host harness.
-func ToolNames() []string {
-	var out []string
+// Allowed are the tools that a host may use, by its own names: these, and none of its own.
+func Allowed() []string {
+	out := []string{""}
 	for _, t := range Tools() {
 		out = append(out, "mcp__coordinator__"+t.Name)
 	}

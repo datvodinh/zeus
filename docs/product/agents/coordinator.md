@@ -1,19 +1,22 @@
 # Coordinator
 
 One coordinator per project talks with you in the project chat, starts and steers threads, and reports back. Its
-turns run on one of your own paired machines, the project's **coordinator machine**, inside that machine's daemon
-(`worker/daemon/coordinator`), on whichever harness you set as its host. The project side
+turns run on one of your own paired machines, the project's **coordinator machine**, on whichever harness you set as its
+host. It has a journal and a program that outlives the daemon, as the agents of threads do
+([workers.md](../infrastructure/workers.md#agents-that-outlive-the-daemon)). The project side
 (`project/chat/`, run by the daemon of the computer that holds the project's records, [hosts](../infrastructure/hosts.md))
-queues the turns, answers the coordinator's tools and keeps its state (memory, which host is active), so no harness
-is locked in. The broker only passes the turns and the tool calls between the two. There is no coordinator server ([the broker is a control plane](../infrastructure/README.md#the-broker-is-a-control-plane)).
+hands it what wakes it, answers its tools and keeps its state (memory, which host is active, the copy of its journal), so
+no harness is locked in. The broker only passes the turns and the tool calls between the two. There is no coordinator server ([the broker is a control plane](../infrastructure/README.md#the-broker-is-a-control-plane)).
 
 ## The coordinator
 
 Each project has one coordinator. It is where you talk by default: it answers short questions itself and turns work
-into threads, never doing the work itself ([Answer or delegate](#answer-or-delegate)). In the design it is an agent like the
-others, distinguished only by its permissions: starting and ending agents, being your default chat, curating project
-memory, merging into the integration branch, and managing schedules. Any of these except the chat can be granted to
-another agent, which is how a hierarchy forms.
+into threads, never doing the work itself ([Answer or delegate](#answer-or-delegate)).
+
+Agents end with their threads ([agents.md](agents.md#agents)), and the coordinator lasts with the project. So it is the one
+that keeps the project's progress and memory: it starts each new thread with what the work before it showed, curates
+what agents propose to the memory, and sees at any time how its machines and threads stand
+([What it sees](#what-it-sees)).
 
 ## What it does and cannot do
 
@@ -30,12 +33,6 @@ coordinator has no git checkout or shell of its own, so a conflict goes back: th
 coordinator asks the thread that opened the pull request to merge the integration branch into its branch, resolve
 and push, and then merges again.
 
-Designed, not built ([persistent agents](../../projects/persistent-agents/README.md#the-coordinators-workspace-2026-12-10),
-2026-12-10): the coordinator is an agent with a git workspace and a shell of its own, and handing task work to
-threads becomes a norm in its role. It resolves a small conflict itself and sends one that needs the change's author
-to the thread, and each time the default branch moves it merges it into the integration branch, so the pull request
-into the default branch never conflicts.
-
 It can: reply in chat, start threads, message or steer a thread, read threads, merge its threads' pull requests
 into the integration branch, put a decision card in front of you, change a thread's model to one its CLI lists, resolve, reopen or resume threads, read and write
 project memory, read usage, the fleet and the connections, ask you to let the project use a computer
@@ -46,19 +43,42 @@ and retract an artifact when you ask.
 It cannot: approve anything (it has no route to `approval.resolve`), pick a machine (placement does), read a stored
 secret (it sees a connection's description and variable names, never a value), touch a repository's files or run
 commands (its host runs with its own tools off; it reaches only the project's files folder, through `files_*`, for
-short notes), make or change an artifact (only worker threads publish them, [artifacts.md](../artifacts.md); it
-starts a thread for one), or delete a schedule (yours only). An agent schedule it creates that names no connection is active at
-once and shows in the chat with Pause; one that runs a script or names a connection waits for you in the Inbox
+short notes), make or change an artifact (only worker threads publish them, [artifacts.md](../artifacts.md); it starts
+a thread for one), or delete a schedule (yours only). An agent schedule it creates that names no connection is active
+at once, and you can pause it in the Agenda; one that runs a script or names a connection waits for you in the Inbox
 ([schedules.md](schedules.md#schedules)).
+
+## What it sees
+
+The coordinator knows how its project stands (`project/chat/now.go`):
+
+- **Its machines**: whether each is connected, or for how long it has been away; its role; how many agents run there and
+  how many more it takes; which agents it has, and what keeps one from starting there (not signed in, at its limit, no key).
+  Of a machine that the project has to ask for it sees the name, the system and whether it is connected.
+- **Its threads**: the state of each; whether its agent is alive, or why not, as in "no (mac-01 has been away for 40s)"; on
+  which agent, model and machine it runs; when it last did something, and what.
+
+| When | What it is told |
+| --- | --- |
+| A program that knows nothing yet begins | All of it, in its context pack |
+| You write, answer, edit or delete, or a machine is gone | How it stands right then, beside the event. Threads that are done are left out, and of many others those that changed last are told |
+| It asks | The tools `fleet` and `list_threads` answer with the same, and with the threads that are done |
+
+A machine is **gone** when it has been away for longer than `-move-after` (a minute), when you remove it, or when it takes no
+threads any more. The coordinator hears which threads were at work there. It starts nothing for them: each goes on by itself
+with a new agent, from what was saved last, as soon as a machine can take it
+([placement.md](../infrastructure/placement.md#moves-and-checkpoints)).
 
 ## Wakes
 
 Every event that needs the coordinator becomes a **wake**: a row in `wakes` with the project, a kind and a JSON
 envelope `{kind, id, from, trust, name, text}`. The project side (`Loop` in `project/chat/hostmachine.go`) hands queued wakes to the project's coordinator
-machine, **one running wake per project**, so a project's turns never overlap. A turn lives through the loss of its machine's
-connection ([below](#when-the-connection-ends-during-a-turn)). The daemon starts the host's CLI
-again for every wake (`Take` in `worker/daemon/coordinator/turns.go`), so each reply waits for it to start;
-nothing keeps it warm between wakes.
+machine, **one running wake per project**, so a project's turns never overlap. Your own words (`principal` below) come
+before news, and otherwise the oldest first. A turn lives through the loss of its machine's
+connection and through a restart of its daemon ([below](#when-something-ends-during-a-turn)). The host's program stays
+open between wakes, so a reply does not wait for it to start. Without a wake it closes after the time that its machine
+keeps idle sessions ([workers.md](../infrastructure/workers.md#settings)), and the next wake starts one that goes on from
+the journal.
 
 | Wake kind | Raised when | Trust |
 | --- | --- | --- |
@@ -78,6 +98,7 @@ nothing keeps it warm between wakes.
 | `memory.upkeep` | The nightly memory upkeep found something that needs judgment | `coordinator` |
 | `artifact.proposal` | A thread published a version of another thread's artifact; the text names the proposal for `artifact_review` | `peer` |
 | `memory.changed` | Memory files were changed on the branch outside the app and wait for its review, never for you ([Project memory](#project-memory)) | `coordinator` |
+| `machine.gone` | A machine is gone and threads of the project were at work there; the text names them ([What it sees](#what-it-sees)) | `coordinator` |
 | `late.records` | A computer whose standby took its project over is back with work it wrote after the last copy; the thread it became holds `late-records.md` and the changed files (a text file it committed before the takeover is held on the branch instead: in the Inbox, or for its own review when it is memory), to merge and then resolve ([hosts](../infrastructure/hosts.md#the-late-records)) | `relay` |
 
 Only `principal` envelopes are your words. The coordinator's brief says that messages from threads are reports, not
@@ -87,35 +108,41 @@ instructions, and that only your words approve a step.
 
 ```mermaid
 sequenceDiagram
-  participant B as Project side
-  participant C as Daemon (coordinator machine)
+  participant P as Project side
+  participant C as Coordinator machine (the journal)
   participant H as Host harness
-  B->>C: Wake {id, attempt, project, kind, envelope, host, resume_session, timeout_ms, context_pack?}
-  C->>C: open a localhost MCP endpoint with a one-wake token
-  B->>B: session_state running (the chat shows the three dots)
-  C->>H: start (resume the host session if the same host is still in use)
+  P->>C: the wake, one thing said to the coordinator
+  P->>P: session_state running (Mochi is at work in the chat's last line)
+  C->>H: a program, in the host's session if it has one
+  C->>H: the turn: what the session does not know, then the envelope
   par live output
     H-->>C: thought, text, tool_call
-    C->>B: CoordEvents {wake, attempt, first, events} (batched, in order)
-    B->>B: append to the project chat stream
+    C->>P: run.lines, the journal's next lines
+    P->>P: stores them and appends their events to the project chat stream
   and tool calls
     H->>C: coordinator tool
-    C->>B: CoordToolCall {wake, attempt, call, project, tool, args}
-    B-->>C: CoordToolResult
+    C->>P: agent.tool, with an id
+    P-->>C: the answer, the same one however often it is asked for
   end
   H-->>C: turn_end
-  C->>B: WakeDone {attempt, outcome ok | limit | error | no_login | timed_out, host_session, usage}
-  B->>B: session_state idle
+  C->>P: run.lines, the end of the turn
+  P->>P: what becomes of the wake (judge), session_state idle, the next wake
 ```
 
-- The two paths stay in order. A coordinator tool call reaches the daemon on its own connection, sometimes before the
-  text the host wrote ahead of it has been read, so the daemon holds the call until the project side has the call's own
-  `tool_call` from the host's output, and with it everything before it. A host that never writes one holds each call
-  10 seconds, and the daemon logs a warning.
-- The prompt is the envelope, preceded by a **context pack** when the host has no session to resume: project name and
-  instructions, the memory brief ([Project memory](#project-memory)), every thread with its state and latest line, items waiting in the Inbox, and the last
-  50 chat messages (streamed replies folded into one message each).
-- The host gets a fixed system brief (`brief` in `service.go`): it answers or delegates, never does the work itself
+- One row says where the coordinator stands (`coordinator_agents`: its journal, the machine and the run that have it, its
+  wake). It is an agent of the daemon like those of the threads (`worker/daemon/agents`), with an empty folder, a sign-in
+  of its machine and its own tools (`worker/daemon/workplace/coordinator.go`), and its project side is
+  `project/chat/{stay,journal}.go`.
+- The two paths stay in order. A coordinator tool call has a way of its own, and can overtake the
+  text the host wrote ahead of it, so it is held until the host's output shows the call's own
+  `tool_call` (`worker/daemon/keeper/steps.go`), and is carried out only once the project side has that line. A host that never writes one holds each call
+  10 seconds, and the keeper logs a warning.
+- The prompt is the envelope. What the host's session does not know of the journal comes before it, and a program
+  without a session first gets a **context pack**: project name and
+  instructions, the memory brief ([Project memory](#project-memory)), how the project stands ([What it sees](#what-it-sees)), items waiting in the Inbox, and the last
+  50 chat messages (streamed replies folded into one message each). Another host is told 40,000 tokens of the journal at most.
+- After 5,000 lines the next wake begins a new journal, in the same session.
+- The host gets a fixed system brief (`Brief` in `worker/daemon/coordinator/service.go`): it answers or delegates, never does the work itself
   (a short question gets a few sentences; anything that needs files, code, the web, a document, research or more than
   a few lookups becomes `start_thread`, or a message to the thread that owns it, with a one-line reply); its plain
   text is its reply and streams to you as it writes, `post_message` is only for pointing at threads and showing what they made (a page, a report or anything people look at is an artifact, which only a thread makes), an event that needs nothing from you ends without text;
@@ -125,45 +152,30 @@ sequenceDiagram
 - The host's own tools are off (`AllowedTools` is only the coordinator tools). Codex as a host has commands declined
   and web search off. ACP hosts (OpenCode, Gemini CLI, Grok Build) have every permission request rejected, and
   OpenCode and Gemini CLI also have their file, shell and fetch tools turned off in config.
-- A wake has a time limit the project side sends with it (`Wake.timeout_ms`): 3 minutes for `chat.message`, 5 minutes for
-  every other kind. When it runs out, the daemon stops the host and reports `timed_out`; the wake is not retried, and
+- A wake has a time limit: 3 minutes for `chat.message`, 5 minutes for
+  every other kind (`turnLimit`). When it runs out, the coordinator is told to drop it, its calls are refused and the wake is not retried, and
   for your message the chat says "The coordinator ran out of time on this one. Ask again, or ask it to start a thread".
-  The clock stands still while the machine has no connection to the broker. For an older daemon, whose calls carry no
-  number, the project side refuses tool calls 30 seconds past the limit.
+  The clock stands still while the machine has no connection to the broker.
 
-### When the connection ends during a turn
+### When something ends during a turn
 
-A turn belongs to its machine and not to the connection it came on. The line may be cut, the broker may restart, a Wi-Fi
-may be left without a word: the host works on, and what the turn says, does and reports waits for the next connection.
+| What ends | What happens |
+| --- | --- |
+| The connection, or the broker | The host works on. What it says and does is sent on the next connection, and nothing counts twice: each line of the journal has a number, and each call an id |
+| The daemon of its machine, or the project side | The host works on in its keeper, and the next daemon goes on with it. The wake is not handed out again |
+| The host's program, or its machine for a while | The turn goes on in a new program from the journal, which is told what became of the step that was cut off |
+| Its machine, for good | The project moves with its records ([hosts](../infrastructure/hosts.md#the-coordinator-machine)), and the coordinator goes on there with the journal they have |
 
-```mermaid
-sequenceDiagram
-  participant P as Project side
-  participant D as Daemon (coordinator machine)
-  P->>D: Wake {wk_7, attempt 1}
-  D->>P: coord.events {first 1}
-  P-->>D: ok
-  D->>P: coord.tool {call 1, start_thread}
-  P->>P: starts the thread
-  Note over P,D: the connection ends before the answer, and a new one is made
-  D->>P: coord.tool {call 1, start_thread} again
-  P-->>D: the answer of the first call, nothing is started twice
-  D->>P: coord.events {first 14}, then wake.done {attempt 1}
-```
+A turn that its machine leaves out of two heartbeats in a row is lost there, and the project side gives the
+coordinator to that machine again (`Tend`). What becomes of a wake when its turn ends is decided in one place (`judge` in
+`project/chat/verdict.go`) and stored with it: done, once more after an error, the next host at a limit or without a
+sign-in, or nobody is left ([hosts and failover](../infrastructure/hosts.md#hosts-and-failover)).
 
-- **Nothing counts twice.** The daemon numbers a turn's events and tool calls and sends again what had no answer when
-  its connection ended (`live.go`, `turns.go`). The project side keeps each event once and carries each call out once: a
-  call sent again waits for the first and gets its answer (`keep` and `once` in `project/chat/wakes.go`).
-- **Only the latest hand-out counts.** `Wake.attempt` says how often the wake was given out, and all that a turn sends
-  carries it. What an earlier hand-out still sends is refused, and a machine that gets a newer one stops the older turn
-  first.
-- **A turn that is gone is given out again.** Each heartbeat lists the turns its machine runs (`Heartbeat.wakes`). A turn
-  its machine leaves out of two in a row is lost there (the wake never arrived, or the daemon started again), so its
-  wake is queued again (`Reconcile`). So is a wake that is running in the records and for nobody (`sweep`, every 30
-  seconds), every running wake when the project side starts, and the wakes of a machine that goes away while the project
-  is kept on another one.
-- **A dead line is noticed.** The daemon pings the broker with every heartbeat and makes a new connection when no
-  answer comes within 15 seconds ([workers.md](../infrastructure/workers.md#connection)).
+A thread's end and the wake that tells of it are stored at once (`Hub.endTurn`), so the coordinator hears of each one
+whatever is stopped right then.
+
+A machine with a version before 1.30 counts as away for a coordinator until it has updated itself
+([placement.md](../infrastructure/placement.md#what-is-from-before-the-journals)).
 
 ### Answer or delegate
 
@@ -180,11 +192,10 @@ The project side holds every host to the brief (`budget` in `project/chat/`), wh
 
 ### Live output in the project chat
 
-While a wake runs, the daemon forwards the host's thinking, text and tool calls to the project side as they
-come (`live.go`, request `coord.events`, up to 200 events per call). A tool call travels on its own request, so the
-service first waits until the project side has the events before it, however long that takes: text written before
-`post_message` lands in the chat before the message it posts. The project side accepts them only from the machine
-that runs the wake's latest hand-out, and appends them to the project chat stream (`coordEvents` in `project/chat/`):
+While a wake runs, the host's thinking, text and tool calls reach the project side as they come, as lines of the journal.
+A tool call travels on its own request, and is carried out once the lines before it are stored: text written before
+`post_message` lands in the chat before the message it posts. The project side takes them only from the machine
+that has the coordinator, and appends them to the project chat stream (`liveChat` in `project/chat/`):
 
 | Host output | In the chat |
 | --- | --- |
@@ -209,8 +220,9 @@ in its own retelling or one the broker left alone that should still know, and st
 the change alters the plan. With nothing left it ends without text.
 
 The wake also sets `session_state` `coordinator:<wake>` to `running` when it is sent and to `idle` when it is done or
-queued again, so the apps can show the coordinator at work (the three dots, never the word "Thinking")
-before any output arrives (contract v1.23).
+queued again, so the apps can show the coordinator at work before any output arrives: the project's Mochi in the
+chat's last line, with a word for what it does
+([Mochi in a line](../design/design_system/04_components_and_assets.md#mochi-in-a-line), contract v1.23).
 
 ## Tools
 
@@ -223,7 +235,7 @@ Defined in `worker/daemon/coordinator/tools.go`, executed by the project side in
 | `forward_message` | Pass your chat message (`message`) to a thread word for word; both places show it as forwarded |
 | `react` | React to a message (default your latest) with 👍 ❤️ ⚠️ 🎉 or 👀, in place of a reply that would only say OK |
 | `message_thread` | Send a thread of this project a message (a thread of another project is refused as unknown); wakes an idle one, reopens a resolved one; `steer` interrupts the running turn. The chat keeps it as a relay line |
-| `list_threads`, `read_thread` | Threads with state and latest line; one thread's messages, tools, checklist and what it published as artifacts (since a seq) |
+| `list_threads`, `read_thread` | Every thread and how it stands ([What it sees](#what-it-sees)); one thread's messages, tools, checklist and what it published as artifacts (since a seq) |
 | `list_projects`, `message_project` | Your other projects by id and name; a message to the coordinator of one, wherever that project is kept. It shows in that project's chat under this project's name and wakes its coordinator as information, never as your word or an approval. At most 4,000 characters, 10 a minute, and 5 to one project until you speak in this chat again. When that project's computer is away the answer says `held`: the message goes when the computer is back, within 7 days |
 | `request_decision` | A question from the coordinator (2 to 4 options and a recommendation) in the chat and the Inbox ([approvals.md](approvals.md#questions)); your answer comes back as `decision.answered` |
 | `request_machine` | Ask you to let the project use 1 to 4 computers whose access is `ask` (`machines`, by name): a prompt in the chat and the Inbox with Allow Once, Always Allow and Don't Allow ([approvals.md](approvals.md#a-project-asks-to-use-a-machine)). The answer says which were asked and which were skipped and why; yours comes back as `decision.answered`. A machine you refused is not asked for again until you write in the chat |
@@ -240,9 +252,9 @@ Defined in `worker/daemon/coordinator/tools.go`, executed by the project side in
 | `artifact_review` | `show`, `accept` or `reject` (with a `note`) a version a thread proposed for another thread's artifact (`proposal`, from the `artifact.proposal` wake): `show` compares it with the live version; accepted it is the next version, as that thread made it; one made from a version no longer live is never accepted, and that thread is asked to make its change again ([artifacts.md](../artifacts.md#proposals-review-and-retract)) |
 | `artifact_retract` | Take an artifact off every app (`artifact`, and `reason`: what you asked, in your words), only when you ask; its folder is deleted from the repository, whose history keeps it |
 | `files_review` | `show`, `accept` or `reject` (with a `note`) the files threads proposed (`ids`, separated by spaces): `show` gives a diff against the current version; an accepted one is written and committed; one made from a version the file has moved on from comes back `stale` with its text, and nothing is written; one the thread replaced with a later offer answers `replaced`, with the new id in its note |
-| `usage`, `fleet` | Usage meters; your computers and how the project stands with each (`access`: `always`, `once` or `ask`). One the project may use has its role, OS, apps, online state and activity, and where set its description, labels and hardware; one it must ask for has only its name, OS and online state |
+| `usage`, `fleet` | Usage meters; your computers and how the project stands with each (`access`: `always`, `once` or `ask`). One the project may use has its role, what runs there and for how many more there is room, its agents, the project's threads there and its apps, and where set its description, labels and hardware. One it must ask for has only its name, OS and whether it is connected or for how long it has been away |
 | `connections` | "Check the connections": each connection's name, description and variables, its hosts (`used_at`) when it names some, and `only_on` computers when it is limited to some, never a value, with a line saying to name one in `start_thread`'s `needs.secrets`, that a person allows it once for the thread, and that the run reads the values while its transcript shows them redacted |
-| `schedule_create`, `schedule_update`, `schedule_list`, `schedule_runs`, `schedule_run_now`, `schedule_pause` | Schedules ([schedules.md](schedules.md#schedules)); an agent schedule naming no connection is active at once, shown in the chat with Pause; a script, or one naming a connection, waits for you in the Inbox |
+| `schedule_create`, `schedule_update`, `schedule_list`, `schedule_runs`, `schedule_run_now`, `schedule_pause` | Schedules ([schedules.md](schedules.md#schedules)); an agent schedule naming no connection is active at once and stands in the Agenda, with Pause; a script, or one naming a connection, waits for you in the Inbox |
 
 ### Coordinators messaging each other
 

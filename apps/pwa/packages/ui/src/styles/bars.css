@@ -1,0 +1,353 @@
+.page {
+  position: absolute;
+  inset: 0;
+  background: var(--page);
+  overflow: hidden;
+}
+.page[inert] {
+  z-index: 0;
+  isolation: isolate;
+}
+.scroll {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+}
+.scroll::-webkit-scrollbar {
+  display: none;
+}
+.stack {
+  padding: var(--under) 16px calc(var(--low) + 96px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.stack > * {
+  flex: none;
+}
+[data-desk] .stack {
+  padding: 56px 10px 20px;
+  gap: 10px;
+}
+
+.nav {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--navt) + var(--shift, 0px));
+  z-index: 20;
+  height: 44px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.nav > * {
+  pointer-events: auto;
+}
+.nav > .mid {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 150px);
+  display: flex;
+  justify-content: center;
+  white-space: nowrap;
+}
+.nav > .void {
+  width: 44px;
+  pointer-events: none;
+}
+.cap {
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px 0 6px;
+  max-width: 100%;
+  font-weight: 600;
+  font-size: 17px;
+}
+.cap.plain {
+  padding: 0 18px;
+}
+.cap .t2 {
+  font-weight: 500;
+}
+.cap .face {
+  --s: 32px;
+}
+
+.bar {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: var(--low);
+  z-index: 30;
+  max-width: 480px;
+  height: 58px;
+  margin: 0 auto;
+  display: flex;
+  gap: 10px;
+}
+.tabs {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(var(--n, 4), 1fr);
+  padding: 4px;
+}
+.tabs .tab {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  height: 50px;
+  border-radius: 25px;
+  color: var(--t2);
+}
+.tabs .tab.on {
+  color: var(--t1);
+}
+.bar .tabs .lens {
+  position: absolute;
+  z-index: 0;
+  left: 4px;
+  top: 4px;
+  width: calc((100% - 8px) / var(--n, 4));
+  height: 50px;
+  border-radius: 25px;
+  background: var(--lens);
+  transform: translateX(calc(var(--at, 0) * 100%));
+  transition: transform var(--travel);
+}
+.tabs .badge {
+  position: absolute;
+  left: calc(50% + 3px);
+  top: 6px;
+  box-shadow: 0 0 0 2px var(--glass-solid);
+}
+.bar .find {
+  width: 58px;
+  height: 58px;
+}
+.foot {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: calc(var(--low) + 10px);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.light {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(var(--low) + var(--keys, 0px) + 68px);
+  z-index: 95;
+  max-width: 480px;
+  min-height: 58px;
+  margin: 0 auto;
+  padding: 8px 8px 8px 20px;
+  border-radius: 29px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  text-align: left;
+  background: var(--glass-menu);
+  animation: light-in var(--travel);
+}
+.light.plain {
+  left: 0;
+  right: 0;
+  width: fit-content;
+  min-height: 44px;
+  padding: 8px 20px;
+  border-radius: 22px;
+}
+.light.leaving {
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity var(--fade),
+    transform var(--settle);
+}
+[data-desk] .light {
+  left: 50%;
+  right: auto;
+  bottom: 20px;
+  width: max-content;
+  max-width: 420px;
+  min-height: 40px;
+  padding: 6px 6px 6px 16px;
+  margin-left: 0;
+  translate: -50% 0;
+  border-radius: 20px;
+}
+[data-desk] .light.plain {
+  left: 50%;
+  right: auto;
+  min-height: 34px;
+  padding: 6px 16px;
+}
+@keyframes light-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.96);
+  }
+}
+
+.nav > .right {
+  display: flex;
+  gap: 10px;
+}
+.nav:has(> .right > button ~ button) > .mid {
+  max-width: calc(100% - 258px);
+}
+.nav > .mid > *,
+.ttl {
+  transition: opacity var(--fade);
+}
+.late {
+  opacity: 0;
+  pointer-events: none;
+}
+.scroll.list {
+  padding: calc(var(--under) - 4px) 0 var(--over-bar);
+}
+[data-desk] .scroll.list {
+  padding: 64px 0 40px;
+}
+[data-desk] .at-pane > .scroll.list {
+  padding: 54px 8px 20px;
+}
+[data-desk] .at-main > .stack {
+  padding: 68px max(28px, calc((100% - 640px) / 2)) 48px;
+}
+[data-desk] .footed.at-pane > .scroll {
+  padding-bottom: 64px;
+}
+[data-desk] .footed.at-main > .scroll {
+  padding-bottom: 88px;
+}
+.page.at-pane {
+  background: none;
+}
+.page.at-pane[inert] {
+  visibility: hidden;
+}
+
+.tbar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 15;
+  height: var(--bar);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 calc(12px + var(--tools, 0px)) 0 calc(12px + var(--clear, 0px));
+}
+.ttl {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  min-width: 0;
+  padding: 0 8px;
+  border-radius: 20px;
+  text-align: left;
+  transition:
+    background-color 0.12s,
+    filter 0.12s,
+    opacity var(--fade);
+}
+.ttl.k-face {
+  padding-left: 6px;
+}
+.ttl.glass {
+  padding: 0 18px 0 6px;
+}
+.ttl.glass:not(.k-face) {
+  padding-left: 18px;
+}
+.at-main > .tbar > .ttl.flat:not(.k-face) {
+  padding-left: 16px;
+}
+.tbar > .ttl.flat .t-strong {
+  font-size: 15px;
+  line-height: 19px;
+}
+.tbar > .ttl.flat:is(.k-face, .k-sub) .t-strong {
+  font-size: 13px;
+  line-height: 17px;
+}
+.phead {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 12;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 42px 0 10px;
+}
+.phead > .ib + .ttl {
+  padding-left: 6px;
+}
+@media (hover: hover) {
+  button.ttl:not(.glass):hover {
+    background: var(--hover);
+  }
+  button.ttl.glass:hover {
+    filter: brightness(var(--brighter));
+  }
+}
+button.ttl:not(.glass):active {
+  background: var(--down);
+}
+.phead .seg.tabs {
+  height: 28px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.phead .seg.tabs::before {
+  content: none;
+}
+.phead .seg.tabs button {
+  height: 28px;
+  padding: 0 12px;
+}
+.phead .seg.tabs .lens {
+  top: 0;
+  bottom: 0;
+}
+[data-desk] .foot {
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  flex-direction: row;
+  justify-content: flex-end;
+  gap: 8px;
+}
+[data-desk] .foot .btn.wide {
+  width: auto;
+  min-width: 96px;
+}
+[data-desk] .at-main > .foot {
+  left: max(28px, calc((100% - 640px) / 2));
+  right: max(28px, calc((100% - 640px) / 2));
+  bottom: 24px;
+}

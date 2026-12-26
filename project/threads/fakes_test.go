@@ -60,7 +60,11 @@ func (h *fakeHost) Settings(context.Context) *pb.Settings {
 	return &pb.Settings{}
 }
 
-func (h *fakeHost) Wake(context.Context, string, string, string) {}
+func (h *fakeHost) QueueWake(context.Context, *store.Queries, string, string, string) error {
+	return nil
+}
+
+func (h *fakeHost) KickWakes() {}
 
 func (h *fakeHost) Envelope(kind, id, _, _, _, text string) string {
 	return kind + " " + id + " " + text

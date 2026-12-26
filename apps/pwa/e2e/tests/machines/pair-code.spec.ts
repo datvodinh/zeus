@@ -10,7 +10,7 @@ test("a code that runs out is replaced with the old command marked expired, unti
   await app.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await broker.project("Billing web");
   await app.clock.install();
-  await app.goto(`${broker.url}/workers`);
+  await app.goto(`${broker.url}/machines`);
   await app.getByTestId("add-machine").click();
   await expect(app.getByTestId("command")).toContainText("install.sh");
   const before = (await app.getByTestId("command").innerText()).trim();
@@ -21,7 +21,7 @@ test("a code that runs out is replaced with the old command marked expired, unti
   );
   await expect(app.getByTestId("command")).toContainText("install.sh");
   await expect(app.getByTestId("command")).not.toHaveText(before);
-  await expect(app.getByTestId("pair-time")).toContainText("for 10 more minutes");
+  await expect(app.getByTestId("pair-time")).toContainText("for 10 minutes");
   await app.getByTestId("copy-command").click();
   await expect(app.getByTestId("pair-expired")).toHaveCount(0);
 });
@@ -29,7 +29,7 @@ test("a code that runs out is replaced with the old command marked expired, unti
 test("a code a computer used is not replaced when its ten minutes run out", async ({ app, broker }) => {
   await broker.project("Billing web");
   await app.clock.install();
-  await app.goto(`${broker.url}/workers`);
+  await app.goto(`${broker.url}/machines`);
   await app.getByTestId("add-machine").click();
   await expect(app.getByTestId("command")).toContainText("install.sh");
   const cmd = (await app.getByTestId("command").innerText()).trim();

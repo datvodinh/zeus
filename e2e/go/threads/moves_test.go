@@ -18,7 +18,7 @@ import (
 
 const workerMoves = `{"rules":[
  {"match":["could not be restored"],"steps":[{"tool":"Bash","input":{"command":"ls; git log --format=%s -1","description":"Look around"}},{"text":"Starting over from the base."}]},
- {"match":["on another computer"],"steps":[
+ {"match":["on another machine"],"steps":[
    {"tool":"Bash","input":{"command":"cat feature.txt; git log --format=%s -1; git status --porcelain | sort | tr '\\n' ';'; ls -a | tr '\\n' ' '","description":"Look at the work"}},
    {"text":"Picked up on the new computer."}]},
  {"match":["continue the tests"],"steps":[{"text":"Testing now."},{"sleep_ms":60000},{"text":"never"}]},
@@ -31,21 +31,6 @@ const workerMoves = `{"rules":[
    {"tool":"Bash","input":{"command":"head -c 300000 /dev/urandom > big.bin && echo made","description":"Make a big file"}},
    {"text":"Made a big file."}]}
 ]}`
-
-// blobFiles are the sealed objects in the broker's blob store.
-// blobFiles are the blobs the project's computer keeps.
-func blobFiles(t *testing.T, host *stack.Coordinator) []string {
-	t.Helper()
-	dir := filepath.Join(host.State, "project", "blobs", "objects")
-	ents, _ := os.ReadDir(dir)
-	var out []string
-	for _, e := range ents {
-		if !strings.HasPrefix(e.Name(), ".") {
-			out = append(out, filepath.Join(dir, e.Name()))
-		}
-	}
-	return out
-}
 
 func lastToolOutput(app *stack.App, thread string) string {
 	if tc := kit.ToolBy(app, thread, "Bash"); tc != nil {
@@ -73,8 +58,8 @@ func TestMoveCarriesTheWork(t *testing.T) {
 	if !strings.Contains(lastToolOutput(app, th.Id), "written") {
 		t.Fatalf("worker did not write: %q", lastToolOutput(app, th.Id))
 	}
-	stack.Eventually(t, 20*time.Second, "first checkpoint", func() bool { return len(blobFiles(t, host)) == 1 })
-	raw, _ := os.ReadFile(blobFiles(t, host)[0])
+	stack.Eventually(t, 20*time.Second, "first checkpoint", func() bool { return len(kit.Blobs(host)) == 1 })
+	raw, _ := os.ReadFile(kit.Blobs(host)[0])
 	if !strings.HasPrefix(string(raw), "BLB1") || strings.Contains(string(raw), "new feature") || strings.Contains(string(raw), "Readme line") {
 		t.Fatal("the checkpoint is not sealed")
 	}
@@ -97,7 +82,7 @@ func TestMoveCarriesTheWork(t *testing.T) {
 	})
 	turns := kit.Calls(beta.Calls(), "turn")
 	p := turns[0]["prompt"].(string)
-	for _, want := range []string{"on another computer", "Testing now.", "Write the feature", "Test it", "Ship it"} {
+	for _, want := range []string{"on another machine", "Testing now.", "Write the feature", "Test it", "Ship it"} {
 		if !strings.Contains(p, want) {
 			t.Fatalf("resume prompt lacks %q:\n%s", want, p)
 		}
@@ -132,12 +117,12 @@ func TestMoveCarriesTheWork(t *testing.T) {
 		kit.WaitIdle(t, app, pr.Id, th.Id)
 	}
 	time.Sleep(2 * time.Second)
-	if n := len(blobFiles(t, host)); n != 3 {
+	if n := len(kit.Blobs(host)); n != 3 {
 		t.Fatalf("%d checkpoints kept", n)
 	}
 	// Resolved, its checkpoints go once the keep time has passed.
 	app.Do(&pb.Request_ThreadAct{ThreadAct: &pb.ThreadAct{Thread: th.Id, Action: "resolve"}})
-	stack.Eventually(t, 30*time.Second, "checkpoints deleted after resolve", func() bool { return len(blobFiles(t, host)) == 0 })
+	stack.Eventually(t, 30*time.Second, "checkpoints deleted after resolve", func() bool { return len(kit.Blobs(host)) == 0 })
 }
 
 // Work over the size a move carries is pushed as the thread's own work branch, with a quiet line and no card; a move
@@ -166,7 +151,7 @@ func TestMoveTooBigPushesAndFailedRestoreStartsFresh(t *testing.T) {
 	stack.Eventually(t, 30*time.Second, "work branch on origin", func() bool {
 		return gitOutOK(bare, "rev-parse", "--verify", "-q", "refs/heads/thread/"+th.Id)
 	})
-	stack.Eventually(t, 20*time.Second, "pointer checkpoint", func() bool { return len(blobFiles(t, host)) == 1 })
+	stack.Eventually(t, 20*time.Second, "pointer checkpoint", func() bool { return len(kit.Blobs(host)) == 1 })
 
 	beta := b.Pair(app, stack.MachineOpts{Name: "beta", Role: "code", Scenario: workerMoves, Repos: map[string]string{"acme/web": co["b"]}})
 	app.Do(&pb.Request_ThreadSend{ThreadSend: &pb.ThreadSend{Thread: th.Id, Text: "continue the tests"}})
@@ -185,9 +170,9 @@ func TestMoveTooBigPushesAndFailedRestoreStartsFresh(t *testing.T) {
 
 	// The saved work is lost (the blob is gone) and beta dies between turns: gamma starts from origin's main.
 	kit.WaitIdle(t, app, pr.Id, th.Id)
-	stack.Eventually(t, 20*time.Second, "beta's checkpoint", func() bool { return len(blobFiles(t, host)) >= 1 })
+	stack.Eventually(t, 20*time.Second, "beta's checkpoint", func() bool { return len(kit.Blobs(host)) >= 1 })
 	time.Sleep(time.Second)
-	for _, f := range blobFiles(t, host) {
+	for _, f := range kit.Blobs(host) {
 		_ = os.Remove(f)
 	}
 	gamma := b.Pair(app, stack.MachineOpts{Name: "gamma", Role: "code", Scenario: workerMoves, Repos: map[string]string{"acme/web": co["c"]}})
@@ -228,7 +213,7 @@ func TestMoveTooBigPushesAndFailedRestoreStartsFresh(t *testing.T) {
 }
 
 const folderWorker = `{"rules":[
- {"match":["on another computer"],"steps":[
+ {"match":["on another machine"],"steps":[
    {"tool":"Bash","input":{"command":"ls *.txt | wc -l; git status --porcelain; cat feature.md","description":"Look at the work"}},
    {"text":"Picked up on the new computer."}]},
  {"match":["wait here"],"steps":[{"text":"Waiting."},{"sleep_ms":60000},{"text":"never"}]},

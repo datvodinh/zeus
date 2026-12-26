@@ -1,23 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test } from "vitest";
-import { ChangesChip, CommitChip, GitMark, QuoteChip } from "./index.ts";
-
-test.each([
-  [1, 3, 0, "1 file", "+3 −0"],
-  [4, 10, 2, "4 files", "+10 −2"],
-  [2, 0, 0, "2 files", ""],
-])(
-  "ChangesChip with %i files reads %s %s and opens the thread's changes",
-  async (files, additions, deletions, a, b) => {
-    render(<ChangesChip thread="t1" changes={{ files, additions, deletions, asOfMs: 0 }} />);
-    const chip = screen.getByTestId("changes-chip");
-    expect(chip.querySelector("b")?.textContent).toBe(a);
-    expect(chip.querySelector(".mono")?.textContent).toBe(b);
-    await userEvent.click(chip);
-    expect(location.pathname).toBe("/t/t1/changes");
-  },
-);
+import { pullVm } from "../../test/vm.ts";
+import { CommitChip, PullChip, QuoteChip } from "./index.ts";
 
 test("CommitChip shows seven characters of the hash and links to the commit in a new tab", () => {
   render(<CommitChip sha="0123456789abcdef" url="https://github.com/acme/site/commit/0123456789abcdef" />);
@@ -28,28 +13,28 @@ test("CommitChip shows seven characters of the hash and links to the commit in a
   expect(chip.getAttribute("rel")).toBe("noreferrer");
 });
 
-test.each([
-  ["open", "open"],
-  ["merged", "merged"],
-  ["closed", "closed"],
-  ["draft", "draft"],
-  ["queued", "queued"],
-  ["", "unknown"],
-])("GitMark for state %j is marked %s", (state, want) => {
-  render(<GitMark state={state} />);
-  const mark = screen.getByTestId("git-mark");
-  expect(mark.dataset.state).toBe(want);
-  expect(mark.className).toBe(`gmark ${want}`);
-  expect(mark.querySelector("svg")).not.toBeNull();
+test("PullChip says the state of a pull request it knows and opens it where it stands", async () => {
+  const pulls = [pullVm({ state: "draft", checks: "running" })];
+  render(
+    <>
+      <PullChip repo="acme/site" number={7} pulls={pulls} base="/t/t1" />
+      <PullChip repo="acme/site" number={8} pulls={pulls} base="/p/p1" />
+    </>,
+  );
+  const known = screen.getByRole("button", { name: "Pull request 7, draft" });
+  expect(known.textContent).toBe("#7");
+  expect(known.title).toBe("Fix the login page\n#7, draft, checks running");
+  expect(screen.getByRole("button", { name: "Pull request 8" }).dataset.state).toBe("unknown");
+  await userEvent.click(known);
+  expect(location.pathname).toBe("/t/t1/pr/acme/site/7");
 });
 
 test.each([
-  [3, 3, "3"],
-  [3, 9, "3–9"],
-])("QuoteChip names the file and lines %i to %i as %s", (startLine, endLine, lines) => {
+  [3, 3, "main.ts line 3"],
+  [3, 9, "main.ts lines 3–9"],
+])("QuoteChip names the file and lines %i to %i as %s", (startLine, endLine, words) => {
   render(<QuoteChip quote={{ path: "src/app/main.ts", startLine, endLine, side: "new" }} />);
   const chip = screen.getByTestId("quote-chip");
-  expect(chip.textContent).toBe(`main.ts${lines}`);
+  expect(chip.textContent).toBe(words);
   expect(chip.getAttribute("title")).toBe("src/app/main.ts");
-  expect(screen.queryByTestId("quote-drop")).toBeNull();
 });

@@ -13,7 +13,7 @@ import (
 // open the editor as that daemon can.
 var errOldDaemon = &wire.Error{
 	Code:    "unavailable",
-	Message: "The computer that holds this project runs an older daemon, so it cannot list the agents' trees. Update its daemon to see them.",
+	Message: "The machine that holds this project runs an older daemon, so it cannot list the agents' trees. Update its daemon to see them.",
 	Reason:  "old_daemon",
 }
 

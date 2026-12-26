@@ -51,7 +51,7 @@ func TestPauseReasonSaysWhoPausedTheThread(t *testing.T) {
 		want          string
 	}{
 		{"paused by you", "paused", PausedByYou, "user"},
-		{"paused with no computer", "paused", "No computer is online", "no_computer"},
+		{"paused with no computer", "paused", "No machine is online", "no_computer"},
 		{"paused with no reason", "paused", "", "no_computer"},
 		{"working keeps no pause reason", "working", PausedByYou, ""},
 		{"done", "done", "", ""},

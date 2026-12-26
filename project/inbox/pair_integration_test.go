@@ -26,7 +26,7 @@ func TestResolvePairNeedsStepUp(t *testing.T) {
 
 	err := k.s.Resolve(ctx, ada, &pb.ApprovalResolve{Id: "ap_pair", Decision: "allow", Scope: "once"})
 	var we *wire.Error
-	if !errors.As(err, &we) || we.Code != "forbidden" || we.Reason != "passkey" || we.Message != "Confirm with your passkey to approve a new computer" {
+	if !errors.As(err, &we) || we.Code != "forbidden" || we.Reason != "passkey" || we.Message != "Confirm with your passkey to approve a new machine" {
 		t.Fatalf("approving without step-up: %v, want forbidden with reason passkey", err)
 	}
 	if got := k.approval(t, "ap_pair").Status; got != "pending" {

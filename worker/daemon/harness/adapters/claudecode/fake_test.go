@@ -2,6 +2,7 @@ package claudecode
 
 import (
 	"bufio"
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -144,7 +145,20 @@ func fakeSpec(t *testing.T, mode string) (harness.Spec, string) {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
-	return harness.Spec{Binary: exe, Cwd: dir, Prompt: "hello", Env: map[string]string{fakeMode: mode, fakeRecord: dir}}, dir
+	return harness.Spec{Binary: exe, Cwd: dir, Env: map[string]string{fakeMode: mode, fakeRecord: dir}}, dir
+}
+
+// begin starts a session and says hello to it.
+func begin(t *testing.T, s harness.Spec) harness.Process {
+	t.Helper()
+	p, err := Adapter{}.Start(context.Background(), s)
+	if err == nil {
+		err = p.Send(context.Background(), "hello")
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	return p
 }
 
 func readStarted(t *testing.T, dir string) started {

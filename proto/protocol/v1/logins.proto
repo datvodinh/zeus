@@ -160,7 +160,7 @@ message LoginReport {
   // done ends the sign-in: ok when it worked.
   bool done = 5;
   bool ok = 6;
-  // run is the run waiting on it, if any.
+  // The run waiting on it, if any; for a coordinator the wake.
   string run = 7;
   // 8 to 16 but 12: parts of sign-ins the broker ran or kept track of (removed 2026-12-06).
   reserved 8, 9, 10, 11, 13, 14, 15, 16;

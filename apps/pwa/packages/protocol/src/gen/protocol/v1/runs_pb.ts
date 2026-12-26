@@ -16,7 +16,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file protocol/v1/runs.proto.
  */
 export const file_protocol_v1_runs: GenFile = /*@__PURE__*/
-  fileDesc("ChZwcm90b2NvbC92MS9ydW5zLnByb3RvEgtwcm90b2NvbC52MSLHAgoLUnVuQXNzaWduZWQSHQoDcnVuGAEgASgLMhAucHJvdG9jb2wudjEuUnVuEiMKBnRocmVhZBgCIAEoCzITLnByb3RvY29sLnYxLlRocmVhZBIOCgZwcm9tcHQYAyABKAkSFgoOcmVzdW1lX3Nlc3Npb24YBCABKAkSHAoUcHJvamVjdF9pbnN0cnVjdGlvbnMYBiABKAkSEQoJdGltZW91dF9zGAcgASgFEg8KB3NhbmRib3gYCCABKAgSKwoKY2hlY2twb2ludBgJIAEoCzIXLnByb3RvY29sLnYxLkNoZWNrcG9pbnQSDwoHZGVza3RvcBgKIAEoCRITCgtiYXNlX2JyYW5jaBgLIAEoCRIlCgVhZ2VudBgMIAEoCzIWLnByb3RvY29sLnYxLkFnZW50U3RheUoECAUQBlIKdGFza190b2tlbiJBCglBZ2VudFN0YXkSDQoFbGluZXMYASABKAQSJQoFaXRlbXMYAiADKAsyFi5wcm90b2NvbC52MS5BZ2VudEl0ZW0iWwoJQWdlbnRJdGVtEgoKAmlkGAEgASgJEgoKAmRvGAIgASgJEgwKBGZyb20YAyABKAkSDAoEdGV4dBgEIAEoCRILCgNub3cYBSABKAgSDQoFbW9kZWwYBiABKAkinwEKCUFnZW50TGluZRIJCgFuGAEgASgEEgsKA3J1bhgCIAEoCRInCgVldmVudBgDIAEoCzIYLnByb3RvY29sLnYxLlN0cmVhbUV2ZW50EigKBG92ZXIYBCABKAsyGi5wcm90b2NvbC52MS5BZ2VudFR1cm5PdmVyEgsKA2dvdBgFIAEoCRIMCgRib2R5GAYgASgMEgwKBG1vcmUYByABKAgiHgoNQWdlbnRUdXJuT3ZlchINCgV3YWl0cxgBIAMoCSJPCgpDaGVja3BvaW50EgoKAmlkGAEgASgJEhEKCW1ldGFfanNvbhgCIAEoCRIMCgRzaXplGAMgASgDEhQKDGZyb21fbWFjaGluZRgEIAEoCSIsCg1SdW5QdXNoQnJhbmNoEgsKA3J1bhgBIAEoCRIOCgZicmFuY2gYAiABKAkiRwoJUnVuQWNjZXB0EgsKA3J1bhgBIAEoCRIWCg5uYXRpdmVfc2Vzc2lvbhgCIAEoCRIVCg1yZXN0b3JlX2Vycm9yGAMgASgJIlYKCVJ1bkV2ZW50cxILCgNydW4YASABKAkSEgoKZmlyc3RfZHNlcRgCIAEoBBIoCgZldmVudHMYAyADKAsyGC5wcm90b2NvbC52MS5TdHJlYW1FdmVudCIhCgxSdW5FdmVudHNBY2sSEQoJdXB0b19kc2VxGAEgASgEIk0KCFJ1bkxpbmVzEgsKA3J1bhgBIAEoCRINCgVhZnRlchgCIAEoBBIlCgVsaW5lcxgDIAMoCzIWLnByb3RvY29sLnYxLkFnZW50TGluZSJCCgtSdW5MaW5lc0FjaxIMCgR1cHRvGAEgASgEEiUKBWl0ZW1zGAIgAygLMhYucHJvdG9jb2wudjEuQWdlbnRJdGVtIigKCkpvdXJuYWxHZXQSCwoDcnVuGAEgASgJEg0KBWFmdGVyGAIgASgEIkEKCkFnZW50TGluZXMSJQoFbGluZXMYASADKAsyFi5wcm90b2NvbC52MS5BZ2VudExpbmUSDAoEbW9yZRgCIAEoCCKFAQoJUnVuRmluaXNoEgsKA3J1bhgBIAEoCRINCgVzdGF0ZRgCIAEoCRIPCgdzdW1tYXJ5GAMgASgJEiQKB291dHB1dHMYBCADKAsyEy5wcm90b2NvbC52MS5PdXRwdXQSFgoObmF0aXZlX3Nlc3Npb24YBSABKAkSDQoFZXJyb3IYBiABKAkiagoIUnVuSW5wdXQSCwoDcnVuGAEgASgJEgwKBHRleHQYAiABKAkSDQoFdHJ1c3QYAyABKAkSDQoFc3RlZXIYBCABKAgSJQoFaXRlbXMYBSADKAsyFi5wcm90b2NvbC52MS5BZ2VudEl0ZW0iKAoJUnVuQ2FuY2VsEgsKA3J1bhgBIAEoCRIOCgZyZWFzb24YAiABKAkiKQoLUnVuU2V0TW9kZWwSCwoDcnVuGAEgASgJEg0KBW1vZGVsGAIgASgJIlkKDUFnZW50VG9vbENhbGwSCwoDcnVuGAEgASgJEgwKBHRvb2wYAiABKAkSEQoJYXJnc19qc29uGAMgASgJEgwKBGNhbGwYBCABKAkSDAoEbGluZRgFIAEoBCI3Cg9BZ2VudFRvb2xSZXN1bHQSEwoLcmVzdWx0X2pzb24YASABKAkSDwoHcmVmdXNlZBgCIAEoCUIyWjBleGFtcGxlLmNvbS9hcHAvc2hhcmVkL2dlbi9wcm90b2NvbHYxO3Byb3RvY29sdjFiBnByb3RvMw", [file_protocol_v1_common, file_protocol_v1_events]);
+  fileDesc("ChZwcm90b2NvbC92MS9ydW5zLnByb3RvEgtwcm90b2NvbC52MSLPAgoLUnVuQXNzaWduZWQSHQoDcnVuGAEgASgLMhAucHJvdG9jb2wudjEuUnVuEiMKBnRocmVhZBgCIAEoCzITLnByb3RvY29sLnYxLlRocmVhZBISCgZwcm9tcHQYAyABKAlCAhgBEhoKDnJlc3VtZV9zZXNzaW9uGAQgASgJQgIYARIcChRwcm9qZWN0X2luc3RydWN0aW9ucxgGIAEoCRIRCgl0aW1lb3V0X3MYByABKAUSDwoHc2FuZGJveBgIIAEoCBIrCgpjaGVja3BvaW50GAkgASgLMhcucHJvdG9jb2wudjEuQ2hlY2twb2ludBIPCgdkZXNrdG9wGAogASgJEhMKC2Jhc2VfYnJhbmNoGAsgASgJEiUKBWFnZW50GAwgASgLMhYucHJvdG9jb2wudjEuQWdlbnRTdGF5SgQIBRAGUgp0YXNrX3Rva2VuInEKCUFnZW50U3RheRINCgVsaW5lcxgBIAEoBBIlCgVpdGVtcxgCIAMoCzIWLnByb3RvY29sLnYxLkFnZW50SXRlbRIMCgR3YWtlGAMgASgJEg8KB2NvbnRleHQYBCABKAkSDwoHc2Vzc2lvbhgFIAEoCSJsCglBZ2VudEl0ZW0SCgoCaWQYASABKAkSCgoCZG8YAiABKAkSDAoEZnJvbRgDIAEoCRIMCgR0ZXh0GAQgASgJEgsKA25vdxgFIAEoCBINCgVtb2RlbBgGIAEoCRIPCgdjb250ZXh0GAcgASgJIp8BCglBZ2VudExpbmUSCQoBbhgBIAEoBBILCgNydW4YAiABKAkSJwoFZXZlbnQYAyABKAsyGC5wcm90b2NvbC52MS5TdHJlYW1FdmVudBIoCgRvdmVyGAQgASgLMhoucHJvdG9jb2wudjEuQWdlbnRUdXJuT3ZlchILCgNnb3QYBSABKAkSDAoEYm9keRgGIAEoDBIMCgRtb3JlGAcgASgIIh4KDUFnZW50VHVybk92ZXISDQoFd2FpdHMYASADKAkiTwoKQ2hlY2twb2ludBIKCgJpZBgBIAEoCRIRCgltZXRhX2pzb24YAiABKAkSDAoEc2l6ZRgDIAEoAxIUCgxmcm9tX21hY2hpbmUYBCABKAkiLAoNUnVuUHVzaEJyYW5jaBILCgNydW4YASABKAkSDgoGYnJhbmNoGAIgASgJIkcKCVJ1bkFjY2VwdBILCgNydW4YASABKAkSFgoObmF0aXZlX3Nlc3Npb24YAiABKAkSFQoNcmVzdG9yZV9lcnJvchgDIAEoCSJaCglSdW5FdmVudHMSCwoDcnVuGAEgASgJEhIKCmZpcnN0X2RzZXEYAiABKAQSKAoGZXZlbnRzGAMgAygLMhgucHJvdG9jb2wudjEuU3RyZWFtRXZlbnQ6AhgBIiUKDFJ1bkV2ZW50c0FjaxIRCgl1cHRvX2RzZXEYASABKAQ6AhgBIk0KCFJ1bkxpbmVzEgsKA3J1bhgBIAEoCRINCgVhZnRlchgCIAEoBBIlCgVsaW5lcxgDIAMoCzIWLnByb3RvY29sLnYxLkFnZW50TGluZSJCCgtSdW5MaW5lc0FjaxIMCgR1cHRvGAEgASgEEiUKBWl0ZW1zGAIgAygLMhYucHJvdG9jb2wudjEuQWdlbnRJdGVtIigKCkpvdXJuYWxHZXQSCwoDcnVuGAEgASgJEg0KBWFmdGVyGAIgASgEIkEKCkFnZW50TGluZXMSJQoFbGluZXMYASADKAsyFi5wcm90b2NvbC52MS5BZ2VudExpbmUSDAoEbW9yZRgCIAEoCCKfAQoJUnVuRmluaXNoEgsKA3J1bhgBIAEoCRINCgVzdGF0ZRgCIAEoCRITCgdzdW1tYXJ5GAMgASgJQgIYARIoCgdvdXRwdXRzGAQgAygLMhMucHJvdG9jb2wudjEuT3V0cHV0QgIYARIWCg5uYXRpdmVfc2Vzc2lvbhgFIAEoCRINCgVlcnJvchgGIAEoCRIQCghub19sb2dpbhgHIAEoCCJ2CghSdW5JbnB1dBILCgNydW4YASABKAkSEAoEdGV4dBgCIAEoCUICGAESEQoFdHJ1c3QYAyABKAlCAhgBEhEKBXN0ZWVyGAQgASgIQgIYARIlCgVpdGVtcxgFIAMoCzIWLnByb3RvY29sLnYxLkFnZW50SXRlbSIoCglSdW5DYW5jZWwSCwoDcnVuGAEgASgJEg4KBnJlYXNvbhgCIAEoCSItCgtSdW5TZXRNb2RlbBILCgNydW4YASABKAkSDQoFbW9kZWwYAiABKAk6AhgBIlkKDUFnZW50VG9vbENhbGwSCwoDcnVuGAEgASgJEgwKBHRvb2wYAiABKAkSEQoJYXJnc19qc29uGAMgASgJEgwKBGNhbGwYBCABKAkSDAoEbGluZRgFIAEoBCI3Cg9BZ2VudFRvb2xSZXN1bHQSEwoLcmVzdWx0X2pzb24YASABKAkSDwoHcmVmdXNlZBgCIAEoCUIyWjBleGFtcGxlLmNvbS9hcHAvc2hhcmVkL2dlbi9wcm90b2NvbHYxO3Byb3RvY29sdjFiBnByb3RvMw", [file_protocol_v1_common, file_protocol_v1_events]);
 
 /**
  * RunAssigned pushes a run to a machine.
@@ -35,16 +35,16 @@ export type RunAssigned = Message<"protocol.v1.RunAssigned"> & {
   thread?: Thread | undefined;
 
   /**
-   * First user message of the run (goal + context on a move).
+   * What a run without a journal began with. Not set since v1.99.
    *
-   * @generated from field: string prompt = 3;
+   * @generated from field: string prompt = 3 [deprecated = true];
+   * @deprecated
    */
   prompt: string;
 
   /**
-   * Harness session to resume after a move or model change.
-   *
-   * @generated from field: string resume_session = 4;
+   * @generated from field: string resume_session = 4 [deprecated = true];
+   * @deprecated
    */
   resumeSession: string;
 
@@ -91,7 +91,7 @@ export type RunAssigned = Message<"protocol.v1.RunAssigned"> & {
   baseBranch: string;
 
   /**
-   * Set, the run is a stay of an agent whose journal its computer keeps (v1.96); prompt and resume_session are empty.
+   * The run is a stay of this agent (v1.96). Always set since v1.99.
    *
    * @generated from field: protocol.v1.AgentStay agent = 12;
    */
@@ -121,6 +121,28 @@ export type AgentStay = Message<"protocol.v1.AgentStay"> & {
    * @generated from field: repeated protocol.v1.AgentItem items = 2;
    */
   items: AgentItem[];
+
+  /**
+   * Set, the agent is its project's coordinator (v1.98) and this is the wake that the stay begins with. It has our
+   * tools and nothing else: no files, no shell and no desktop.
+   *
+   * @generated from field: string wake = 3;
+   */
+  wake: string;
+
+  /**
+   * What a program is told first that has no session to go on with.
+   *
+   * @generated from field: string context = 4;
+   */
+  context: string;
+
+  /**
+   * With no lines: a session of the harness on this computer that knows all that was before them.
+   *
+   * @generated from field: string session = 5;
+   */
+  session: string;
 };
 
 /**
@@ -142,8 +164,9 @@ export type AgentItem = Message<"protocol.v1.AgentItem"> & {
   id: string;
 
   /**
-   * What it asks for: stop (the running turn), model, go on (with what a failed or a cut turn left open) or settle (the
-   * work is over). Empty: a text to read and act on.
+   * What it asks for: stop (the running turn), model, go on (with what a failed or a cut turn left open), settle (the
+   * work is over) or talk (nothing: what was said and done before the agent had a journal, v1.98). Empty: a text to read
+   * and act on.
    *
    * @generated from field: string do = 2;
    */
@@ -174,6 +197,13 @@ export type AgentItem = Message<"protocol.v1.AgentItem"> & {
    * @generated from field: string model = 6;
    */
   model: string;
+
+  /**
+   * What the app says with it of how things stand now (v1.98). It is told once, with the text, and is no part of the talk.
+   *
+   * @generated from field: string context = 7;
+   */
+  context: string;
 };
 
 /**
@@ -357,9 +387,10 @@ export const RunAcceptSchema: GenMessage<RunAccept> = /*@__PURE__*/
   messageDesc(file_protocol_v1_runs, 7);
 
 /**
- * RunEvents carries mapped events. dseq orders them per run; the broker dedupes and assigns stream seq.
+ * RunEvents carried what a run without a journal did. Not sent since v1.99.
  *
  * @generated from message protocol.v1.RunEvents
+ * @deprecated
  */
 export type RunEvents = Message<"protocol.v1.RunEvents"> & {
   /**
@@ -381,14 +412,16 @@ export type RunEvents = Message<"protocol.v1.RunEvents"> & {
 /**
  * Describes the message protocol.v1.RunEvents.
  * Use `create(RunEventsSchema)` to create a new message.
+ * @deprecated
  */
 export const RunEventsSchema: GenMessage<RunEvents> = /*@__PURE__*/
   messageDesc(file_protocol_v1_runs, 8);
 
 /**
- * RunEventsAck says the broker stored events up to dseq (the daemon drops them from its spool).
+ * RunEventsAck answered RunEvents.
  *
  * @generated from message protocol.v1.RunEventsAck
+ * @deprecated
  */
 export type RunEventsAck = Message<"protocol.v1.RunEventsAck"> & {
   /**
@@ -400,6 +433,7 @@ export type RunEventsAck = Message<"protocol.v1.RunEventsAck"> & {
 /**
  * Describes the message protocol.v1.RunEventsAck.
  * Use `create(RunEventsAckSchema)` to create a new message.
+ * @deprecated
  */
 export const RunEventsAckSchema: GenMessage<RunEventsAck> = /*@__PURE__*/
   messageDesc(file_protocol_v1_runs, 9);
@@ -526,12 +560,16 @@ export type RunFinish = Message<"protocol.v1.RunFinish"> & {
   state: string;
 
   /**
-   * @generated from field: string summary = 3;
+   * Not set since v1.99.
+   *
+   * @generated from field: string summary = 3 [deprecated = true];
+   * @deprecated
    */
   summary: string;
 
   /**
-   * @generated from field: repeated protocol.v1.Output outputs = 4;
+   * @generated from field: repeated protocol.v1.Output outputs = 4 [deprecated = true];
+   * @deprecated
    */
   outputs: Output[];
 
@@ -544,6 +582,13 @@ export type RunFinish = Message<"protocol.v1.RunFinish"> & {
    * @generated from field: string error = 6;
    */
   error: string;
+
+  /**
+   * It failed because nobody is signed in for its model on this computer (v1.98, coordinators only).
+   *
+   * @generated from field: bool no_login = 7;
+   */
+  noLogin: boolean;
 };
 
 /**
@@ -554,7 +599,8 @@ export const RunFinishSchema: GenMessage<RunFinish> = /*@__PURE__*/
   messageDesc(file_protocol_v1_runs, 14);
 
 /**
- * RunInput delivers your message (or the coordinator's) to a running thread.
+ * RunInput brings a run's agent everything that waits for it, in order. It is sent again until a line shows each item as
+ * received.
  *
  * @generated from message protocol.v1.RunInput
  */
@@ -565,28 +611,26 @@ export type RunInput = Message<"protocol.v1.RunInput"> & {
   run: string;
 
   /**
-   * @generated from field: string text = 2;
+   * One message, for a run without a journal. Not set since v1.99.
+   *
+   * @generated from field: string text = 2 [deprecated = true];
+   * @deprecated
    */
   text: string;
 
   /**
-   * human | coordinator | peer
-   *
-   * @generated from field: string trust = 3;
+   * @generated from field: string trust = 3 [deprecated = true];
+   * @deprecated
    */
   trust: string;
 
   /**
-   * Stop the current turn first, then continue with this message.
-   *
-   * @generated from field: bool steer = 4;
+   * @generated from field: bool steer = 4 [deprecated = true];
+   * @deprecated
    */
   steer: boolean;
 
   /**
-   * To a run with an agent's journal: everything that waits for the agent, in order, and nothing else is set. Sent
-   * again until a line shows each as received.
-   *
    * @generated from field: repeated protocol.v1.AgentItem items = 5;
    */
   items: AgentItem[];
@@ -624,9 +668,10 @@ export const RunCancelSchema: GenMessage<RunCancel> = /*@__PURE__*/
   messageDesc(file_protocol_v1_runs, 16);
 
 /**
- * RunSetModel applies at the next turn boundary.
+ * RunSetModel gave a run without a journal another model. Not sent since v1.99: that is an AgentItem.
  *
  * @generated from message protocol.v1.RunSetModel
+ * @deprecated
  */
 export type RunSetModel = Message<"protocol.v1.RunSetModel"> & {
   /**
@@ -643,6 +688,7 @@ export type RunSetModel = Message<"protocol.v1.RunSetModel"> & {
 /**
  * Describes the message protocol.v1.RunSetModel.
  * Use `create(RunSetModelSchema)` to create a new message.
+ * @deprecated
  */
 export const RunSetModelSchema: GenMessage<RunSetModel> = /*@__PURE__*/
   messageDesc(file_protocol_v1_runs, 17);
@@ -669,8 +715,8 @@ export type AgentToolCall = Message<"protocol.v1.AgentToolCall"> & {
   argsJson: string;
 
   /**
-   * Set by a run with an agent's journal: the call's id and the line that shows it. A call sent again is answered with
-   * what came of it and not carried out again.
+   * The call's id and the line of the journal that shows it. A call sent again is answered with what came of it and not
+   * carried out again. Empty for what the daemon itself reads.
    *
    * @generated from field: string call = 4;
    */

@@ -87,22 +87,6 @@ func (h *holder) heartbeats() [][]string {
 	return out
 }
 
-// wakes are the coordinator turns the last heartbeat named, sorted; ok is false when it did not say.
-func (h *holder) wakes() (out []string, ok bool) {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	for _, r := range h.reqs {
-		if hb := r.GetHeartbeat(); hb != nil {
-			out, ok = nil, hb.Wakes != nil
-			for _, w := range hb.GetWakes().GetWakes() {
-				out = append(out, w.Wake+"#"+strconv.Itoa(int(w.Attempt)))
-			}
-		}
-	}
-	slices.Sort(out)
-	return out, ok
-}
-
 func (w *world) holder(t *testing.T, id string, owns ...string) *holder {
 	t.Helper()
 	h := &holder{owns: map[string]bool{}, stream: map[string][]*pb.StreamEvent{}}
@@ -179,46 +163,12 @@ func TestAHeartbeatLeavesARunWhoseProjectsComputerIsAway(t *testing.T) {
 	}
 }
 
-// The computer that holds a project hears of the coordinator turns others run for it, and of those whose project the
-// broker does not find now. A daemon that does not say which it runs is passed on as one that does not say.
-func TestAHeartbeatGivesEachComputerItsOwnTurns(t *testing.T) {
-	t.Parallel()
-	w := newWorld(t)
-	m1 := w.holder(t, "m1", "wake:wk_1")
-	m2 := w.holder(t, "m2", "wake:wk_2")
-	worker := computers.NewMachine("m-worker", "worker", &fakeLink{})
-	beat := func(hb *pb.Heartbeat) {
-		t.Helper()
-		if _, _, err := w.r.FromMachine(t.Context(), worker, &pb.Request{Params: &pb.Request_Heartbeat{Heartbeat: hb}}); err != nil {
-			t.Fatalf("FromMachine: %v", err)
-		}
-	}
-	beat(&pb.Heartbeat{Wakes: &pb.MachineWakes{Wakes: []*pb.RunningWake{{Wake: "wk_1", Attempt: 1}, {Wake: "wk_2", Attempt: 3}, {Wake: "wk_lost", Attempt: 2}}}})
-	homestest.Eventually(t, "both computers got their part", func() bool { return len(m1.heartbeats()) == 1 && len(m2.heartbeats()) == 1 })
-	if got, _ := m1.wakes(); !slices.Equal(got, []string{"wk_1#1", "wk_lost#2"}) {
-		t.Fatalf("m1 heard of the turns %v, want its own and the one nobody is found for", got)
-	}
-	if got, _ := m2.wakes(); !slices.Equal(got, []string{"wk_2#3", "wk_lost#2"}) {
-		t.Fatalf("m2 heard of the turns %v, want its own and the one nobody is found for", got)
-	}
-	beat(&pb.Heartbeat{Wakes: &pb.MachineWakes{}})
-	homestest.Eventually(t, "m1 heard again", func() bool { return len(m1.heartbeats()) == 2 })
-	if got, said := m1.wakes(); len(got) != 0 || !said {
-		t.Fatalf("m1 heard %v, %v from a computer that runs none, want an empty list", got, said)
-	}
-	beat(&pb.Heartbeat{})
-	homestest.Eventually(t, "m1 heard once more", func() bool { return len(m1.heartbeats()) == 3 })
-	if _, said := m1.wakes(); said {
-		t.Fatal("a daemon that does not say which turns it runs was passed on as one that runs none")
-	}
-}
-
-// What an agent has to say, in a coordinator's turn or in a thread, waits for its project's computer. It is given up only
-// once the turn or the run is nobody's for sure.
+// What an agent has to say, a coordinator's sign-in or a thread's lines, waits for its project's computer. It is given up
+// only once the wake or the run is nobody's for sure.
 func TestAnAgentIsToldWhetherItsProjectCanComeBack(t *testing.T) {
 	t.Parallel()
 	for id, req := range map[string]*pb.Request{
-		"wake:wk_9": {Params: &pb.Request_WakeDone{WakeDone: &pb.WakeDone{Wake: "wk_9"}}},
+		"wake:wk_9": {Params: &pb.Request_LoginReport{LoginReport: &pb.LoginReport{Run: "wk_9"}}},
 		"run:r_9":   {Params: &pb.Request_RunLines{RunLines: &pb.RunLines{Run: "r_9"}}},
 	} {
 		t.Run(id, func(t *testing.T) {

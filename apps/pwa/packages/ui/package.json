@@ -1,6 +1,6 @@
 {
   "name": "@app/ui",
-  "description": "React components from design/components.json. Presentational only.",
+  "description": "The shared parts of every web client. Presentational only.",
   "private": true,
   "type": "module",
   "exports": {
@@ -12,8 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@app/tokens": "workspace:*",
-    "lucide-react": "catalog:"
+    "@app/tokens": "workspace:*"
   },
   "peerDependencies": {
     "react": "catalog:"

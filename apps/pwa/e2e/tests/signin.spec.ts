@@ -16,36 +16,36 @@ test("GitHub claims the account; after a passkey is added, GitHub sign-in asks f
   await page.goto(`${b.url}/settings/accounts`);
   await expect(page.getByTestId("settings-accounts")).toContainText("dana-gh");
   await page.getByTestId("add-passkey").click();
-  const codes = page.getByTestId("recovery-codes");
-  await expect(codes).toBeVisible();
-  const code = ((await codes.locator("span").first().textContent()) ?? "").trim();
+  const code = ((await page.getByTestId("recovery-codes").locator("li").first().textContent()) ?? "").trim();
   expect(code.length).toBeGreaterThan(5);
   expect(await pk.count()).toBe(1);
+  await page.getByTestId("codes-saved").click();
+
+  const signOut = async () => {
+    await page.goto(`${b.url}/settings/accounts`);
+    await page.getByTestId("sign-out").click();
+    await expect(page.getByTestId("signin")).toBeVisible();
+  };
+  const recover = async () => {
+    await page.getByTestId("github").click();
+    await page.getByTestId("use-recovery-code").click();
+    await page.getByTestId("recovery-code").fill(code);
+    await page.getByTestId("recovery-go").click();
+  };
 
   // Sign out, then GitHub again: the passkey is the second step.
-  await page.getByTestId("sign-out").click();
-  // Claimed: straight to Sign In, no welcome.
-  await expect(page.getByTestId("signin")).toBeVisible();
+  await signOut();
   await page.getByTestId("github").click();
-  await expect(page.getByTestId("passkey")).toBeVisible();
-  await page.getByTestId("passkey-go").click();
-  await expect(page.getByTestId("project-title")).toHaveText("Billing web");
+  await page.getByTestId("passkey").getByTestId("passkey-go").click();
+  await expect(page.getByTestId("project-name-capsule")).toContainText("Billing web");
 
   // Without the passkey: a recovery code, once.
-  await page.goto(`${b.url}/settings/accounts`);
-  await page.getByTestId("sign-out").click();
-  await page.getByTestId("github").click();
-  await page.getByRole("button", { name: "Use Recovery Code" }).click();
-  await page.getByRole("textbox", { name: "Recovery code" }).fill(code);
-  await page.getByTestId("passkey-go").click();
-  await expect(page.getByTestId("project-title")).toHaveText("Billing web");
-  await page.goto(`${b.url}/settings/accounts`);
-  await page.getByTestId("sign-out").click();
-  await page.getByTestId("github").click();
-  await page.getByRole("button", { name: "Use Recovery Code" }).click();
-  await page.getByRole("textbox", { name: "Recovery code" }).fill(code);
-  await page.getByTestId("passkey-go").click();
-  await expect(page.getByTestId("passkey").locator(".err")).toBeVisible();
+  await signOut();
+  await recover();
+  await expect(page.getByTestId("project-name-capsule")).toContainText("Billing web");
+  await signOut();
+  await recover();
+  await expect(page.getByTestId("recovery-sheet").getByRole("alert")).toBeVisible();
 });
 
 test("Sign in with Apple claims the account and shows as connected", async ({ page, context, newBroker }) => {

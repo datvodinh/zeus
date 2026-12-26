@@ -1,6 +1,6 @@
-// A project's Files at Mac width (the iPhone's Files, in the Overview's Files tab): Recent, the folders, live; the
-// viewer, rename and move; a delete for good; search by name and by line. The project has a repository, so git keeps
-// the history: no Versions, no Recently Deleted and no conflict copies.
+// A project's Files beside its chat: the newest first and live, all of them by folder, a file open beside the chat with
+// rename and move, a delete for good, search by name and by line. The project has a repository, so git keeps the
+// history: no versions, no Recently Deleted and no conflict copies.
 import type { Page } from "@playwright/test";
 import { files } from "../../support/scenarios.ts";
 import { type Broker, expect, test } from "../../support/stack.ts";
@@ -20,98 +20,104 @@ async function seed(broker: Broker): Promise<string> {
 
 const row = (app: Page, name: string) => app.getByTestId("pane").locator(`[data-path$="${name}"]`).first();
 const viewer = (app: Page) => app.getByTestId("file-viewer");
+const folder = (app: Page, name: string) =>
+  app.getByTestId("pane").getByTestId("file-folder").filter({ hasText: name });
 const more = async (app: Page, item: string) => {
   await app.getByTestId("file-more").click();
   await app.getByTestId(item).click();
 };
 
-test("Files lists Recent, the folders in order and stays live; files open in the viewer with rename and move", async ({
+test("Files has the newest first and stays live, All Files has the folders; a file opens beside the chat with rename and move", async ({
   app,
   broker,
 }) => {
   const p = await seed(broker);
   await app.goto(`${broker.url}/p/${p}/files`);
   const pane = app.getByTestId("pane");
-  const root = pane.getByTestId("files-root");
-  await expect(root).toBeVisible();
-  await expect(root.locator(".mh").first()).toHaveText("Recent");
-  await expect(root.locator(".fgrp").first()).toContainText("stripe-dashboard.png");
-  const folders = root.locator(".fgrp").nth(1).getByTestId("file-folder");
-  await expect(folders).toHaveText([/Outputs/, /Uploads/, /invoices/, /Memory/]);
+  const made = pane.getByTestId("files-list").getByTestId("file-row");
+  await expect(made.first()).toContainText("stripe-dashboard.png");
+  await broker.upload(p, "fresh-notes.md", { text: "# Fresh\n" });
+  await expect(made.first()).toContainText("fresh-notes.md");
+
+  await pane.getByTestId("all-files").click();
+  await expect(pane.getByTestId("files-root").getByTestId("file-folder")).toHaveText([
+    /Outputs/,
+    /Uploads/,
+    /invoices/,
+    /Memory/,
+  ]);
   await expect(pane.getByTestId("files-deleted")).toHaveCount(0);
 
-  // A new file appears at once, in Recent.
-  await broker.upload(p, "fresh-notes.md", { text: "# Fresh\n" });
-  await expect(root.locator(".fgrp").first()).toContainText("fresh-notes.md");
-
-  // The viewer: Markdown, text, an image and a PDF, each over the window.
-  await folders.filter({ hasText: "Outputs" }).click();
-  await expect(pane.getByTestId("files-folder")).toBeVisible();
+  // Markdown, a table, a picture and a PDF, each beside the chat.
+  await folder(app, "Outputs").click();
   await row(app, "currency-fix-plan.md").click();
   await expect(viewer(app).getByTestId("file-markdown")).toContainText("Currency fix plan");
-  await expect(app.getByTestId("file-status")).toContainText("Coordinator · Outputs · v2");
+  await expect(viewer(app)).toContainText("v2, Coordinator");
   await app.getByTestId("file-more").click();
   await expect(app.getByTestId("file-rename")).toBeVisible();
   await expect(app.getByTestId("file-versions")).toHaveCount(0);
   await app.keyboard.press("Escape");
-  await expect(app.getByTestId("file-more-menu")).toHaveCount(0);
-  await app.keyboard.press("Escape");
-  await expect(viewer(app)).toHaveCount(0);
+  await viewer(app).getByTestId("back").click();
   await expect(viewer(app)).toHaveCount(0);
 
   await row(app, "refunds.csv").click();
-  await expect(viewer(app).getByTestId("file-text")).toContainText("Acme,812.40");
+  await expect(viewer(app).getByTestId("file-table")).toContainText("812.40");
   await more(app, "file-rename");
   await app.getByTestId("file-rename-field").fill("refunds-october.csv");
-  await app.getByTestId("file-rename-save").click();
-  await expect(app.getByTestId("toast")).toHaveText("Renamed");
+  await app.keyboard.press("Enter");
+  await expect(app.getByTestId("toast")).toContainText("Renamed");
+  await expect(viewer(app).getByTestId("title")).toHaveText("refunds-october.csv");
   await more(app, "file-move");
   await app
     .getByTestId("file-move-to")
     .filter({ hasText: /^invoices$/ })
     .click();
-  await expect(app.getByTestId("toast")).toHaveText("Moved");
-  await expect(app.getByTestId("file-status")).toContainText("invoices");
+  await expect(app.getByTestId("toast")).toContainText("Moved to invoices");
   await expect
     .poll(async () => (await broker.files(p)).some((f) => f.path === "invoices/refunds-october.csv"))
     .toBe(true);
-  await app.getByTestId("file-close").click();
 
-  await pane.getByRole("button", { name: "Up" }).click();
+  await app.goto(`${broker.url}/p/${p}/files`);
   await row(app, "stripe-dashboard.png").click();
   await expect(viewer(app).getByTestId("file-image").locator("img")).toBeVisible();
-  await app.keyboard.press("Escape");
+  await viewer(app).getByTestId("back").click();
   await broker.upload(p, "receipt.pdf", { text: "%PDF-1.4\n%%EOF\n" });
   await row(app, "receipt.pdf").click();
   await expect(viewer(app).getByTestId("file-pdf")).toBeVisible();
-  await app.getByTestId("file-close").click();
 });
 
-test("Delete is for good; a later write wins with no conflict copy; Memory is read only", async ({
+test("Delete is for good once Undo has gone; a later write wins with no conflict copy; Memory is read only", async ({
   app,
   broker,
 }) => {
   const p = await seed(broker);
-  await app.goto(`${broker.url}/p/${p}/files`);
+  await app.goto(`${broker.url}/p/${p}/files/all/invoices`);
   const pane = app.getByTestId("pane");
-  await pane.getByTestId("file-folder").filter({ hasText: "invoices" }).click();
+  await expect(row(app, "totals.md")).toBeVisible();
   await expect(pane.getByTestId("file-conflict")).toHaveCount(0);
   await row(app, "totals.md").click();
   await expect(viewer(app)).toContainText("Total 2,140.81");
-  await app.getByTestId("file-close").click();
+  await viewer(app).getByTestId("back").click();
 
   await row(app, "october.md").click();
   await more(app, "file-delete");
   await expect(viewer(app)).toHaveCount(0);
-  await expect(app.getByTestId("toast")).toHaveText("Deleted");
+  await expect(app.getByTestId("toast")).toContainText("Deleted");
+  await expect(row(app, "october.md")).toHaveCount(0);
+  await app.getByTestId("toast").getByRole("button", { name: "Undo" }).click();
+  await expect(row(app, "october.md")).toBeVisible();
+  await app.evaluate(() => localStorage.setItem("e2eUndoSeconds", "0.5"));
+  await row(app, "october.md").click({ button: "right" });
+  await app.getByTestId("hold-delete-file").click();
+  await expect(row(app, "october.md")).toHaveCount(0);
   await expect
     .poll(async () => (await broker.files(p)).some((f) => f.path === "invoices/october.md"))
     .toBe(false);
-  await pane.getByRole("button", { name: "Up" }).click();
-  await expect(pane.getByTestId("files-deleted")).toHaveCount(0);
 
-  await pane.getByTestId("file-folder").filter({ hasText: "Memory" }).click();
-  await expect(pane.getByTestId("files-folder")).toContainText("Read only");
+  await app.goto(`${broker.url}/p/${p}/files/all`);
+  await folder(app, "Memory").click();
+  await expect(pane.getByTestId("files-folder")).toBeVisible();
+  await expect(pane.getByTestId("add-file")).toHaveCount(0);
   await pane.getByRole("button", { name: /Rules/ }).click();
   await app.getByTestId("file-more").click();
   await expect(app.getByTestId("file-download")).toBeVisible();
@@ -119,49 +125,32 @@ test("Delete is for good; a later write wins with no conflict copy; Memory is re
   await expect(app.getByTestId("file-rename")).toHaveCount(0);
 });
 
-test("search finds names and lines; a line opens the file there; backspacing the token searches every project", async ({
+test("search finds names and lines, a line opens the file there, and what you ask beside it goes with the file", async ({
   app,
   broker,
 }) => {
-  const asked: string[] = [];
-  app.on("websocket", (ws) =>
-    ws.on("framesent", (f) => {
-      if (String(f.payload).includes("filesSearch")) asked.push(String(f.payload));
-    }),
-  );
   const p = await seed(broker);
-  await app.goto(`${broker.url}/p/${p}/files`);
+  // The search field shows once there is more than a glance's worth.
+  for (const n of [1, 2, 3, 4, 5]) await broker.upload(p, `note-${n}.txt`, { text: `Note ${n}\n` });
+  await app.goto(`${broker.url}/p/${p}/files/all`);
   const pane = app.getByTestId("pane");
-  await pane.getByTestId("files-search").click();
-  await expect(pane.getByTestId("search-token")).toHaveText("Billing web");
-  const field = pane.getByTestId("file-search").getByRole("textbox", { name: "Search" });
+  const field = pane.getByTestId("files-search");
   await field.fill("refunds");
   await expect(pane.getByTestId("search-file").filter({ hasText: "refunds.csv" })).toContainText("Outputs");
   await field.fill("acct");
   const line = pane.getByTestId("search-file-line").filter({ hasText: "currency-fix-plan.md" });
-  await expect(line).toContainText("Outputs · line 6");
-  await expect(line.locator("b")).toHaveText("acct");
+  await expect(line).toContainText("line 6");
+  await expect(line.locator("b.hit")).toHaveText("acct");
   await line.click();
   await expect(viewer(app).getByTestId("file-markdown")).toContainText("Currency fix plan");
   await expect(viewer(app).locator(".at")).toContainText("acct_1Nx");
 
-  // Ask in Chat: the file goes on the composer and with the next message.
-  await app.getByTestId("file-ask").click();
-  await expect(app).toHaveURL(new RegExp(`/p/${p}$`));
-  await expect(app.getByTestId("tray-item")).toContainText("currency-fix-plan.md");
-  const box = app.getByRole("textbox", { name: "Message" });
+  const box = app.getByRole("textbox", { name: "Ask about it" });
   await box.fill("Check this plan");
   await box.press("Enter");
   await expect(app.getByTestId("sent-file").filter({ hasText: "currency-fix-plan.md" })).toBeVisible({
     timeout: 30_000,
   });
-  await expect(app.getByTestId("composer-tray")).toHaveCount(0);
-
-  // Backspacing the token asks every project (the broker's answer across computers is a gap, gaps.md).
-  await app.goto(`${broker.url}/p/${p}/files`);
-  await pane.getByTestId("files-search").click();
-  await field.press("Backspace");
-  await expect(pane.getByTestId("search-token")).toHaveCount(0);
-  await field.fill("invoice");
-  await expect.poll(() => asked.at(-1) ?? "").toContain('"filesSearch":{"query":"invoice","limit":20}');
+  await expect(app.getByTestId("you-message").filter({ hasText: "Check this plan" })).toBeVisible();
+  await expect(viewer(app)).toBeVisible();
 });

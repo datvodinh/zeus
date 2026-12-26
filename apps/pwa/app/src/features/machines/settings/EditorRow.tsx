@@ -1,6 +1,6 @@
 import type { Machine } from "@app/protocol";
+import { Row } from "@app/ui";
 import { useState } from "react";
-import { MCell } from "../../../components/form/MCell.tsx";
 import { PasskeySheet } from "../../../components/form/PasskeySheet.tsx";
 import { Popup } from "../../../components/form/Popup.tsx";
 import { InstallEditorSheet, ServerEditorSheet } from "./EditorSheets.tsx";
@@ -8,7 +8,8 @@ import { SettingCell } from "./SettingCell.tsx";
 import { editorName, standing, values } from "./settingRow.ts";
 import type { Change } from "./WorkerSettings.tsx";
 
-/** The editor a worker offers. On is a terminal there, so it confirms with your passkey; off asks nothing. */
+const testId = "setting-editor";
+
 export function EditorRow({
   m,
   send,
@@ -25,16 +26,14 @@ export function EditorRow({
   const row = standing(m, "editor");
   const found = m.settings?.editors ?? [];
   const mine = row !== "locked" && row !== "local";
-  const testId = "setting-editor";
 
-  if (mine && m.os === "windows")
-    return <MCell label="Editor" value="Not available on Windows" testId={testId} />;
   if (mine && !m.settings?.editorAddress)
     return (
       <>
-        <MCell
+        <Row
           label="Editor"
           value="Not set up on the server"
+          go
           onClick={() => setHelp("server")}
           testId={testId}
         />
@@ -44,11 +43,12 @@ export function EditorRow({
   if (mine && found.length === 0 && now === "off")
     return (
       <>
-        <MCell label="Editor" value="Not installed" onClick={() => setHelp("install")} testId={testId} />
-        {help === "install" && <InstallEditorSheet name={m.name} onClose={() => setHelp("")} />}
+        <Row label="Editor" value="Not installed" go onClick={() => setHelp("install")} testId={testId} />
+        {help === "install" && (
+          <InstallEditorSheet name={m.name} windows={m.os === "windows"} onClose={() => setHelp("")} />
+        )}
       </>
     );
-  // One that you chose and that is gone from there stays in the menu, or the menu would show another as chosen.
   const names = ["off", ...found, ...(now === "off" || found.includes(now) ? [] : [now])];
   return (
     <>
@@ -60,7 +60,7 @@ export function EditorRow({
         testId={testId}
         control={
           <Popup
-            label="Editor"
+            label={row === "applying" ? "Editor, on its way" : "Editor"}
             value={now}
             options={names.map((n) => ({
               value: n,
@@ -74,13 +74,14 @@ export function EditorRow({
       />
       {asking && (
         <PasskeySheet
-          title={`Turn on the editor on ${m.name}?`}
+          title={m.name}
+          question="Turn on the editor?"
           testId="editor-on"
           send={() => send({ editor: asking })}
           onClose={() => setAsking("")}
         >
           {asking === "vscode" && (
-            <p className="l2">You accept Microsoft's license for the VS Code server.</p>
+            <p className="lead t-sub t2">You accept Microsoft’s license for the VS Code server.</p>
           )}
         </PasskeySheet>
       )}

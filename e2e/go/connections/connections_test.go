@@ -120,18 +120,19 @@ func TestAConnectionHoldsSeveralValuesWithADescription(t *testing.T) {
 		t.Fatalf("runs %v", runs)
 	}
 	m.Proc.Stop()
-	// The project's computer learns who is connected from the broker's mirror: it answers the raw daemon once it saw
-	// the worker go and come back.
 	app.Wait("fleet", 20*time.Second, "the worker is off", func(ev *pb.StreamEvent) bool {
 		return ev.Kind == "computer.offline" && ev.GetComputer().GetMachine().GetName() == "worker"
 	})
 	raw := m.Raw(b)
-	stack.Eventually(t, 10*time.Second, "the project's computer sees the worker back", func() bool {
-		_, err := raw.Try(&pb.Request_LeaseGet{LeaseGet: &pb.LeaseGet{Run: runs[0].Id}})
-		return err == nil
-	})
-	lease := func() map[string]string {
-		return raw.Do(&pb.Request_LeaseGet{LeaseGet: &pb.LeaseGet{Run: runs[0].Id}}).GetLease().GetEnv()
+	lease := func() (env map[string]string) {
+		// The project's computer learns who is connected from the broker's mirror. It answers the raw daemon until it sees
+		// the worker go, and again once it saw it come back.
+		stack.Eventually(t, 10*time.Second, "a lease", func() bool {
+			res, err := raw.Try(&pb.Request_LeaseGet{LeaseGet: &pb.LeaseGet{Run: runs[0].Id}})
+			env = res.GetLease().GetEnv()
+			return err == nil
+		})
+		return env
 	}
 	if env := lease(); len(env) != 2 || env["STRIPE_API_KEY"] != apiKey || env["STRIPE_WEBHOOK_SECRET"] != webhook {
 		t.Fatalf("the lease holds %d variables, want both values", len(env))

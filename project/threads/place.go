@@ -2,13 +2,10 @@ package threads
 
 import (
 	"context"
-	"errors"
 	"slices"
 	"strings"
 	"time"
 
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"example.com/app/project/agents"
@@ -22,25 +19,24 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// Place finds a computer for a thread and assigns a run, or pauses the thread with the reason and the fix.
-//
-// A thread has one active run: Place does nothing while one exists, and the runs_one_active index refuses a second
-// one from a caller that raced past the check.
-func (s *Hub) Place(ctx context.Context, t store.Thread, avoid []string, resumePrompt string) {
-	s.place(ctx, t, avoid, resumePrompt)
+// Place finds a computer for a thread and assigns a run, or pauses the thread with the reason and the fix. A thread has
+// one active run: Place does nothing while one exists.
+func (s *Hub) Place(ctx context.Context, t store.Thread, avoid []string) {
+	free := s.alone(t.ID)
+	defer free()
+	s.place(ctx, t, avoid)
 }
 
-// place is Place; it says true when it did nothing because the thread already has a run, which then does not carry
-// resumePrompt. An agent with a journal is not told it when the journal has what it is about (newRun).
-func (s *Hub) place(ctx context.Context, t store.Thread, avoid []string, resumePrompt string) (taken bool) {
+// place is Place for who has the thread alone.
+func (s *Hub) place(ctx context.Context, t store.Thread, avoid []string) {
 	if _, err := s.q.ActiveRunForThread(ctx, t.ID); err == nil {
-		return true
+		return
 	}
 	needs := NeedsFromJSON(t.Needs)
-	cands, err := s.candidates(ctx)
+	cands, err := s.Candidates(ctx)
 	if err != nil {
 		s.logger.Error("candidates", "err", err)
-		return false
+		return
 	}
 	prefer := needs.Prefer
 	// Resuming on the same machine keeps the harness session.
@@ -67,11 +63,15 @@ func (s *Hub) place(ctx context.Context, t store.Thread, avoid []string, resumeP
 	d, state := s.placeAllowed(ctx, t, needs, req, cands)
 	if d.Paused {
 		if t.State == state && t.Reason == d.Reason && t.Fix == d.Fix {
-			return false
+			return
 		}
-		t = s.set(ctx, store.SetThreadStateParams{ID: t.ID, State: state, Reason: d.Reason, Fix: d.Fix, InTurn: pgtype.Bool{Valid: true}})
-		// What it waits for may have come before it was among the threads that wait, so it looks again.
-		return t.State == state && s.place(ctx, t, avoid, resumePrompt)
+		waits := store.SetThreadStateParams{ID: t.ID, State: state, Reason: d.Reason, Fix: d.Fix, InTurn: pgtype.Bool{Valid: true}}
+		if t, err = s.q.SetThreadState(ctx, waits); err == nil {
+			s.EmitState(ctx, t)
+			// What it waits for may have come before it was among the threads that wait, so it looks again.
+			s.place(ctx, t, avoid)
+		}
+		return
 	}
 	harness := d.Harness
 	if t.Harness == "" {
@@ -91,21 +91,14 @@ func (s *Hub) place(ctx context.Context, t store.Thread, avoid []string, resumeP
 		s.host.Emit(ctx, eventlog.ThreadStream(t.ID), line)
 	}
 	m, _ := s.q.GetMachine(ctx, d.Machine)
-	pr, _ := s.q.GetProject(ctx, t.ProjectID)
-	run, err := s.newRun(ctx, t, store.CreateRunParams{ID: ids.New("r"), ThreadID: t.ID, MachineID: pgval.PText(d.Machine), State: "queued", Harness: harness, Model: model, Core: coreFor(pr, m, harness)}, resumePrompt)
+	run, err := s.newRun(ctx, t, store.CreateRunParams{ID: ids.New("r"), ThreadID: t.ID, MachineID: pgval.PText(d.Machine), State: "queued", Harness: harness, Model: model})
 	if err != nil {
-		var pe *pgconn.PgError
-		if errors.As(err, &pe) && pe.ConstraintName == "runs_one_active" {
-			return true
-		}
 		s.logger.Error("create run", "err", err)
-		return false
+		return
 	}
 	s.MachineChanged(ctx, d.Machine)
-	s.SetTurn(ctx, t.ID, "working", true)
 	s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "run:" + run.ID, Body: &pb.StreamEvent_RunPlaced{RunPlaced: &pb.RunPlaced{Run: RunPB(run, m.Name), Reason: d.Reason}}})
 	s.assign(ctx, run, t)
-	return false
 }
 
 // WaitsForMachine starts the reason of a thread that waits for you to allow a machine.
@@ -193,60 +186,63 @@ func (s *Hub) setNeeds(ctx context.Context, thread string, n *pb.Needs) {
 // EndAccess takes machines back from a project: always left its list, once lose every Allow Once. A thread running
 // on a machine it may no longer use stops there and moves to one it may use, or waits for one.
 func (s *Hub) EndAccess(ctx context.Context, project string, always, once []string) {
-	s.placeMu.Lock()
-	defer s.placeMu.Unlock()
-	pr, err := s.q.GetProject(ctx, project)
-	if err != nil {
-		return
-	}
 	s.Inbox.DropOnce(ctx, project, once)
 	ts, _ := s.q.ListThreadsByState(ctx, []string{"working", "needs_you", "review_ready", "paused", "failed"})
 	for _, t := range ts {
-		if t.ProjectID != project {
-			continue
+		if t.ProjectID == project {
+			s.endAccess(ctx, t.ID, always, once)
 		}
-		n := NeedsFromJSON(t.Needs)
-		if kept := slices.DeleteFunc(slices.Clone(n.Granted), func(m string) bool { return slices.Contains(once, m) }); len(kept) != len(n.Granted) {
-			n.Granted = kept
-			s.setNeeds(ctx, t.ID, n)
-		}
-		r, err := s.q.ActiveRunForThread(ctx, t.ID)
-		on := pgval.Text(r.MachineID)
-		if err != nil || !slices.Contains(slices.Concat(always, once), on) || slices.Contains(slices.Concat(pr.Machines, n.Granted, []string{pr.CoordinatorMachine}), on) {
-			continue
-		}
-		s.StopRun(ctx, on, r.ID, "access ended")
-		s.MoveRun(ctx, r, "you ended its access to "+s.MachineName(ctx, on))
 	}
 }
 
-// assign pushes a queued run to its machine, with the words it was created with.
+func (s *Hub) endAccess(ctx context.Context, thread string, always, once []string) {
+	free := s.alone(thread)
+	defer free()
+	t, err := s.q.GetThread(ctx, thread)
+	if err != nil {
+		return
+	}
+	pr, err := s.q.GetProject(ctx, t.ProjectID)
+	if err != nil {
+		return
+	}
+	n := NeedsFromJSON(t.Needs)
+	if kept := slices.DeleteFunc(slices.Clone(n.Granted), func(m string) bool { return slices.Contains(once, m) }); len(kept) != len(n.Granted) {
+		n.Granted = kept
+		s.setNeeds(ctx, t.ID, n)
+	}
+	r, err := s.q.ActiveRunForThread(ctx, t.ID)
+	on := pgval.Text(r.MachineID)
+	if err != nil || !slices.Contains(slices.Concat(always, once), on) || slices.Contains(slices.Concat(pr.Machines, n.Granted, []string{pr.CoordinatorMachine}), on) {
+		return
+	}
+	s.move(ctx, r.ID, "you ended its access to "+s.MachineName(ctx, on))
+}
+
+// assign pushes a queued run to its machine once it has its agent.
 func (s *Hub) assign(ctx context.Context, run store.Run, t store.Thread) {
 	d := s.online.Get(pgval.Text(run.MachineID))
 	if d == nil {
 		return
 	}
-	pr, _ := s.q.GetProject(ctx, t.ProjectID)
-	resume := ""
-	// Only the same agent on the same computer can open the earlier session.
-	if prev, err := s.previousRun(ctx, t.ID, run.ID); err == nil && pgval.Text(prev.MachineID) == pgval.Text(run.MachineID) && prev.Harness == run.Harness {
-		resume = prev.NativeSession
+	j, err := s.give(ctx, t, run)
+	if err != nil {
+		s.logger.Error("give a run its agent", "run", run.ID, "err", err)
 	}
+	if j == nil {
+		return // it stays queued
+	}
+	stay := &pb.AgentStay{Lines: j.N, Items: j.Mail}
+	if j.N == 0 {
+		stay.Session = s.session(ctx, run)
+	}
+	pr, _ := s.q.GetProject(ctx, t.ProjectID)
 	if _, err := s.SetRunState(ctx, run.ID, "starting"); err != nil {
 		return
 	}
 	ra := &pb.RunAssigned{
-		Run: RunPB(run, d.Name()), Thread: PB(t), Prompt: run.Prompt, ResumeSession: resume,
+		Run: RunPB(run, d.Name()), Thread: PB(t), Agent: stay,
 		ProjectInstructions: s.State.Instructions(ctx, pr), Checkpoint: s.Checkpoints.For(ctx, t, run),
-	}
-	if run.Core == durable {
-		j, err := s.Journals.Read(ctx, t.ID)
-		if err != nil {
-			s.logger.Error("read an agent's journal", "run", run.ID, "err", err)
-			_, _ = s.SetRunState(ctx, run.ID, "queued")
-			return
-		}
-		ra.Prompt, ra.ResumeSession, ra.Agent = "", "", &pb.AgentStay{Lines: j.N, Items: j.Mail}
 	}
 	// A thread in the project's own repository starts from its integration branch.
 	if repo := strings.ToLower(strings.TrimSuffix(NeedsFromJSON(t.Needs).GetRepo(), ".git")); pr.Repository != "" && repo == pr.Repository {
@@ -257,7 +253,7 @@ func (s *Hub) assign(ctx context.Context, run store.Run, t store.Thread) {
 	}
 	if run.Harness == "script" {
 		sc := s.Schedules.OfThread(ctx, t.ID)
-		ra.Prompt, ra.ResumeSession, ra.TimeoutS = t.Goal, "", sc.TimeoutS
+		ra.TimeoutS = sc.TimeoutS
 		if m, err := s.q.GetMachine(ctx, pgval.Text(run.MachineID)); err == nil {
 			f := computers.FactsOf(m)
 			ra.Sandbox = sc.Runtime == "sandbox" || (sc.Runtime == "" && f.Sandbox)
@@ -272,21 +268,18 @@ func (s *Hub) assign(ctx context.Context, run store.Run, t store.Thread) {
 	}
 }
 
-func (s *Hub) previousRun(ctx context.Context, thread, except string) (store.Run, error) {
-	rs, err := s.q.ListRuns(ctx, thread)
-	if err != nil {
-		return store.Run{}, err
+// session is the one that knows all that was done in a thread before its agent had a journal. Only the same agent on the
+// same computer can open it.
+func (s *Hub) session(ctx context.Context, run store.Run) string {
+	was, err := s.q.LastRunWithSession(ctx, run.ThreadID)
+	if err != nil || was.MachineID != run.MachineID || was.Harness != run.Harness {
+		return ""
 	}
-	for _, r := range slices.Backward(rs) {
-		if r.ID != except {
-			r := r
-			return store.Run{ID: r.ID, MachineID: r.MachineID, Harness: r.Harness, NativeSession: r.NativeSession, Summary: r.Summary}, nil
-		}
-	}
-	return store.Run{}, pgx.ErrNoRows
+	return was.NativeSession
 }
 
-func (s *Hub) candidates(ctx context.Context) ([]placement.Machine, error) {
+// Candidates are the machines as placement sees them.
+func (s *Hub) Candidates(ctx context.Context) ([]placement.Machine, error) {
 	rows, err := s.q.ListMachines(ctx)
 	if err != nil {
 		return nil, err
@@ -313,7 +306,7 @@ func (s *Hub) candidates(ctx context.Context) ([]placement.Machine, error) {
 		out = append(out, placement.Machine{
 			ID: m.ID, Name: m.Name, Role: m.Role, OS: m.Os, Apps: f.Apps, Harnesses: has, Repos: f.Repos,
 			Secrets: f.Secrets, Online: online, Approved: m.Status == "approved", Running: int(busy), Capacity: capacity,
-			Sandbox: f.Sandbox, HostScripts: f.HostScripts, NoKey: noKey,
+			Sandbox: f.Sandbox, HostScripts: f.HostScripts, NoKey: noKey, Old: !f.AllAgents,
 		})
 	}
 	return out, nil

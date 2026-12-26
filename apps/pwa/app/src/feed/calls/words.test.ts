@@ -1,18 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { item, toolItem } from "../../test/feedItems.ts";
 import { type Entry, fold } from "./group.ts";
-import {
-  clockOf,
-  durationOf,
-  lineWords,
-  objectOf,
-  resultOf,
-  shown,
-  span,
-  summary,
-  tense,
-  titleOf,
-} from "./words.ts";
+import { changedOf, failureOf, lineWords, objectOf, shown, summary, tense, titleOf } from "./words.ts";
 
 const cmd = (command: string, over: Parameters<typeof toolItem>[0] = {}) =>
   toolItem({ native: "Bash", category: "execute", input: JSON.stringify({ command }), ...over });
@@ -73,15 +62,19 @@ describe("what a group did, in counts", () => {
 });
 
 describe("the line", () => {
-  test("failed calls are counted in red, also while another runs", () => {
+  test("one step is its title, more are counted in the chat and summed up in a thread", () => {
+    expect(lineWords(entries(edit("a.ts")), idle, true)?.words).toBe("Edited a.ts");
+    const three = entries(edit("a"), edit("b"), cmd("x"));
+    expect(lineWords(three, idle, true)?.words).toBe("Ran 3 steps");
+    expect(lineWords(three, idle, false)?.words).toBe("Edited 2 files, ran 1 command");
+  });
+
+  test("failed calls are counted, and a call that still runs is not in the line yet", () => {
     const bad = cmd("x", { exitCode: 1 });
-    expect(lineWords(entries(edit("a"), bad), idle)?.failed).toBe("1 failed");
-    expect(
-      lineWords(entries(bad, toolItem({ status: "failed" }), cmd("y", { status: "in_progress" })), live),
-    ).toMatchObject({
-      running: true,
-      failed: "2 failed",
-    });
+    expect(lineWords(entries(bad), idle, true)?.failed).toBe("failed");
+    const row = entries(bad, toolItem({ status: "failed" }), cmd("y", { status: "in_progress" }));
+    expect(lineWords(row, live, true)).toEqual({ words: "Ran 2 steps", failed: "2 failed" });
+    expect(lineWords(entries(cmd("y", { status: "in_progress" })), live, true)).toBeNull();
   });
 
   test("thoughts alone say how long they took together", () => {
@@ -89,14 +82,14 @@ describe("the line", () => {
     const b = { ...item("thought", { text: "b" }), tsMs: 4000 };
     const end = { ...item("agent", { text: "so" }), tsMs: 6000 };
     const row = fold([a, b, end], true)[0];
-    expect(row?.type === "calls" && lineWords(row.entries, idle)?.words).toBe("Thought for 6s");
+    expect(row?.type === "calls" && lineWords(row.entries, idle, false)?.words).toBe("Thought for 6 s");
   });
 
   test("a thought still open draws no line while the turn runs, and one second once it ended", () => {
     const es = entries({ ...item("thought", { text: "a" }), tsMs: 0 });
-    expect(lineWords(es, live)).toBeNull();
+    expect(lineWords(es, live, false)).toBeNull();
     expect(shown(es, live)).toHaveLength(0);
-    expect(lineWords(es, idle)?.words).toBe("Thought for 1s");
+    expect(lineWords(es, idle, false)?.words).toBe("Thought for 1 s");
   });
 });
 
@@ -118,26 +111,13 @@ describe("a call's facts", () => {
     expect(objectOf(toolItem({ category: "mcp", input: "{not json" }))).toBe("");
   });
 
-  test("its result in a word: the lines it changed, the tests it counted, its exit code", () => {
-    expect(
-      resultOf(toolItem({ content: [{ type: "diff", text: "", path: "a", diff: "-old\n+new\n+more" }] })),
-    ).toBe("+2 −1");
-    expect(resultOf(cmd("x", { output: "2 failed, 10 passed" }))).toBe("2 failed");
-    expect(resultOf(cmd("x", { output: "12 passed in 3s" }))).toBe("12 passed");
-    expect(resultOf(cmd("x", { exitCode: 3 }))).toBe("exit 3");
-    expect(resultOf(toolItem({ status: "failed" }))).toBe("failed");
-    expect(resultOf(cmd("x"))).toBe("");
-  });
-
-  test("times as the page writes them", () => {
-    expect(span(400)).toBe("1s");
-    expect(span(14_000)).toBe("14s");
-    expect(span(372_000)).toBe("6m 12s");
-    expect(span(3_840_000)).toBe("1h 4m");
-    expect(durationOf(300)).toBe("300 ms");
-    expect(durationOf(4200)).toBe("4.2 s");
-    expect(durationOf(72_000)).toBe("1m 12s");
-    expect(clockOf(2000)).toBe("0:02");
-    expect(clockOf(65_000)).toBe("1:05");
+  test("the lines it changed, and why it failed", () => {
+    const diff = "-old\n+new\n+more";
+    expect(changedOf(toolItem({ content: [{ type: "diff", text: "", path: "a", diff }] }))).toBe("+2 −1");
+    expect(changedOf(cmd("x"))).toBe("");
+    expect(failureOf(cmd("x", { exitCode: 1, output: "2 failed, 10 passed" }))).toBe("2 failed");
+    expect(failureOf(cmd("x", { exitCode: 3 }))).toBe("Failed");
+    expect(failureOf(toolItem({ status: "failed" }))).toBe("Failed");
+    expect(failureOf(cmd("x", { output: "0 failed" }))).toBe("");
   });
 });

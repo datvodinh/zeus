@@ -1,235 +1,191 @@
 import type { Schedule } from "@app/protocol";
-import { Segmented, Sheet } from "@app/ui";
+import { Button, Row, Sheet } from "@app/ui";
 import { useState } from "react";
-import { Field } from "../../components/form/Field.tsx";
-import { Grp } from "../../components/form/Grp.tsx";
-import { MCell } from "../../components/form/MCell.tsx";
+import { InputRow } from "../../components/form/InputRow.tsx";
 import { Popup } from "../../components/form/Popup.tsx";
-import { SheetFoot } from "../../components/form/SheetFoot.tsx";
 import { useClient, useView } from "../../hooks/useClient.ts";
+import { useProjects } from "../../hooks/useProjects.ts";
 import { toast } from "../../lib/toast.ts";
-import { notifyWord } from "./words.ts";
+import { RhythmRows } from "./RhythmRows.tsx";
+import { daily, timesOf } from "./rhythm.ts";
+import { tellWord } from "./words.ts";
 
-const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const LONGEST = 48;
+const limits = ["60", "300", "600", "1800", "3600"];
+const kinds = [
+  { value: "agent", label: "An agent" },
+  { value: "script", label: "A script" },
+];
+
+export function nameFrom(words: string): string {
+  const line =
+    words
+      .trim()
+      .split("\n")[0]
+      ?.replace(/[.!?:;,\s]+$/, "") ?? "";
+  if (line.length <= LONGEST) return line;
+  const end = line.lastIndexOf(" ", LONGEST);
+  return line.slice(0, end > 0 ? end : LONGEST);
+}
 
 export function NewScheduleSheet({
   project,
   onClose,
   onSaved,
 }: {
-  project: string;
+  project?: string;
   onClose: () => void;
   onSaved: (s: Schedule) => void;
 }) {
   const c = useClient();
-  const fleet = useView(["fleet"], (c) => c.core.fleet());
+  const { projects } = useProjects();
+  const fleet = useView(["fleet"], (x) => x.core.fleet());
+  const [into, setInto] = useState(project ?? projects[0]?.id ?? "");
+  const [words, setWords] = useState("");
   const [name, setName] = useState("");
-  const [kind, setKind] = useState(0);
-  const [what, setWhat] = useState("");
-  const [when, setWhen] = useState("daily");
-  const [time, setTime] = useState("08:00");
-  const [day, setDay] = useState("1");
-  const [every, setEvery] = useState("15m");
-  const [cron, setCron] = useState("0 8 * * *");
+  const [kind, setKind] = useState("agent");
+  const [rhythm, setRhythm] = useState(daily);
   const [machine, setMachine] = useState("");
-  const [timeout, setTimeout_] = useState("600");
+  const [limit, setLimit] = useState("600");
   const [notify, setNotify] = useState("on_failure");
+  const [more, setMore] = useState(false);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
-  const [h, m] = time.split(":").map((x) => Number(x));
-  const cronOf = () => {
-    if (when === "daily") return `${m ?? 0} ${h ?? 8} * * *`;
-    if (when === "weekdays") return `${m ?? 0} ${h ?? 8} * * 1-5`;
-    if (when === "weekly") return `${m ?? 0} ${h ?? 8} * * ${day}`;
-    if (when === "cron") return cron.trim();
-    return "";
-  };
+  const script = kind === "script";
+  const called = name.trim() || nameFrom(words);
   const save = async () => {
     setBusy(true);
     setErr("");
     try {
-      const sc = await c.call(
+      const s = await c.call(
         "scheduleSet",
         {
           schedule: {
-            name: name.trim(),
-            project,
-            kind: kind === 0 ? "script" : "agent",
-            run: kind === 0 ? what.trim() : "",
-            goal: kind === 1 ? what.trim() : "",
-            cron: when === "every" ? "" : cronOf(),
-            every: when === "every" ? every : "",
+            name: called,
+            project: into,
+            kind,
+            run: script ? words.trim() : "",
+            goal: script ? "" : words.trim(),
+            ...timesOf(rhythm),
             tz: Intl.DateTimeFormat().resolvedOptions().timeZone,
             machine,
-            timeoutS: Number(timeout),
+            timeoutS: Number(limit),
             notify,
           },
         },
         "schedule",
       );
-      toast(sc.state === "pending_approval" ? "Waiting for approval in the Inbox" : "Schedule saved");
-      onSaved(sc);
+      toast(s.state === "pending_approval" ? "It waits for you in the Inbox" : `${s.name} is scheduled`);
+      onSaved(s);
     } catch (e) {
       setErr((e as Error).message);
-    } finally {
       setBusy(false);
     }
   };
-  const machines = fleet.machines.filter((x) => x.status === "approved");
   return (
-    <Sheet title="New Schedule" onClose={onClose}>
-      <div className="col" style={{ gap: 14 }} data-testid="new-schedule-sheet">
-        <Field label="Name">
-          <input
-            className="field-in"
-            aria-label="Name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            data-testid="schedule-name"
-            autoFocus
-          />
-        </Field>
-        <Field label="Runs">
-          <div style={{ width: 300 }}>
-            <Segmented options={["Script", "Agent"]} selected={kind} onSelect={setKind} label="Runs" />
-          </div>
-        </Field>
-        <Field label={kind === 0 ? "Script" : "Goal"}>
-          <input
-            className={`field-in ${kind === 0 ? "mono" : ""}`}
-            aria-label={kind === 0 ? "Script" : "Goal"}
-            value={what}
-            onChange={(e) => setWhat(e.target.value)}
-            data-testid="schedule-what"
-          />
-        </Field>
-        <Grp>
-          <MCell
-            label="When"
+    <Sheet
+      title="New Schedule"
+      onClose={onClose}
+      testId="new-schedule-sheet"
+      foot={
+        <Button
+          main
+          wide
+          disabled={!words.trim() || !into || busy}
+          onClick={() => void save()}
+          testId="sheet-primary"
+        >
+          Add Schedule
+        </Button>
+      }
+    >
+      <textarea
+        className={script ? "field mono k-words" : "field k-words"}
+        aria-label={script ? "Script" : "What to do"}
+        placeholder={script ? "mise run backup" : "What should it do?"}
+        value={words}
+        autoFocus
+        onChange={(e) => setWords(e.target.value)}
+        data-testid="schedule-what"
+      />
+      <div className="rows">
+        <RhythmRows value={rhythm} onChange={setRhythm} />
+        {!project && projects.length > 1 && (
+          <Row
+            label="Project"
             right={
               <Popup
-                label="When"
-                value={when}
-                onChange={setWhen}
-                options={[
-                  { value: "daily", label: "Every day" },
-                  { value: "weekdays", label: "Weekdays" },
-                  { value: "weekly", label: "Every week" },
-                  { value: "every", label: "Repeating" },
-                  { value: "cron", label: "Cron" },
-                ]}
-                testId="schedule-when"
+                label="Project"
+                value={into}
+                options={projects.map((p) => ({ value: p.id, label: p.name }))}
+                onChange={setInto}
+                testId="schedule-project"
               />
             }
           />
-          {when === "weekly" && (
-            <MCell
-              label="Day"
-              right={
-                <Popup
-                  label="Day"
-                  value={day}
-                  onChange={setDay}
-                  options={days.map((d, i) => ({ value: String(i), label: d }))}
-                />
-              }
+        )}
+        <Row
+          label="Tell me"
+          right={
+            <Popup
+              label="Tell me"
+              value={notify}
+              options={Object.entries(tellWord).map(([value, label]) => ({ value, label }))}
+              onChange={setNotify}
             />
-          )}
-          {(when === "daily" || when === "weekdays" || when === "weekly") && (
-            <MCell
-              label="Time"
-              right={
-                <input
-                  type="time"
-                  className="field-in"
-                  style={{ flex: "none", width: 110 }}
-                  aria-label="Time"
-                  value={time}
-                  onChange={(e) => setTime(e.target.value)}
-                />
-              }
-            />
-          )}
-          {when === "every" && (
-            <MCell
-              label="Every"
-              right={
-                <Popup
-                  label="Every"
-                  value={every}
-                  onChange={setEvery}
-                  options={["5m", "15m", "30m", "1h", "6h", "12h"].map((v) => ({
-                    value: v,
-                    label: v.replace("m", " min").replace("h", " h"),
-                  }))}
-                />
-              }
-            />
-          )}
-          {when === "cron" && (
-            <MCell
-              label="Cron"
-              right={
-                <input
-                  className="field-in mono"
-                  aria-label="Cron"
-                  value={cron}
-                  onChange={(e) => setCron(e.target.value)}
-                />
-              }
-            />
-          )}
-        </Grp>
-        <Grp>
-          <MCell
+          }
+        />
+        {!more && <Row label="More" go onClick={() => setMore(true)} testId="schedule-options" />}
+      </div>
+      {more && (
+        <div className="rows">
+          <InputRow
+            label="Name"
+            value={name}
+            placeholder={nameFrom(words) || "From the words"}
+            onChange={setName}
+            testId="schedule-name"
+          />
+          <Row
+            label="Runs"
+            right={
+              <Popup label="Runs" value={kind} options={kinds} onChange={setKind} testId="schedule-kind" />
+            }
+          />
+          <Row
             label="Runs on"
             right={
               <Popup
                 label="Runs on"
                 value={machine}
-                onChange={setMachine}
                 options={[
                   { value: "", label: "Any machine" },
-                  ...machines.map((x) => ({ value: x.name, label: x.name })),
+                  ...fleet.machines
+                    .filter((m) => m.status === "approved")
+                    .map((m) => ({ value: m.name, label: m.name })),
                 ]}
+                onChange={setMachine}
               />
             }
           />
-          <MCell
-            label="Timeout"
+          <Row
+            label="Stops after"
             right={
               <Popup
-                label="Timeout"
-                value={timeout}
-                onChange={setTimeout_}
-                options={["60", "300", "600", "1800", "3600"].map((v) => ({
-                  value: v,
-                  label: `${Number(v) / 60} min`,
-                }))}
+                label="Stops after"
+                value={limit}
+                options={limits.map((v) => ({ value: v, label: `${Number(v) / 60} min` }))}
+                onChange={setLimit}
               />
             }
           />
-          <MCell
-            label="Notify"
-            right={
-              <Popup
-                label="Notify"
-                value={notify}
-                onChange={setNotify}
-                options={Object.entries(notifyWord).map(([value, label]) => ({ value, label }))}
-              />
-            }
-          />
-        </Grp>
-        {err && <p className="err">{err}</p>}
-        <SheetFoot
-          onBack={onClose}
-          primary="Save Schedule"
-          disabled={!name.trim() || !what.trim()}
-          busy={busy}
-          onPrimary={save}
-        />
-      </div>
+        </div>
+      )}
+      {err && (
+        <p className="red" role="alert">
+          {err}
+        </p>
+      )}
     </Sheet>
   );
 }

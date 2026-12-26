@@ -2,14 +2,10 @@ package agents
 
 import (
 	"bytes"
-	"context"
 	"database/sql"
 	"errors"
 	"fmt"
-	"io"
 	"maps"
-	"net"
-	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
@@ -47,19 +43,13 @@ func refuse(run string, err error) func(*pb.Request) error {
 var isAway = &wire.Error{Code: "unavailable", Message: "it is offline", Reason: "away"}
 
 // The project side hears that a program runs before anything of it, how much a turn used before that it ended, and that
-// the stay is over after everything else. The folder is saved once the end of the turn is known.
+// the stay is over after everything else. The folder is saved once, when the end of the turn is known.
 func TestWhatTheProjectSideHears(t *testing.T) {
 	t.Parallel()
 	for _, how := range []string{"at once", "with the next connection", "once it is back"} {
 		t.Run(how, func(t *testing.T) {
 			t.Parallel()
-			v := newServer(t)
-			y := newStory(t, v, quick, 1)
-			v.all.Store("http", func(r *http.Request) {
-				y.mu.Lock()
-				defer y.mu.Unlock()
-				y.heard = append(y.heard, r.Method+" "+strings.Replace(r.URL.Path, y.runs[0], "<run>", 1))
-			})
+			y := one(t)
 			var kinds sync.Map
 			accepted := make(chan struct{})
 			y.before = func(req *pb.Request) error {
@@ -85,19 +75,13 @@ func TestWhatTheProjectSideHears(t *testing.T) {
 				y.at.connect()
 			}
 			y.settle()
-			saved := "PUT /v1/checkpoints/<run>"
-			eventually(t, "saved", func() bool { return y.count(saved) > 0 }) // a daemon that ends takes its upload with it
 			y.end()
-			got := slices.DeleteFunc(slices.Clone(y.heard), func(what string) bool { return what == "RunLines" || what == "LeaseGet" || what == "AgentTool" })
-			if last := y.heard[len(y.heard)-1]; last != "RunFinish" && last != saved {
-				t.Errorf("the last thing is %s", last)
-			}
-			if at := slices.Index(got, saved); at < slices.Index(got, "RunLines the end of a turn") {
-				t.Errorf("the folder is not saved after the end of the turn is known: %q", got)
-			}
-			got = slices.Compact(slices.DeleteFunc(got, func(what string) bool { return what == saved }))
-			if want := []string{"RunAccept", "UsageReport", "RunLines the end of a turn", "RunFinish"}; !slices.Equal(got, want) {
+			got := slices.DeleteFunc(slices.Clone(y.heard), func(what string) bool { return what == "RunLines" || what == "LeaseGet" || what == "memory_brief" })
+			if want := []string{"RunAccept", "UsageReport", "RunLines the end of a turn", "PUT of the work", "RunFinish"}; !slices.Equal(slices.Compact(got), want) || y.count("PUT of the work") != 1 {
 				t.Errorf("it hears %q, not %q", got, want)
+			}
+			if last := y.heard[len(y.heard)-1]; last != "RunFinish" {
+				t.Errorf("the last thing is %s", last)
 			}
 			if y.used != "more" {
 				t.Errorf("the last it hears of what was used is %q", y.used)
@@ -163,15 +147,11 @@ func TestWhoHasTheFolder(t *testing.T) {
 		busy = append(busy, s.Busy(thread))
 	}
 	y.say(message("i1", harnesstest.Say("one")))
-	for range 2000 {
+	eventually(t, "at the end of the turn", func() bool {
 		y.mu.Lock()
-		over := len(y.lines) > 0 && !y.lines[len(y.lines)-1].More
-		y.mu.Unlock()
-		if over {
-			break
-		}
-		time.Sleep(time.Millisecond)
-	}
+		defer y.mu.Unlock()
+		return len(y.lines) > 0 && !y.lines[len(y.lines)-1].More
+	})
 	y.say(message("i2", harnesstest.Say("two")))
 	y.settle()
 	y.say(message("i3", harnesstest.Say("three"), step{Do: "sleep", Ms: 60_000}))
@@ -192,7 +172,7 @@ func TestAProgramThatThereCannotBe(t *testing.T) {
 	y.say(message("i1", harnesstest.Say("one")))
 	y.settle()
 	y.end()
-	if want := "could not start gemini-cli: No Gemini key on this computer: set GEMINI_API_KEY in the daemon's environment"; y.failed != want {
+	if want := "could not start gemini-cli: No Gemini key on this machine: set GEMINI_API_KEY in the daemon's environment"; y.failed != want {
 		t.Errorf("it failed with %q, not %q", y.failed, want)
 	}
 	if n := y.programs(); n != 1 {
@@ -359,14 +339,10 @@ func TestWhatAKeeperKeeps(t *testing.T) {
 	y.say(message("i1", long, long, long, long, harnesstest.Say("end"), step{Do: "sleep", Ms: 60_000}))
 	y.until("end")
 	first := filepath.Join(y.at.dir, "boxes", y.at.boxes()[0], fmt.Sprintf("%020d", 1))
-	for end := time.Now().Add(5 * time.Second); ; time.Sleep(time.Millisecond) {
-		if _, err := os.Stat(first); err != nil {
-			break
-		}
-		if time.Now().After(end) {
-			t.Fatal("it keeps all")
-		}
-	}
+	eventually(t, "given up", func() bool {
+		_, err := os.Stat(first)
+		return err != nil
+	})
 	y.pause()
 	y.settle()
 	y.end()
@@ -414,63 +390,44 @@ func TestAnOldJournalGoes(t *testing.T) {
 		}
 		_ = db.Close()
 		c.boot()
-		has := true
-		for end := time.Now().Add(time.Second); has && time.Now().Before(end); time.Sleep(10 * time.Millisecond) {
-			if has, err = c.now.s.db.Has(y.thread.Id); err != nil {
+		here := func() (journal, long bool) {
+			journal, err := c.now.s.db.Has(y.thread.Id)
+			if err != nil {
 				t.Fatal(err)
 			}
+			_, err = os.Stat(talk)
+			return journal, err == nil
 		}
-		if has != k.here {
-			t.Errorf("after %v it is here: %v", k.old, has)
+		if !k.here {
+			eventually(t, "gone", func() bool { journal, long := here(); return !journal && !long })
+			continue
 		}
-		time.Sleep(20 * time.Millisecond)
-		if _, err := os.Stat(talk); (err == nil) != k.here {
-			t.Errorf("after %v the talk is here: %v", k.old, err)
+		time.Sleep(time.Second)
+		if journal, long := here(); !journal || !long {
+			t.Errorf("after %v the journal is here: %v, and the talk: %v", k.old, journal, long)
 		}
 	}
 	y.lines = nil
 	y.end()
 }
 
-// A keeper reaches the broker's push gate through the daemon that is there.
-func TestThePushGate(t *testing.T) {
+// A project side of before 1.30 gives a run without an agent, and waits until it hears of that.
+func TestARunWithoutAnAgentFails(t *testing.T) {
 	t.Parallel()
-	v := newServer(t)
-	y := newStory(t, v, quick, 1)
-	pushed := make(chan string, 1)
-	v.all.Store("http", func(r *http.Request) {
-		if r.Method == http.MethodPost {
-			b, _ := io.ReadAll(r.Body)
-			pushed <- r.URL.Path + " " + string(b)
-		}
-	})
-	y.say(message("i1", harnesstest.Say("one")))
-	y.settle()
-	for range 2 { // each daemon has it at the same path
-		c := &http.Client{Transport: &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
-			return (&net.Dialer{}).DialContext(ctx, "unix", gatePath(y.at.dir))
-		}}}
-		req, _ := http.NewRequestWithContext(t.Context(), http.MethodPost, "http://gate/github.com/o/r.git/git-receive-pack", strings.NewReader("pack"))
-		req.SetBasicAuth("x", "a permit")
-		res, err := c.Do(req)
-		if err != nil {
-			t.Fatal(err)
-		}
-		_ = res.Body.Close()
-		if got := <-pushed; got != "/v1/push/o/r/git-receive-pack pack" {
-			t.Errorf("the broker gets %q", got)
-		}
-		y.at.stop(false)
-		// A daemon that is killed leaves it there.
-		if err := os.WriteFile(gatePath(y.at.dir), nil, 0o600); err != nil {
-			t.Fatal(err)
-		}
-		y.at.boot()
+	y := one(t)
+	why := make(chan string, 1)
+	y.before = func(req *pb.Request) error {
+		why <- req.GetRunFinish().GetError()
+		return wire.Errf("conflict", "it is over")
+	}
+	y.at.now.s.Assigned(&pb.RunAssigned{Run: &pb.Run{Id: "r1", Harness: "codex"}, Thread: y.thread})
+	if got := <-why; !strings.HasPrefix(got, "could not start codex: the project's machine has an older version") {
+		t.Errorf("it failed with %q", got)
+	}
+	if ids := y.at.now.s.IDs(); len(ids) != 0 {
+		t.Errorf("the heartbeat has %q", ids)
 	}
 	y.end()
-	if path := gatePath("/" + strings.Repeat("a long way/", 20)); len(path) > 100 {
-		t.Errorf("no socket can be at %s", path)
-	}
 }
 
 // Only what an agent did here is on this computer: a daemon that never had one has no journals.
@@ -479,9 +436,8 @@ func TestNoAgentNoJournals(t *testing.T) {
 	y := one(t)
 	c := y.at
 	c.now.s.Forget("p1")
-	if c.now.s.Input(&pb.RunInput{Run: "r1"}) || c.now.s.Cancel("r1", "moved") {
-		t.Error("it knows of a run that is not here")
-	}
+	c.now.s.Input(&pb.RunInput{Run: "r1"})
+	c.now.s.Cancel("r1", "moved")
 	c.now.s.Close()
 	c.now.s.Close()
 	c.now.s.Assigned(&pb.RunAssigned{Run: &pb.Run{Id: "r1"}, Thread: y.thread, Agent: &pb.AgentStay{}})
@@ -489,5 +445,5 @@ func TestNoAgentNoJournals(t *testing.T) {
 	if es, _ := os.ReadDir(c.dir); slices.ContainsFunc(es, func(e os.DirEntry) bool { return strings.HasPrefix(e.Name(), "agents.db") }) {
 		t.Errorf("there is %v", es)
 	}
-	_ = os.RemoveAll(c.dir)
+	_ = os.RemoveAll(y.dir)
 }

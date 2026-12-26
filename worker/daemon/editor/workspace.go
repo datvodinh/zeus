@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	pb "example.com/app/shared/gen/protocolv1"
 )
@@ -79,7 +80,7 @@ func writeWorkspace(path string, trees []*pb.EditorTree, dirs map[string]string,
 		}
 	}
 	if len(ws.Folders) == 0 {
-		return errors.New("none of those threads' folders is on this computer")
+		return errors.New("none of those threads' folders is on this machine")
 	}
 	ws.Settings["files.readonlyInclude"] = readonly
 	b, err := json.MarshalIndent(ws, "", "  ")
@@ -90,5 +91,11 @@ func writeWorkspace(path string, trees []*pb.EditorTree, dirs map[string]string,
 	if err := os.WriteFile(tmp, b, 0o600); err != nil {
 		return err
 	}
-	return os.Rename(tmp, path)
+	// Windows refuses to replace a file while the editor reads it, which it does as soon as it changes.
+	for try := 0; ; try++ {
+		if err = os.Rename(tmp, path); err == nil || try == 20 {
+			return err
+		}
+		time.Sleep(25 * time.Millisecond)
+	}
 }

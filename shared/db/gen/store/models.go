@@ -189,6 +189,20 @@ type Conversation struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type CoordinatorAgent struct {
+	ProjectID string
+	Agent     string
+	Stay      string
+	MachineID string
+	Harness   string
+	Model     string
+	Session   string
+	Wake      string
+	Since     int64
+	Reads     int32
+	Reply     int32
+}
+
 type CoordinatorState struct {
 	ProjectID     string
 	HostIndex     int32
@@ -278,15 +292,6 @@ type FileUpload struct {
 	ID        string
 	ProjectID string
 	Path      string
-	CreatedAt pgtype.Timestamptz
-}
-
-type HeldInput struct {
-	RunID     string
-	N         int32
-	Text      string
-	Trust     string
-	Steer     bool
 	CreatedAt pgtype.Timestamptz
 }
 
@@ -419,7 +424,6 @@ type Project struct {
 	StandbyFor         string
 	Repository         string
 	PolicyFrom         string
-	Core               int32
 }
 
 type ProjectAside struct {
@@ -536,12 +540,9 @@ type Run struct {
 	Model         string
 	NativeSession string
 	Summary       string
-	LastDseq      int64
 	StartedAt     pgtype.Timestamptz
 	EndedAt       pgtype.Timestamptz
 	CreatedAt     pgtype.Timestamptz
-	Prompt        string
-	Core          int32
 }
 
 type Schedule struct {
@@ -681,6 +682,7 @@ type UsageMeter struct {
 	SpendDay      pgtype.Date
 	SpendTodayUsd float64
 	UpdatedAt     pgtype.Timestamptz
+	Windows       []byte
 }
 
 type User struct {

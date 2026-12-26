@@ -1,4 +1,5 @@
 import type { RemoteButton, RemoteControls } from "@app/client";
+import { cx } from "@app/ui";
 import { type ReactNode, type RefObject, useEffect, useRef } from "react";
 
 /** The mouse's buttons in the order of the bits of PointerEvent.buttons. */
@@ -67,10 +68,13 @@ function drive(box: HTMLElement, video: HTMLVideoElement, controls: RemoteContro
     const unit = e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? 800 : 1;
     controls.wheel(e.deltaX * unit, e.deltaY * unit);
   });
+  // The app has shortcuts of its own on the window: a key for the computer does not reach them.
   on("keydown", (e) => {
+    e.stopPropagation();
     if (controls.keyDown(e.code)) e.preventDefault();
   });
   on("keyup", (e) => {
+    e.stopPropagation();
     controls.keyUp(e.code);
     e.preventDefault();
   });
@@ -82,14 +86,12 @@ function drive(box: HTMLElement, video: HTMLVideoElement, controls: RemoteContro
   };
 }
 
-/** The remote desktop's video. With `controls` the mouse and keyboard go to the computer; with `onTap` a touch says
- * where it was. */
+/** The remote desktop's video. With `controls` the mouse and keyboard go to the computer. */
 export function RemotePicture({
   boxRef,
   stream,
   muted,
   controls,
-  onTap,
   onSize,
   onMuted,
   children,
@@ -98,7 +100,6 @@ export function RemotePicture({
   stream: MediaStream | null;
   muted: boolean;
   controls?: RemoteControls | undefined;
-  onTap?: ((p: { x: number; y: number }) => void) | undefined;
   onSize?: (s: Size) => void;
   /** The browser plays sound only after a click on the page: it starts silent instead. */
   onMuted: () => void;
@@ -109,20 +110,9 @@ export function RemotePicture({
   const box = boxRef ?? own;
   const video = useRef<HTMLVideoElement>(null);
   const silent = useRef(onMuted);
-  const tapped = useRef(onTap);
   useEffect(() => {
     silent.current = onMuted;
-    tapped.current = onTap;
   });
-  useEffect(() => {
-    const el = box.current;
-    const tap = (e: MouseEvent) => {
-      const p = video.current && over(video.current, e.clientX, e.clientY);
-      if (p?.inside) tapped.current?.(p);
-    };
-    el?.addEventListener("click", tap);
-    return () => el?.removeEventListener("click", tap);
-  }, [box]);
   useEffect(() => {
     const v = video.current;
     if (!v) return;
@@ -144,7 +134,7 @@ export function RemotePicture({
   return (
     <div
       ref={box}
-      className={controls ? "scr rmt drive" : "scr rmt"}
+      className={cx("screen remote", controls && "drive")}
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- takes the keys while you drive
       tabIndex={controls ? 0 : undefined}
       role="application"

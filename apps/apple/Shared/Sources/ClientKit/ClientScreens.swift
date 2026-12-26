@@ -74,9 +74,6 @@ extension Client {
         Task { _ = try? await send(.screenWatch(w)) }
     }
 
-    /// Whether anything still watches a run's screen.
-    public func isWatching(_ run: String) -> Bool { wantedMode(Self.runKey(run)) == 2 }
-
     func unwatch(_ key: String, _ id: UUID) {
         frameWatchers[key]?[id] = nil
         if frameWatchers[key]?.isEmpty ?? false { frameWatchers[key] = nil }

@@ -2,8 +2,8 @@ import { expect, test } from "../../support/stack.ts";
 
 type Projects = { projects: { projects: { id: string; name: string; env: string }[] } };
 
-// A project's state is committed to its repository. While GitHub cannot be reached a change waits, and
-// the coordinator's page says how many wait; once GitHub is back they are pushed and the row goes.
+// A project's state is committed to its repository. While GitHub cannot be reached a change waits, and the page that
+// says where the project runs counts what waits; once GitHub is back they are pushed and the row goes.
 test("the project shows state not pushed yet", async ({ page: app, context, newBroker }) => {
   // The state writer asks GitHub again as often as a pull request is asked about.
   const broker = await newBroker({ args: ["-pull-poll", "1s"] });

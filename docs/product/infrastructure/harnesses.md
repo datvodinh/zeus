@@ -1,8 +1,9 @@
 # Harnesses
 
 A **harness** is an agent CLI the daemon drives (Claude Code, Codex, OpenCode, Gemini CLI, Grok Build), or one of two
-loops built into the daemon (the computer-use agent and the script runner). An **agent** in Settings is a harness plus
-a model and where it may run; it runs on what each worker is signed in with (Sign-ins and limits, below). The
+built into the daemon's program (the computer-use agent and the script runner). Each runs in the keeper of its run
+([workers.md](workers.md#agents-that-outlive-the-daemon)). An **agent** in Settings is a harness plus a model and where it
+may run; it runs on what each worker is signed in with (Sign-ins and limits, below). The
 coordinator also runs on these harnesses ([coordinator.md](../agents/coordinator.md)).
 
 Recorded protocol facts for each CLI are in [the harness CLI audit](../../audits/harness_cli_output_2026-11-23.md); the fakes in `e2e/go/fakes` replay
@@ -15,7 +16,7 @@ them in tests.
 ```go
 type Adapter interface {
     Name() string                // claude-code, codex, opencode, gemini-cli, grok-build, computer-use, script
-    Binary() string              // executable to detect on the machine ("" = built into the daemon)
+    Binary() string              // executable to detect on the machine ("" = built in)
     Start(ctx, Spec) (Process, error)
 }
 type Process interface {
@@ -53,7 +54,7 @@ script runner always, and the computer-use agent only while the computer offers 
 
 | Harness | Command | Stream | Approvals | Home it is kept in |
 | --- | --- | --- | --- | --- |
-| Claude Code (`claude-code`) | `claude -p --input-format stream-json --output-format stream-json --verbose --include-partial-messages --permission-mode bypassPermissions --setting-sources project,local --strict-mcp-config --mcp-config <file>` | stream-json, one process across turns | `PreToolUse` hook on `*` (timeout 1920 s) runs `daemon hook`, which refuses the step itself when it has no answer after 31 minutes, because Claude Code runs a step whose hook ran out of time: one shell command, and on Windows the program with its `args` and `onFailure: block`, since Claude Code runs a hook string in PowerShell there when Git Bash is missing | None: the computer's own config folder (`~/.claude`, or the daemon's `CLAUDE_CONFIG_DIR`) |
+| Claude Code (`claude-code`) | `claude -p --input-format stream-json --output-format stream-json --verbose --include-partial-messages --permission-mode bypassPermissions --setting-sources project,local --strict-mcp-config --mcp-config <file>` | stream-json, one process across turns | `PreToolUse` hook on `*` (timeout 1920 s) runs `daemon hook`, which refuses the step itself when it has no answer after 31 minutes, because Claude Code runs a step whose hook ran out of time or failed: one shell command that ends with 2, which is a no, whenever the program does not come to an answer, and on Windows the program with its `args` and `onFailure: block`, since Claude Code runs a hook string in PowerShell there when Git Bash is missing | None: the computer's own config folder (`~/.claude`, or the daemon's `CLAUDE_CONFIG_DIR`) |
 | Codex (`codex`) | `codex app-server` | JSON-RPC over stdio: `thread/start`, `turn/start`, `turn/steer`, `turn/interrupt` | Server requests `item/commandExecution/requestApproval`, `item/fileChange/requestApproval` (policy `untrusted`), and `mcpServer/elicitation/request` before an MCP tool runs (accepted for the session's own server only) | `CODEX_HOME=<state>/homes/codex`, or the machine's own Codex home when it is signed in; `<state>/homes/codex-key` on `OPENAI_API_KEY` |
 | OpenCode (`opencode`) | `opencode acp` | ACP | `session/request_permission` (bash, edit, webfetch set to `ask`) | XDG dirs under `<state>/homes/opencode`; config inline via `OPENCODE_CONFIG_CONTENT` |
 | Gemini CLI (`gemini-cli`) | `gemini --acp` | ACP | `session/request_permission` | `GEMINI_CLI_HOME=<state>/homes/gemini-cli`; telemetry and auto-update off |
@@ -79,7 +80,9 @@ OpenCode, Gemini CLI and Grok Build share one ACP adapter (`adapters/acp`) with 
   (measured with Claude Code 2.1.336, Codex 0.179.0 and OpenCode 1.14.33 and 1.19.6 on 2026-12-23). Gemini CLI gives it
   ten minutes, which ACP has no way to change
   ([gaps.md](../../engineering/gaps.md#agents-on-their-own-questions-only-contract-16-2026-11-27-broker-built));
-- runs the process in its own process group (`worker/daemon/harness/procgroup`) so a stop kills its children.
+- runs the process in its own process group (`worker/daemon/harness/procgroup`) so a stop kills its children. An agent's
+  adapter and its process are in the agent's keeper, apart from the daemon
+  ([workers.md](workers.md#agents-that-outlive-the-daemon)); the two built-in loops are in the daemon.
 
 ## Sign-ins and limits
 
@@ -150,23 +153,24 @@ uses the rows in four places:
 
 - **Placement.** Gemini CLI and the computer-use agent run only on a key, so they are placed only on a computer whose
   row for them says `yes` (a computer whose daemon sends no row for them is taken at its word). When only the key is
-  missing the thread pauses with "No worker has a Gemini key", fix "Set GEMINI_API_KEY in a worker's daemon
-  environment" (for computer use: "No worker has an Anthropic key", "Set ANTHROPIC_API_KEY in a worker's daemon
-  environment"). The other agents are placed whatever the row says: the run raises the device sign-in or fails in the
-  CLI's own words. A change in a computer's rows places paused threads again.
-- **Coordinator hosts.** `SettingsGet` sets `no_login` on a host when no approved computer that can host says `yes`
-  or `unknown` for its harness; a computer with no row counts as possible, and OpenCode's free models are never
-  flagged. The apps show "No worker is signed in to \<agent\>". Saving the hosts refuses none.
+  missing the thread pauses with "No machine has a Gemini key", fix "Set GEMINI_API_KEY where a machine's daemon runs"
+  (for computer use: "No machine has an Anthropic key", "Set ANTHROPIC_API_KEY where a machine's daemon runs"). The
+  other agents are placed whatever the row says: the run raises the device sign-in or fails in the CLI's own words. A
+  change in a computer's rows places paused threads again.
+- **Coordinator hosts.** `SettingsGet` sets `no_login` on a host when no approved computer that can host says `yes` or
+  `unknown` for its harness; a computer with no row counts as possible, and OpenCode's free models are never flagged.
+  The apps show "No machine is signed in" at that agent. Saving the hosts refuses none.
 - **Model lists.** The probe runs on a connected computer with the CLI, preferring one whose row says `yes`.
-- **The apps.** A worker's page lists its rows under Signed in, and Add an Agent and an agent's page say where it is
-  signed in ([apps.md](../apps.md)).
+- **The apps.** A machine's Agents list has each agent there with its plan or Sign In, and an agent's page says where
+  it is signed in ([apps.md](../apps.md#agents)).
 
 ### Usage meters
 
 Each adapter reports rate-limit samples (`UsageReport`). The meter is named by what the run was on, as its computer
 reports: `<harness>:subscription`, or `<harness>:api_key` when the daemon ran the agent on a key from its own
-environment. The broker keeps utilization, window, reset time and spend today for each, shown in Settings > Agents
-and, on the web, all together in Settings > Usage. Spend and the daily cap (`daily_spend_cap_usd`, default 20) apply
+environment. The broker keeps spend today and, for each limit the provider reports, how full it is and when it starts
+again (`Usage.windows`: this session and this week). An agent's page shows both limits, and the desk's list of agents
+what is left of them ([apps.md](../apps.md#agents)). Spend and the daily cap (`daily_spend_cap_usd`, default 20) apply
 only to `api_key` runs: over the cap, that agent is not placed on computers whose row says `api_key`. A meter lives
 where the project's records are, so usage of a project held on its computer does not reach the apps' `fleet` stream
 ([gaps.md](../../engineering/gaps.md)).
@@ -176,27 +180,29 @@ agent's own `max_parallel` overrides it). Idle sessions between turns, and runs 
 hold a slot; a thread paused for room is placed again as soon as one starts waiting. With no room the thread pauses
 with "No agent login has room right now", fix "It starts when a limit resets".
 
-**At a limit.** When a run's turn ends `limited`, the broker stops the run, keeps its summary and pauses the thread:
+**At a limit.** When a run's turn ends `limited`, the project side ends the run and pauses the thread:
 "Waiting for the limit reset at 16:40", fix "It goes on by itself when the limit resets". It is placed again after
-the reset (one hour if the harness reported none) and goes on in the same session. Today nothing is tried in its
+the reset (one hour if the harness reported none) and goes on with what it had open, in the same session. Today nothing is tried in its
 place: no key, no other provider, and a move to another computer keeps the harness. The design is a backup at a
 limit, another account or harness with room and back after the reset ([model.md](../model.md#usage-designed)). One
 way round it is open today: a thread paused
 at a limit can be placed at once on another worker that runs the same agent on its own key, because that worker's
 meter is `<harness>:api_key` and has room ([gaps.md](../../engineering/gaps.md)).
 
-**You change the model or the agent.** `thread.set_model {thread, model, harness}` (the model capsule, a thread's
-Details; the coordinator's `set_thread_model` changes the model only):
+**You change the model or the agent.** `thread.set_model {thread, model, harness}` (the model in the message box, a
+thread's Details; the coordinator's `set_thread_model` changes the model only):
 
 - **A model on the same agent** must be one its CLI lists (on OpenCode also within the thread's provider). It goes to
   the live run and applies from its next turn. An empty model is the CLI's default, from the thread's next run.
 - **Another agent** (`harness`: `claude-code`, `codex`, `opencode`, `grok-build` or `gemini-cli`; the computer-use
-  agent and a schedule's script are placed, never picked) with a model that agent lists, or none. One CLI cannot open
-  another CLI's session, so the run on the old agent ends with its summary kept (`Hub.setAgent`,
-  `threads/moves.go`) and the thread's harness, provider and model change. If a turn was running, or the thread was
-  waiting on the old agent's limit, a run starts at once on the new agent with "Continue where you stopped", the
-  summary and the checklist; otherwise your next message starts it with "Earlier in this thread: …". A resolved thread, a script and
-  a computer-use thread refuse the change.
+  agent and a schedule's script are placed, never picked) with a model that agent lists, or none. The run on the old
+  agent ends (`Hub.setAgent`, `threads/moves.go`) and the thread's harness, provider and model change. One CLI cannot open
+  another CLI's session, so the new agent is told the thread from its journal: what was said and what was done, word for
+  word, up to 200,000 characters, and beyond that the goal, the messages, the checklist and the last steps, with a file
+  that has all of it, in which it is told to look for what it needs. If a turn was running, or the thread was waiting on the old agent's limit, it begins at once and goes
+  on where the turn stopped; otherwise it begins with your next message. An agent that had the thread before goes on in the
+  session that it had there, and is told what happened since. A resolved thread, a script and a computer-use thread
+  refuse the change.
 
 ```mermaid
 sequenceDiagram
@@ -206,19 +212,21 @@ sequenceDiagram
     participant New as Run on the new agent
     App->>Hub: thread.set_model {harness: codex, model}
     Hub->>Hub: agent can be picked, model is listed
-    Hub->>Old: run.cancel (agent), summary kept
+    Hub->>Old: run.cancel (agent)
     Hub->>App: thread.model_changed {harness, model}, thread.state
+    Old-->>Hub: the last lines of the journal, the work folder
     alt a turn was running, or it waited on a limit
-        Hub->>New: run.assigned "Continue where you stopped" + summary
+        Hub->>New: run.assigned, what the turn had open
     else between turns
         App->>Hub: thread.send
-        Hub->>New: run.assigned "Earlier in this thread" + summary + message
+        Hub->>New: run.assigned, your message
     end
+    New->>New: told the talk so far, from the journal
 ```
 
-Both show as one quiet line in the conversation (`thread.model_changed`): "Model: Sonnet from now on", or "Now on Codex
-· gpt-6.2" when the agent changed. `thread.spawn` takes the same `harness` and `model` for a thread that starts on a
-chosen agent (the New thread page).
+Both show as one quiet line in the conversation (`thread.model_changed`): "Model: Sonnet from now on", or "Now on
+Codex · gpt-6.2" when the agent changed. `thread.spawn` takes the same `harness` and `model` for a thread that starts
+on a chosen agent (the New Thread page).
 
 ## Model lists
 
@@ -230,7 +238,7 @@ runs use. The one exception is the daemon's own computer-use agent, which has no
 | --- | --- | --- |
 | Claude Code | `control_request` `initialize` before any turn (`claude -p --input-format stream-json …`) | `models[]`: `value`, `displayName`, `description`, `supportedEffortLevels`; the first is `default` (the CLI's pick). Signed out it lists only the aliases |
 | Codex | `model/list` on `codex app-server` (paged by `nextCursor`), after signing in with `OPENAI_API_KEY` when Codex runs on a key | `data[]`: `id`, `displayName`, `description`, `hidden`, `isDefault`, `supportedReasoningEfforts`, `defaultReasoningEffort`. Signed out it lists what the CLI ships with, signed in the account's own list |
-| OpenCode, Gemini CLI, Grok Build | ACP `session/new` (unstable `models` in the result), after `authenticate` | `availableModels[]` (`modelId`, `name`) and `currentModelId`. OpenCode lists effort variants as `provider/model/effort`; they fold into the model's `efforts`, and its names `Provider/Model` split into `provider` and `name` |
+| OpenCode, Gemini CLI, Grok Build | ACP `session/new`, after `authenticate`: `models` in the result, or with a newer agent the option of the category `model` in `configOptions` | `availableModels[]` (`modelId`, `name`) and `currentModelId`, or the option's `options[]` (`value`, `name`; also in groups) and `currentValue`. An older OpenCode lists effort variants as `provider/model/effort`; they fold into the model's `efforts`. Its names `Provider/Model` split into `provider` and `name` |
 
 **Probe.** `models.list {harness, refresh}` answers at once with the stored `Models` (`models[]`, `fetched_ms`,
 `cli_version`, `login`, `machine_name`, `error`). When the list is missing, older than an hour, or `refresh` is set,
@@ -258,4 +266,4 @@ has no model set. A thread whose model its CLI stopped listing keeps it, but its
 3. Add it to `agents.KnownHarnesses` (`project/agents`) and to the `Agent.harness` comment in `proto/protocol/v1/common.proto`.
 4. Record its protocol into `proto/testdata/<harness>/` and teach a fake in `e2e/go/fakes` to replay it, then add the
    e2e test that drives it.
-5. Update this page, the contract's section 9, and Settings > Agents in every app.
+5. Update this page, the contract's section 9, and [Agents](../apps.md#agents) in every app.

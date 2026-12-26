@@ -22,15 +22,14 @@ Thanks for looking. A few rules here differ from most projects, so read these fi
 - **Wire types change only in `proto/`**, then `mise run gen`. Never edit generated files by hand.
 - **Structure is checked**: one main thing per file, at most 500 lines a file and 15 source files a folder
   ([docs/engineering/structure.md](../docs/engineering/structure.md)).
-- **GitHub checks the lanes a pull request touches**, every test layer. Run the fast ones first on your machine
-  ([docs/engineering/ci.md](../docs/engineering/ci.md)).
+- **The tests run on your machine, not on GitHub.** `mise run verify` runs the ones your change needs, and the pre-push
+  hook refuses a push until they pass ([docs/engineering/ci.md](../docs/engineering/ci.md)). Say in the pull request
+  what ran. A maintainer runs them again before the merge.
 
 ```sh
-mise install          # every pinned tool
-mise run affected     # lanes your diff touches
-mise run check        # lint, type-check, build and unit tests
-mise run integration  # the Go tests that need Postgres (Docker)
-mise run structure && mise run docs
+mise install            # every pinned tool, and the git hooks
+mise run verify --list  # the lanes your change touches
+mise run verify         # their lint, builds, unit, integration and end-to-end tests (needs Docker)
 ```
 
 ## Pull requests

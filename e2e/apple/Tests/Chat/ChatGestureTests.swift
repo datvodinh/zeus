@@ -1,15 +1,12 @@
 import XCTest
 
-/// iPhone: the chat's everyday gestures (design system, Holding, swiping and scrolling): scrolled up, the arrow takes
-/// you back to the end; a message swiped right is replied to; what you were writing is still there when you come
-/// back; a held message opens the system's menu; pulling the chat down scrolls it and never closes it.
-final class ChatGestureTests: ShotCase {
-    private var note: XCUIElement {
-        all("you-message").matching(NSPredicate(format: "label CONTAINS %@", "Note 10")).firstMatch
-    }
-
-    /// Billing web's chat, open on ten notes: more than a screen of them.
+/// iPhone: the chat's everyday gestures (design system, Holding, swiping and scrolling). A long chat opens at its end;
+/// scrolled up, the arrow takes you back there; a message swiped right is replied to; what you were writing is still
+/// there when you come back; a held message opens the system's menu, and a touch beside it closes it.
+final class ChatGestureTests: AppCase {
+    /// Billing web's chat, open on ten notes and their answers: more than a screen of them.
     private func openNotes() async throws {
+        try XCTSkipIf(wide)
         let billing = try await broker.project("Billing web")
         try await broker.coordinator(Scenarios.coordinator)
         for i in 1...10 {
@@ -18,50 +15,48 @@ final class ChatGestureTests: ShotCase {
         }
         try await launch()
         openChat("Billing web")
-        see(text("Note 10"), 30)
+        see(said("Note 10"), 30)
+        try await eventually("the coordinator is done; the last line says \(el("tail").label)") { el("tail").label == "ready" }
     }
 
-    func testScrollBackAndSwipeToReply() async throws {
-        try XCTSkipIf(wide)
+    func testTheArrowGoesBackToTheEndAndASwipeReplies() async throws {
         try await openNotes()
+        XCTAssertTrue(el("tail").isHittable, "a long chat opens at its end")
+        XCTAssertFalse(el("scroll-to-bottom").exists, "the arrow is up over a chat at its end")
 
-        drag(0.3, 0.85)
-        drag(0.3, 0.85)
-        see(el("composer"))
-        see(el("scroll-to-bottom"), 10)
-        let middle = (el("composer-plus").frame.minX + el("send").frame.maxX) / 2
-        XCTAssertEqual(el("scroll-to-bottom").frame.midX, middle, accuracy: 6, "the button sits in the middle")
-        XCTAssertEqual(el("scroll-to-bottom").frame.width, 44, accuracy: 1)
-        shot("ScrollToBottom")
+        drag(0.3, 0.8)
+        drag(0.3, 0.8)
+        let arrow = el("scroll-to-bottom")
+        see(arrow, 10)
+        XCTAssertEqual(arrow.frame.midX, app.frame.midX, accuracy: 2, "the arrow sits in the middle")
         tap("scroll-to-bottom")
-        gone(el("scroll-to-bottom"), 10)
-        XCTAssertTrue(note.isHittable, "one tap reaches the last message")
-        see(note)
+        gone(arrow, 10)
+        XCTAssertTrue(el("tail").isHittable, "one tap reaches the end")
+
+        let note = said("Note 10")
         let start = note.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
         start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 140, dy: 0)))
         see(el("reply-chip"), 10)
-        see(all("reply-chip").matching(NSPredicate(format: "label CONTAINS %@", "Note 10")).firstMatch, 5)
-        XCTAssertFalse(text("Replying to yourself").exists, "the card shows the message, not words about it")
-        shot("ReplyCard")
+        XCTAssertTrue(el("reply-chip").label.contains("Note 10"), "the line over the box shows the message; it says \(el("reply-chip").label)")
     }
 
     func testADraftIsKeptAndAHeldMessageOpensItsMenu() async throws {
-        try XCTSkipIf(wide)
         try await openNotes()
         type("composer", "Half a thought")
-        hideKeyboard()
+        keyboardAway()
         tab("Projects")
         openChat("Billing web")
+        see(el("composer"))
         XCTAssertTrue((el("composer").value as? String ?? "").contains("Half a thought"), "the draft is gone")
 
-        hideKeyboard()
-        // The draft can make the composer tall: bring the note up from behind it before holding it.
+        let note = said("Note 10")
         if !note.isHittable { drag(0.45, 0.65) }
-        note.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).press(forDuration: 0.9)
+        note.press(forDuration: 0.9)
         see(el("message-reply"))
         see(app.buttons["👍"].firstMatch)
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.06)).tap()
         gone(el("message-reply"))
+        XCTAssertTrue(el("chat-feed").exists, "the touch that closed the menu left the chat open")
     }
 
     private func drag(_ from: CGFloat, _ to: CGFloat) {

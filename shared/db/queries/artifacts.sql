@@ -1,9 +1,6 @@
 -- name: GetArtifact :one
 SELECT * FROM artifacts WHERE project_id = $1 AND name = $2;
 
--- name: ListArtifacts :many
-SELECT * FROM artifacts WHERE project_id = $1 ORDER BY updated_at DESC, name;
-
 -- name: InsertArtifact :one
 INSERT INTO artifacts (project_id, name, kind, title, thread_id)
 VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING RETURNING *;

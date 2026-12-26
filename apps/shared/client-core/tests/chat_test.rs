@@ -162,7 +162,7 @@ fn every_kind_of_chat_event_draws_its_row_in_stream_order() {
             "Saved",
             "Coordinator back on Codex",
             "Model: opus from now on",
-            "Moved to another computer"
+            "Moved to another machine"
         ]
     );
     let Some(Item::Message {

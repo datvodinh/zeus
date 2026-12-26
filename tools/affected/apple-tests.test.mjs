@@ -12,7 +12,8 @@ const klass = (name, base = "AppCase") => `final class ${name}: ${base} {}\n`;
 function tree() {
   return repo({
     "e2e/apple/Tests/AppCase.swift": "class AppCase: XCTestCase {}\n",
-    "e2e/apple/Tests/ShotsTests.swift": `class ShotCase: AppCase {}\n${klass("ShotsTests", "ShotCase")}`,
+    "e2e/apple/Tests/Shots/ShotCase.swift": "class ShotCase: AppCase {}\nclass WorldCase: ShotCase {}\n",
+    "e2e/apple/Tests/Shots/PhoneShotsTests.swift": klass("PhoneShotsTests", "WorldCase"),
     "e2e/apple/Tests/PhoneTests.swift": [
       "SignInTests",
       "ProjectsTests",
@@ -139,7 +140,7 @@ test("several paths give each class once", () => {
   assert.deepEqual(got, ["GitTests", ...SMOKE]);
 });
 
-test("--all prints every class, sorted, without the two bases", () => {
+test("--all prints every class, sorted, without the bases", () => {
   const r = tree();
   const got = picked(r, [], "--all");
   assert.equal(got.length, 12);
@@ -147,7 +148,8 @@ test("--all prints every class, sorted, without the two bases", () => {
     got,
     got.toSorted((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
   );
-  assert.ok(!got.includes("AppCase") && !got.includes("ShotCase"));
+  assert.ok(got.includes("PhoneShotsTests"));
+  for (const base of ["AppCase", "ShotCase", "WorldCase"]) assert.ok(!got.includes(base), base);
 });
 
 test("every class of the smoke set and of the extras exists in the real suite", () => {

@@ -49,6 +49,11 @@ func (s *Service) mirror(ctx context.Context, body []byte) error {
 		return err
 	}
 	s.connected(ctx, snap.Fields["online"].GetListValue().GetValues())
+	var away []string
+	for _, id := range snap.Fields["away"].GetListValue().GetValues() {
+		away = append(away, id.GetStringValue())
+	}
+	sd.StayAway(context.WithoutCancel(ctx), away)
 	if p := snap.Fields["paces"].GetStructValue().GetFields(); p != nil {
 		sd.Follow(pacesOf(p))
 	}

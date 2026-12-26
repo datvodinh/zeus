@@ -2,6 +2,7 @@ package acp
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -114,8 +115,9 @@ func deviceLogin(ctx context.Context, cmd *exec.Cmd, urlRe, codeRe *regexp.Regex
 	}()
 	var mu sync.Mutex
 	var out bytes.Buffer
-	got := make(chan harness.Device, 1)
+	got := make(chan harness.Device, 1) // closed once all that it says was read
 	go func() {
+		defer close(got)
 		buf := make([]byte, 4096)
 		sent := false
 		for {
@@ -142,10 +144,11 @@ func deviceLogin(ctx context.Context, cmd *exec.Cmd, urlRe, codeRe *regexp.Regex
 		return lastLines(strings.TrimSpace(ansi.ReplaceAllString(out.String(), "")), 3)
 	}
 	select {
-	case d := <-got:
+	case d, ok := <-got:
+		if !ok {
+			return fmt.Errorf("%w: %w %s", harness.ErrNoDevice, cmp.Or(<-exited, errors.New("it ended")), tail())
+		}
 		onCode(d)
-	case err := <-exited:
-		return fmt.Errorf("%w: %w %s", harness.ErrNoDevice, err, tail())
 	case <-ctx.Done():
 		_ = procgroup.Kill(cmd)
 		return errors.New("the sign-in was stopped")

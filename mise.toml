@@ -1,4 +1,4 @@
-# Pins every tool for every machine and CI runner. `mise install` once, then `mise run <task>`.
+# Pins every tool for every machine and GitHub runner. `mise install` once, then `mise run <task>`.
 # Folder tasks live in each top folder's mise.toml and run as `mise run //broker:check`.
 monorepo_root = true
 
@@ -110,6 +110,22 @@ run = [
   "actionlint",
 ]
 
+[tasks.verify]
+description = "The tests your change needs, by lane, on this computer: build, unit, integration and end-to-end. What passed is remembered, so the push that follows is quick (--list, --all, --since <ref>, or lanes by name; E2E=0 leaves the end-to-end suites out)"
+run = "node tools/verify/verify.mjs"
+
+[tasks."verify:github"]
+description = "Which Mac and Windows runs on GitHub the work still needs; --start starts them once, for the pushed commit"
+run = "node tools/verify/github.mjs"
+
+[tasks.release]
+description = "Release what is on main since the last version: tests it here, checks the Mac and Windows runs, then starts release.yml (--check starts nothing)"
+run = "node tools/release/start.mjs"
+
+[tasks.testflight]
+description = "Upload a released version's iPhone app to TestFlight, only when the owner says so (the newest version, or the one named; --check starts nothing)"
+run = "node tools/release/testflight.mjs"
+
 [tasks.structure]
 description = "Structure rules: file and folder size, no stub packages, generated code named as generated (docs/engineering/structure.md)"
 run = "node tools/structure/check.mjs"
@@ -131,7 +147,7 @@ description = "Changelog check: CHANGELOG.md's shape, the version it names and t
 run = "node tools/release/changelog.mjs check"
 
 [tasks."changelog:next"]
-description = "The version the next push to main would release, and the lines it would write, from changes/ and the commits with no file there"
+description = "The version the next release would have, and the lines it would write, from changes/ and the commits with no file there"
 run = "node tools/release/changelog.mjs next"
 
 [tasks.lint]
@@ -143,15 +159,15 @@ description = "Rewrite what the formatters and linters can fix, in every languag
 run = "tools/lint/lint.sh --fix"
 
 [tasks.hooks]
-description = "Use the repo's git hooks: pre-commit (frozen docs, format and fast lint of staged lanes), pre-push (structure, docs, full lint)"
+description = "Use the repo's git hooks: pre-commit (frozen docs, format and fast lint of staged lanes), pre-push (structure, docs, full lint, then mise run verify)"
 run = "git config core.hooksPath .githooks"
 
 [vars]
 # Every path `mise run gen` writes, on Linux as on a Mac. The Swift wire types are compared on the Mac (apple.yml).
-generated = "shared/gen apps/shared/protocol/src apps/pwa/packages/protocol/src apps/pwa/packages/tokens apps/pwa/packages/ui/src apps/apple/Shared/Sources/Components apps/apple/Shared/Sources/Tokens/Tokens.gen.swift apps/apple/Shared/Sources/CoreFFI/gen project/projects/icons.gen.go"
+generated = "shared/gen apps/shared/protocol/src apps/pwa/packages/protocol/src apps/pwa/packages/tokens apps/pwa/packages/ui/src apps/pwa/app/src/components/glass/places.gen.ts apps/apple/Shared/Sources/Components apps/apple/Shared/Sources/Mochi/Places.gen.swift apps/apple/Shared/Sources/Tokens/Tokens.gen.swift apps/apple/Shared/Sources/CoreFFI/gen project/projects/icons.gen.go"
 
 [tasks."gen:verify"]
-description = "Fail if generated code is out of date or was never committed (CI)"
+description = "Fail if generated code is out of date or was never committed"
 run = [
   "mise run gen",
   "git diff --exit-code -- {{vars.generated}}",
@@ -189,8 +205,7 @@ run = ["mise run e2e:go", "mise run e2e:web"]
 
 [tasks."e2e:go"]
 description = "End-to-end: real broker, coordinator and daemons with the fake harness (starts the dev Postgres)"
-dir = "e2e/go"
-run = "go test -count=1 -p 1 -timeout 20m ./..."
+run = "node tools/verify/e2e-go.mjs"
 
 [tasks."e2e:openapi"]
 description = "End-to-end under the OpenAPI check, then fail if any operation in proto/openapi went undriven (docs/engineering/openapi.md)"
@@ -207,6 +222,12 @@ dir = "e2e/go"
 env = { PERF = "1" }
 run = "go test -count=1 -p 1 -timeout 20m -v -run TestSpeed ./perf"
 
+[tasks."e2e:real"]
+description = "End-to-end with the agents' own programs, signed in as you are: by hand, before a release that changes how agents run (docs/engineering/testing.md)"
+dir = "e2e/go"
+# A clean environment: what an agent's program that starts this has in its own would change the ones that are tried.
+run = 'env -i HOME="$HOME" USER="$USER" PATH="$PATH" LANG=C.UTF-8 CODEX_HOME="${CODEX_HOME:-$HOME/.codex}" FROM="${FROM:-}" REAL="${REAL:-1}" go test -count=1 -timeout 90m -v ./real'
+
 [tasks."e2e:web"]
 description = "End-to-end: build the wasm core and the web app, then Playwright at Mac and iPhone widths on real brokers"
 run = [
@@ -217,12 +238,12 @@ run = [
 
 [tasks.formal]
 description = "TLC over every checked model: each .cfg passes, each .before.cfg fails with a violation (docs/engineering/formal/README.md)"
-# Java only here, not in [tools]: every CI job runs `mise install`, and only this task needs it.
+# Java only here, not in [tools]: only this task needs it.
 tools = { java = "temurin-25.0.5.1+2.0.LTS" }
 run = "tools/formal/check.sh"
 
 [tasks.affected]
-description = "Print the lanes a diff touches"
+description = "Print the lanes a diff touches (docs/engineering/ci.md)"
 run = "tools/affected/affected.sh"
 
 [tasks."publish:check"]

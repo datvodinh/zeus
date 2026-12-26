@@ -18,12 +18,12 @@ func (r Rows) Add(table string, rows []byte) error {
 	return nil
 }
 
-// followers are tables whose rows follow other records, never late on their own: stream_heads the events,
-// policy_files Settings, the state writer's own the records it commits from, and an agent's journal what its computer
-// wrote, which has its events in the thread and gives the rest to whoever holds the project.
+// followers are tables whose rows follow other records, never late on their own: stream_heads the events, policy_files
+// Settings, the state writer's own the records it commits from, coordinator_agents the wakes, and an agent's journal what
+// its computer wrote, which has its events in the thread and gives the rest to whoever holds the project.
 var followers = map[string]bool{
 	"stream_heads": true, "policy_files": true, "state_files": true, "state_heads": true, "state_changes": true,
-	"agent_journals": true, "agent_lines": true, "agent_calls": true,
+	"agent_journals": true, "agent_lines": true, "agent_calls": true, "coordinator_agents": true,
 }
 
 // Late are the rows of aside the copy did not hold: an event past its stream's head in the copy, and any other row

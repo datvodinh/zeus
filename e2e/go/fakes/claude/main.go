@@ -31,6 +31,7 @@ type fake struct {
 	mcpName string
 	mcp     *mcp.ClientSession
 	scen    Scenario
+	read    []byte // the scenario as its file says it
 	used    map[int]bool
 	outMu   sync.Mutex
 	recMu   sync.Mutex
@@ -76,7 +77,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "Not logged in")
 		os.Exit(1)
 	}
-	f := &fake{out: bufio.NewWriter(os.Stdout), model: model, used: map[int]bool{}, interrupt: make(chan struct{}, 1), last: map[string]any{}, ctx: context.Background()}
+	f := &fake{out: bufio.NewWriter(os.Stdout), model: model, interrupt: make(chan struct{}, 1), last: map[string]any{}, ctx: context.Background()}
 	f.cwd, _ = os.Getwd()
 	f.stateDir = os.Getenv("FAKE_STATE")
 	f.session = resume
@@ -85,13 +86,8 @@ func main() {
 		_, _ = rand.Read(b)
 		f.session = hex.EncodeToString(b)
 	}
-	b, err := os.ReadFile(os.Getenv("FAKE_SCENARIO"))
-	if err != nil {
-		fmt.Fprintln(os.Stderr, "no scenario:", err)
-		os.Exit(1)
-	}
-	if err := json.Unmarshal(b, &f.scen); err != nil {
-		fmt.Fprintln(os.Stderr, "bad scenario:", err)
+	if err := f.follow(); err != nil {
+		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 	if settings != "" {

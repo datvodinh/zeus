@@ -41,7 +41,6 @@ func TestNothingOfADeletedProjectIsTakenAgainAndItsInboxGoes(t *testing.T) {
 	if kept := s.Kept(projectsStream, 0, 1<<40); len(kept) != 1 || kept[0].GetProjectRemoved().GetId() != "p1" {
 		t.Fatalf("the projects stream keeps %v, want project.removed", kept)
 	}
-	s.Untombstone(ctx, "p2")
 	if !s.Deleted(ctx, "p1") || s.Deleted(ctx, "p2") {
 		t.Fatal("the tombstones are wrong")
 	}

@@ -1,190 +1,113 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
-import { closeFile, useOpenFile } from "../../lib/fileOpen.ts";
+import { takeSeed } from "../../lib/threadSeed.ts";
 import { FakeClient } from "../../test/fakeClient.ts";
+import { messageItem } from "../../test/feedItems.ts";
 import { project, renderScreen } from "../../test/render.tsx";
 import { chatView, threadVm } from "../../test/vm.ts";
 import { Palette } from "./Palette.tsx";
 
-const projects = [
-  project({ id: "p1", name: "Site", repository: "acme/site" }),
-  project({ id: "p2", name: "Billing" }),
+const projects = [project({ id: "p1", name: "Site" }), project({ id: "p2", name: "Billing" })];
+
+const threads = [
+  threadVm({ id: "t1", project: "p1", title: "Fix the login page", updatedMs: 10, active: true }),
+  threadVm({ id: "t2", project: "p2", title: "Invoice totals", updatedMs: 30 }),
+  threadVm({ id: "t3", project: "p1", title: "Login tests", updatedMs: 20, state: "done" }),
 ];
 
-function show(
-  threads: ReturnType<typeof threadVm>[] = [
-    threadVm({
-      id: "t1",
-      project: "p1",
-      title: "Fix the login page",
-      updatedMs: 10,
-      latest: "Reading files",
-    }),
-    threadVm({ id: "t2", project: "p2", title: "Invoice totals", updatedMs: 30, state: "needs_you" }),
-    threadVm({ id: "t3", project: "p1", title: "Login tests", updatedMs: 20, state: "done" }),
-  ],
-) {
-  const client = new FakeClient();
+function show(client = new FakeClient()) {
   for (const p of projects)
-    client.chats.set(p.id, chatView({ project: p.id, threads: threads.filter((t) => t.project === p.id) }));
+    client.chats.set(
+      p.id,
+      chatView({
+        project: p.id,
+        threads: threads.filter((t) => t.project === p.id),
+        items:
+          p.id === "p2" ? [messageItem({ id: "m1", author: "human", text: "The invoice\nis sent" })] : [],
+      }),
+    );
   const onClose = vi.fn();
-  renderScreen(<Palette onClose={onClose} />, { client, projects, wide: true });
-  return onClose;
-}
-function Opened() {
-  const f = useOpenFile();
-  return <output data-testid="opened">{f ? `${f.project}:${f.path}` : ""}</output>;
+  renderScreen(<Palette project="p2" onClose={onClose} />, { client, projects, wide: true });
+  return { client, onClose };
 }
 
 const field = () => screen.getByRole("textbox", { name: "Search" });
-const lit = () => document.querySelector(".phit.on b")?.textContent;
+const names = () => [...document.querySelectorAll(".lrow .t-strong")].map((b) => b.textContent);
+const lit = () => document.querySelector(".lrow.on .t-strong")?.textContent;
 
-test("Down and Up move the lit row across both groups and stop at the ends; Return opens it", async () => {
-  const onClose = show();
-  expect(lit()).toBe("Invoice totals");
-  await userEvent.type(field(), "{ArrowUp}");
-  expect(lit()).toBe("Invoice totals");
-  await userEvent.type(field(), "{ArrowDown}{ArrowDown}{ArrowDown}");
+test("before you type it lists the projects and the first places", () => {
+  show();
+  expect(names()).toEqual(["Site", "Billing", "Inbox", "Agenda", "Machines"]);
   expect(lit()).toBe("Site");
-  await userEvent.type(field(), "{ArrowDown}{ArrowDown}{ArrowDown}");
-  expect(lit()).toBe("Billing");
-  await userEvent.type(field(), "{Enter}");
-  expect(location.pathname).toBe("/p/p2");
-  expect(onClose).toHaveBeenCalledTimes(1);
 });
 
-test("typing puts the lit row back on the first result", async () => {
-  show();
-  await userEvent.type(field(), "{ArrowDown}{ArrowDown}");
-  expect(lit()).toBe("Fix the login page");
+test("Down and Up move the lit row and stop at the ends; typing starts again at the first; Return opens it", async () => {
+  const { onClose } = show();
+  await userEvent.type(field(), "{ArrowUp}");
+  expect(lit()).toBe("Site");
+  await userEvent.type(field(), "{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}");
+  expect(lit()).toBe("Machines");
   await userEvent.type(field(), "login");
+  expect(names()).toEqual(["Login tests", "Fix the login page", "New thread"]);
   expect(lit()).toBe("Login tests");
   await userEvent.type(field(), "{ArrowDown}{Enter}");
   expect(location.pathname).toBe("/t/t1");
-});
-
-test("Return with no result does nothing", async () => {
-  const onClose = show();
-  await userEvent.type(field(), "zebra{Enter}");
-  expect(onClose).not.toHaveBeenCalled();
-  expect(location.pathname).toBe("/");
-});
-
-test("a click opens a result; hovering lights it", async () => {
-  const onClose = show();
-  const row = screen.getAllByTestId("search-thread")[1] as HTMLElement;
-  await userEvent.hover(row);
-  expect(lit()).toBe("Login tests");
-  await userEvent.click(row);
-  expect(location.pathname).toBe("/t/t3");
   expect(onClose).toHaveBeenCalledTimes(1);
 });
 
-test("Escape or a press outside the panel closes; a press inside does not", () => {
-  const onClose = show();
-  fireEvent.mouseDown(screen.getByTestId("search"));
+test("the row under the pointer is the lit one, and a click opens it", async () => {
+  const { onClose } = show();
+  const row = screen.getAllByTestId("search-place")[0] as HTMLElement;
+  await userEvent.hover(row);
+  expect(lit()).toBe("Inbox");
+  await userEvent.click(row);
+  expect(location.pathname).toBe("/inbox");
+  expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+test("Escape or a press outside closes; a press inside does not", () => {
+  const { onClose } = show();
+  fireEvent.pointerDown(screen.getByTestId("search"));
   expect(onClose).not.toHaveBeenCalled();
-  fireEvent.mouseDown(screen.getByTestId("palette"));
+  fireEvent.pointerDown(document.querySelector(".palbox > .dim") as Element);
   fireEvent.keyDown(window, { key: "Escape" });
   expect(onClose).toHaveBeenCalledTimes(2);
 });
 
-test("typed: projects, threads, messages from the chats and files from every project, in that order", async () => {
-  const client = new FakeClient().on("filesSearch", () => ({
-    case: "fileSearch",
-    value: {
-      names: [
-        {
-          project: "p1",
-          path: "outputs/invoice-plan.md",
-          name: "invoice-plan.md",
-          kind: "file",
-          size: 2048n,
-        },
-      ],
-      lines: [{ project: "p2", path: "notes/todo.md", line: 7, snippet: "  invoice the rest ", ranges: [] }],
-    },
-  }));
-  client.chats.set(
-    "p1",
-    chatView({
-      project: "p1",
-      threads: [threadVm({ id: "t9", project: "p1", title: "Invoice export", goal: "", updatedMs: 5 })],
-      items: [
-        {
-          type: "message",
-          id: "m1",
-          tsMs: 1,
-          author: "coordinator",
-          authorName: "",
-          text: "The invoice\nis sent",
-        },
-        { type: "message", id: "m2", tsMs: 2, author: "coordinator", authorName: "", text: "Nothing here" },
-      ] as never,
-    }),
+test("typed: threads, then messages, then files from every project; what matches is marked", async () => {
+  const { client } = show(
+    new FakeClient().on("filesSearch", () => ({
+      case: "fileSearch",
+      value: {
+        names: [{ project: "p1", path: "outputs/invoice-plan.md", name: "invoice-plan.md", kind: "file" }],
+        lines: [
+          { project: "p2", path: "notes/todo.md", line: 7, snippet: "  invoice the rest ", ranges: [] },
+        ],
+      },
+    })),
   );
-  renderScreen(<Palette onClose={vi.fn()} />, { client, projects, wide: true });
   await userEvent.type(field(), "invoice");
   await waitFor(() => expect(screen.getAllByTestId("search-file")).toHaveLength(2));
-  expect([...document.querySelectorAll(".phead")].map((h) => h.textContent)).toEqual([
-    "Threads",
-    "Messages",
-    "Files",
+  const rows = [...document.querySelectorAll(".lrow")].map((r) => (r as HTMLElement).dataset.testid);
+  expect(rows).toEqual(["search-thread", "search-message", "search-file", "search-file", "search-new"]);
+  expect(names().slice(0, 4)).toEqual([
+    "Invoice totals",
+    "The invoice is sent",
+    "invoice-plan.md",
+    "todo.md",
   ]);
-  expect(screen.getByTestId("search-message").querySelector("b")?.textContent).toBe("The invoice is sent");
-  expect(screen.getByTestId("search-message").querySelector("small")?.textContent).toMatch(/^Site · /);
-  const [named, inside] = screen.getAllByTestId("search-file");
-  expect(named?.querySelector("small")?.textContent).toBe("Site · 2 KB");
-  expect(inside?.querySelector("small")?.textContent).toBe("Billing · line 7 · invoice the rest");
+  expect(screen.getByTestId("search-message").textContent).toContain("You, in Billing");
+  expect(screen.getAllByTestId("search-file")[1]?.textContent).toContain("Line 7");
+  expect(screen.getAllByTestId("search-thread")[0]?.querySelector(".hit")?.textContent).toBe("Invoice");
   expect(client.sentOf("filesSearch")).toEqual([{ project: "", query: "invoice", limit: 20 }]);
+  await userEvent.click(screen.getAllByTestId("search-file")[0] as HTMLElement);
+  expect(location.pathname).toBe("/p/p1/file/outputs%2Finvoice-plan.md");
 });
 
-test("a file opens the viewer", async () => {
-  const client = new FakeClient().on("filesSearch", () => ({
-    case: "fileSearch",
-    value: {
-      names: [{ project: "p1", path: "plan.md", name: "plan.md", kind: "file", size: 1n }],
-      lines: [],
-    },
-  }));
-  client.chats.set(
-    "p2",
-    chatView({
-      project: "p2",
-      items: [
-        { type: "message", id: "m1", tsMs: 1, author: "human", authorName: "", text: "plan it" },
-      ] as never,
-    }),
-  );
-  const onClose = vi.fn();
-  renderScreen(
-    <>
-      <Palette onClose={onClose} />
-      <Opened />
-    </>,
-    { client, projects, wide: true },
-  );
-  await userEvent.type(field(), "plan");
-  await userEvent.click(await screen.findByTestId("search-file"));
-  expect(screen.getByTestId("opened").textContent).toBe("p1:plan.md");
-  closeFile();
-  expect(onClose).toHaveBeenCalled();
-});
-
-test("a message opens its project's chat", async () => {
-  const client = new FakeClient();
-  client.chats.set(
-    "p2",
-    chatView({
-      project: "p2",
-      items: [
-        { type: "message", id: "m1", tsMs: 1, author: "human", authorName: "", text: "plan it" },
-      ] as never,
-    }),
-  );
-  renderScreen(<Palette onClose={vi.fn()} />, { client, projects, wide: true });
-  await userEvent.type(field(), "plan");
-  await userEvent.click(screen.getByTestId("search-message"));
-  expect(location.pathname).toBe("/p/p2");
+test("the last row starts a thread in the open project with the words you typed", async () => {
+  show();
+  await userEvent.type(field(), "rebuild the menu{Enter}");
+  expect(location.pathname).toBe("/p/p2/threads/new");
+  expect(takeSeed()).toBe("rebuild the menu");
 });

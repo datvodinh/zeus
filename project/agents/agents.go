@@ -77,15 +77,18 @@ func (s *Service) Set(ctx context.Context, who who.Identity, a *pb.Agent) (*pb.A
 		a.MaxParallel = 2
 	}
 	as := s.List(ctx)
-	if a.Id == "" {
+	i := slices.IndexFunc(as, func(x *pb.Agent) bool {
+		return x.Id == a.Id || a.Id == "" && x.Harness == a.Harness
+	})
+	switch {
+	case i >= 0:
+		a.Id = as[i].Id
+		as[i] = a
+	case a.Id == "":
 		a.Id = ids.New("ag")
 		as = append(as, a)
-	} else {
-		i := slices.IndexFunc(as, func(x *pb.Agent) bool { return x.Id == a.Id })
-		if i < 0 {
-			return nil, wire.Errf("not_found", "no such agent")
-		}
-		as[i] = a
+	default:
+		return nil, wire.Errf("not_found", "no such agent")
 	}
 	if err := s.put(ctx, as); err != nil {
 		return nil, err

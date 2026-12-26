@@ -1,0 +1,106 @@
+name: native
+run-name: "native:${{ inputs.keeper && ' keeper' || '' }}${{ inputs.desktop && ' desktop' || '' }}"
+
+# What only macOS and Windows can test beside the Apple apps: the daemon's keeper, agents and editor, which are other
+# code or behave otherwise on each system, and the Windows desktop shell. Started by hand, once, when the work is ready
+# (docs/engineering/ci.md).
+on:
+  workflow_dispatch:
+    inputs:
+      keeper:
+        description: "The tests of the keeper, the agents and the editor, on macOS and Windows"
+        type: boolean
+        default: true
+      desktop:
+        description: "The Windows desktop shell: clippy, tests and its installers"
+        type: boolean
+        default: true
+
+concurrency:
+  group: native-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  keeper-macos:
+    if: inputs.keeper
+    runs-on: macos-latest
+    timeout-minutes: 30
+    # One of the four lanes that tests on a Mac take turns in (apple.yml).
+    concurrency:
+      group: mac-tests-4
+      queue: max
+    env: &go
+      # Go alone: the other pinned tools take longer to install than these tests run.
+      MISE_ENABLE_TOOLS: go
+    steps: &steps
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
+        with:
+          cache_key: "{{cache_key_prefix}}-{{platform}}-go-${{ hashFiles('worker/daemon/go.mod') }}"
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/go/pkg/mod
+          key: go-mod-${{ runner.os }}-${{ hashFiles('shared/go.sum', 'worker/daemon/go.sum') }}
+      - run: go test -count=1 -timeout 10m ./common/toolsock ./common/mcpstdio
+        working-directory: shared
+      # The rest too when something failed, and what was skipped: a system that nobody has at hand says all that is wrong
+      # with it at once.
+      - run: go test -count=1 -timeout 15m -v ./keeper/... ./desktops/... ./doors ./runenv ./harness/procgroup ./editor ./settings ./update
+        if: ${{ !cancelled() }}
+        working-directory: worker/daemon
+      # Fewer stories than elsewhere: each starts git many times, which takes long on Windows.
+      - run: go test -count=1 -timeout 15m -v ./agents/... ./checkpoint ./workplace "-rapid.checks=20"
+        if: ${{ !cancelled() }}
+        working-directory: worker/daemon
+      - run: go test -count=1 -timeout 10m -run TestKeepHasAProgram ./cmd/daemon
+        if: ${{ !cancelled() }}
+        working-directory: worker/daemon
+  keeper-windows:
+    if: inputs.keeper
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env: *go
+    steps: *steps
+  # VS Code's own server on Windows: it opens for the daemon's user and for no other account of the computer.
+  editor-windows:
+    if: inputs.keeper
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env: *go
+    defaults: { run: { shell: pwsh } }
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
+        with:
+          cache_key: "{{cache_key_prefix}}-{{platform}}-go-${{ hashFiles('worker/daemon/go.mod') }}"
+      # The archive of the desktop VS Code, whose bin/code.cmd is what a person has on the PATH.
+      - run: |
+          Invoke-WebRequest 'https://update.code.visualstudio.com/latest/win32-x64-archive/stable' -OutFile "$env:RUNNER_TEMP\code.zip"
+          Expand-Archive "$env:RUNNER_TEMP\code.zip" "$env:RUNNER_TEMP\vscode"
+          "$env:RUNNER_TEMP\vscode\bin" >> $env:GITHUB_PATH
+          $pw = 'Aa1-' + [guid]::NewGuid().ToString('N')
+          echo "::add-mask::$pw"
+          New-LocalUser editor-other -Password (ConvertTo-SecureString $pw -AsPlainText -Force) | Out-Null
+          Add-LocalGroupMember -Group Users -Member editor-other
+          "EDITOR_OTHER_PASSWORD=$pw" >> $env:GITHUB_ENV
+      - run: go test -count=4 -timeout 20m -v -run TestRealEditor ./editor
+        env:
+          REAL_EDITOR: code
+        working-directory: worker/daemon
+  desktop-windows:
+    if: inputs.desktop
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: ./.github/actions/tools
+      - run: pnpm --dir apps/pwa install --frozen-lockfile
+      - run: cargo clippy -p desktop -- -D warnings
+        working-directory: apps/shared
+      - run: cargo test -p desktop
+        working-directory: apps/shared
+      # Unsigned until signing is set up (Trusted Signing).
+      - run: pnpm --dir apps/pwa --filter desktop build

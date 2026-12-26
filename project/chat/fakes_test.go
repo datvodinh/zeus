@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"log/slog"
+	"strings"
 	"sync"
 
 	"github.com/jackc/pgx/v5"
@@ -20,7 +21,7 @@ import (
 
 var errNoStore = errors.New("no store in a unit test")
 
-// emptyDB is a store that holds nothing: every read finds no row and every write fails.
+// emptyDB is a store that holds nothing: every read finds no row and every write fails. A turn may look at things.
 type emptyDB struct{}
 
 func (emptyDB) Exec(context.Context, string, ...any) (pgconn.CommandTag, error) {
@@ -29,11 +30,16 @@ func (emptyDB) Exec(context.Context, string, ...any) (pgconn.CommandTag, error) 
 
 func (emptyDB) Query(context.Context, string, ...any) (pgx.Rows, error) { return nil, errNoStore }
 
-func (emptyDB) QueryRow(context.Context, string, ...any) pgx.Row { return noRow{} }
+func (emptyDB) QueryRow(_ context.Context, sql string, _ ...any) pgx.Row {
+	if strings.Contains(sql, "CountCoordinatorRead") {
+		return row{}
+	}
+	return row{pgx.ErrNoRows}
+}
 
-type noRow struct{}
+type row struct{ err error }
 
-func (noRow) Scan(...any) error { return pgx.ErrNoRows }
+func (r row) Scan(...any) error { return r.err }
 
 type emitted struct {
 	stream string
@@ -55,7 +61,6 @@ type fakeHost struct {
 	away        map[string]bool
 	settings    *pb.Settings
 	usages      []*pb.Usage
-	machines    []*pb.Machine
 	connections []*pb.CredentialInfo
 	listErr     error
 }
@@ -68,6 +73,13 @@ func (h *fakeHost) Emit(_ context.Context, stream string, ev *pb.StreamEvent) *p
 	}
 	h.emits = append(h.emits, emitted{stream, ev})
 	return ev
+}
+
+func (h *fakeHost) EmitAll(ctx context.Context, stream string, evs []*pb.StreamEvent, _ func(*store.Queries) error) error {
+	for _, ev := range evs {
+		h.Emit(ctx, stream, ev)
+	}
+	return errNoStore
 }
 
 func (h *fakeHost) Wake(_ context.Context, project, kind, env string) {
@@ -88,8 +100,6 @@ func (h *fakeHost) Settings(context.Context) *pb.Settings {
 }
 
 func (h *fakeHost) Usages(context.Context) ([]*pb.Usage, error) { return h.usages, h.listErr }
-
-func (h *fakeHost) Machines(context.Context) ([]*pb.Machine, error) { return h.machines, h.listErr }
 
 func (h *fakeHost) Connections(context.Context) []*pb.CredentialInfo { return h.connections }
 

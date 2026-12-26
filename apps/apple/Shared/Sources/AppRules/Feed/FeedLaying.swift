@@ -29,6 +29,12 @@ public enum FeedLaying {
         !touched && !revealing && sinceOpenMs >= 0 && sinceOpenMs < settleMs && done < settles
     }
 
+    public static let holdMs = 700
+
+    public static func holds(near: Bool, moving: Bool, revealing: Bool, unfolding: Bool) -> Bool {
+        near && !moving && !revealing && !unfolding
+    }
+
     /// Whether the feed stands where none of it shows, past its end or before its start. Left alone it would stay
     /// an empty page until you scroll, so a feed at rest that finds itself there moves to its end.
     public static func adrift(content: Double, top: Double, bottom: Double) -> Bool {

@@ -116,7 +116,7 @@ func (o *office) write(l *pb.AgentLine) {
 		o.Fatal(err)
 	}
 	l.N, l.Run = j.N+1, o.run
-	if err := o.s.Store(bg, j, []*pb.AgentLine{l}, "thread:"+o.agent, nil); err != nil {
+	if err := o.s.Store(bg, j, []*pb.AgentLine{l}, "thread:"+o.agent, nil, nil); err != nil {
 		o.Fatal(err)
 	}
 	o.n = l.N

@@ -1,6 +1,6 @@
 // View models from client-core (apps/shared/client-core/src/view/). Every field is always present.
 
-export type ThreadState = "working" | "needs_you" | "review_ready" | "done" | "failed" | "paused";
+type ThreadState = "working" | "needs_you" | "review_ready" | "done" | "failed" | "paused";
 
 export interface ThreadVm {
   id: string;
@@ -85,7 +85,7 @@ export interface ArtifactRefVm {
 }
 
 /** How much a thread's work changes, as of its last saved turn. No files: nothing to show. */
-export interface ChangesVm {
+interface ChangesVm {
   files: number;
   additions: number;
   deletions: number;
@@ -130,7 +130,7 @@ export interface ApprovalVm {
   fingerprint: string;
 }
 
-export interface QuestionOptionVm {
+interface QuestionOptionVm {
   label: string;
   detail: string;
 }
@@ -241,7 +241,7 @@ export interface DesktopVm {
   height: number;
 }
 
-export interface CommandVm {
+interface CommandVm {
   name: string;
   signature: string;
   write: boolean;
@@ -258,16 +258,23 @@ export interface UsageVm {
   maxParallel: number;
   spendTodayUsd: number;
   spendCapUsd: number;
+  windows: UsageWindowVm[];
 }
 
-export interface StepVm {
+interface UsageWindowVm {
+  name: "session" | "week";
+  utilization: number;
+  resetsMs: number;
+}
+
+interface StepVm {
   text: string;
   state: "done" | "now" | "todo" | (string & {});
   /** When the step first showed as done; 0 while it isn't. */
   doneMs: number;
 }
 
-export interface ContentVm {
+interface ContentVm {
   type: string;
   text: string;
   path: string;
@@ -291,7 +298,7 @@ interface Base {
 }
 
 /** One reaction on a message: the emoji and who gave it (human, coordinator or thread). */
-export interface ReactionVm {
+interface ReactionVm {
   emoji: string;
   by: string;
   thread: string;
@@ -314,7 +321,7 @@ export interface MarksVm {
 }
 
 /** One of your chat messages a thread was started for, as it read then. */
-export interface StartedFromVm {
+interface StartedFromVm {
   id: string;
   tsMs: number;
   authorName: string;
@@ -396,7 +403,7 @@ export interface ChatView {
   loaded: boolean;
 }
 
-export interface ScreenVm {
+interface ScreenVm {
   run: string;
   live: boolean;
   driving: "agent" | "you" | (string & {});

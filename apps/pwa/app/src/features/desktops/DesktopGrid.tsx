@@ -1,45 +1,57 @@
 import type { DesktopVm, MachineVm } from "@app/client";
-import { DesktopTile } from "@app/ui";
+import { cx, LiveScreen } from "@app/ui";
+import { useDesktop } from "../../hooks/machines/useDesktop.ts";
 import { useView } from "../../hooks/useClient.ts";
+import { useThreadsOn } from "../../hooks/useThreadsOn.ts";
 import { navigate } from "../../lib/router.ts";
+import { desktopPath, doingOn, sortDesktops } from "../../lib/window/desktop.ts";
 import { RealScreenGroup } from "./RealScreenGroup.tsx";
 import { RemoteGroup } from "./remote/RemoteGroup.tsx";
-import { useDesktop } from "./useDesktop.ts";
-import { desktopPath, driven, driverOf, locked, sortDesktops } from "./words.ts";
 
-function Tile({ d, shut }: { d: DesktopVm; shut: boolean }) {
-  const fr = useDesktop(d, true, !shut);
+function Tile({ d }: { d: DesktopVm }) {
+  const frame = useDesktop(d, true);
   return (
-    <DesktopTile
-      title={d.title}
-      status={driverOf(d)}
-      state={d.state}
-      active={driven(d)}
-      locked={shut}
-      src={fr?.url || null}
+    <button
+      type="button"
+      className={cx("tile press", d.state === "off" && "off")}
       onClick={() => navigate(desktopPath(d))}
-      testId={d.kind === "host" ? "desktop-host" : `desktop-${d.thread}`}
-    />
+      data-testid={`desktop-${d.thread || d.id}`}
+    >
+      <span className="pv">
+        <LiveScreen src={d.state === "ready" ? frame?.url : undefined} />
+      </span>
+      <span className="nm">
+        <span className="t-strong one">{d.title}</span>
+      </span>
+      <span className="by t-sub t2 one" data-testid="desktop-tile-status">
+        {doingOn(d)}
+      </span>
+    </button>
   );
 }
 
-/** A computer's remote desktop where it is on, then its Screen group (the iPhone's Screen page, under the machine's picture): a tile per desktop with a live
- * thumbnail and who drives it, then the Real screen switches where the computer can show its own screen. */
 export function DesktopGrid({ m }: { m: MachineVm }) {
   const fleet = useView(["fleet"], (c) => c.core.fleet());
-  const desks = m.desktops || m.host ? sortDesktops(fleet.desktops.filter((d) => d.machine === m.id)) : [];
+  const listed = new Set(
+    useThreadsOn()
+      .get(m.id)
+      ?.map((t) => t.id),
+  );
+  const desks = sortDesktops(
+    fleet.desktops.filter((d) => d.machine === m.id && d.kind !== "host" && !listed.has(d.thread)),
+  );
   return (
     <>
       <RemoteGroup id={m.id} />
       {desks.length > 0 && (
-        <div data-testid="desktops">
-          <div className="mh">Screen</div>
-          <div className="dgrid">
+        <section className="rowset" data-testid="desktops">
+          <h2 className="sec">Screens</h2>
+          <div className="tiles">
             {desks.map((d) => (
-              <Tile key={d.id} d={d} shut={locked(d, fleet.machines)} />
+              <Tile key={d.id} d={d} />
             ))}
           </div>
-        </div>
+        </section>
       )}
       {m.host && <RealScreenGroup m={m} />}
     </>

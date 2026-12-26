@@ -58,9 +58,9 @@ One test run per item. Authoritative for test state. Designs and commands are in
 - [ ] T.27 P2.8, e2e:go: `TestRemoteDesktopCannotBeReached`, one case a reason. Result:
 - [ ] T.28 P2.8, e2e:go and property: `TestDrivingPausesTheAgent`, `TestOneDriverAtATime`. Result:
 - [ ] T.29 P2.8, e2e:go: `TestAgentsUseTheScreenWithoutTheRemoteDesktop`. Result:
-- [x] T.30 P2.9, e2e:web: `remote-desktop.spec.ts`, entry, still, video, input, held keys, mute. Result: pass 2026-12-24, against the real broker and media process with a stand-in capture helper that sends H.264 and no sound: mute is checked on the page only.
-- [x] T.31 P2.9, e2e:web: `remote-desktop.spec.ts`, can't-reach case. Result: pass 2026-12-24: no media process, then offline. No picture in 10 seconds is a unit test (`view.test.ts`).
-- [x] T.32 P2.9, e2e:web: `remote-desktop.phone.spec.ts`. Result: pass 2026-12-24.
+- [x] T.30 P2.9, e2e:web: `remote-desktop.spec.ts`, entry, still, video, input, held keys, mute. Result: pass 2026-12-24 and, on the new design, 2026-12-26, against the real broker and media process with a stand-in capture helper that sends H.264 and no sound: mute is checked on the page only.
+- [x] T.31 P2.9, e2e:web: `remote-desktop.spec.ts`, can't-reach case. Result: pass 2026-12-24 and, on the new design, 2026-12-26: no media process, then offline. No picture in 10 seconds is a unit test (`view.test.ts`).
+- [x] T.32 P2.9, e2e:web: `remote-desktop.phone.spec.ts`. Result: pass 2026-12-24 and, on the new design, 2026-12-26.
 - [ ] T.33 P2.10, unit and e2e:web: `TestNoPersonInputThroughTheSidecar`; no real screen tile. Result:
 - [ ] T.34 P2.11, e2e:apple: `RemoteDesktopTests`. Result:
 - [ ] T.35 P2.12, unit and by hand: `desktop.test.ts`; S5's steps on the built Tauri shell (Windows, Linux). Result:

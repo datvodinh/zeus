@@ -1,30 +1,60 @@
+import { type CSSProperties, useLayoutEffect, useRef } from "react";
 import { cx } from "../../lib/cx.ts";
 
-export function Segmented({
+export function Segmented<T extends string>({
   options,
-  selected,
-  onSelect,
+  value,
+  onChange,
   label,
+  testIds,
+  place,
+  names,
 }: {
-  options: string[];
-  selected: number;
-  onSelect: (i: number) => void;
+  options: readonly T[];
+  value: T;
+  onChange: (value: T) => void;
   label?: string;
+  testIds?: (value: T) => string;
+  place?: "low" | "wide" | "tabs";
+  names?: (value: T) => string;
 }) {
+  const box = useRef<HTMLDivElement>(null);
+  const at = Math.max(0, options.indexOf(value));
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el || place !== "tabs") return;
+    const fit = () => {
+      const on = el.querySelectorAll("button")[at];
+      if (!on) return;
+      el.style.setProperty("--x", `${on.offsetLeft}px`);
+      el.style.setProperty("--wide", `${on.offsetWidth}px`);
+    };
+    fit();
+    if (typeof ResizeObserver === "undefined") return;
+    const sized = new ResizeObserver(fit);
+    sized.observe(el);
+    return () => sized.disconnect();
+  }, [at, place]);
   return (
-    <div className="seg" role="tablist" aria-label={label}>
-      {options.map((o, i) => (
-        <span
-          key={o}
+    <div
+      ref={box}
+      className={cx(place !== "wide" && "glass", "seg", place)}
+      role="tablist"
+      aria-label={label}
+      style={{ "--n": options.length, "--at": at } as CSSProperties}
+    >
+      <span className="lens" />
+      {options.map((o) => (
+        <button
+          type="button"
           role="tab"
-          tabIndex={0}
-          aria-selected={i === selected}
-          className={cx(i === selected && "on")}
-          onClick={() => onSelect(i)}
-          onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && onSelect(i)}
+          aria-selected={o === value}
+          key={o}
+          onClick={() => onChange(o)}
+          data-testid={testIds?.(o)}
         >
-          {o}
-        </span>
+          {names?.(o) ?? o}
+        </button>
       ))}
     </div>
   );

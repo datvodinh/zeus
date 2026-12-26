@@ -33,7 +33,7 @@ func (s *Machines) SetRole(ctx context.Context, who, id, role string) error {
 	s.host.Audit(ctx, who, "machine.role", map[string]string{"machine": id, "role": role})
 	s.host.Emit(ctx, eventlog.FleetStream, &pb.StreamEvent{Id: "machine:" + id, Kind: "computer.updated", Body: &pb.StreamEvent_Computer{Computer: &pb.ComputerChanged{Machine: s.View(ctx, m)}}})
 	if role == computers.RoleCoordinator {
-		s.host.MoveRunsOff(ctx, id, "the computer runs coordinators only now")
+		s.host.MoveRunsOff(ctx, id, "the machine runs coordinators only now")
 	} else {
 		go s.host.ReplacePaused(context.WithoutCancel(ctx))
 	}

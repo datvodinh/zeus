@@ -83,6 +83,10 @@ fn ingest_json_refuses_malformed_truncated_and_oversized_input_and_keeps_nothing
             r#"{"stream":7}"#.to_owned(),
         ),
         (
+            "no stream".to_owned(),
+            r#"{"seq":"7","id":"m1","agentMessage":{"text":"hello"}}"#.to_owned(),
+        ),
+        (
             "a body that is not an object".to_owned(),
             r#"{"agentMessage":"hello"}"#.to_owned(),
         ),
@@ -110,6 +114,21 @@ fn ingest_json_refuses_malformed_truncated_and_oversized_input_and_keeps_nothing
         core.cursors().is_empty(),
         "a refused event leaves no stream"
     );
+}
+
+#[test]
+fn ingest_json_passes_over_what_only_a_newer_broker_knows() {
+    let mut core = Core::new();
+    let more = r#"{"stream":"chat:p1","seq":"7","id":"m1","sky":"clear","agentMessage":{"text":"hello","mood":{"eyes":[1]}}}"#;
+    let kind = r#"{"stream":"chat:p1","seq":"8","id":"m2","skyChanged":{"clouds":[{"at":3}]}}"#;
+    for (line, items) in [(more, 1), (kind, 1)] {
+        assert_eq!(
+            core.ingest_json(line).expect("a newer event is read"),
+            Some("chat:p1".to_owned())
+        );
+        assert_eq!(core.chat("p1").items.len(), items, "{line}");
+    }
+    assert_eq!(core.cursors(), [("chat:p1".to_owned(), 8)]);
 }
 
 #[test]

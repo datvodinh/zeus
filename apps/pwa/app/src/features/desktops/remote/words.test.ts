@@ -5,7 +5,7 @@ import { cannot } from "./words.ts";
 
 test.each([
   ["macos", "Allow it on studio", "System Settings"],
-  ["windows", "Waiting for studio’s screen", "Sign in on the computer"],
+  ["windows", "Waiting for studio’s screen", "Sign in on the machine"],
 ])("before its first picture, a %s computer says what it waits for", (os, title, text) => {
   const m = create(MachineSchema, {
     name: "studio",

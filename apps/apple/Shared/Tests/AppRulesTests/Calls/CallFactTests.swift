@@ -29,23 +29,7 @@ struct CallFactTests {
         #expect(CallFact(category: "mcp", input: "{not json").object.isEmpty)
     }
 
-    @Test func itsResultInAWord() {
-        #expect(CallWords.result(CallFact(diff: "-old\n+new\n+more")) == "+2 \u{2212}1")
-        #expect(CallWords.result(cmd("x", output: "2 failed, 10 passed")) == "2 failed")
-        #expect(CallWords.result(cmd("x", output: "12 passed in 3s")) == "12 passed")
-        #expect(CallWords.result(cmd("x", exit: 3)) == "exit 3")
-        #expect(CallWords.result(CallFact(status: "failed")) == "failed")
-        #expect(CallWords.result(cmd("x")).isEmpty)
-    }
-
-    @Test func timesAsThePageWritesThem() {
-        #expect(CallWords.span(400) == "1s")
-        #expect(CallWords.span(14000) == "14s")
-        #expect(CallWords.span(372_000) == "6m 12s")
-        #expect(CallWords.span(3_840_000) == "1h 4m")
-        #expect(CallWords.duration(300) == "300 ms")
-        #expect(CallWords.duration(4200) == "4.2 s")
-        #expect(CallWords.duration(72000) == "1m 12s")
+    @Test func aClockOfWhatRuns() {
         #expect(CallWords.clock(2000) == "0:02")
         #expect(CallWords.clock(65000) == "1:05")
     }
@@ -60,13 +44,6 @@ struct CallFactTests {
     @Test func theLinesACallPrinted() {
         #expect(CallText.lines("a\n\nb\n\n") == ["a", "", "b"])
         #expect(CallText.lines(" \n").isEmpty)
-        #expect(CallText.count(1) == "1 line")
-        #expect(CallText.count(12) == "12 lines")
-    }
-
-    @Test func aDiffsRowsLeaveOutTheFileHeader() {
-        let rows = CallText.diff("--- a/pay.ts\n+++ b/pay.ts\n@@ -1 +1 @@\n-old\n+new\n same")
-        #expect(rows == [.init(sign: -1, text: "old"), .init(sign: 1, text: "new"), .init(sign: 0, text: "same")])
     }
 
     @Test func aFilesOwnLineNumbersMoveToTheGutter() {

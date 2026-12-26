@@ -11,6 +11,7 @@ import (
 	"example.com/app/shared/common/wire"
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/worker/daemon/agents/agent"
+	"example.com/app/worker/daemon/utils/again"
 )
 
 const (
@@ -117,12 +118,12 @@ func (p *post) run() {
 	defer t.Stop()
 	for {
 		did, err := p.next()
-		p.away = absent(err)
+		p.away = again.Absent(err)
 		switch {
 		case p.l.ctx.Err() != nil:
 			return
 		case err != nil:
-			if pause = p.l.s.later(pause, err); pause > time.Second && !p.away {
+			if pause = p.l.s.pace().Later(pause, err); pause > time.Second && !p.away {
 				p.l.log.Warn("the project does not take an agent's journal", "err", err)
 			}
 		case did:
@@ -130,13 +131,13 @@ func (p *post) run() {
 			continue
 		}
 		wake := p.news
-		var again <-chan time.Time
+		var retry <-chan time.Time
 		if err != nil {
-			wake, again = nil, time.After(pause)
+			wake, retry = nil, time.After(pause)
 		}
 		select {
 		case <-wake:
-		case <-again:
+		case <-retry:
 		case <-t.C:
 			p.probe()
 		case <-p.l.ctx.Done():
@@ -214,7 +215,7 @@ func (p *post) took(err error) error {
 	switch {
 	case err == nil:
 		return nil
-	case away(err), p.l.ctx.Err() != nil:
+	case again.Away(err), p.l.ctx.Err() != nil:
 		return err
 	}
 	p.l.log.Info("the project does not want to hear it", "err", err)
@@ -256,7 +257,7 @@ func (p *post) send(lines []agent.Line) error {
 		p.l.log.Info("another run has the agent", "err", err)
 		p.l.replaced()
 		return nil
-	case is && !away(err):
+	case is && !again.Away(err):
 		p.l.do(func() error { return refusal(e.Message) })
 		p.quit()
 		return nil
@@ -280,17 +281,24 @@ func (p *post) send(lines []agent.Line) error {
 	})
 	waits := items(res.GetRunLinesAck().GetItems())
 	p.l.do(func() error {
+		for _, i := range waits {
+			if !p.l.core.State().Known[i.ID] {
+				p.l.spoken()
+			}
+		}
 		if err := p.l.core.Take(waits...); err != nil {
 			return err
 		}
+		had, err := p.l.disk.Stored()
+		if err != nil {
+			return err
+		}
+		p.l.fell = p.l.fell || sure < had
 		if has > p.l.core.State().N {
 			sure = has // more than there is here, so the core gives up
 		}
 		return p.l.core.Stored(sure)
 	})
-	if turn > 0 && turn <= has {
-		p.l.save()
-	}
 	if len(lines) > 0 && has < lines[0].N {
 		return errors.New("the project lacks lines before these")
 	}

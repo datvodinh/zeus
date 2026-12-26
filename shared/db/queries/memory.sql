@@ -39,9 +39,6 @@ SELECT * FROM memory_versions WHERE entry_id = $1 ORDER BY version DESC;
 SELECT count(*) FROM memory_entries
 WHERE ((sqlc.arg(project)::text = '' AND project_id IS NULL) OR project_id = sqlc.arg(project)::text) AND pinned AND status = 'active';
 
--- name: CountProposals :one
-SELECT count(*) FROM memory_entries WHERE project_id = $1 AND thread_id = $2 AND status = 'proposed' AND created_at > now() - interval '1 hour';
-
 -- name: SetMemoryDue :one
 UPDATE memory_entries SET due_at = $2, reminded_at = NULL WHERE id = $1 RETURNING *;
 

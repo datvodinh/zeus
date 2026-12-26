@@ -10,7 +10,7 @@
 > **The navigation is superseded (2026-12-07):** the owner chose that the web app copies the Mac app screen for screen
 > ("exact Mac copy"). The sidebar, the agents list beside the chat and the Workers and Connections names below are
 > replaced by the Mac's sidebar, Overview and names ([apps.md](../../product/apps.md#web-app)); the pages this project
-> built stay, where the Mac puts them. The owner answered every question (1 to 9 on 2026-12-06, 10 the same day when phase 4 began).
+> built stay, where the Mac puts them, drawn anew in [new-look](../finished/new-look/README.md) (2026-12-24). The owner answered every question (1 to 9 on 2026-12-06, 10 the same day when phase 4 began).
 > Scope: `apps/client` only for the screens; the broker, the daemon and `proto/` for what the screens need that is not
 > on the wire yet; a change to `docs/product/interaction-contract.md` (sections 5 to 7); no migration decided.
 > Plan: [plan.md](plan.md), which also holds the checklists.

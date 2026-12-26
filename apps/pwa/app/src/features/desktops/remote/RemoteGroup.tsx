@@ -1,62 +1,59 @@
-import type { RemoteDesktop } from "@app/protocol";
-import { LiveScreen } from "@app/ui";
+import type { Machine, RemoteDesktop } from "@app/protocol";
+import { cx, LiveScreen, Rows } from "@app/ui";
 import { useEffect, useState } from "react";
-import { Grp } from "../../../components/form/Grp.tsx";
-import { useMachineRow } from "../../../components/machines/useMachineRow.ts";
+import { useMachines } from "../../../hooks/machines/useMachines.ts";
 import { useClient } from "../../../hooks/useClient.ts";
 import { useNow } from "../../../hooks/useNow.ts";
 import { navigate } from "../../../lib/router.ts";
 import { allowSteps, allowTitle, remoteLine, remotePath, stillLine } from "./words.ts";
 
-/** A computer's remote desktop on its page, while it is on: its newest picture and Open, or what the computer waits
- * for. Its switch is in the page's settings. */
+/** A computer's remote desktop on its page, while it is on. Its switch is in the machine's Details. */
 export function RemoteGroup({ id }: { id: string }) {
-  const { m } = useMachineRow(id);
+  const m = useMachines().machines.find((x) => x.id === id);
   const r = m?.screen?.remote;
   if (!m || !r || r.state === "off") return null;
-  return (
-    <Grp head="Remote Desktop" testId="remote-desktop">
-      {r.state === "allow" ? (
-        <div className="rmt-allow" data-testid="remote-allow">
-          <b>{allowTitle(m)}</b>
-          <span className="l2">{allowSteps(m)}</span>
+  if (r.state === "allow")
+    return (
+      <Rows head="Remote Desktop" testId="remote-desktop">
+        <div className="words1" data-testid="remote-allow">
+          <b className="t-strong block">{allowTitle(m)}</b>
+          <span className="t-sub t2 block">{allowSteps(m)}</span>
         </div>
-      ) : (
-        <Entry id={id} r={r} />
-      )}
-    </Grp>
+      </Rows>
+    );
+  return (
+    <section className="rowset" data-testid="remote-desktop">
+      <h2 className="sec">Remote Desktop</h2>
+      <div className="tiles">
+        <Tile m={m} r={r} />
+      </div>
+    </section>
   );
 }
 
-function Entry({ id, r }: { id: string; r: RemoteDesktop }) {
+function Tile({ m, r }: { m: Machine; r: RemoteDesktop }) {
   const c = useClient();
   const now = useNow(30_000);
   const [still, setStill] = useState("");
-  useEffect(() => c.watchDesktop(`remote:${id}`, { thumb: true }, (f) => setStill(f.url)), [c, id]);
+  useEffect(() => c.watchDesktop(`remote:${m.id}`, { thumb: true }, (f) => setStill(f.url)), [c, m.id]);
   const away = r.state === "unavailable" && r.reason === "away";
-  const taken = stillLine(Number(r.stillMs), now);
   return (
-    <div className="rmt-entry">
-      <LiveScreen
-        src={r.stillMs ? still : null}
-        live={false}
-        placeholder={away ? "Offline" : "No picture yet"}
-      />
-      <div className="row" style={{ gap: 8 }}>
-        <span className="col" style={{ flex: 1, minWidth: 0 }}>
-          <span data-testid="remote-line">{remoteLine(r)}</span>
-          {taken && <small className="l2">{taken}</small>}
+    <button
+      type="button"
+      className={cx("tile press", away && "off")}
+      disabled={away}
+      onClick={() => navigate(remotePath(m.id))}
+      data-testid="remote-open"
+    >
+      <span className="pv">
+        <LiveScreen src={r.stillMs ? still : null} />
+      </span>
+      <span className="nm">
+        <span className="t-strong one" data-testid="remote-line">
+          {remoteLine(r)}
         </span>
-        <button
-          type="button"
-          className="mbtn pri"
-          disabled={away}
-          onClick={() => navigate(remotePath(id))}
-          data-testid="remote-open"
-        >
-          Open
-        </button>
-      </div>
-    </div>
+      </span>
+      <span className="by t-sub t2 one">{stillLine(Number(r.stillMs), now) || "No picture yet"}</span>
+    </button>
   );
 }

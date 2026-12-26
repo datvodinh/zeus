@@ -1,157 +1,90 @@
-import { render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ComponentProps } from "react";
-import { describe, expect, test, vi } from "vitest";
-import { FakeClient } from "../test/fakeClient.ts";
-import { agentItem, item, messageItem, startedItem, toolItem } from "../test/feedItems.ts";
-import { wrapper } from "../test/render.tsx";
-import { threadVm } from "../test/vm.ts";
-import { Feed } from "./Feed.tsx";
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { inThread, showFeed as show } from "../test/feed.tsx";
+import { agentItem, item, startedItem } from "../test/feedItems.ts";
 
-type Props = ComponentProps<typeof Feed>;
+afterEach(() => vi.restoreAllMocks());
 
-function show(items: Props["items"], over: Partial<Props> = {}) {
-  const { Wrap } = wrapper({ client: new FakeClient() });
-  render(<Feed items={items} stream="chat:p1" project="p1" {...over} />, { wrapper: Wrap });
-}
-const inThread = (over: Partial<Props> = {}): Partial<Props> => ({ stream: "thread:t1", ...over });
+const tall = (id: string, high: number) =>
+  vi.spyOn(Element.prototype, "scrollHeight", "get").mockImplementation(function (this: Element) {
+    return this.getAttribute("data-testid") === id ? high : 0;
+  });
 
 describe("how a thread started", () => {
   const file = { path: "uploads/spec.pdf", size: 12, mime: "application/pdf" };
+  const yours = (id: string, text: string, files = [] as (typeof file)[]) => ({
+    id,
+    tsMs: 1,
+    authorName: "Ada",
+    text,
+    files,
+  });
 
-  test("a thread opens on your message with its files, then the coordinator's brief", () => {
+  test("it opens on your messages with their files, then the coordinator's brief", () => {
+    const from = [yours("m1", "Fix the **export** button", [file]), yours("m2", "On Safari")];
     show(
-      [
-        startedItem({
-          tsMs: Date.now(),
-          from: [{ id: "m1", tsMs: 1, authorName: "Ada", text: "Fix the **export** button", files: [file] }],
-          brief: "Find why export does *nothing* on Safari.",
-        }),
-        agentItem("Looking"),
-      ],
+      [startedItem({ from, brief: "Find why export does *nothing* on Safari." }), agentItem("Looking")],
       inThread(),
     );
-    const start = screen.getByTestId("thread-start");
-    expect(screen.getByTestId("thread-start-line").textContent).toMatch(
-      /^Started from the project chat · \d/,
-    );
-    expect(within(start).getByTestId("you-message").textContent).toBe("Fix the **export** button");
-    expect(within(start).getByTestId("sent-file").textContent).toContain("spec.pdf");
-    const brief = within(start).getByTestId("thread-brief");
-    expect(brief.querySelector(".cbub-label")?.textContent).toBe("Coordinator's brief");
-    expect(brief.querySelector("em")?.textContent).toBe("nothing");
+    const start = within(screen.getByTestId("thread-start"));
+    expect(start.getAllByTestId("you-message").map((e) => e.textContent)).toEqual([
+      "Fix the export button",
+      "On Safari",
+    ]);
+    expect(start.getByTestId("sent-file").textContent).toContain("spec.pdf");
+    expect(start.getByTestId("thread-brief").querySelector("em")?.textContent).toBe("nothing");
     const order = [...document.querySelectorAll("[data-testid=thread-start], [data-testid=agent-text]")];
     expect(order.map((e) => e.getAttribute("data-testid"))).toEqual(["thread-start", "agent-text"]);
   });
 
-  test("several of your messages are all there, in order", () => {
-    show(
-      [
-        startedItem({
-          from: [
-            { id: "m1", tsMs: 1, authorName: "Ada", text: "The export button does nothing", files: [] },
-            { id: "m2", tsMs: 2, authorName: "Ada", text: "On Safari", files: [] },
-          ],
-          brief: "Fix it",
-        }),
-      ],
-      inThread(),
-    );
-    expect(screen.getAllByTestId("you-message").map((e) => e.textContent)).toEqual([
-      "The export button does nothing",
-      "On Safari",
+  test("a brief you wrote yourself stands on your side", () => {
+    show([startedItem({ by: "you", brief: "Fix it" })], inThread());
+    expect(screen.getByTestId("thread-brief").className).toContain("mine");
+  });
+
+  test("a long brief shows six lines until you ask for the rest", async () => {
+    tall("brief-text", 900);
+    show([startedItem({ brief: "Find why export does nothing on Safari." })], inThread());
+    const text = screen.getByTestId("brief-text");
+    const more = screen.getByTestId("brief-more");
+    expect([text.style.maxHeight, more.textContent, more.getAttribute("aria-expanded")]).toEqual([
+      "144px",
+      "More",
+      "false",
+    ]);
+    await userEvent.click(more);
+    expect([text.style.maxHeight, more.textContent, more.getAttribute("aria-expanded")]).toEqual([
+      "900px",
+      "Less",
+      "true",
     ]);
   });
 
-  test("a long brief shows six lines with Show more, and Show less folds it again", async () => {
-    const tall = vi.spyOn(Element.prototype, "scrollHeight", "get").mockImplementation(function (
-      this: Element,
-    ) {
-      return this.classList.contains("brief-text") ? 900 : 0;
-    });
-    show(
-      [startedItem({ brief: "Find why export does nothing on Safari, then every other browser." })],
-      inThread(),
-    );
-    const text = screen.getByTestId("brief-text");
-    expect(text.classList.contains("cut")).toBe(true);
-    expect(text.style.maxHeight).toBe("144px");
-    expect(screen.getByTestId("brief-more").textContent).toBe("Show more");
-    expect(screen.getByTestId("brief-more").getAttribute("aria-expanded")).toBe("false");
-
-    await userEvent.click(screen.getByTestId("brief-more"));
-    expect(text.classList.contains("cut")).toBe(false);
-    // Open, the box is as tall as its words, so it grows to there instead of jumping.
-    expect(text.style.maxHeight).toBe("900px");
-    expect(screen.getByTestId("brief-more").textContent).toBe("Show less");
-
-    await userEvent.click(screen.getByTestId("brief-more"));
-    expect(text.classList.contains("cut")).toBe(true);
-    tall.mockRestore();
-  });
-
-  test("a brief that fits is whole and has no Show more", () => {
-    const short = vi.spyOn(Element.prototype, "scrollHeight", "get").mockImplementation(function (
-      this: Element,
-    ) {
-      return this.classList.contains("brief-text") ? 150 : 0;
-    });
+  test("a brief a little over six lines is whole: a fold would save nothing", () => {
+    tall("brief-text", 150);
     show([startedItem({ brief: "Fix it" })], inThread());
-    expect(screen.getByTestId("brief-text").classList.contains("cut")).toBe(false);
+    expect(screen.getByTestId("brief-text").style.maxHeight).toBe("");
     expect(screen.queryByTestId("brief-more")).toBeNull();
-    short.mockRestore();
-  });
-
-  test("the chat never draws a start", () => {
-    show([startedItem({ brief: "Fix it" })]);
-    expect(screen.queryByTestId("thread-start")).toBeNull();
   });
 });
 
-describe("a thread the coordinator started", () => {
-  const t = threadVm({ id: "t2", title: "Fix currency", rested: true, updatedMs: 1700000000000 });
-  const card = (thread = t) => ({ ...item("thread", { thread }), id: `card:${thread.id}` });
-
-  test("is a pill under the message that started it: its icon, its name and its state in words", async () => {
-    show([messageItem({ author: "human", text: "fix it" }), messageItem({ text: "On it." }), card()]);
-    const pill = screen.getByTestId("thread-chip");
-    expect(pill.classList.contains("tpill")).toBe(true);
-    expect(pill.querySelector(".tic")?.getAttribute("data-look")).toBe("done");
-    expect(pill.querySelector("b")?.textContent).toBe("Fix currency");
-    expect(pill.querySelector(".tpill-state")?.textContent).toMatch(/^Done · \d/);
-    await userEvent.click(pill);
+describe("a message sent on", () => {
+  test("says who was told, opens to the words, and goes to the thread", async () => {
+    show([item("relay", { thread: "t2", threadTitle: "Fix currency", text: "Use the **EU** rates." })]);
+    const line = screen.getByTestId("relay-sent");
+    expect(line.textContent).toBe("Told Fix currency");
+    await userEvent.click(line);
+    expect(line.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByTestId("relay-body").querySelector("strong")?.textContent).toBe("EU");
+    await userEvent.click(screen.getByTestId("relay-open"));
     expect(location.pathname).toBe("/t/t2");
   });
 
-  test("a message sent on to a thread is a gray bubble labelled To and the thread, and the label opens it", async () => {
-    show([
-      item("relay", { thread: "t2", threadTitle: "Fix currency", text: "Use the **EU** rates." }),
-      toolItem(),
-    ]);
-    const sent = screen.getByTestId("relay-sent");
-    expect(sent.classList.contains("cbub")).toBe(true);
-    expect(within(sent).getByTestId("relay-open").textContent).toBe("\u2197To Fix currency");
-    expect(within(sent).getByTestId("relay-body").querySelector("strong")?.textContent).toBe("EU");
-    expect(within(sent).queryByTestId("relay-more")).toBeNull();
-    await userEvent.click(within(sent).getByTestId("relay-open"));
-    expect(location.pathname).toBe("/t/t2");
-  });
-
-  test("a long message sent on shows two lines with Show more; one a thread sent the coordinator opens nothing", async () => {
-    const tall = vi.spyOn(Element.prototype, "scrollHeight", "get").mockImplementation(function (
-      this: Element,
-    ) {
-      return this.classList.contains("relay-text") ? 400 : 0;
-    });
+  test("one to the coordinator opens no thread", async () => {
     show([item("relay", { thread: "", threadTitle: "", text: "Rates applied." })], inThread());
-    const sent = screen.getByTestId("relay-sent");
-    expect(sent.querySelector(".relay-to")?.textContent).toBe("\u2197To the coordinator");
-    expect(within(sent).queryByTestId("relay-open")).toBeNull();
-    const body = within(sent).getByTestId("relay-body");
-    expect(body.style.maxHeight).toBe("48px");
-    await userEvent.click(within(sent).getByTestId("relay-more"));
-    expect(body.style.maxHeight).toBe("400px");
-    expect(within(sent).getByTestId("relay-more").textContent).toBe("Show less");
-    tall.mockRestore();
+    expect(screen.getByTestId("relay-sent").textContent).toBe("Told the coordinator");
+    await userEvent.click(screen.getByTestId("relay-sent"));
+    expect(screen.queryByTestId("relay-open")).toBeNull();
   });
 });

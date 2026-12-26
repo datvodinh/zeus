@@ -5,9 +5,12 @@
 > VoiceOver (all 109 findings; the New Project sheet's 4 were fixed in `fe48b23c`), and the Mac's pictures in
 > light with Add a Machine and the menu bar window. Since 2026-12-14 GitHub's `xcode-27` runners build the apps and
 > run the unit tests and the iPhone UI tests a change touches, and the Mac's pictures run by dispatch (taken for
-> 1.18.0's desk and again on 2026-12-21); the parked iPad and Mac UI tests (`gaps.md`, The Apple apps' unrun tests)
-> have not run, and spike S3 found no Xcode Cloud run of the Mac tests, so M.1 to M.3 are manual checks
-> ([Left open](#left-open)). F.3 (moving to `finished/`) waits for those.
+> 1.18.0's desk and again on 2026-12-21). The iPad's UI tests ran on 2026-12-24, on the pages of
+> [new-look](../finished/new-look/README.md); the Mac's (`gaps.md`, Tests on the Mac) have not, and spike S3 found no Xcode
+> Cloud run of them, so M.1 to M.3 are manual checks ([Left open](#left-open)). F.3 (moving to `finished/`) waits for
+> those.
+> The pages and the tests named here were drawn and written anew in [new-look](../finished/new-look/README.md) (2026-12-24); what
+> they do stayed, and what no run has checked is in `gaps.md` under the new names.
 > Scope: `apps/apple`, `e2e/apple`, `.github/workflows/apple.yml`; no contract change; no migration.
 > Plan: [plan.md](plan.md). State: [coding](coding-checklist.md), [tests](test-checklist.md),
 > [deployment](deployment-checklist.md).
@@ -69,7 +72,7 @@ Corrected against the audit:
 - The Mac window as built: split view, toolbar, the pane as the inspector, the palette, the live screen's windows,
   the menu bar extra.
 - No wire change and no broker change: every behavior here reads what the broker already sends.
-- Xcode Cloud for TestFlight; the rule that no run on the self-hosted Mac takes its screen; `MacUITests` on Xcode Cloud
+- TestFlight only on the owner's word (`mise run testflight`); the rule that no run on the self-hosted Mac takes its screen; `MacUITests` on Xcode Cloud
   only.
 
 ## Design
@@ -369,8 +372,7 @@ Changed in the build (P1, 2026-12-11):
 ## Left open
 
 What this project built and could not run here, and what it found outside its scope (2026-12-12). Each is in
-[gaps.md](../../engineering/gaps.md) where it is a gap (Protocol and clients, The Apple apps' unrun tests; The Mac
-app).
+[gaps.md](../../engineering/gaps.md) where it is a gap (The Mac app: Tests on the Mac, Keys on an iPad).
 
 - Every run that needs Xcode, a simulator or a dispatch: T.4 to T.12, T.14 to T.19 and T.21 to T.29 on the Mac
   runner (`gh workflow run apple.yml --ref main -f ...`, each command in the test checklist), with T.12 and T.29 also

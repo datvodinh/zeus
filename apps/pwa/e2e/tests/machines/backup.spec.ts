@@ -1,6 +1,6 @@
 import { expect, test } from "../../support/stack.ts";
 
-// The coordinator's computer answers "are you there" with "Back." and anything else with "Noted.".
+// The project's machine answers "are you there" with "Back." and anything else with "Noted.".
 const host = JSON.stringify({
   rules: [
     { match: ["chat.message", "are you there"], steps: [{ mcp: "post_message", args: { text: "Back." } }] },
@@ -13,7 +13,7 @@ const host = JSON.stringify({
 const others =
   "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
 
-test("backup: turn it on and keep the phrase, then restore a project whose computer is gone", async ({
+test("backup: turn it on and keep the phrase, then restore a project whose machine is gone", async ({
   page,
   context,
   newBroker,
@@ -31,19 +31,20 @@ test("backup: turn it on and keep the phrase, then restore a project whose compu
   await box.press("Enter");
   await expect(page.getByTestId("coordinator-message").filter({ hasText: "Noted." })).toBeVisible();
 
-  // Off: Mochi and one button. On: the words once, with one way out.
+  // Off: Glass and one button. On: the words once, with one way out.
   await page.goto(`${broker.url}/settings/backup`);
   await expect(page.getByTestId("backup-off")).toContainText("A sealed copy");
   await page.getByTestId("backup-on").click();
   const sheet = page.getByTestId("phrase-sheet");
-  await expect(sheet).toContainText("They are shown only once");
-  await expect(sheet.getByTestId("sheet-close")).toBeHidden();
-  const words = (await sheet.getByTestId("phrase-words").locator("b").allTextContents()).join(" ");
+  await expect(sheet).toContainText("You see them only once");
+  await expect(sheet.getByTestId("sheet-close")).toHaveCount(0);
+  const said = await sheet.getByTestId("phrase-words").locator("li").allTextContents();
+  const words = said.map((w) => w.replace(/^\d+/, "")).join(" ");
   expect(words.split(" ")).toHaveLength(12);
   await page.keyboard.press("Escape");
   await expect(sheet).toBeVisible();
   await sheet.getByTestId("phrase-copy").click();
-  await expect(sheet.getByTestId("phrase-copy")).toHaveText("✓ Copied");
+  await expect(sheet.getByTestId("phrase-copy")).toHaveText("Copied");
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(words);
   await sheet.getByTestId("phrase-saved").click();
   await expect(sheet).toHaveCount(0);
@@ -70,13 +71,13 @@ test("backup: turn it on and keep the phrase, then restore a project whose compu
   await page.getByTestId("project-name-capsule").click();
   await page.getByTestId("project-coordinator").click();
   await expect(page.getByTestId("coordinator-backup")).toContainText(/\d:\d\d/);
-  await expect(page.getByTestId("coordinator-move")).toContainText("Move To");
+  await expect(page.getByTestId("coordinator-move")).not.toContainText("Restore to");
   // The backup that will be restored has the exchange: one made after the answer.
   await page.waitForTimeout(4000);
 
-  // Its computer is gone: the other computer restores it, with the phrase.
+  // Its machine is gone: the other machine restores it, with the phrase.
   await broker.power("linux-01", "off");
-  await expect(page.getByTestId("coordinator-move")).toContainText("Restore To", { timeout: 60_000 });
+  await expect(page.getByTestId("coordinator-move")).toContainText("Restore to", { timeout: 60_000 });
   await page
     .getByTestId("coordinator-move")
     .getByRole("button", { name: /mac-studio/ })
@@ -85,16 +86,15 @@ test("backup: turn it on and keep the phrase, then restore a project whose compu
   const field = restore.getByTestId("restore-words");
   await expect(restore.getByTestId("restore-go")).toBeDisabled();
   await field.fill("aban");
-  await expect(restore.getByTestId("restore-offers")).toContainText("abandon");
   await restore.getByTestId("restore-offers").getByRole("button", { name: "abandon" }).click();
   await expect(field).toHaveValue("abandon ");
-  await expect(restore.getByTestId("restore-count")).toHaveText("1/12");
+  await expect(restore.getByTestId("restore-count")).toHaveText("1 of 12");
   await field.fill(others);
   await restore.getByTestId("restore-go").click();
-  await expect(restore.getByTestId("restore-wrong")).toHaveText("These words don’t open the backup");
+  await expect(restore.getByTestId("restore-wrong")).toHaveText("These words don’t open the backup.");
   await expect(page.getByTestId("coordinator-now")).toContainText("linux-01");
   await field.fill(words);
-  await expect(restore.getByTestId("restore-wrong")).toHaveText("");
+  await expect(restore.getByTestId("restore-wrong")).toHaveCount(0);
   await restore.getByTestId("restore-go").click();
   await expect(restore).toHaveCount(0, { timeout: 60_000 });
   await expect(page.getByTestId("coordinator-now")).toContainText("mac-studio", { timeout: 60_000 });
@@ -112,11 +112,13 @@ test("backup: turn it on and keep the phrase, then restore a project whose compu
   });
   expect(JSON.stringify(await broker.calls("mac-studio"))).toContain("are you there");
 
-  // Turning backup off asks once at its row and deletes the sealed copies.
+  // Turning backup off asks once more on its own row and deletes the sealed copies.
   await page.goto(`${broker.url}/settings/backup`);
-  await page.getByTestId("backup-turn-off").click();
+  const off = page.getByTestId("backup-turn-off");
+  await off.click();
+  await expect(off).toHaveText("Turn Off for Every Project");
   await expect(page.getByTestId("backup-list")).toBeVisible();
-  await page.getByTestId("backup-turn-off").click();
+  await off.click();
   await expect(page.getByTestId("backup-off")).toBeVisible();
   expect((await broker.do<Backups>({ backupList: {} })).backups.backups ?? []).toHaveLength(0);
 });

@@ -11,7 +11,7 @@ export const harnessName: Record<string, string> = {
 /** Harnesses whose CLI lists its models. */
 export const listedHarnesses = new Set(["claude-code", "codex", "opencode", "gemini-cli", "grok-build"]);
 
-/** The agents a thread can be put on, in the picker's order (design system 59). */
+/** The agents a thread can be put on, in the picker's order. */
 export const pickHarnesses = ["claude-code", "codex", "opencode", "grok-build", "gemini-cli"];
 
 /** The agents that can host the coordinator. */

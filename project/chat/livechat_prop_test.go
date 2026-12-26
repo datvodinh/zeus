@@ -54,7 +54,7 @@ func TestLiveChatNothingAfterTheReply(t *testing.T) {
 		if replied {
 			reply = &wakeReply{}
 		}
-		out := liveChat("w1", in, func() *wakeReply { return reply })
+		out := liveChat("w1", in, reply)
 
 		var want []string
 		cut := false
@@ -104,16 +104,15 @@ func TestLiveChatBatchingDoesNotMatter(t *testing.T) {
 		for i := range n {
 			in = append(in, liveEvent(t, i))
 		}
-		whole := liveChat("w1", in, func() *wakeReply { return nil })
-		one := &wakeReply{}
-		wholeReplied := liveChat("w1", in, func() *wakeReply { return one })
+		whole := liveChat("w1", in, nil)
+		wholeReplied := liveChat("w1", in, &wakeReply{})
 
 		var parts, partsReplied []*pb.StreamEvent
-		two := &wakeReply{}
+		reply := &wakeReply{}
 		for i := 0; i < len(in); {
 			k := rapid.IntRange(1, len(in)-i).Draw(t, "batch")
-			parts = append(parts, liveChat("w1", in[i:i+k], func() *wakeReply { return nil })...)
-			partsReplied = append(partsReplied, liveChat("w1", in[i:i+k], func() *wakeReply { return two })...)
+			parts = append(parts, liveChat("w1", in[i:i+k], nil)...)
+			partsReplied = append(partsReplied, liveChat("w1", in[i:i+k], reply)...)
 			i += k
 		}
 		same(t, whole, parts)

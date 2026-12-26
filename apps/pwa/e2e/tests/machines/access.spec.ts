@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test";
 import { coordinator, worker } from "../../support/scenarios.ts";
 import { type Broker, expect, startThread, test, virtualPasskey } from "../../support/stack.ts";
 
@@ -9,7 +10,13 @@ async function access(b: Broker, project: string): Promise<{ always: string[]; o
   return { always: p?.machines ?? [], once: p?.machinesOnce ?? [] };
 }
 
-test("a thread asks before it runs on a machine: the Inbox page answers, the card folds to the answer, and Settings changes it", async ({
+/** The project's settings, at the machines it can use. */
+async function openMachines(app: Page) {
+  await app.getByTestId("project-name-capsule").click();
+  await app.getByTestId("project-machines").click();
+}
+
+test("a thread asks before it runs on a machine: the Inbox answers, the question folds to the answer, and the project's settings change it", async ({
   app,
   broker,
 }) => {
@@ -19,71 +26,66 @@ test("a thread asks before it runs on a machine: the Inbox page answers, the car
   const box = await broker.machine("linux-02", worker);
   await startThread(app, broker, p, "start: tidy the tests");
 
-  // The thread waits and shows the ask: the machine, and three answers with no way to type one.
-  const panel = app.getByTestId("pane").getByTestId("question");
-  await expect(panel.getByTestId("question-machine")).toContainText("linux-02");
-  await expect(panel.getByTestId("question-machine")).toContainText("Online");
-  await expect(panel.getByTestId("question-option")).toHaveText([
-    /Allow Once/,
-    /Always Allow/,
-    /Don't Allow/,
+  // The thread waits and its chat asks: the machine, and three answers with no way to type one.
+  const asks = app.getByTestId("question");
+  await expect(asks.getByTestId("question-machine")).toHaveText("linux-02, Linux, online");
+  await expect(asks.getByTestId("question-option")).toHaveText([
+    /^Allow Once/,
+    /^Always Allow/,
+    /^Don’t Allow/,
   ]);
-  await expect(panel.getByTestId("question-own-words")).toHaveCount(0);
+  await expect(asks.getByTestId("question-text")).toHaveCount(0);
   await expect(app.getByTestId("inbox-badge")).toHaveText("1");
 
-  // The Inbox has one row for it, and its page says what the project wants.
-  await app.goto(`${broker.url}/inbox`);
+  // The Inbox has one row for it, open beside the list.
+  await app.getByTestId("side-inbox").click();
   const row = app.getByTestId("inbox-row");
   await expect(row).toHaveCount(1);
   await expect(row).toContainText("Billing web");
-  await expect(row).toContainText("Use linux-02?");
-  await expect(row).toContainText("start: tidy the tests");
-  await row.click();
-  const page = app.getByTestId("machine-page");
-  await expect(page.getByTestId("item-title")).toHaveText("Let Billing web use linux-02?");
-  await expect(page.getByTestId("machine-status")).toContainText("Online");
+  await expect(row).toContainText("Use linux-02 for this project?");
+  const open = app.getByTestId("approval-detail");
+  await expect(open.getByTestId("item-title")).toHaveText("Use linux-02 for this project?");
+  await expect(open.getByTestId("question-machine")).toContainText("online");
 
-  // Don't Allow, then Undo inside the grace period: it still waits.
-  await page.getByTestId("machine-deny").click();
+  // Don't Allow, then Undo while it still waits: it asks again.
+  await open.getByRole("button", { name: /^Don’t Allow/ }).click();
   await expect(app.getByTestId("toast")).toContainText("Not allowed");
   await expect(row).toHaveCount(0);
   await app.getByTestId("toast").getByRole("button", { name: "Undo" }).click();
   await expect(row).toHaveCount(1);
 
-  // 1 is Allow Once. After the grace period the thread runs there, and the project has the machine for that thread.
-  await row.click();
-  await expect(page.getByTestId("machine-once")).toBeVisible();
+  // 1 is Allow Once. When Undo is over the thread runs there, and the project has the machine for that thread.
+  await expect(open.getByTestId("question-option")).toHaveCount(3);
   await app.keyboard.press("1");
   await expect(app.getByTestId("toast")).toContainText("Allowed once");
-  await expect(app.getByTestId("inbox-badge")).toHaveCount(0, { timeout: 15_000 });
-  await expect.poll(() => access(broker, p)).toEqual({ always: [], once: [box] });
+  await expect(app.getByTestId("inbox-badge")).toHaveCount(0);
+  await expect.poll(() => access(broker, p), { timeout: 15_000 }).toEqual({ always: [], once: [box] });
   await app.goto(`${broker.url}/p/${p}`);
   await app.getByTestId("thread-chip").first().click();
-  await expect(app.getByTestId("agent-text").last()).toHaveText("Okay.");
+  const feed = app.getByTestId("thread-feed");
+  await expect(feed.getByTestId("agent-text").last()).toHaveText("Okay.");
 
-  // The card is one line now: the machine and the answer. A tap shows the options again, read only.
-  await expect(panel).toHaveAttribute("data-state", "answered");
-  await expect(panel.getByTestId("question-summary")).toHaveText(/linux-02.*Allowed once/);
-  await expect(panel.getByTestId("question-option")).toHaveCount(0);
-  await panel.getByTestId("question-fold").click();
-  await expect(panel.getByTestId("question-option")).toHaveCount(3);
-  await expect(panel.getByTestId("question-option").first()).toBeDisabled();
-  await panel.getByTestId("question-fold").click();
-  await expect(panel.getByTestId("question-option")).toHaveCount(0);
+  // The question is a line with its answer now. A press shows what was offered, only to read.
+  const asked = feed.getByTestId("question");
+  await expect(asked).toHaveAttribute("data-state", "answered");
+  await expect(asked.getByTestId("question-answered")).toHaveText("Allow Once");
+  const fold = asked.getByTestId("question-fold");
+  await expect(fold).toHaveAttribute("aria-expanded", "false");
+  await fold.click();
+  await expect(fold).toHaveAttribute("aria-expanded", "true");
+  await expect(asked.getByText("Always Allow")).toBeVisible();
+  await expect(asked.getByTestId("question-option")).toHaveCount(0);
 
-  // Project Settings lists the machines: the coordinator's is fixed, linux-02 is This thread. Ask takes it back.
-  await app.goto(`${broker.url}/p/${p}`);
-  await app.getByTestId("project-name-capsule").click();
-  const sheet = app.getByTestId("project-settings");
-  await expect(sheet.getByTestId("project-machines")).toContainText("The coordinator runs here");
-  await expect(sheet.getByTestId(`access-${box}`)).toHaveValue("once");
-  await sheet.getByTestId(`access-${box}`).selectOption("ask");
-  await sheet.getByTestId("sheet-primary").click();
-  await expect(sheet).toHaveCount(0);
+  // The project's settings list the machines: its own is fixed, linux-02 is This thread. Ask takes it back.
+  await openMachines(app);
+  await expect(app.getByTestId("project-access")).toContainText("Runs this project");
+  await expect(app.getByTestId(`access-${box}`)).toHaveValue("once");
+  await app.getByTestId(`access-${box}`).selectOption("ask");
   await expect.poll(() => access(broker, p)).toEqual({ always: [], once: [] });
 
   // The machine's own page lists the projects that can use it.
   await app.goto(`${broker.url}/machines/${box}`);
+  await app.getByTestId("machine-reach").click();
   await expect(app.getByTestId("machine-projects")).toContainText("Billing web");
   await expect(app.getByTestId(`access-${p}`)).toHaveValue("ask");
 });
@@ -102,7 +104,7 @@ const asking = JSON.stringify({
   ],
 });
 
-test("the coordinator asks in the chat, and Always Allow takes your passkey, on the card and in Settings", async ({
+test("the project asks in the chat, and Always Allow takes your passkey, there and in its settings", async ({
   page,
   context,
   newBroker,
@@ -111,8 +113,8 @@ test("the coordinator asks in the chat, and Always Allow takes your passkey, on 
   b.asksFirst = true;
   await virtualPasskey(page);
   await page.goto(`${b.url}/#setup=${b.setupToken}`);
-  await page.getByTestId("welcome").getByRole("button", { name: "Create a Passkey" }).click();
-  await page.getByTestId("codes-continue").click();
+  await page.getByTestId("claim-passkey").click();
+  await page.getByTestId("codes-saved").click();
   await b.adopt(context);
   const p = await b.project("Billing web");
   await b.coordinator(asking);
@@ -129,7 +131,7 @@ test("the coordinator asks in the chat, and Always Allow takes your passkey, on 
   const stepped = page.waitForResponse((r) => r.url().endsWith("/v1/auth/stepup/finish") && r.ok());
   await card.getByRole("button", { name: /Always Allow/ }).click();
   await stepped;
-  await expect(card.getByTestId("question-answered")).toHaveText("Always allowed");
+  await expect(card.getByTestId("question-answered")).toHaveText("Always Allow");
   await expect(card.getByTestId("question-undo")).toBeVisible();
   await expect(card).toHaveAttribute("data-state", "answered", { timeout: 15_000 });
   await expect(card.getByTestId("question-undo")).toHaveCount(0);
@@ -138,16 +140,10 @@ test("the coordinator asks in the chat, and Always Allow takes your passkey, on 
     "linux-02",
   );
 
-  // Settings takes it back, and gives it again: the passkey you just used still counts for two minutes.
-  const sheet = page.getByTestId("project-settings");
-  const set = async (to: "always" | "ask") => {
-    await page.getByTestId("project-name-capsule").click();
-    await sheet.getByTestId(`access-${box}`).selectOption(to);
-    await sheet.getByTestId("sheet-primary").click();
-    await expect(sheet).toHaveCount(0);
-  };
-  await set("ask");
+  // The settings take it back, and give it again: the passkey you just used still counts for two minutes.
+  await openMachines(page);
+  await page.getByTestId(`access-${box}`).selectOption("ask");
   await expect.poll(() => access(b, p)).toEqual({ always: [], once: [] });
-  await set("always");
+  await page.getByTestId(`access-${box}`).selectOption("always");
   await expect.poll(() => access(b, p)).toEqual({ always: [box], once: [] });
 });

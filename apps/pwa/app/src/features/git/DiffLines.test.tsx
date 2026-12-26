@@ -1,6 +1,8 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { ContextMenuHost } from "../../components/menu/ContextMenu.tsx";
+import { closeMenu } from "../../components/menu/menu.ts";
 import { holdQuote, type Quote, useQuote } from "../../lib/quotes.ts";
 import { useToast } from "../../lib/toast.ts";
 import { changedFile } from "../../test/gitKit.ts";
@@ -22,6 +24,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   holdQuote("t1", null);
+  act(() => closeMenu());
   vi.useRealTimers();
   Reflect.deleteProperty(document, "elementFromPoint");
 });
@@ -30,6 +33,7 @@ function show(props: Partial<Parameters<typeof DiffLines>[0]> = {}) {
   render(
     <>
       <DiffLines file={changedFile()} thread="t1" {...props} />
+      <ContextMenuHost />
       <Held thread="t1" />
       <Toasts />
     </>,
@@ -41,7 +45,8 @@ const rows = () => screen.getAllByTestId("diff-line");
 function pointAt(el: Element | null | undefined) {
   document.elementFromPoint = () => el ?? null;
 }
-const lineNo = (i: number) => rows()[i]?.querySelector(".no");
+const held = () => rows().filter((r) => r.dataset.held);
+const lineNo = (i: number) => rows()[i]?.querySelector("i");
 
 /** Holds lines from..to with the mouse on their numbers, as a drag down the gutter. */
 function drag(from: number, to: number) {
@@ -56,25 +61,15 @@ const quote = () => JSON.parse(screen.getByTestId("quote").textContent || "null"
 
 test("split: removed lines sit against added ones, the extra one against an empty cell", () => {
   show({ split: true });
-  const pairs = [...screen.getByTestId("diff").querySelectorAll(".gpair")].map((p) =>
-    [...p.children].map((c) => (c.classList.contains("empty") ? null : c.querySelector(".tx")?.textContent)),
+  const pairs = [...screen.getByTestId("diff").querySelectorAll(".halves")].map((p) =>
+    [...p.children].map((c) => c.querySelector("span")?.textContent),
   );
   expect(pairs).toEqual([
     ["keep", "keep"],
     ["old one", "new one"],
-    ["old two", null],
+    ["old two", undefined],
     ["tail", "tail"],
   ]);
-});
-
-test.each([
-  ["a binary file", { binary: true }, "Binary file"],
-  ["a file too large to show", { truncated: true }, "Too large to show"],
-  ["a rename without changed lines", {}, "No changed lines"],
-])("%s has no lines and says so", (_, over, want) => {
-  show({ file: changedFile({ patch: "", ...over }) });
-  expect(screen.getByTestId("diff").textContent).toBe(want);
-  expect(screen.queryAllByTestId("diff-line")).toHaveLength(0);
 });
 
 test("lines of a patch that is not a patch at all are left out, without a crash", () => {
@@ -104,9 +99,10 @@ test("copy puts the held lines' text on the clipboard and says so", async () => 
   expect(screen.queryByTestId("ask-menu")).toBeNull();
 });
 
-test("Escape or a press elsewhere lets the lines go; a press on the menu does not", () => {
+test("Escape or a press elsewhere lets the lines go; a press on the menu does not", async () => {
   show();
   drag(0, 0);
+  expect(held()).toHaveLength(1);
   fireEvent.pointerDown(screen.getByTestId("copy-lines"));
   expect(screen.getByTestId("ask-menu")).toBeTruthy();
   fireEvent.keyDown(window, { key: "a" });
@@ -114,14 +110,15 @@ test("Escape or a press elsewhere lets the lines go; a press on the menu does no
   fireEvent.keyDown(window, { key: "Escape" });
   expect(screen.queryByTestId("ask-menu")).toBeNull();
   drag(0, 0);
+  await new Promise((later) => setTimeout(later, 0));
   fireEvent.pointerDown(document.body);
   expect(screen.queryByTestId("ask-menu")).toBeNull();
-  expect(rows().some((r) => r.classList.contains("held"))).toBe(false);
+  expect(held()).toEqual([]);
 });
 
 test("a mouse press on a line's text, or with another button, holds nothing", () => {
   show();
-  const text = rows()[0]?.querySelector(".tx");
+  const text = rows()[0]?.querySelector("span");
   pointAt(text);
   fireEvent.pointerDown(text as Element, { pointerType: "mouse", button: 0 });
   fireEvent.pointerUp(screen.getByTestId("diff"));

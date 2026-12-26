@@ -22,7 +22,7 @@ func (s *Server) onItsComputer(fromMachine bool, own http.HandlerFunc) http.Hand
 			kind, id = "run", v
 		}
 		if !s.homes.Settled(r.Context(), kind, id) {
-			http.Error(w, "the project is moving to its computer", http.StatusServiceUnavailable)
+			http.Error(w, "the project is moving to its machine", http.StatusServiceUnavailable)
 			return
 		}
 		if id == "" {

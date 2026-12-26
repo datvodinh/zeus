@@ -1,0 +1,422 @@
+.kslide {
+  container-type: inline-size;
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--r-in);
+  background: var(--card);
+  box-shadow: var(--lit);
+  color: var(--t1);
+  line-height: 1.15;
+}
+.panel .kslide {
+  background: var(--fill-pane);
+  box-shadow: none;
+}
+.paper .kslide {
+  border-radius: 10px;
+  background: var(--page-canvas);
+  box-shadow: 0 0 0 1px var(--faint);
+}
+.kslin {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2.4cqw;
+  padding: 6.5cqw 7cqw;
+}
+.ksley {
+  color: var(--t2);
+  font-size: 3cqw;
+  font-weight: 600;
+}
+.kslmain {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3cqw;
+  min-height: 0;
+}
+.kslide[data-form="split"] .kslmain {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 6cqw;
+}
+.kslide[data-form="cover"] .kslmain {
+  justify-content: flex-end;
+}
+.kslwords {
+  display: flex;
+  flex-direction: column;
+  gap: 2cqw;
+  min-width: 0;
+}
+.kslt {
+  font-size: 6cqw;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+.kslide[data-form="cover"] .kslt {
+  font-size: 10cqw;
+  line-height: 0.95;
+  letter-spacing: -0.05em;
+}
+.ksls {
+  color: var(--t2);
+  font-size: 3.6cqw;
+  line-height: 1.25;
+}
+.kslx {
+  font-size: 3.2cqw;
+  line-height: 1.35;
+}
+.kslp {
+  display: grid;
+  gap: 1.4cqw;
+  padding-left: 4cqw;
+  font-size: 3.2cqw;
+  line-height: 1.3;
+  list-style: disc;
+}
+.kslvis {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+.kslimg {
+  width: 100%;
+  height: 100%;
+  border-radius: 1.4cqw;
+  object-fit: contain;
+}
+.kslcols {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: 2.4cqw;
+}
+.kslcol {
+  display: grid;
+  gap: 1cqw;
+  align-content: start;
+  padding: 2.4cqw 2.6cqw;
+  border-radius: 1.8cqw;
+  background: var(--fill);
+}
+.kslcol small {
+  color: var(--t2);
+  font-size: 2.6cqw;
+  font-weight: 600;
+}
+.kslcol b {
+  font-size: 6cqw;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+.kslcol p {
+  color: var(--t2);
+  font-size: 2.6cqw;
+  line-height: 1.3;
+}
+
+.kchart {
+  min-width: 0;
+}
+.kchart text {
+  font: 500 12px var(--app);
+  letter-spacing: 0;
+  fill: var(--t3);
+}
+.kchart .ktick {
+  text-anchor: end;
+}
+.kchart .kxlabel {
+  text-anchor: middle;
+}
+.kplot {
+  position: relative;
+  width: 100%;
+}
+.kchart svg {
+  overflow: visible;
+}
+.kchart.fill {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.kchart.fill .kplot {
+  flex: 1;
+  min-height: 0;
+}
+.kchart.fill:not(.pie) .kplot > svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.kchart.pie .kplot {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.kgrid {
+  stroke: var(--faint);
+  stroke-width: 1;
+}
+.kzero {
+  stroke: var(--off);
+  stroke-width: 1;
+}
+.kchbar,
+.kdot {
+  fill: var(--ink);
+}
+.kline {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.karea {
+  fill: var(--ink);
+  fill-opacity: 0.16;
+}
+.kslice {
+  fill: var(--ink);
+  stroke: var(--card);
+  stroke-width: 1.5;
+}
+.klegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-bottom: 10px;
+  padding: 0;
+  color: var(--t2);
+  font-size: 13px;
+  line-height: 18px;
+  list-style: none;
+}
+.kchart.pie .klegend {
+  flex-flow: column nowrap;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+}
+.klegend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.klegend i {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: var(--ink);
+}
+.klegend span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.klegend b {
+  color: var(--t1);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.kdiagram {
+  overflow: auto hidden;
+  scrollbar-width: none;
+}
+.kdgsheet {
+  position: relative;
+  margin: 0 auto;
+}
+.kdiagram svg {
+  overflow: visible;
+}
+.kbox {
+  fill: var(--fill);
+  stroke: var(--faint);
+  stroke-width: 1;
+}
+.kdia {
+  fill: none;
+  stroke: var(--t1);
+  stroke-width: 1.5;
+}
+.kntext {
+  font: 600 13px var(--app);
+  text-anchor: middle;
+  fill: var(--t1);
+}
+.kedge {
+  fill: none;
+  stroke: var(--t3);
+  stroke-width: 1.5;
+}
+.ktip {
+  fill: var(--t3);
+}
+.kelbg {
+  fill: var(--card);
+}
+.panel .kelbg {
+  fill: var(--high);
+}
+.kelabel {
+  font: 500 12px var(--app);
+  text-anchor: middle;
+  fill: var(--t2);
+}
+.knode.opens {
+  cursor: pointer;
+  outline: none;
+}
+.knode.opens:is(:hover, :focus-visible) :is(.kbox, .kdia) {
+  stroke: var(--t1);
+  stroke-width: 2;
+}
+.kdgpin {
+  position: absolute;
+  z-index: 2;
+  transform: translate(-60%, -45%);
+}
+.kdgpin > .pin {
+  position: static;
+}
+
+.ksheet {
+  padding: 4px 18px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-radius: var(--r-card);
+  background: var(--card);
+  box-shadow: var(--lit);
+}
+.panel .ksheet {
+  background: var(--fill-pane);
+  box-shadow: none;
+}
+.kcard:has(> .ksheet) {
+  padding: 2px 18px;
+}
+[data-desk] .kcard:has(> .ksheet) {
+  padding: 2px 14px;
+}
+.kcard > .ksheet.ksheet {
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  overflow: visible;
+}
+.ksheet table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  line-height: 20px;
+}
+.ksheet :is(th, td) {
+  padding: 11px 16px 11px 0;
+  text-align: left;
+  vertical-align: top;
+}
+.ksheet :is(th, td):last-child {
+  padding-right: 0;
+}
+.ksheet th {
+  color: var(--t3);
+  font-size: var(--small);
+  line-height: var(--small-l);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ksheet td {
+  color: var(--t2);
+}
+.ksheet td:first-child {
+  color: var(--t1);
+  font-weight: 600;
+}
+.ksheet tbody tr {
+  box-shadow: inset 0 0.5px 0 var(--faint);
+}
+.ksheet .num {
+  text-align: right;
+  white-space: nowrap;
+}
+.ksheet .kpincell.kpincell {
+  position: relative;
+  width: 0;
+  padding: 0;
+}
+.ksheet .pin {
+  top: 50%;
+  right: -23px;
+  translate: 0 -50%;
+}
+.kmore {
+  display: flex;
+  margin: 12px auto;
+}
+[data-desk] .ksheet {
+  padding: 2px 14px;
+}
+[data-desk] .ksheet table {
+  font-size: 13px;
+  line-height: 18px;
+}
+[data-desk] .ksheet :is(th, td) {
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.kmedia {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+.kmedia > :is(img, video) {
+  width: 100%;
+  max-height: 72vh;
+  border-radius: var(--r-in);
+  background: var(--screen);
+  object-fit: contain;
+}
+.kmedia > audio {
+  width: 100%;
+}
+.kmedia > figcaption {
+  padding: 0 4px;
+  color: var(--t2);
+  font-size: var(--sub);
+  line-height: var(--sub-l);
+}
+
+.kprev {
+  display: grid;
+  gap: 14px;
+}
+.ktitle {
+  font-size: 22px;
+  line-height: 27px;
+  font-weight: 700;
+  letter-spacing: calc(var(--k) * -0.025em);
+}
+.kprev > .ksheet {
+  margin: 0 -30px;
+  padding: 0 30px;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}

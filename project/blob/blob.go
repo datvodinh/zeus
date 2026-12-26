@@ -14,6 +14,8 @@ import (
 	"os"
 	"regexp"
 	"strings"
+
+	"example.com/app/shared/common/pieces"
 )
 
 // ErrTooBig is returned by Put when the payload passes the limit; nothing is kept.
@@ -113,10 +115,10 @@ func (s *Store) Put(project, name string, r io.Reader, limit int64) (int64, erro
 	buf := make([]byte, chunk)
 	var total int64
 	for n := uint32(0); ; n++ {
-		k, rerr := io.ReadFull(r, buf)
-		if rerr != nil && rerr != io.EOF && !errors.Is(rerr, io.ErrUnexpectedEOF) {
+		k, _, err := pieces.Next(r, buf)
+		if err != nil {
 			_ = tmp.Close()
-			return 0, rerr
+			return 0, err
 		}
 		total += int64(k)
 		if limit > 0 && total > limit {

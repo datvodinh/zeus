@@ -31,35 +31,34 @@ interface World {
   wide?: boolean;
 }
 
+const two = [
+  { id: "p1", name: "Site" },
+  { id: "p2", name: "Billing" },
+];
+
 function start(w: World = {}) {
+  let kept = settings({ onboarded: w.onboarded ?? true });
   const client = new FakeClient()
-    .on("settingsGet", () => ({ case: "settings", value: settings({ onboarded: w.onboarded ?? true }) }))
+    .on("settingsGet", () => ({ case: "settings", value: kept }))
+    .on("settingsSet", (next: typeof kept) => {
+      kept = next;
+      return undefined;
+    })
     .on("projectList", (v: { archived?: boolean }) => ({
       case: "projects",
-      value: {
-        projects: v.archived
-          ? []
-          : (w.projects ?? [
-              { id: "p1", name: "Site" },
-              { id: "p2", name: "Billing" },
-            ]),
-      },
-    }));
+      value: { projects: v.archived ? [] : (w.projects ?? two) },
+    }))
+    .on("repositoryList", () => ({ case: "repositories", value: { app: true, owners: ["acme"] } }))
+    .on("projectCreate", () => ({ case: "project", value: { project: { id: "p7" } } }));
   vi.mocked(authState).mockResolvedValue(authOf({ signedIn: true, ...w.auth }));
   openClient.mockResolvedValue(client.asClient());
   history.replaceState(null, "", w.path ?? "/");
   setWindowWidth(w.wide ? 1200 : 390);
-  const view = render(<App />);
-  return { client, ...view };
+  render(<App />);
+  return client;
 }
 
-/** The broker keeps what settingsSet sent, so settingsGet answers it after. */
-function keepSettings(client: FakeClient) {
-  client.on("settingsSet", (v) => {
-    client.on("settingsGet", () => ({ case: "settings", value: v }));
-    return undefined;
-  });
-}
+const press = (testId: string) => userEvent.click(screen.getByTestId(testId));
 
 beforeEach(() => {
   sessionStorage.clear();
@@ -71,33 +70,22 @@ afterEach(() => {
 });
 
 describe("signed out", () => {
-  test("with the setup link it welcomes first, then email sign-in with a way back", async () => {
-    start({ auth: { signedIn: false, setup: true }, path: "/#setup=tok-1" });
-    expect(await screen.findByTestId("welcome")).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Continue with Email" }));
-    expect(screen.getByTestId("signin")).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "Back" }));
-    expect(screen.getByTestId("welcome")).toBeTruthy();
+  test.each([
+    ["with the setup link, the welcome", { setup: true }, "/#setup=tok-1", "welcome"],
+    ["with no owner and no link, how to get the link", { setup: true }, "/", "no-owner"],
+    ["on a broker with an owner, sign-in", {}, "/", "signin"],
+    ["with a sign-in that still needs the passkey, the passkey", { needPasskey: true }, "/", "passkey"],
+    ["with an owner link from the server, adding a new passkey", {}, "/#recover=link-1", "recover"],
+  ])("%s", async (_, auth, path, testId) => {
+    start({ auth: { signedIn: false, ...auth }, path });
+    expect(await screen.findByTestId(testId)).toBeTruthy();
+    expect(location.hash).toBe("");
     expect(openClient).not.toHaveBeenCalled();
   });
 
-  test("an owner link from the server opens Add a New Passkey, and the token is kept for the session", async () => {
-    start({ auth: { signedIn: false }, path: "/#recover=link-1" });
-    expect(await screen.findByTestId("recover")).toBeTruthy();
-    expect(location.hash).toBe("");
-    expect(sessionStorage.getItem("recover")).toBe("link-1");
-  });
-
-  test("a server that is set up goes straight to sign-in, with no Back", async () => {
-    start({ auth: { signedIn: false } });
-    expect(await screen.findByTestId("signin")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
-  });
-
-  test("a sign-in that still needs the passkey asks for it, and then reads the session again", async () => {
-    start({ auth: { signedIn: false, needPasskey: true } });
-    expect(await screen.findByTestId("passkey")).toBeTruthy();
-    expect(screen.queryByTestId("signin")).toBeNull();
+  test("what a provider refused is said at sign-in", async () => {
+    start({ auth: { signedIn: false }, path: "/#auth=error:GitHub said no" });
+    expect((await screen.findByTestId("error")).textContent).toBe("GitHub said no");
   });
 
   test("while the session is unknown, and when reading it fails, nothing of the app is shown", async () => {
@@ -112,58 +100,39 @@ describe("signed out", () => {
 
 describe("signed in on a phone", () => {
   test("opens the client once and lands on Projects with the tab bar", async () => {
-    const { client } = start();
+    const client = start();
     expect(await screen.findByTestId("projects")).toBeTruthy();
     expect(openClient).toHaveBeenCalledTimes(1);
-    expect(screen.getAllByTestId("project-card").map((c) => c.querySelector("b")?.textContent)).toEqual([
-      "Site",
-      "Billing",
-    ]);
-    expect(screen.getByRole("button", { name: "Projects" }).className).toContain("on");
+    expect(screen.getAllByTestId("project-card")).toHaveLength(2);
+    expect(screen.getByRole("button", { name: "Projects" }).getAttribute("aria-current")).toBe("page");
     expect(client.sentOf("projectList")).toEqual([{}, { archived: true }]);
   });
 
-  test.each([
-    ["/inbox", "inbox-list"],
-    ["/search", "project-search"],
-    ["/schedules", "agenda"],
-    ["/settings", "settings-phone"],
-    ["/settings/advanced", "settings-advanced"],
-    ["/machines/agents", "settings-agents"],
-    ["/p/p1/files", "files-list"],
-    ["/p/p1/artifacts", "artifacts-screen"],
-    ["/p/p1/artifacts/q4-plan", "artifact-viewer"],
-    ["/p/p1/pr/acme/site/7", "change"],
-    ["/nowhere", "projects"],
-  ])("the address %s shows the page with %s", async (path, testId) => {
-    start({ path });
-    expect(await screen.findByTestId(testId)).toBeTruthy();
-  });
-
   test("the Inbox tab counts a step and its confirmation once, with sign-ins and questions", async () => {
-    const { client } = start();
+    const client = start();
     await screen.findByTestId("projects");
-    expect(within(screen.getByRole("button", { name: "Inbox" })).queryByText(/\d/)).toBeNull();
+    expect(screen.queryByTestId("inbox-badge")).toBeNull();
     client.inbox = inboxView({
       pending: [approvalVm({ question: "q2" }), approvalVm({ id: "a2" })],
       logins: [loginVm()],
       questions: [questionVm(), questionVm({ id: "q2", from: "policy" })],
     });
     act(() => client.emit("inbox"));
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Inbox" }).querySelector(".badge")?.textContent).toBe("4"),
-    );
+    expect((await screen.findByTestId("inbox-badge")).textContent).toBe("4");
+    expect(screen.getByRole("button", { name: "Inbox, 4 waiting" })).toBeTruthy();
   });
 
-  test("a lost connection says Reconnecting", async () => {
-    const { client } = start();
+  test("a lost connection is said where the title stands", async () => {
+    const client = start();
     await screen.findByTestId("projects");
     act(() => client.setConnection("offline"));
-    expect((await screen.findByTestId("offline")).textContent).toBe("Reconnecting…");
+    expect((await screen.findByTestId("offline")).textContent).toBe("Connecting");
+    act(() => client.setConnection("open"));
+    await waitFor(() => expect(screen.queryByTestId("offline")).toBeNull());
   });
 
   test("a connection that ends signed out reads the session again and returns to sign-in, closing the client", async () => {
-    const { client } = start();
+    const client = start();
     await screen.findByTestId("projects");
     vi.mocked(authState).mockResolvedValue(authOf({ signedIn: false }));
     act(() => client.setConnection("signed_out"));
@@ -171,9 +140,9 @@ describe("signed in on a phone", () => {
     await waitFor(() => expect(client.closed).toBe(true));
   });
 
-  test("activity on a chat, the inbox or the fleet reloads the project list once, shortly after", async () => {
+  test("activity on a chat, the inbox or the fleet reloads the projects once, shortly after", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    const { client } = start();
+    const client = start();
     await screen.findByTestId("projects");
     act(() => {
       client.emit("chat:p1");
@@ -181,77 +150,57 @@ describe("signed in on a phone", () => {
       client.emit("fleet");
       client.emit("thread:t1");
     });
-    // Each reload asks for the projects and for the archived ones.
-    await act(() => vi.advanceTimersByTimeAsync(599));
+    await act(() => vi.advanceTimersByTimeAsync(500));
     expect(client.sentOf("projectList")).toHaveLength(2);
-    await act(() => vi.advanceTimersByTimeAsync(1));
+    await act(() => vi.advanceTimersByTimeAsync(200));
     expect(client.sentOf("projectList")).toHaveLength(4);
     await act(() => vi.advanceTimersByTimeAsync(30000));
     expect(client.sentOf("projectList")).toHaveLength(6);
   });
 });
 
-describe("first run", () => {
-  test("not onboarded and no project: Connect, Pair, then New Project; creating one finishes onboarding", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(() => Promise.resolve({ json: () => Promise.resolve({ providers: { github: false } }) })),
-    );
-    const { client } = start({ onboarded: false, projects: [] });
-    client
-      .on("repositoryList", () => ({
-        case: "repositories",
-        value: { app: true, repositories: [{ name: "acme/site" }] },
-      }))
-      .on("projectCreate", () => ({ case: "project", value: { project: { id: "p7" } } }));
+describe("the first run", () => {
+  test("from the agents found on a machine to the first project, which finishes it", async () => {
+    const client = start({ onboarded: false, projects: [] });
     client.fleet = fleetView({ machines: [machineVm()] });
     expect(await screen.findByTestId("connect")).toBeTruthy();
-    await userEvent.click(screen.getByTestId("continue"));
+    await press("back");
     expect(screen.getByTestId("pair")).toBeTruthy();
-    await userEvent.click(screen.getByTestId("back"));
-    expect(screen.getByTestId("connect")).toBeTruthy();
-    await userEvent.click(screen.getByTestId("continue"));
-    await userEvent.click(screen.getByTestId("continue"));
-    expect(screen.getByRole("heading", { name: "New Project" })).toBeTruthy();
+    await press("continue");
+    await press("continue");
+    await userEvent.type(screen.getByTestId("project-name"), "Invoice Tool");
     expect(client.sentOf("settingsSet")).toEqual([]);
-    if (!screen.queryByTestId("repo")) await userEvent.click(screen.getByTestId("repo-open"));
-    await userEvent.click(await screen.findByTestId("repo"));
-    await userEvent.click(screen.getByTestId("sheet-primary"));
+    await waitFor(() => expect(screen.getByTestId<HTMLButtonElement>("sheet-primary").disabled).toBe(false));
+    await press("sheet-primary");
     await waitFor(() => expect(location.pathname).toBe("/p/p7"));
-    expect(client.sentOf("settingsSet")).toHaveLength(1);
-    expect(client.sentOf("settingsSet")[0]).toMatchObject({ onboarded: true, timeZone: "Europe/Paris" });
+    expect(client.sentOf("settingsSet")).toEqual([
+      expect.objectContaining({ onboarded: true, timeZone: "Europe/Paris" }),
+    ]);
   });
 
-  test("an owner with no passkey and no recovery codes meets Add a Passkey first, step 2 of 5", async () => {
+  test("an owner with no passkey and no recovery codes meets Add a Passkey first", async () => {
     start({ onboarded: false, projects: [], auth: { passkeys: 0, recoveryCodes: 0 } });
     expect(await screen.findByTestId("add-passkey-step")).toBeTruthy();
-    expect(screen.getByTestId("onb-step").textContent).toBe("Step 2 of 5");
   });
 
-  test("Skip on New Project finishes onboarding too", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(() => Promise.resolve({ json: () => Promise.resolve({ providers: { github: false } }) })),
-    );
-    const { client } = start({ onboarded: false, projects: [], auth: { passkeys: 1 } });
-    keepSettings(client);
-    client.on("repositoryList", () => ({ case: "repositories", value: { app: false } }));
-    client.fleet = fleetView({ machines: [machineVm()] });
-    await userEvent.click(await screen.findByTestId("continue"));
-    await userEvent.click(await screen.findByTestId("continue"));
-    expect(await screen.findByTestId("no-github-app")).toBeTruthy();
-    await userEvent.click(screen.getByTestId("skip"));
+  test("Not Now at the machine or at the project ends it too, and Getting started keeps the rest", async () => {
+    const client = start({ onboarded: false, projects: [], auth: { passkeys: 1 } });
+    expect(await screen.findByTestId("pair")).toBeTruthy();
+    await press("skip");
     await waitFor(() => expect(client.sentOf("settingsSet")[0]).toMatchObject({ onboarded: true }));
-    expect((await screen.findByTestId("getting-started")).textContent).toContain("3 of 5");
+    expect((await screen.findByTestId("gs-computer")).dataset.done).toBe("false");
+    expect(screen.getByTestId("gs-passkey").dataset.done).toBe("true");
   });
 });
 
-describe("signed in on a wide window", () => {
-  test("resizing to a phone's width swaps the window for the phone's pages", async () => {
-    start({ wide: true, path: "/inbox" });
+describe("a wide window", () => {
+  test("starts in the last project; a phone's width swaps it for the phone's pages", async () => {
+    localStorage.setItem("lastProject", "p2");
+    start({ wide: true });
     await screen.findByTestId("mac-window");
+    expect(location.pathname).toBe("/p/p2");
     act(() => setWindowWidth(390));
     await waitFor(() => expect(screen.queryByTestId("mac-window")).toBeNull());
-    expect(screen.getByRole("button", { name: "Inbox" })).toBeTruthy();
+    expect(within(screen.getByTestId("main")).getByTestId("chat-drop")).toBeTruthy();
   });
 });

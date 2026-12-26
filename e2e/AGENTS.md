@@ -10,13 +10,13 @@ mise run e2e:go                                  # the Go suite (root task)
 cd e2e/go && go test -count=1 ./inbox            # one feature: name its package
 mise run e2e:openapi                             # the Go and web suites under the OpenAPI check
 mise run perf                                    # the speed tests in go/perf
+mise run e2e:real                                # the agents' own programs, on your sign-ins: go/real
 ```
 
-- The Apple suite runs in `apple.yml` on GitHub's macOS runners: a pull request that touches the apps runs the
-  classes its change touches (`tools/affected/apple-tests.sh`), a dispatch runs the ones named with `only`, and the
-  whole suite runs weekly and with `full` (`docs/engineering/apple-runner.md`). The Mac app's XCUITests (`MacUITests`) are meant for Xcode Cloud, whose workflow has no Test
+- The Apple suite runs in `apple.yml` on GitHub's macOS runners, started once the work is finished
+  (`mise run verify:github --start`): the classes the change touches (`tools/affected/apple-tests.sh`), the ones named
+  with `only`, or the whole suite with `full` (`docs/engineering/apple-runner.md`). The Mac app's XCUITests (`MacUITests`) are meant for Xcode Cloud, whose workflow has no Test
   action for `AppMac` yet, so they have not run; the Mac is checked by `-f mac_pictures=true`.
-- A change that crosses a module boundary ships an end-to-end test here. Before pushing, run the tests of the feature
-  you changed.
-- GitHub runs `go/` as six parts side by side, dealt by the seconds in `go/parts.txt`
-  (`tools/affected/parts.sh`). A new package runs without a line there; give it one when it takes over a minute.
+- A change that crosses a module boundary ships an end-to-end test here.
+- `go/` and the web suite run on this computer, never on GitHub: `mise run verify` runs them before a push that needs
+  them (`docs/engineering/ci.md`).

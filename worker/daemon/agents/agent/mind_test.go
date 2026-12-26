@@ -81,18 +81,25 @@ func (m *mind) drop(later string) {
 func (m *mind) read(text string, done func(key string) bool) {
 	rest := text
 	if parts := noteRE.FindStringSubmatch(text); parts != nil {
-		m.note(parts[1], done)
 		rest = parts[2]
+		m.note(parts[1], rest, done)
 	}
-	for _, mark := range marksIn(rest) {
-		m.wrote(mark)
-		// Whoever is asked now, or gets a result, goes on with that.
-		msg, _, _ := strings.Cut(strings.TrimPrefix(mark, "r:"), "/")
-		delete(m.dropped, msg)
+	for line := range strings.SplitSeq(rest, "\n") {
+		for _, mark := range marksIn(line) {
+			if strings.HasPrefix(line, "[the ") {
+				m.learn(mark) // from before the journal
+				continue
+			}
+			m.wrote(mark)
+			// Whoever is asked now, or gets a result, goes on with that.
+			msg, _, _ := strings.Cut(strings.TrimPrefix(mark, "r:"), "/")
+			delete(m.dropped, msg)
+		}
 	}
 }
 
-func (m *mind) note(note string, done func(key string) bool) {
+// note is what the app says ahead of the rest of a text.
+func (m *mind) note(note, rest string, done func(key string) bool) {
 	var last []string
 	later := note
 	for line := range strings.SplitSeq(note, "\n") {
@@ -101,6 +108,10 @@ func (m *mind) note(note string, done func(key string) bool) {
 		switch {
 		case strings.HasPrefix(line, "Your last words that reached the app are:"):
 			last = []string{}
+		case strings.HasPrefix(line, "Nobody has read what you said about what you were working on"):
+			if k := slices.IndexFunc(m.order, func(mark string) bool { return slices.Contains(marksIn(rest), mark) }); k >= 0 {
+				m.forget(k, note)
+			}
 		case strings.HasPrefix(line, "Nobody has read what you said"):
 			m.unsay(last, note)
 			last = nil
@@ -123,7 +134,7 @@ func (m *mind) note(note string, done func(key string) bool) {
 			delete(m.steps, key)
 		case strings.HasPrefix(line, app+"This step was done"):
 			m.steps[key] = "done"
-		case strings.HasPrefix(line, app+"Nobody knows how this step ended"):
+		case strings.HasPrefix(line, app+"This step was cut off"), strings.HasPrefix(line, app+"Nobody knows how this step ended"):
 			delete(m.steps, key)
 			if done(key) {
 				m.steps[key] = "done"
@@ -144,13 +155,17 @@ func (m *mind) unsay(last []string, note string) {
 		m.order = append(m.order, last...)
 		return
 	}
-	for _, mark := range m.order[k:] {
+	m.forget(k, note)
+}
+
+func (m *mind) forget(from int, note string) {
+	for _, mark := range m.order[from:] {
 		if (mark[0] == 'a' || mark[0] == 'w') && !strings.Contains(note, "["+mark+"]") {
 			delete(m.said, mark)
 			delete(m.know, mark)
 		}
 	}
-	m.order = m.order[:k]
+	m.order = m.order[:from]
 }
 
 // plan is how many steps a message needs, and which of them are calls of our tools.

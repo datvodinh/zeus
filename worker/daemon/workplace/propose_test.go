@@ -75,7 +75,7 @@ func proposeWorld(t *testing.T) (*Place, *proposals, string) {
 	write(t, filepath.Join(origin, ".zeus", "files", "renders", "frame.png"+assets.RefSuffix), string(frame.Render()))
 	git(t, origin, "checkout", "-q", "-b", stategit.IntegrationBranch)
 	git(t, origin, "add", ".")
-	git(t, origin, "-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "-m", "plan")
+	git(t, origin, "commit", "-q", "-m", "plan")
 	clone := filepath.Join(t.TempDir(), "clone")
 	if out, err := exec.Command("git", "clone", "-q", origin, clone).CombinedOutput(); err != nil {
 		t.Fatalf("clone: %v %s", err, out)

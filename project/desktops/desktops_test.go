@@ -101,11 +101,10 @@ func TestDeskOfStandsInForADesktopThatHasNotReported(t *testing.T) {
 func TestReportOffReleasesTheDriverAndItsHandBack(t *testing.T) {
 	t.Parallel()
 	r := newRig(Config{HandBack: time.Hour})
-	ctx := context.Background()
-	r.s.Report(ctx, r.m, &pb.Desktop{Id: "host:m1", Kind: "host", Standing: true, State: "ready"})
+	r.reports(t, &pb.Desktop{Id: "host:m1", Kind: "host", Standing: true, State: "ready"})
 	r.s.driving["host:m1"] = &fakeViewer{id: "a1"}
 	r.s.StartHandBack("host:m1")
-	r.s.Report(ctx, r.m, &pb.Desktop{Id: "host:m1", Kind: "host", Standing: true, State: "off"})
+	r.reports(t, &pb.Desktop{Id: "host:m1", Kind: "host", Standing: true, State: "off"})
 	if r.s.Driving("host:m1") || len(r.s.handBack) != 0 {
 		t.Errorf("driving = %v, hand-backs = %d", r.s.Driving("host:m1"), len(r.s.handBack))
 	}

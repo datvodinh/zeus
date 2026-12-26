@@ -23,22 +23,6 @@ func (q *Queries) CountPinned(ctx context.Context, project string) (int64, error
 	return count, err
 }
 
-const countProposals = `-- name: CountProposals :one
-SELECT count(*) FROM memory_entries WHERE project_id = $1 AND thread_id = $2 AND status = 'proposed' AND created_at > now() - interval '1 hour'
-`
-
-type CountProposalsParams struct {
-	ProjectID pgtype.Text
-	ThreadID  string
-}
-
-func (q *Queries) CountProposals(ctx context.Context, arg CountProposalsParams) (int64, error) {
-	row := q.db.QueryRow(ctx, countProposals, arg.ProjectID, arg.ThreadID)
-	var count int64
-	err := row.Scan(&count)
-	return count, err
-}
-
 const crowdedSubjects = `-- name: CrowdedSubjects :many
 SELECT project_id::text AS project, subject, count(*) AS n FROM memory_entries
 WHERE status = 'active' AND project_id IS NOT NULL AND kind <> 'rule'

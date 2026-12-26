@@ -1,169 +1,61 @@
-import { type AuthState, emailFinish, emailStart, oauthURL, passkeySignIn } from "@app/client";
-import { Icon } from "@app/ui";
+import { type AuthState, passkeySignIn } from "@app/client";
+import { Button } from "@app/ui";
 import { useState } from "react";
-import { Onb } from "./Onb.tsx";
-import { canPasskey, noPasskeyHere } from "./WelcomeScreen.tsx";
+import { EmailSheet } from "./EmailSheet.tsx";
+import { Intro } from "./Intro.tsx";
+import { RecoverySheet } from "./RecoverySheet.tsx";
+import { useTries } from "./useTries.ts";
+import { Ways } from "./Ways.tsx";
+import { canPasskey, hello, noPasskeyHere } from "./words.ts";
 
 export function SignInScreen({
   auth,
-  setup,
-  initialError,
-  onBack,
+  initialError = "",
   onSignedIn,
 }: {
   auth: AuthState;
-  setup?: string;
-  initialError: string;
-  onBack?: () => void;
+  initialError?: string;
   onSignedIn: () => void;
 }) {
-  const [email, setEmail] = useState("");
-  const [sent, setSent] = useState(false);
-  const [code, setCode] = useState("");
-  const [err, setErr] = useState(initialError);
-  const [busy, setBusy] = useState(false);
-  const run = async (f: () => Promise<void>) => {
-    setBusy(true);
-    setErr("");
-    try {
-      await f();
-    } catch (e) {
-      setErr((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
-  const start = () =>
+  const [sheet, setSheet] = useState<"" | "email" | "recovery">("");
+  const { error, busy, run } = useTries(initialError);
+  const { email, github, apple } = auth.providers;
+  const passkey = canPasskey();
+  const enter = () =>
     run(async () => {
-      await emailStart(email.trim(), setup);
-      setSent(true);
-    });
-  const finish = () =>
-    run(async () => {
-      await emailFinish(email.trim(), code.trim());
+      await passkeySignIn();
       onSignedIn();
     });
   return (
-    <Onb
+    <Intro
+      {...hello}
       testId="signin"
-      title="Sign In"
+      error={error || (passkey || email ? "" : noPasskeyHere)}
       foot={
         <>
-          {sent ? (
-            <button type="button" className="mbtn lg" onClick={() => (setSent(false), setCode(""))}>
-              Back
-            </button>
-          ) : (
-            onBack && (
-              <button type="button" className="mbtn lg" onClick={onBack}>
-                Back
-              </button>
-            )
-          )}
-          <span className="sp" />
-          {sent ? (
-            <button
-              type="button"
-              className="mbtn pri lg"
-              disabled={busy || code.trim().length < 6}
-              onClick={finish}
-              data-testid="email-finish"
+          <Ways
+            auth={auth}
+            busy={busy}
+            onPasskey={() => void enter()}
+            passkeyId="passkey-signin"
+            onEmail={() => setSheet("email")}
+          />
+          {!email && !github && !apple && (
+            <Button
+              main={!passkey}
+              clear={passkey}
+              wide
+              onClick={() => setSheet("recovery")}
+              testId="use-recovery-code"
             >
-              Sign In
-            </button>
-          ) : (
-            auth.providers.email && (
-              <button
-                type="button"
-                className="mbtn lg"
-                disabled={busy || !email.includes("@")}
-                onClick={start}
-                data-testid="email-start"
-              >
-                Continue with Email
-              </button>
-            )
+              Use a Recovery Code
+            </Button>
           )}
         </>
       }
     >
-      <form
-        className="stack"
-        style={{ marginTop: 30 }}
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (sent) void finish();
-          else if (email.includes("@")) void start();
-        }}
-      >
-        {!sent && !auth.setup && canPasskey() && (
-          <button
-            type="button"
-            className="mbtn pri lg"
-            disabled={busy}
-            onClick={() =>
-              run(async () => {
-                await passkeySignIn();
-                onSignedIn();
-              })
-            }
-            data-testid="passkey-signin"
-          >
-            Sign In with Passkey
-          </button>
-        )}
-        {!sent && auth.providers.apple && (
-          <a className="mbtn pri lg" href={oauthURL("apple", { setup })} data-testid="apple">
-            <Icon name="apple" size="xs" />
-            Sign in with Apple
-          </a>
-        )}
-        {!sent && auth.providers.github && (
-          <a className="mbtn lg" href={oauthURL("github", { setup })} data-testid="github">
-            Continue with GitHub
-          </a>
-        )}
-        {sent ? null : auth.providers.email ? (
-          <input
-            type="email"
-            aria-label="Email address"
-            placeholder="Email address"
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            style={{ marginTop: auth.providers.apple || auth.providers.github ? 10 : 0 }}
-            data-testid="email"
-          />
-        ) : (
-          !canPasskey() && <p className="l2">{noPasskeyHere}</p>
-        )}
-        {sent && (
-          <>
-            <span className="l2" style={{ textAlign: "center" }}>
-              {email}
-            </span>
-            <input
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              aria-label="Code"
-              placeholder="Code"
-              maxLength={6}
-              value={code}
-              onChange={(e) => setCode(e.target.value.replaceAll(/\D/g, ""))}
-              className="mono"
-              style={{ textAlign: "center", letterSpacing: 6 }}
-              data-testid="code"
-              autoFocus
-            />
-          </>
-        )}
-        {err && (
-          <p className="err" data-testid="error">
-            {err}
-          </p>
-        )}
-        <button type="submit" hidden />
-      </form>
-    </Onb>
+      {sheet === "email" && <EmailSheet onSignedIn={onSignedIn} onClose={() => setSheet("")} />}
+      {sheet === "recovery" && <RecoverySheet onSignedIn={onSignedIn} onClose={() => setSheet("")} />}
+    </Intro>
   );
 }

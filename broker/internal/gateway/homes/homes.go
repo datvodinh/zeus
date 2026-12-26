@@ -68,6 +68,8 @@ type Service struct {
 	MachinesChanged func(ctx context.Context, machines ...string)
 	// Paces are what the broker was started with that the computers that hold projects follow. Set once, at start.
 	Paces Paces
+	// MoveAfter is how long a computer is waited for before what runs on it moves. Set once, at start.
+	MoveAfter time.Duration
 	// OtherWorkspaces is the project of another workspace of this broker whose repository repo is, "" for none; nil
 	// asks none. Set once, at start.
 	OtherWorkspaces func(ctx context.Context, repo string) (string, error)
@@ -205,8 +207,8 @@ func (s *Service) serve(ctx context.Context, h *home, f *pb.HostFrame) ([]byte, 
 	}
 }
 
-// toMachine passes an event from a computer's project side on to another of your computers, and remembers the run
-// or the coordinator turn it starts there, so that computer's answers find their way back.
+// toMachine passes an event from a computer's project side on to another of your computers, and remembers the run it
+// starts there, so that computer's answers find their way back.
 func (s *Service) toMachine(ctx context.Context, h *home, f *pb.HostFrame) error {
 	ev := &pb.Event{}
 	if err := proto.Unmarshal(f.Body, ev); err != nil {
@@ -214,13 +216,11 @@ func (s *Service) toMachine(ctx context.Context, h *home, f *pb.HostFrame) error
 	}
 	d := s.online.Get(f.Machine)
 	if d == nil {
-		return &wire.Error{Code: "unavailable", Message: "that computer is not connected", Reason: "away"}
+		return &wire.Error{Code: "unavailable", Message: "that machine is not connected", Reason: "away"}
 	}
 	switch k := ev.Kind.(type) {
 	case *pb.Event_RunAssigned:
 		s.remember("run", k.RunAssigned.GetRun().GetId(), h.d.ID)
-	case *pb.Event_Wake:
-		s.remember("wake", k.Wake.GetId(), h.d.ID)
 	case *pb.Event_DiffGet:
 		// The computer's answer (DiffReport) names only the question.
 		s.remember("diff", k.DiffGet.GetId(), h.d.ID)

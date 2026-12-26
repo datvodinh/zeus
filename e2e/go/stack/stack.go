@@ -146,7 +146,17 @@ func ensureOpenBao() error {
 		if out, err := exec.Command("docker", "compose", "-f", file, "up", "-d", "--wait", "openbao").CombinedOutput(); err != nil {
 			return fmt.Errorf("start openbao: %w\n%s", err, out)
 		}
-		if out, err := exec.Command("docker", "compose", "-f", file, "up", "openbao-init").CombinedOutput(); err != nil {
+		// A container of its own each time: `up` starts the old one again, with the setup script of the checkout that
+		// made it. One package at a time, since two cannot both initialize a new server.
+		lock, err := os.OpenFile(filepath.Join(os.TempDir(), "e2e-openbao.lock"), os.O_CREATE|os.O_RDWR, 0o600)
+		if err != nil {
+			return err
+		}
+		defer func() { _ = lock.Close() }()
+		if err := syscall.Flock(int(lock.Fd()), syscall.LOCK_EX); err != nil {
+			return fmt.Errorf("lock the setup of openbao: %w", err)
+		}
+		if out, err := exec.Command("docker", "compose", "-f", file, "run", "--rm", "-T", "--no-deps", "openbao-init").CombinedOutput(); err != nil {
 			return fmt.Errorf("set openbao up: %w\n%s", err, out)
 		}
 	}
@@ -174,13 +184,29 @@ func baoUp() bool {
 // DaemonAt builds the daemon reporting the given version into dir/name.
 func DaemonAt(t testing.TB, version, dir, name string) string {
 	t.Helper()
-	out := filepath.Join(dir, name)
-	cmd := exec.Command("go", "build", "-ldflags", "-X example.com/app/shared/common.Version="+version, "-o", out, "./cmd/daemon")
+	return daemonWith(t, filepath.Join(dir, name), "-X example.com/app/shared/common.Version="+version)
+}
+
+func daemonWith(t testing.TB, out, vars string) string {
+	t.Helper()
+	cmd := exec.Command("go", "build", "-ldflags", vars, "-o", out, "./cmd/daemon")
 	cmd.Dir = filepath.Join(Root, "worker", "daemon")
 	if b, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("build daemon %s: %v\n%s", version, err, b)
+		t.Fatalf("build a daemon with %s: %v\n%s", vars, err, b)
 	}
 	return out
+}
+
+// OlderDaemon is a daemon of version 1.0.0 whose records stop one migration short of the newest: a computer that has not
+// updated to the release that brought the last migration. It is built with the migrations capped at link time.
+func OlderDaemon(t testing.TB) (bin string, schema int64) {
+	t.Helper()
+	versions := RecordsVersions(t)
+	if len(versions) < 2 {
+		t.Fatal("fewer than two migrations")
+	}
+	schema = versions[len(versions)-2]
+	return daemonWith(t, filepath.Join(t.TempDir(), "daemon"), fmt.Sprintf("-X example.com/app/shared/common.Version=1.0.0 -X example.com/app/shared/db.upTo=%d", schema)), schema
 }
 
 func ensurePostgres() error {

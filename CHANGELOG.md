@@ -5,6 +5,116 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.30.0 (2026-12-24)
+
+### Everywhere
+
+- Agents and coordinators go on through a restart, an update and a crash of the daemon on their machine: a command that
+  runs is not cut off, and nothing starts again from a summary. After a power cut they go on where they stopped.
+- An agent that takes over, on another machine or with another harness, knows the whole talk of its thread: every word
+  and every step, and what came of it. It got the last message and the checklist. That holds for the threads you have, too.
+- What an agent does in a long turn is saved every five minutes. When its machine is gone for good, the next one goes on
+  from there. It went on from the end of the turn before.
+- A coordinator answers sooner while you talk with it: its program stays open between your messages, for as long as you
+  let a machine keep idle sessions.
+- An agent whose program hangs is started again and goes on. Its thread said that it was working until you noticed.
+- An agent that ends its turn without a word and without a step is asked once more, and then its thread fails, with
+  Retry. It looked done.
+- A coordinator knows how your machines and threads stand when you write to it: which machines the project may use, whether
+  each is connected or since when it is away, what runs there, and of each thread whether its agent is alive and when it
+  last did something.
+- A coordinator hears when a machine is gone, and which threads were at work there and go on elsewhere.
+- Every app has a new look, made from the ground up: black, gray and white, floating glass, calmer sizes, JetBrains
+  Mono for code, and one way of moving on every page. The web, Windows and Linux follow the Mac.
+- Mochi is a cat's head of clear glass with two pixel eyes, and says everything with them. The eyes and the tool it
+  holds show whether an agent thinks, reads, searches, writes, runs a command, uses a screen, waits for you, is done
+  or sleeps.
+- Every project has a Mochi of its own, in one of six colors, with a hat and a thing beside it that you pick. The
+  avatar a project had is carried over.
+- What needs an answer is listed in the Inbox and nowhere else. In a chat or a thread it stands where you write: press
+  an answer or say it in your own words, and take it back within five seconds.
+- What an agent did between its words is one line that opens in place, and the last line says what it does now.
+- An agent's page shows how much of its limit for this session and for this week is used.
+- The pages say "machine" for every computer you add, and "Allow" and "Don't Allow" for every step an agent asks about.
+- An empty chat offers three first messages.
+- Times follow your device: 24 hours, or AM and PM.
+- While an app is offline, answers wait until it is back, and what you typed stays.
+- A coordinator answers you before it turns to news of its threads that waits. It took things in the order they came.
+- A coordinator hears of every thread that is done or has failed. It could miss one when the project's machine stopped
+  in that moment.
+- An agent's desktop is shown again after a connection was lost or the broker was restarted. It could be missing for as
+  long as the agent worked, or say "booting" for good.
+- Whoever watches an agent's desktop goes on seeing it when the daemon there is started again. The picture stood still.
+- A thread for an agent that does not exist is refused at once, and says which agents there are. It waited for good.
+- A thread that you write to, pause, resolve or give to another agent in the moment its machine goes away does what you
+  said. It could stay "working" with nobody at work, or go on after you had resolved it.
+- When a project's machine stops in the middle of something, the project's threads go on once it is back: one that was
+  being moved, one that waits for a usage limit, and one whose card still showed how it stood before.
+- A thread whose machine is gone for good goes on elsewhere, also when the broker or the project's machine was restarted
+  in that minute. It could wait for that machine for good.
+- A thread that moves goes on from its newest work. It could go back to older work when a machine saved late, and begin
+  again from the base branch when the connection broke while its work was on the way.
+- The list of OpenCode's models is there again with the newest versions of OpenCode. It was empty.
+- The Details of a thread that waited for a usage limit say when the run before the wait ended. They said "now".
+
+### iPhone, iPad and Mac
+
+- The Lock Screen and the Dynamic Island show the thread at work, or a thread's question with its two answers. The Home
+  Screen has a widget of threads and one of the Inbox.
+- The app icon is Mochi, on the Mac too, which showed a blank one.
+- The iPad has the Mac's sidebar and a pane beside the chat. A file, a change, an artifact or a live screen can fill
+  the screen.
+- On the Mac a file, a change and an artifact open in a window of their own too, as a live screen does.
+
+### Web and desktop
+
+- A wide window has the sidebar, the chat and a pane beside it, and a narrow one the iPhone's pages and tab bar.
+- A file, a change, an artifact or a live screen can open in a tab of its own, and in the Windows and Linux app in a
+  window of its own. A link there opens in your browser.
+- A setting you change right after its page opens stays changed. A slow answer could put the old one back.
+- A tab left open, or an app not updated yet, reads what a newer broker sends and passes over what it does not know. It
+  lost the whole message.
+
+### Broker
+
+- What you send is done even when the app closes right after. A connection that ended in that moment could undo it.
+- Adding a passkey leaves you signed in where you are. It opened a second session. The activity log has a line for it.
+- Changing a machine's description and its labels at the same time keeps both.
+- Two devices that set up the same agent no longer make it twice.
+- An upload whose connection breaks is not kept. A part of a file could be kept as if it were all of it.
+
+### Daemon
+
+- An update no longer waits until no agent works. Scheduled scripts, the computer-use agent and the desktops that agents
+  use go on through it too.
+- `AGENT_CORE=0` in a daemon's environment brings back how agents ran before, for the threads on that machine.
+- An agent that you install on a machine, or remove from it, shows in the apps within a minute. It took a restart of the
+  daemon.
+- Stricter checks of approvals, of the values of connections and of the project's files.
+- A thread's folder is saved also while its files change, as a log does. It was not saved at all then.
+- A thread starts much sooner when your broker is far away: everything it needs is asked for at the same time, over one
+  connection. Files that another thread on the machine already has are taken from there.
+- A project file that changed while a thread fetched it no longer comes back as that thread's change, and one that could
+  not be fetched is no longer proposed for deletion.
+- What a thread wrote to a file stays when the project's version changes twice in a row.
+- A thread whose saved work cannot be restored starts from the project's integration branch, as it is told.
+- On Windows a machine takes an update also when a program still runs from the version before the last one.
+- A thread that works in a git repository starts on a Windows machine again. It has not since 1.24.4.
+
+## 1.29.0 (2026-12-24)
+
+### iPhone, iPad and Mac
+
+- A Windows worker with VS Code installed offers it as its editor.
+
+### Web and desktop
+
+- A Windows worker with VS Code installed offers it as its editor, and one without says how to install it.
+
+### Daemon
+
+- The editor runs on Windows, with VS Code's own server.
+
 ## 1.28.1 (2026-12-24)
 
 ### Everywhere

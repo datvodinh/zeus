@@ -42,16 +42,21 @@ type runProposals struct {
 	ids []string
 }
 
-// TakeProposals returns and forgets the proposals a run made this turn.
-func (s *Service) TakeProposals(run string) []string {
-	v, ok := memProposals.LoadAndDelete(run)
+// Proposals are those that a run made this turn. TakeProposals forgets them too.
+func (s *Service) Proposals(run string) []string {
+	v, ok := memProposals.Load(run)
 	if !ok {
 		return nil
 	}
 	p := v.(*runProposals)
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	return p.ids
+	return slices.Clone(p.ids)
+}
+
+func (s *Service) TakeProposals(run string) []string {
+	defer memProposals.Delete(run)
+	return s.Proposals(run)
 }
 
 func memoryJSON(e store.MemoryEntry) map[string]any {

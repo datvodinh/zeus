@@ -23,10 +23,16 @@ struct TestLaunchTests {
         #expect(TestLaunch.windows(["E2E_SETTINGS": "0", "E2E_MENU_BAR_WINDOW": "true"]).isEmpty)
     }
 
-    @Test func onlyAOneOpensAThreadsDetails() {
-        #expect(!TestLaunch.threadDetails([:]))
+    @Test func onlyAOneOpensTheDetails() {
+        #expect(!TestLaunch.threadDetails([:]) && !TestLaunch.machineDetails([:]))
         #expect(!TestLaunch.threadDetails(["E2E_THREAD_DETAILS": "true"]))
         #expect(TestLaunch.threadDetails(["E2E_THREAD_DETAILS": "1"]))
+        #expect(TestLaunch.machineDetails(["E2E_MACHINE_DETAILS": "1"]))
+    }
+
+    @Test func theWindowTakesTwoSides() {
+        #expect(TestLaunch.window(["E2E_WINDOW": "1280x800"]).map { [$0.width, $0.height] } == [1280, 800])
+        #expect(TestLaunch.window([:]) == nil && TestLaunch.window(["E2E_WINDOW": "1280"]) == nil)
     }
 
     @Test func bothWindowsOpenInOneOrder() {

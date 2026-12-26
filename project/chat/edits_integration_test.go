@@ -18,13 +18,15 @@ import (
 type desk struct {
 	*sidetest.World
 	links []*sidetest.Link
+	// said has what an agent was sent until now, by its run and the item's id.
+	said map[string]bool
 }
 
 func newDesk(t *testing.T) *desk {
 	t.Helper()
 	w := sidetest.New(t)
 	w.Project(t, "p1", "One")
-	d := &desk{World: w}
+	d := &desk{World: w, said: map[string]bool{}}
 	for _, id := range []string{"m1", "m2"} {
 		_, l := w.Worker(t, id, id)
 		d.links = append(d.links, l)
@@ -39,6 +41,7 @@ func (d *desk) atWork(t *testing.T) {
 	ctx := context.Background()
 	for i, l := range d.links {
 		for _, ev := range l.Pushed() {
+			d.news(ev)
 			ra := ev.GetRunAssigned()
 			if ra == nil {
 				continue
@@ -53,8 +56,19 @@ func (d *desk) atWork(t *testing.T) {
 	}
 }
 
-// heard is what the computers were pushed since the last look: the text each thread's agent got, and the threads
-// a new run was started for.
+// news is what an event says to an agent that none before it did: whatever waits for one is sent again with each.
+func (d *desk) news(ev *pb.Event) (texts []string) {
+	in := ev.GetRunInput()
+	for _, i := range in.GetItems() {
+		if key := in.Run + " " + i.Id; i.From != "" && !d.said[key] {
+			d.said[key], texts = true, append(texts, i.Text)
+		}
+	}
+	return texts
+}
+
+// heard is what the computers were pushed since the last look: what was said to each thread's agent, and the threads a
+// new run was started for.
 func (d *desk) heard(t *testing.T) (texts map[string][]string, started []string) {
 	t.Helper()
 	texts = map[string][]string{}
@@ -65,7 +79,7 @@ func (d *desk) heard(t *testing.T) (texts map[string][]string, started []string)
 				if err != nil {
 					t.Fatal(err)
 				}
-				texts[r.ThreadID] = append(texts[r.ThreadID], in.Text)
+				texts[r.ThreadID] = append(texts[r.ThreadID], d.news(ev)...)
 			}
 			if ra := ev.GetRunAssigned(); ra != nil {
 				started = append(started, ra.Thread.Id)

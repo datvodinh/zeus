@@ -1,9 +1,12 @@
-/// Calls that are the agent keeping its own house, not work (docs/product/apps.md, Calls): its checklist, outputs and
-/// messages, which show elsewhere, and looking up its own tools. A feed draws none of them. What the agent does on
-/// a screen is work.
 public enum Housekeeping {
-    public static func hides(_ native: String) -> Bool {
+    private static let drawn: Set<String> = [
+        "start_thread", "request_decision", "request_machine", "post_message", "forward_message", "react"
+    ]
+
+    public static func hides(_ native: String, failed: Bool = false) -> Bool {
         if native == "ToolSearch" { return true }
-        return native.hasPrefix("mcp__agent__") && !native.hasPrefix("mcp__agent__computer_")
+        if native.hasPrefix("mcp__agent__") { return !native.hasPrefix("mcp__agent__computer_") }
+        let coordinator = "mcp__coordinator__"
+        return !failed && native.hasPrefix(coordinator) && drawn.contains(String(native.dropFirst(coordinator.count)))
     }
 }

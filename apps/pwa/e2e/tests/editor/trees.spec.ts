@@ -1,9 +1,9 @@
-// The Trees panel: the project's trees on the open computer, the rest greyed under the computer that holds them,
-// finished trees on request.
+// The list of trees: the project's trees on the open machine, the rest under "On other machines", finished ones on
+// request.
 import { coordinator, worker } from "../../support/scenarios.ts";
 import { expect, startThread, test, threadMenu } from "../../support/stack.ts";
 
-test("trees on another computer are greyed out and switch the editor there; Show Finished adds the done ones", async ({
+test("a tree on another machine takes the editor there, as the title's menu does; Show Finished adds the done ones", async ({
   app,
   broker,
 }) => {
@@ -13,7 +13,7 @@ test("trees on another computer are greyed out and switch the editor there; Show
   await startThread(app, broker, p, "start: fix Safari checkout");
   await startThread(app, broker, p, "start: fix the receipt");
   await threadMenu(app, "resolve");
-  // The next thread can only go to the second computer.
+  // The next thread can only go to the second machine.
   await broker.power("dev-box", "off");
   await broker.editorMachine("lab-box", worker);
   await startThread(app, broker, p, "start: fix the refund");
@@ -26,12 +26,13 @@ test("trees on another computer are greyed out and switch the editor there; Show
 
   await app.goto(`${broker.url}/p/${p}/editor`);
   const panel = app.getByTestId("trees-panel");
-  await expect(app.getByTestId("editor-machine").locator("option")).toHaveText(["dev-box", "lab-box"], {
-    timeout: 20_000,
-  });
-  await app.getByTestId("editor-machine").selectOption({ label: "dev-box" });
+  const at = app.getByTestId("editor-page").getByTestId("editor-machine");
+  await at.click({ timeout: 20_000 });
+  await expect(app.getByRole("menuitemradio")).toHaveText(["dev-box", "lab-box"]);
+  await app.getByRole("menuitemradio", { name: "dev-box" }).click();
+  await expect(at).toContainText("VS Code on dev-box");
   await expect(panel.getByTestId("tree")).toHaveText([/start: fix Safari checkout/]);
-  await expect(panel.getByTestId("tree-away")).toContainText("On lab-box");
+  await expect(panel.getByTestId("tree-away")).toContainText("lab-box");
   const inside = app.getByTestId("editor-frame").contentFrame();
   await expect(inside.locator("#trees")).toHaveText("start: fix Safari checkout");
 
@@ -41,7 +42,7 @@ test("trees on another computer are greyed out and switch the editor there; Show
   await panel.getByTestId("show-finished").click();
 
   await panel.getByTestId("tree-away").click();
-  await expect(app.getByTestId("editor-machine")).toHaveValue(/.+/);
+  await expect(at).toContainText("VS Code on lab-box");
   await expect(panel.getByTestId("tree")).toHaveText([/start: fix the refund/]);
   await expect(inside.locator("#trees")).toHaveText("start: fix the refund");
 });

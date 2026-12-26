@@ -1,7 +1,7 @@
 import XCTest
 
-/// Project settings > Coordinator (component 54): the Standby row is Off until you choose one of your other
-/// computers that can run a coordinator, and the broker has the choice.
+/// Project settings > Runs on: nobody takes over until you choose one of your other machines that can run a project,
+/// and the broker has the choice.
 final class StandbyTests: AppCase {
     func testChoosingAStandby() async throws {
         try XCTSkipIf(wide)
@@ -14,14 +14,12 @@ final class StandbyTests: AppCase {
         openOverview("settings")
         tap("project-coordinator")
         see(el("coordinator-page"))
-        see(el("coordinator-standby-row"))
-        tap("coordinator-standby")
-        // The menu's row is the one button that says only the computer's name; its Move To row says its system too.
-        let item = app.buttons.matching(NSPredicate(format: "label == %@", "mac-studio")).firstMatch
-        see(item)
-        item.tap()
+        see(el("coordinator-standby"))
+        XCTAssertEqual(el("coordinator-standby").value as? String, "No one")
+        pick("coordinator-standby", "mac-studio")
         try await eventually("the broker has the standby") {
             try await broker.projectList().first { $0["name"] as? String == "Billing web" }?["coordinatorStandby"] as? String == second
         }
+        try await eventually("the row shows the choice") { self.el("coordinator-standby").value as? String == "mac-studio" }
     }
 }

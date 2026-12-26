@@ -1,8 +1,8 @@
 # Across projects
 
 > Status, 2026-12-10: Designing. Why, findings, the design and 4 questions answered; 3 wait for the owner;
-> nothing built. It follows [persistent-agents](../persistent-agents/README.md) (requests with a requester)
-> and [team-workspaces](../team-workspaces/README.md) (members).
+> nothing built. It follows [team-workspaces](../team-workspaces/README.md) (members). A thread's requester and outside
+> events, which it also needs, were part of [persistent-agents](../persistent-agents/README.md), dropped on 2026-12-24.
 > Scope: likely `project/chat` (the coordinator's tools across projects), `project/threads` (a thread requested by
 > another project), `broker/` (links between projects), `proto/`, the apps (project cards, links, the map);
 > contract change: yes; migration: likely (links).
@@ -94,8 +94,8 @@ between projects and the requests open between them, read at the desk.
 
 1. Notices (built).
 2. Project cards.
-3. Requests as threads with a requester, after persistent-agents gives threads a requester.
-4. Subscriptions, on the outside-events design of persistent-agents.
+3. Requests as threads with a requester, which threads do not have yet.
+4. Subscriptions, on outside events, which wake nothing yet.
 5. Links, after team-workspaces gives a workspace members.
 6. The map.
 

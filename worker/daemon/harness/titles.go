@@ -2,6 +2,7 @@ package harness
 
 import (
 	"fmt"
+	"path"
 	"strings"
 )
 
@@ -60,6 +61,22 @@ func AgentToolTitle(t string, in map[string]any) string {
 		return "Get " + str(in, "artifact")
 	case "artifact_list":
 		return "Look at the artifacts"
+	case "artifact_comments":
+		return "Read the comments"
+	case "artifact_reply":
+		return "Reply to a comment"
+	case "artifact_rows":
+		return "Read the rows of " + str(in, "artifact")
+	case "ask_user":
+		return "Ask you"
+	case "open_pull_request":
+		return "Open a pull request"
+	case "memory_search", "memory_get":
+		return "Read project memory"
+	case "memory_propose":
+		return "Propose a memory"
+	case "state_get":
+		return "Look at the project"
 	}
 	return strings.ReplaceAll(t, "_", " ")
 }
@@ -89,7 +106,7 @@ func CoordToolTitle(t string, in map[string]any) string {
 	case "request_decision":
 		return "Ask you to decide"
 	case "set_thread_model":
-		return "Change a thread's model"
+		return "Change a thread’s model"
 	case "resolve_thread":
 		return "Resolve a thread"
 	case "reopen_thread":
@@ -97,21 +114,41 @@ func CoordToolTitle(t string, in map[string]any) string {
 	case "merge_pull_request":
 		return "Merge a pull request"
 	case "pull_request_files":
-		return "Read a pull request's files"
+		return "Read a pull request’s files"
+	case "files_list":
+		return "Look at the files"
+	case "files_search":
+		return "Search the files"
+	case "files_read":
+		return "Read " + path.Base(str("path"))
+	case "files_write":
+		return "Write " + path.Base(str("path"))
+	case "files_delete":
+		return "Delete " + path.Base(str("path"))
 	case "files_review":
 		return "Review proposed files"
+	case "artifact_review":
+		return "Review an artifact"
+	case "artifact_retract":
+		return "Remove an artifact"
+	case "list_projects":
+		return "Look at your projects"
+	case "message_project":
+		return "Message another project"
 	case "resume_thread":
 		return "Resume a thread"
-	case "memory_read":
+	case "memory_read", "memory_search", "memory_get":
 		return "Read project memory"
-	case "memory_write":
+	case "memory_write", "memory_supersede":
 		return "Save to project memory"
+	case "memory_review":
+		return "Review project memory"
 	case "usage":
 		return "Check usage"
 	case "fleet":
-		return "Check the computers"
+		return "Check the machines"
 	case "request_machine":
-		return "Ask to use a computer"
+		return "Ask to use a machine"
 	case "connections":
 		return "Check the connections"
 	case "schedule_create":

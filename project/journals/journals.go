@@ -1,6 +1,6 @@
 // Package journals is the project's side of its agents: the copy of each one's journal, what was said to it and is in no
 // line of that yet, and the calls of our tools in it. The journal itself is on the computer that has the agent
-// (docs/projects/durable-core).
+// (docs/product/infrastructure/protocol.md, Journals).
 package journals
 
 import (
@@ -17,6 +17,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"example.com/app/shared/common/text"
+	"example.com/app/shared/computers"
 	"example.com/app/shared/db/gen/store"
 	"example.com/app/shared/eventlog"
 	pb "example.com/app/shared/gen/protocolv1"
@@ -51,7 +52,7 @@ func New(q *store.Queries, pool *pgxpool.Pool, log *eventlog.Log, host Host) *Se
 // Journal is what the project has of an agent's journal, and what waits for the agent.
 type Journal struct {
 	Agent string
-	// Run was given the agent last: nobody else adds to its journal.
+	// Run has the agent: nobody else adds to its journal. There is none when it let the agent go.
 	Run string
 	// N lines are here. The last turn that ended did so in line Ended, and then the agent still wanted the results of the
 	// calls Waits.
@@ -63,8 +64,29 @@ type Journal struct {
 	Mail []*pb.AgentItem
 }
 
-// Wants says that something waits which the agent has a turn for.
-func (j *Journal) Wants() bool { return slices.ContainsFunc(j.Mail, wantsTurn) }
+// Wants says that something waits which the agent has a turn for. What was said before its work was over is not to do any
+// more.
+func (j *Journal) Wants() bool {
+	for _, i := range slices.Backward(j.Mail) {
+		switch i.Do {
+		case "", GoOn:
+			return true
+		case Settle:
+			return false
+		}
+	}
+	return false
+}
+
+// Reason is why the last turn that ended did (TurnEnd.reason).
+func (s *Service) Reason(ctx context.Context, j *Journal) (string, error) {
+	rows, err := s.q.JournalLines(ctx, store.JournalLinesParams{Agent: j.Agent, N: int64(j.Ended) - 1, Limit: 1})
+	l := &pb.AgentLine{}
+	if err == nil && len(rows) > 0 {
+		err = proto.Unmarshal(rows[0], l)
+	}
+	return l.Event.GetTurnEnd().GetReason(), err
+}
 
 // Began says that a run has written to its agent's journal: what then still waits came too late for it.
 func (s *Service) Began(ctx context.Context, agent, run string) bool {
@@ -72,24 +94,24 @@ func (s *Service) Began(ctx context.Context, agent, run string) bool {
 	return err == nil && last == run
 }
 
-func wantsTurn(i *pb.AgentItem) bool { return i.Do == "" || i.Do == GoOn }
-
 // What an item asks for, beside a text to read and act on (AgentItem.do).
 const (
 	Stop   = "stop"
 	Model  = "model"
 	GoOn   = "go on"
 	Settle = "settle"
+	Talk   = "talk"
 )
 
 var jsonIn = protojson.UnmarshalOptions{DiscardUnknown: true}
 
 // Read is an agent's journal as it is now. One that has none yet has an empty one.
 func (s *Service) Read(ctx context.Context, agent string) (*Journal, error) {
-	return read(ctx, s.q, agent)
+	return Read(ctx, s.q, agent)
 }
 
-func read(ctx context.Context, q *store.Queries, agent string) (*Journal, error) {
+// Read is the same in a transaction.
+func Read(ctx context.Context, q *store.Queries, agent string) (*Journal, error) {
 	r, err := q.GetJournal(ctx, agent)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return &Journal{Agent: agent, Idle: true}, nil
@@ -124,6 +146,12 @@ func Open(ctx context.Context, q *store.Queries, project, agent string) (*Journa
 // Give lets run have the agent: from here on only that one adds to its journal. Changed has to follow the commit.
 func Give(ctx context.Context, q *store.Queries, agent, run string) error {
 	return q.GiveJournal(ctx, store.GiveJournalParams{Agent: agent, Run: run})
+}
+
+// LetGo says that run adds nothing more to its agent's journal. Nobody has the agent then, unless it is another one's.
+func (s *Service) LetGo(ctx context.Context, agent, run string) error {
+	defer s.Changed(agent)
+	return s.q.LetJournalGo(ctx, store.LetJournalGoParams{Agent: agent, Run: run})
 }
 
 // Say puts items at the end of what waits for an agent. One that is said twice waits once.
@@ -180,17 +208,15 @@ func Take(ctx context.Context, q *store.Queries, agent string, items ...*pb.Agen
 	return q.DropMail(ctx, store.DropMailParams{Agent: agent, Ids: ids})
 }
 
-// Forget is Take for the items that is names.
-func (s *Service) Forget(ctx context.Context, agent string, is func(*pb.AgentItem) bool) ([]*pb.AgentItem, error) {
-	j, err := s.Read(ctx, agent)
-	if err != nil {
-		return nil, err
+// Send sends the computer that has an agent, in a run, all that waits for it, always from the first item on. What it has
+// already it leaves. One that is away gets it with its first word of the run.
+func (s *Service) Send(ctx context.Context, d *computers.Machine, agent, run string) {
+	if d == nil || run == "" {
+		return
 	}
-	gone := slices.DeleteFunc(j.Mail, func(i *pb.AgentItem) bool { return !is(i) })
-	if len(gone) == 0 {
-		return nil, nil
+	if j, err := s.Read(ctx, agent); err == nil && j.Run == run && len(j.Mail) > 0 {
+		_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunInput{RunInput: &pb.RunInput{Run: run, Items: j.Mail}}})
 	}
-	return gone, Take(ctx, s.q, agent, gone...)
 }
 
 // Lock has the lines of an agent stored by one at a time, with what follows from them.
@@ -206,41 +232,36 @@ func (s *Service) Lock(agent string) (unlock func()) {
 	return m.Unlock
 }
 
-// News are the lines that the journal does not have, up to a gap.
-func (j *Journal) News(lines []*pb.AgentLine) []*pb.AgentLine {
-	var out []*pb.AgentLine
-	for _, l := range lines {
-		if l.N == j.N+uint64(len(out))+1 {
-			out = append(out, l)
-		}
-	}
-	return out
-}
-
-// Fits is an error when lines that are sent again are others than the journal has: the disk of the computer that has the
-// agent was put back, so another run has to begin with the lines from here. The last one that is here too says it all.
-func (s *Service) Fits(ctx context.Context, j *Journal, lines []*pb.AgentLine) error {
+// News are those of these lines that the journal does not have, up to a gap. It is an error when the others are not what
+// it has: the disk of the computer that has the agent was put back, so another run has to begin with the lines from here.
+// The last one that is here too says it all.
+func (s *Service) News(ctx context.Context, j *Journal, lines []*pb.AgentLine) (news []*pb.AgentLine, err error) {
 	k := len(lines) - 1
 	for k >= 0 && lines[k].N > j.N {
 		k--
 	}
-	if k < 0 || lines[k].N == 0 {
-		return nil
+	if k >= 0 && lines[k].N > 0 {
+		rows, err := s.q.JournalLines(ctx, store.JournalLinesParams{Agent: j.Agent, N: int64(lines[k].N) - 1, Limit: 1})
+		if err != nil {
+			return nil, err
+		}
+		l := &pb.AgentLine{}
+		if len(rows) == 0 || proto.Unmarshal(rows[0], l) != nil || l.Run != lines[k].Run || !bytes.Equal(l.Body, lines[k].Body) {
+			return nil, errOther
+		}
 	}
-	rows, err := s.q.JournalLines(ctx, store.JournalLinesParams{Agent: j.Agent, N: int64(lines[k].N) - 1, Limit: 1})
-	if err != nil {
-		return err
+	for _, l := range lines {
+		if l.N == j.N+uint64(len(news))+1 {
+			news = append(news, l)
+		}
 	}
-	l := &pb.AgentLine{}
-	if len(rows) == 0 || proto.Unmarshal(rows[0], l) != nil || l.Run != lines[k].Run || !bytes.Equal(l.Body, lines[k].Body) {
-		return errOther
-	}
-	return nil
+	return news, nil
 }
 
-// Store adds the next lines to a journal, and evs, which the apps are shown of them, to stream: both or neither. What the
-// lines show as received waits no longer. Pictures have to be out of the lines by then.
-func (s *Service) Store(ctx context.Context, j *Journal, lines []*pb.AgentLine, stream string, evs []*pb.StreamEvent) error {
+// Store adds the next lines to a journal, and evs, which the apps are shown of them, to stream, with what also writes, if
+// it is set: all of it or nothing. What the lines show as received waits no longer. Pictures have to be out of the lines
+// by then.
+func (s *Service) Store(ctx context.Context, j *Journal, lines []*pb.AgentLine, stream string, evs []*pb.StreamEvent, also func(*store.Queries) error) error {
 	next, got := *j, []string{}
 	runs, bodies := make([]string, len(lines)), make([][]byte, len(lines))
 	for k, l := range lines {
@@ -269,6 +290,11 @@ func (s *Service) Store(ctx context.Context, j *Journal, lines []*pb.AgentLine, 
 		}
 		if err := q.AddJournalLines(ctx, store.AddJournalLinesParams{Agent: j.Agent, After: int64(j.N), Runs: runs, Lines: bodies, Count: int32(len(lines))}); err != nil {
 			return err
+		}
+		if also != nil {
+			if err := also(q); err != nil {
+				return err
+			}
 		}
 		if next.Ended != j.Ended {
 			if err := q.DropCalls(ctx, store.DropCallsParams{Agent: j.Agent, Ended: int64(next.Ended), Waits: text.NonNil(next.Waits)}); err != nil {

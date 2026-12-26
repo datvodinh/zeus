@@ -244,6 +244,7 @@ func (s *Server) Answer(ctx context.Context, body []byte) ([]byte, error) {
 			out = s.Control.MachineView(ctx, m)
 		}
 	case "control.machines":
+		// Only daemons of before 1.30 ask this.
 		var ms []*pb.Machine
 		ms, err = s.Control.Machines(ctx)
 		out = &pb.Machines{Machines: ms}

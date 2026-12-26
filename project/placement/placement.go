@@ -40,6 +40,8 @@ type Machine struct {
 	// NoKey are the harnesses the computer has but cannot run: they run on a provider key only, and its daemon says
 	// there is none in its environment. They are not in Harnesses.
 	NoKey []string
+	// Old: its daemon is of before agents had journals, and runs none until it has updated itself.
+	Old bool
 }
 
 // Decision is where a thread runs, or why it is paused and how to fix it.
@@ -97,6 +99,8 @@ func Place(req Request, machines []Machine) Decision {
 			}
 		case n.Script && !scriptFits(n.Runtime, m):
 			reasons["sandbox"]++
+		case m.Old:
+			reasons["old"]++
 		case m.Capacity > 0 && m.Running >= m.Capacity:
 			reasons["busy"]++
 		default:
@@ -111,11 +115,11 @@ func Place(req Request, machines []Machine) Decision {
 	d := Decision{Machine: best.ID, Harness: pickHarness(req, best)}
 	switch {
 	case slices.Contains(n.Prefer, best.Name):
-		d.Reason = "your preferred computer"
+		d.Reason = "your preferred machine"
 	case n.Repo != "" && slices.Contains(best.Repos, n.Repo):
 		d.Reason = "has the repo and is " + idleWord(best)
 	case len(fits) == 1:
-		d.Reason = "the only computer that fits"
+		d.Reason = "the only machine that fits"
 	default:
 		d.Reason = idleWord(best) + " and fits"
 	}
@@ -223,15 +227,18 @@ var keyOf = map[string][2]string{
 
 func paused(req Request, reasons map[string]int, noKey string) Decision {
 	n := req.Needs
-	what := "computer"
+	what := "machine"
 	if n.OS != "" {
-		what = map[string]string{"macos": "Mac", "linux": "Linux computer", "windows": "Windows PC"}[strings.ToLower(n.OS)]
+		what = map[string]string{"macos": "Mac", "linux": "Linux machine", "windows": "Windows PC"}[strings.ToLower(n.OS)]
 		if what == "" {
-			what = n.OS + " computer"
+			what = n.OS + " machine"
 		}
 	}
 	d := Decision{Paused: true}
 	switch {
+	case reasons["old"] > 0:
+		d.Reason = "Every " + what + " that fits has an older version of the app"
+		d.Fix = "It starts when one has updated itself"
 	case reasons["offline"] > 0 && reasons["os"] == 0 && reasons["apps"] == 0:
 		d.Reason = "No " + what + " is online"
 		d.Fix = "Turn on a paired " + what + ", and the thread starts by itself"
@@ -243,8 +250,8 @@ func paused(req Request, reasons map[string]int, noKey string) Decision {
 		if !ok {
 			k = [2]string{"a key for " + noKey, "its provider's key"}
 		}
-		d.Reason = "No worker has " + k[0]
-		d.Fix = "Set " + k[1] + " in a worker's daemon environment"
+		d.Reason = "No machine has " + k[0]
+		d.Fix = "Set " + k[1] + " where a machine's daemon runs"
 	case reasons["harness"] > 0 || reasons["nokey"] > 0:
 		d.Reason = "No agent login has room right now"
 		d.Fix = "It starts when a limit resets"
@@ -252,13 +259,13 @@ func paused(req Request, reasons map[string]int, noKey string) Decision {
 		d.Reason = "No " + what + " has " + strings.Join(n.Apps, ", ")
 		d.Fix = "Pair a " + what + " with " + strings.Join(n.Apps, ", ")
 	case reasons["sandbox"] > 0 && n.Runtime == "host":
-		d.Reason = "No computer allows scripts outside a sandbox"
-		d.Fix = "Allow host scripts on a computer in Machines, or run it in a sandbox"
+		d.Reason = "No machine allows scripts outside a sandbox"
+		d.Fix = "Allow host scripts on a machine in Machines, or run it in a sandbox"
 	case reasons["sandbox"] > 0:
-		d.Reason = "No computer can run this script in a sandbox"
-		d.Fix = "Pair a Linux computer with bubblewrap, or allow host scripts on a computer in Machines"
+		d.Reason = "No machine can run this script in a sandbox"
+		d.Fix = "Pair a Linux machine with bubblewrap, or allow host scripts on a machine in Machines"
 	case reasons["secrets"] > 0:
-		d.Reason = "No computer holds the credentials it needs"
+		d.Reason = "No machine holds the credentials it needs"
 		d.Fix = "Add " + strings.Join(n.Secrets, ", ") + " in Connections"
 	case n.Kind == "capability":
 		d.Reason = "No capability node fits"

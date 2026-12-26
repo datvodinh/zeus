@@ -10,7 +10,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"slices"
 	"strings"
 	"sync"
@@ -21,6 +20,7 @@ import (
 
 	"example.com/app/shared/computers"
 	pb "example.com/app/shared/gen/protocolv1"
+	"example.com/app/worker/daemon/editor"
 )
 
 // DefaultIdle is how long a session may sit idle when nobody chose a time.
@@ -160,11 +160,9 @@ func (s *Service) report(ctx context.Context, asked bool) {
 
 func (s *Service) look() {
 	var found []string
-	if runtime.GOOS != "windows" {
-		for _, n := range computers.Editors {
-			if s.cfg.Has(commands[n][0]) {
-				found = append(found, n)
-			}
+	for _, n := range computers.Editors {
+		if editor.Runs(commands[n]) && s.cfg.Has(commands[n][0]) {
+			found = append(found, n)
 		}
 	}
 	desks := s.cfg.Has(sidecar) && s.cfg.Engine()
@@ -190,7 +188,7 @@ func (s *Service) Editor() []string {
 
 func (s *Service) editor() []string {
 	if s.cfg.Local.EditorSet {
-		if c := s.cfg.Local.Editor; len(c) > 0 && runtime.GOOS != "windows" && s.cfg.Has(c[0]) {
+		if c := s.cfg.Local.Editor; len(c) > 0 && editor.Runs(c) && s.cfg.Has(c[0]) {
 			return c
 		}
 		return nil
@@ -250,13 +248,13 @@ func (s *Service) State() *pb.MachineSettingsState {
 		st.Applied.Checkouts.Checkouts = append(st.Applied.Checkouts.Checkouts, &pb.MachineCheckout{Repo: repo, Path: held[repo]})
 	}
 	if !s.cfg.Local.SidecarSet && s.chosen.GetDesktops() && !s.desks {
-		st.Errors["desktops"] = "this computer needs the sandbox sidecar, and Docker or Podman running"
+		st.Errors["desktops"] = "this machine needs the sandbox sidecar, and Docker or Podman running"
 	}
 	if e := s.chosen.GetEditor(); !s.cfg.Local.EditorSet && e != "" && e != computers.EditorOff && !slices.Contains(s.found, e) {
-		st.Errors["editor"] = e + " was not found on this computer"
+		st.Errors["editor"] = e + " was not found on this machine"
 	}
 	if m := s.chosen.GetIdleMinutes(); !s.cfg.Local.IdleSet && m != 0 && !slices.Contains(computers.IdleMinutes, m) {
-		st.Errors["idle"] = "this computer does not know that time"
+		st.Errors["idle"] = "this machine does not know that time"
 	}
 	return st
 }

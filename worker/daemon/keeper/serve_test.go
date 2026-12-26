@@ -65,7 +65,7 @@ func TestWhatTheJournalHasIsForgotten(t *testing.T) {
 	n := r.records[len(r.records)-1].N
 	r.l.Have(n)
 	soon(t, "fewer files", func() bool {
-		firsts, err := pieces(r.b.dir)
+		firsts, err := pieces(r.b.Dir())
 		return err == nil && firsts[0] >= n
 	})
 	late := connect(t, r.b, 0)
@@ -159,6 +159,7 @@ func TestAKeeperThatNobodyNeedsEnds(t *testing.T) {
 		t.Parallel()
 		r := &rig{t: t}
 		r.begin(fake{}, func(*keeper) {})
+		connect(t, r.b, 0).next()
 		if err := r.b.Remove(); err != nil {
 			t.Fatal(err)
 		}

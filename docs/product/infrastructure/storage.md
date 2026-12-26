@@ -34,16 +34,16 @@ policy and Files read the records, which hold what the writer applied.
 
 The first time it works on a repository the writer takes `.zeus/` at the branch's head as its own (`state_heads`),
 with no card. From then on, every `-pull-poll` it compares `.zeus/` at the head with what it wrote, and a difference
-it did not make (an edit on GitHub, a push) is held (`state_holds`). A change to `.zeus/memory/` is the
-coordinator's to review, never a card in your Inbox: memory wakes it with `memory.changed`, and `memory_review` shows
-the change, keeps it or puts it back ([coordinator.md](../agents/coordinator.md#project-memory)). Every other change
-is one Inbox card a pass, `repository_change`: Approve keeps it, and the feature that owns the path takes it into its
-records (schedules, files, the instructions, the policy); Deny puts back the writer's version. A card nobody answers
-in 7 days is put back, and so is a change the coordinator leaves undecided for 7 days. A write to a held file waits
-for the answer; every other file keeps committing. On a computer the writer commits and
-watches nothing from the computer's hello to the broker until the mirror that answers it: the broker has every
-project the computer's standby took over meanwhile set aside first, so a computer back from away never writes to a
-branch it no longer holds ([hosts.md](hosts.md#the-standby-takes-over)).
+it did not make (an edit on GitHub, a push) is held (`state_holds`). A change to `.zeus/memory/` is the coordinator's
+to review, never a card in your Inbox: memory wakes it with `memory.changed`, and `memory_review` shows the change,
+keeps it or puts it back ([coordinator.md](../agents/coordinator.md#project-memory)). Every other change is one Inbox
+card a pass, `repository_change` ("Keep this change to the project?"): Keep It keeps it, and the feature that owns the
+path takes it into its records (schedules, files, the instructions, the policy); Put It Back puts back the writer's
+version. A card nobody answers in 7 days is put back, and so is a change the coordinator leaves undecided for 7 days.
+A write to a held file waits for the answer; every other file keeps committing. On a computer the writer commits and
+watches nothing from the computer's hello to the broker until the mirror that answers it: the broker has every project
+the computer's standby took over meanwhile set aside first, so a computer back from away never writes to a branch it
+no longer holds ([hosts.md](hosts.md#the-standby-takes-over)).
 
 ```mermaid
 flowchart LR
@@ -54,8 +54,8 @@ flowchart LR
   r -->|"commits, naming each file's base"| g[(.zeus/ on zeus/integration)]
   g -.->|a change the writer did not make| h[Held as an Inbox card]
   g -.->|"the same, in .zeus/memory/"| m[Held for the coordinator]
-  h -->|Approve: kept| r
-  h -->|Deny: put back| r
+  h -->|Keep It| r
+  h -->|Put It Back| r
   m -->|"memory_review: kept or put back"| r
 ```
 
@@ -145,7 +145,9 @@ A computer's records have every table: `users`, `passkeys`, `recovery_codes`, `w
 `schedules`, `schedule_runs`, `conversations`, `peer_messages`, `checkpoints`, `capability_calls`, `state_changes`,
 `questions`, `memory_entries`, `memory_versions`, `policy_files`, `project_files`, `project_file_versions`, `file_uploads`,
 `pull_requests`, `pull_request_streams`, `artifacts`, `artifact_versions`, and the control side's `workspaces`, `project_homes`, `project_asides`,
-`project_backups`, `machine_approvals` and `machine_runs`. The broker has the same less the project tables (the list
+`project_backups`, `machine_approvals` and `machine_runs`. The copies of the [agents' journals](protocol.md#journals), what
+waits for the agents and what their calls came to are in
+`agent_journals`, `agent_lines`, `agent_mail`, `agent_calls` and `coordinator_agents`. The broker has the same less the project tables (the list
 in `project/carry`): no `projects`, `threads`, `runs`, `wakes`, `approvals`, `questions` or the
 rest, and none of a project's events ([hosts.md](hosts.md#the-brokers-own-records)). The cards of computers that want
 to join are its `machine_approvals`, and when each computer last ran a run its `machine_runs`.

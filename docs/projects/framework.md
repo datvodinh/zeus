@@ -147,7 +147,9 @@ The first block of every project README:
 > [deployment](deployment-checklist.md).
 ```
 
-Stage words, in order: Designing, Designed, Planned, In execution, Built (not released), Live, Finished.
+Stage words, in order: Designing, Designed, Planned, In execution, Built (not released), Live, Finished. One that the
+owner decided against is Dropped, whatever stage it was in: its header says when and why, and its row moves to Dropped in
+[README.md](README.md#dropped). The pages of `docs/product/` that promised it are changed in the same pull request.
 
 ## Templates
 

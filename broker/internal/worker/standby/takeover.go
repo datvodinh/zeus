@@ -64,7 +64,7 @@ func (s *Service) takeovers(ctx context.Context, held []homes.Held, kept map[str
 }
 
 // errBack is why a project is not taken: its computer is here again.
-var errBack = wire.Errf("failed_precondition", "the project's computer is connected again")
+var errBack = wire.Errf("failed_precondition", "the project's machine is connected again")
 
 // TakeOver has the standby open its copy and run the project. What the computer that held it did after that copy
 // was made is not in it: that computer puts its rows aside when it is back. With back, the project is taken for

@@ -15,11 +15,12 @@ tests live beside the code they test (`docs/engineering/testing.md`).
   Every broker the tests start checks its plain HTTP, and its clients', against `proto/openapi`, and a violation
   fails the test (`docs/engineering/openapi.md`); `mise run e2e:openapi` also checks that the suite drives every
   operation. Run `mise run e2e:go`, or one feature with `cd go && go test -count=1 ./inbox`. `go/perf` holds the speed tests
-  (`mise run perf`, skipped without `PERF=1`; `docs/engineering/performance.md`).
+  (`mise run perf`, skipped without `PERF=1`; `docs/engineering/performance.md`), and `go/real` drives the agents' own
+  programs, signed in as you are (`mise run e2e:real`, skipped without `REAL`; `docs/engineering/testing.md`).
 - `apps/pwa/e2e` (package `e2e-web`, outside this folder): Playwright against the built web app on real brokers (started by `go/webstack` TestWebStack), at Mac width
   (`mac` project) and iPhone width (`phone` project, `*.phone.spec.ts`). Run `mise run e2e:web`; it builds the wasm
   core and the web app first. `SHOTS=<dir>` with `shots*.spec.ts` saves screenshots of every screen.
-- `apple/`: XCUITest flows, run by `apple.yml` on GitHub's macOS runners (pull requests that touch the apps, and dispatch).
+- `apple/`: XCUITest flows, run by `apple.yml` on GitHub's macOS runners, when someone starts it.
   A test that reads the text of a page in a web view has the runner evaluate its queries (`XCTDisableRemoteQueryEvaluation`,
   as in `ArtifactsTests`): evaluated in the app on iOS 27, the first query to reach into the page stalled for 30 s.
   `AppCase.launch` has a Debug app never ask for notifications (`E2E_NO_NOTIFICATIONS`, `TestLaunch.asksNotifications`):
@@ -33,8 +34,8 @@ tests live beside the code they test (`docs/engineering/testing.md`).
   cannot pass there, and `KeyboardTests`' keys are unproven; the desk's Escape is `EscapeTests`' order in `AppRules`
   and a check by hand.
 
-GitHub runs `go/` and the web suite for a change that touches them, and `apple/` for a change to the Apple apps
-(`docs/engineering/ci.md`). Before pushing, run the tests of the feature you changed.
+`mise run verify` runs `go/` and the web suite before a push that needs them, on the computer the change is made on
+(`docs/engineering/ci.md`).
 
 Postgres comes from `e2e/compose.yaml`, started by the tests themselves; each test creates and drops its own database.
 The tests of the vault's keys in OpenBao (`go/logins/openbao_test.go`) and of blobs in a bucket (`go/files/bucket_test.go`)
@@ -46,10 +47,9 @@ Set `E2E_LOGS=1` to print every process log. A web test that fails keeps its bro
 
 Scheduled scripts run in a bubblewrap sandbox, and agents in a network namespace whose only way out is the egress
 proxy, where the computer can make one. Where unprivileged user namespaces are blocked (Ubuntu's default AppArmor
-rule), `TestScriptSandbox` and `TestAgentNetworkOnlyThroughTheProxy` check the unsandboxed half only; CI turns the rule
-off so both halves run. To run the sandboxed half on such a computer without sudo,
-run the suite as root in a privileged container with bubblewrap and curl installed (`docker run --privileged
---network host`, the repo and Go toolchain mounted read-only, `GOFLAGS=-buildvcs=false`).
+rule), `TestScriptSandbox` and `TestAgentNetworkOnlyThroughTheProxy` check the unsandboxed half only, and
+`tools/verify/sandbox.sh` runs the sandboxed half in a privileged container (`mise run verify` does it after the suite;
+by hand, `mise exec -- tools/verify/sandbox.sh`).
 
 An agent's screen reaches the apps as frames over the broker's socket, so no media server runs in the tests.
 
@@ -80,10 +80,9 @@ A lost connection is tested with a proxy between a computer and the broker (`Mac
 leaving a Wi-Fi does, `Mute` loses only what comes back, and all leave the daemon and the broker running
 (`go/chat/dropped_test.go`).
 
-`AGENT_CORE=1` runs a suite with the new core ([durable-core](../docs/projects/durable-core/README.md)): every project
-is one of it. A test passes with both cores. A program is a process of its own there and outlives the daemon, so
-`Machine.PowerCut` ends both. The prompt of a program that goes on holds the talk so far, so a rule for a later message
-stands before those for earlier ones, and a rule for one that goes on matches a word that both cores say (`stopped`).
+An agent's program is a process of its own and outlives the daemon, so `Machine.PowerCut` ends both. The prompt of a
+program that goes on holds the talk so far, so a rule for a later message
+stands before those for earlier ones.
 `DAEMON_AGENT_LIMITS` in a machine's `ExtraEnv` shortens what an agent waits for, such as `{"Quiet":2000}`.
 
 Capability nodes are real daemons paired with role `capability` and a commands file (`MachineOpts.Commands`, the

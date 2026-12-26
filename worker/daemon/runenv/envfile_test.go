@@ -32,11 +32,14 @@ func TestARunsFileReadsBackAndOnlyItsUserMayReadIt(t *testing.T) {
 		}
 	}
 	// Written again, whole, over a file that nobody may write to and that a command reads right now.
-	reads, err := os.Open(path)
-	if err != nil {
-		t.Fatal(err)
+	read := func() {
+		reads, err := os.Open(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		time.AfterFunc(50*time.Millisecond, func() { _ = reads.Close() })
 	}
-	time.AfterFunc(50*time.Millisecond, func() { _ = reads.Close() })
+	read()
 	if err := WriteFile(path, map[string]string{"ONE": "1"}); err != nil {
 		t.Fatal(err)
 	}
@@ -46,8 +49,12 @@ func TestARunsFileReadsBackAndOnlyItsUserMayReadIt(t *testing.T) {
 	if err := WriteFile(path, map[string]string{"NOT A NAME": "x"}); err == nil {
 		t.Fatal("a name that is not a variable was written")
 	}
-	_ = os.Remove(path)
+	read()
+	RemoveFile(path)
+	if left, _ := os.ReadDir(filepath.Dir(path)); len(left) != 0 {
+		t.Fatalf("there is still %v", left)
+	}
 	if got, err := ReadFile(path); err != nil || len(got) != 0 {
-		t.Fatalf("a deleted file holds %v, %v", got, err)
+		t.Fatalf("a file that is gone holds %v, %v", got, err)
 	}
 }

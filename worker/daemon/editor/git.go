@@ -86,7 +86,7 @@ func hookScript(name, self, sock string) string {
 	}
 	b.WriteString(`common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || exit 0
 dir=$(git config --file "$common/config" core.hooksPath)
-if [ -z "$dir" ]; then dir="$common/hooks"; else case $dir in /*) ;; *) dir="$top/$dir" ;; esac; fi
+if [ -z "$dir" ]; then dir="$common/hooks"; else case $dir in /* | [A-Za-z]:*) ;; *) dir="$top/$dir" ;; esac; fi
 own="$dir/` + name + `"
 [ -x "$own" ] || exit 0
 `)

@@ -9,6 +9,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"example.com/app/e2e/fakes/about"
 )
 
 func (f *fake) prompt(m msg, p map[string]any) {
@@ -55,6 +57,7 @@ func (f *fake) runPrompt(input string) string {
 			break
 		}
 	}
+	event := about.Event(input)
 	var rule *Rule
 	for i := range f.scen.Rules {
 		r := &f.scen.Rules[i]
@@ -63,7 +66,7 @@ func (f *fake) runPrompt(input string) string {
 		}
 		ok := true
 		for _, mt := range r.Match {
-			if !strings.Contains(input, mt) {
+			if !strings.Contains(event, mt) {
 				ok = false
 				break
 			}

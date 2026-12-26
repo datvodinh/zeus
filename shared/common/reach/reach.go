@@ -21,6 +21,9 @@ const (
 	Path = "/v1/via"
 	// idle closes a kept connection before a proxy in front of the broker drops it unseen.
 	idle = time.Minute
+	// quiet is how long nothing comes on a connection of Web before the broker is asked whether it is there, and how long
+	// it has to answer then.
+	quiet = 10 * time.Second
 )
 
 // Split takes a daemon URL apart: the URL with no prefix, and whether it goes through the public address.
@@ -73,6 +76,16 @@ func Transport(daemonURL string, tc *tls.Config) *http.Transport {
 			return dial(ctx, outer)
 		}
 	}
+	return t
+}
+
+// Web is the transport for requests beside a computer's socket. They share one connection (HTTP/2): to a broker that is
+// far away a new one takes longer than most requests. When the connection leads nowhere any more, as after a computer
+// was moved to another network, every request on it ends soon.
+func Web(daemonURL string, tc *tls.Config) *http.Transport {
+	t := Transport(daemonURL, tc)
+	t.ForceAttemptHTTP2 = true
+	t.HTTP2 = &http.HTTP2Config{SendPingTimeout: quiet, PingTimeout: quiet}
 	return t
 }
 

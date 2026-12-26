@@ -1,0 +1,86 @@
+.project {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  width: 100%;
+  min-height: 88px;
+  padding: 11px 16px;
+  text-align: left;
+}
+.project .face {
+  --s: 62px;
+}
+.project .top {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.project .say {
+  color: var(--t2);
+  font-size: var(--sub);
+  line-height: var(--sub-l);
+  font-weight: 500;
+  letter-spacing: calc(var(--k) * -0.015em);
+}
+.project:is(.asks, .new) .say {
+  color: var(--t1);
+}
+.archived-entry {
+  display: block;
+  width: 100%;
+  padding: 16px;
+  text-align: center;
+  font-weight: 600;
+  color: var(--t3);
+}
+[data-desk] .at-main > .scroll > .project {
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 12px;
+  width: auto;
+  max-width: 760px;
+  min-height: 58px;
+  margin: 0 auto;
+  padding: 8px 14px;
+  border-radius: var(--r-row);
+  transition: background-color 0.12s;
+}
+[data-desk] .project .face {
+  --s: 40px;
+}
+[data-desk] .project .say {
+  -webkit-line-clamp: 1;
+}
+@media (hover: hover) {
+  [data-desk] .project:hover {
+    background: var(--hover);
+  }
+}
+.allbtn {
+  padding: 24px 16px 0;
+}
+[data-desk] .allbtn {
+  padding: 14px 12px 0;
+}
+[data-desk] .allbtn .btn {
+  background: var(--fill);
+}
+.seeks > .scroll.list {
+  padding-top: calc(var(--navt) + 4px);
+}
+.seeks > .edge.top {
+  height: calc(var(--navt) + 24px);
+}
+.seeks > .nav {
+  display: none;
+}
+.dock.seek {
+  display: block;
+  color: var(--t1);
+}
+.seek .round {
+  color: var(--t2);
+}
+.seek input::-webkit-search-cancel-button {
+  display: none;
+}

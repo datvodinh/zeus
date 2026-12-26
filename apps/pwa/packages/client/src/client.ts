@@ -13,7 +13,7 @@ type ParamsCase = NonNullable<Exclude<Params, undefined>>["case"];
 type ParamsOf<C extends ParamsCase> = Extract<NonNullable<Params>, { case: C }>["value"];
 type Result = Response["result"];
 type ResultCase = NonNullable<Result["case"]>;
-export type ResultOf<C extends ResultCase> = Extract<Result, { case: C }>["value"];
+type ResultOf<C extends ResultCase> = Extract<Result, { case: C }>["value"];
 
 /** A failed request, with the broker's error code and, for refusals the apps word themselves, its reason. */
 export class RequestError extends Error {
@@ -44,6 +44,7 @@ export class Client {
   private queue: string[] = [];
   private wanted = new Map<string, number>();
   private listeners = new Set<(stream: string) => void>();
+  private revs = new Map<string, number>();
   private connListeners = new Set<(c: Connection) => void>();
   private modelListeners = new Set<(harness: string) => void>();
   private removedListeners = new Set<(project: string) => void>();
@@ -181,7 +182,12 @@ export class Client {
   }
 
   private emit(stream: string) {
+    this.revs.set(stream, this.rev(stream) + 1);
     for (const f of this.listeners) f(stream);
+  }
+
+  rev(stream: string): number {
+    return this.revs.get(stream) ?? 0;
   }
 
   /** Called with the harness whenever its model list changed (models.updated on the fleet stream). */

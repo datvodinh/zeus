@@ -42,8 +42,8 @@ type Facts struct {
 	// Settings is what you chose on the computer's page, SettingsSaid what its daemon says holds; nil for one too old.
 	Settings     *pb.MachineSettings      `json:"settings,omitempty"`
 	SettingsSaid *pb.MachineSettingsState `json:"settingsSaid,omitempty"`
-	// Agents: the daemon keeps the journals of its agents, so threads on the new core can go there.
-	Agents bool `json:"agents,omitempty"`
+	// AllAgents: the daemon keeps a journal of every agent. An older one does not, and gets none until it has updated.
+	AllAgents bool `json:"allAgents,omitempty"`
 	// Commands a capability node answers.
 	Commands []*pb.CapabilityCommand `json:"commands,omitempty"`
 	// Hardware is what the computer has, as its daemon read it.

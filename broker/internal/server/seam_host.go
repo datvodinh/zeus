@@ -54,7 +54,7 @@ func (g forgeGitHub) ReadToken(ctx context.Context, repos []string) (string, tim
 // project's computer asks through the seam instead (remote.Server).
 func (g forgeGitHub) PushPermit(ctx context.Context, machine, repo string, refs []string) (string, error) {
 	if g.permits == nil || machine == "" {
-		return "", errors.New("a permit to push is given only to a computer")
+		return "", errors.New("a permit to push is given only to a machine")
 	}
 	repo = strings.ToLower(repo)
 	if err := g.writes(ctx, "", repo); err != nil {
@@ -98,7 +98,7 @@ func (h controlHost) Machines(ctx context.Context) ([]*pb.Machine, error) {
 // card, and this checks again, since a computer that holds projects reaches this too.
 func (h controlHost) DecideMachine(ctx context.Context, who who.Identity, id, decision string) error {
 	if decision == "approve" && !h.s.auth.SteppedUp(ctx, who) {
-		return &wire.Error{Code: "forbidden", Message: "Confirm with your passkey to approve a new computer", Reason: "passkey"}
+		return &wire.Error{Code: "forbidden", Message: "Confirm with your passkey to approve a new machine", Reason: "passkey"}
 	}
 	return h.s.machines.Decide(ctx, who.UserID, id, decision)
 }
@@ -142,7 +142,7 @@ func (h controlHost) Projects(ctx context.Context) ([]seam.ProjectName, error) {
 // each is. A computer speaks only for a project it holds, and the name shown is the one the broker knows.
 func (h controlHost) MessageProject(ctx context.Context, m seam.ProjectMessage) error {
 	if h.s.homes.Owner(ctx, "project", m.From) != remote.Host(ctx) {
-		return wire.Errf("forbidden", "that project is not on the computer that asks")
+		return wire.Errf("forbidden", "that project is not on the machine that asks")
 	}
 	m.FromName = ""
 	all, err := h.Projects(ctx)

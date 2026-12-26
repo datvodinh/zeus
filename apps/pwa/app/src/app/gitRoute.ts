@@ -2,7 +2,7 @@ import type { Place } from "../features/git/index.ts";
 import { match } from "../lib/router.ts";
 
 /** A chat's or thread's path with a change open over it: which, and which file. */
-export interface GitRoute {
+interface GitRoute {
   place: Place;
   /** The project chat or thread under it. */
   project: string;

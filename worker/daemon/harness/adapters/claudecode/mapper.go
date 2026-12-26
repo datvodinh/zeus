@@ -195,6 +195,8 @@ func (m *mapper) line(raw []byte) {
 	}
 }
 
+var windowNames = map[string]string{"five_hour": "session", "seven_day": "week"}
+
 func usageOf(status, kind string, resets int64, windows map[string]struct {
 	Utilization float64 `json:"utilization"`
 	ResetsAt    int64   `json:"resetsAt"`
@@ -214,6 +216,9 @@ func usageOf(status, kind string, resets int64, windows map[string]struct {
 		}
 		if w.Status == "rejected" {
 			u.Status = "limited"
+		}
+		if n := windowNames[name]; n != "" {
+			u.Windows = append(u.Windows, &pb.UsageWindow{Name: n, Utilization: w.Utilization, ResetsMs: w.ResetsAt * 1000})
 		}
 	}
 	return u

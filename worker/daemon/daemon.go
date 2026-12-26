@@ -8,7 +8,6 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"runtime"
 	"sort"
@@ -29,13 +28,11 @@ import (
 	"example.com/app/worker/daemon/desktops"
 	"example.com/app/worker/daemon/doors"
 	"example.com/app/worker/daemon/editor"
-	"example.com/app/worker/daemon/harness/adapters"
 	"example.com/app/worker/daemon/host"
 	"example.com/app/worker/daemon/link"
 	"example.com/app/worker/daemon/logins"
 	"example.com/app/worker/daemon/records"
 	"example.com/app/worker/daemon/remote"
-	"example.com/app/worker/daemon/runner"
 	"example.com/app/worker/daemon/settings"
 	"example.com/app/worker/daemon/snapshots"
 	"example.com/app/worker/daemon/update"
@@ -43,6 +40,10 @@ import (
 	"example.com/app/worker/daemon/utils/keystore"
 	"example.com/app/worker/daemon/workplace"
 )
+
+// HealthAfter is less than the minute after which the threads of a computer that is away go on somewhere else, so that the
+// last version is back before that when a new one does not connect.
+const HealthAfter = 45 * time.Second
 
 // Config is how this machine runs work.
 type Config struct {
@@ -99,13 +100,11 @@ type Daemon struct {
 	updater *update.Updater
 	// desks are the screens this computer runs.
 	desks *desktops.Set
-	// places are what the agents have on this computer. agents are those that go on when this daemon ends, runner holds
-	// the runs of the others.
-	places *workplace.Places
+	// agents are those on this computer, which go on when this daemon ends, places what they have here, and coord what
+	// only a project's coordinator has.
 	agents *agents.Service
-	runner *runner.Runner
-	// coord runs the coordinator turns of the projects this computer hosts.
-	coord *coordinator.Service
+	places *workplace.Places
+	coord  *coordinator.Service
 	// relayed remembers the relay tokens this computer answered.
 	relayed relayed
 	// records is the database of the projects this computer hosts.
@@ -116,6 +115,7 @@ type Daemon struct {
 	mount *bucket.Mount
 	// setup is the Finish setup list it sends with its facts and heartbeats.
 	setup finishSetup
+	had   []string
 	// remote is the remote desktop (nil without a capture helper); remoteReady says its first still went up.
 	remote      *remote.Remote
 	remoteReady atomic.Bool
@@ -140,33 +140,33 @@ func New(st *State, cfg Config, log *slog.Logger) (*Daemon, error) {
 		cfg.SignInLook = time.Minute
 	}
 	if cfg.HealthAfter == 0 {
-		cfg.HealthAfter = time.Minute
+		cfg.HealthAfter = HealthAfter
 	}
 	d := &Daemon{Link: link.New(st.DaemonURL, st.tlsConfig), st: st, cfg: cfg, log: log}
 	d.settings = d.newSettings()
 	d.logins = logins.New(st.Dir, cfg.HarnessBins, log, d.Link)
-	d.desks = desktops.New(d.settings.Sidecar, cfg.HostScreenCmd, log, d.Link)
+	d.desks = desktops.New(desktops.Config{Dir: filepath.Join(st.Dir, "desks"), Keep: []string{cfg.Self, "desk", "--dir"}, Sandbox: d.settings.Sidecar, Host: cfg.HostScreenCmd}, log, d.Link)
 	d.mount = d.newMount()
 	keys := &bucket.Store{M: d.mount, Machine: st.MachineID}
+	d.coord = coordinator.New(coordinator.Config{
+		HarnessBins: cfg.HarnessBins, Home: filepath.Join(st.Dir, "coordinator"), Clones: filepath.Join(st.Dir, "project", "repos"),
+	}, log, d.Link)
 	d.places = workplace.New(workplace.Config{
 		Dir: st.Dir, WorkDir: cfg.WorkDir, Repos: d.settings.Checkouts, HarnessBins: cfg.HarnessBins, Self: cfg.Self,
 		Sandboxes: func() bool { return len(d.settings.Sidecar()) > 0 }, HostScreen: len(cfg.HostScreenCmd) > 0, Assets: d.assetsFolder, Stage: keys.StageFile,
+		Coordinator: d.coord,
 	}, log, d.logins, d.desks, d.Link)
-	onTurn := func(thread string) { d.editors.TurnChanged(thread) }
-	d.agents = agents.New(agents.Config{Dir: st.Dir, Self: cfg.Self, IdleAfter: d.settings.Idle, OnTurn: onTurn}, log, d.places, d.Link)
-	d.runner = runner.New(runner.Config{IdleAfter: d.settings.Idle, OnTurn: onTurn}, log, d.places, d.Link)
-	d.coord = coordinator.New(coordinator.Config{
-		Self: cfg.Self, HarnessBins: cfg.HarnessBins, Home: filepath.Join(st.Dir, "coordinator"),
-		Clones: filepath.Join(st.Dir, "project", "repos"),
-	}, log, d.Link)
+	d.agents = agents.New(agents.Config{
+		Dir: st.Dir, Self: cfg.Self, IdleAfter: d.settings.Idle, OnTurn: func(thread string) { d.editors.TurnChanged(thread) },
+	}, log, d.places, d.Link)
 	d.editors = d.newEditors()
 	d.host = host.New(filepath.Join(st.Dir, "project"), d.Call, log)
-	d.host.Kept = func(project string) { d.coord.KeepStandbyClone(d.Life(), d.Call, project) }
+	d.host.Kept = func(project string) { d.coord.KeepClone(project, time.Now()) }
 	d.host.Box = func() *ecdh.PrivateKey { return st.box }
 	d.host.Sign = func(msg []byte) []byte { return ed25519.Sign(st.key, msg) }
 	d.host.Assets = keys
-	d.records = records.New(records.Config{Dir: filepath.Join(st.Dir, "records"), URL: cfg.RecordsURL, BinDir: cfg.RecordsBin, Opened: d.host.Open}, log)
-	d.updater = update.New(st.Dir, cfg.Self, cfg.HealthAfter, log, d.Link, func() int { return len(d.runs()) + d.coord.Count() })
+	d.records = records.New(records.Config{Dir: filepath.Join(st.Dir, "records"), URL: cfg.RecordsURL, BinDir: cfg.RecordsBin, Opened: d.host.Open, Closed: d.host.Close}, log)
+	d.updater = update.New(st.Dir, cfg.Self, cfg.HealthAfter, log, d.Link)
 	d.updater.UnderService = cfg.Service != ""
 	d.remote = d.newRemote()
 	d.snaps = d.newSnapshots()
@@ -179,20 +179,8 @@ func Facts(cfg Config) *pb.Machine {
 	m := &pb.Machine{
 		Name: host, Os: osName(), Arch: runtime.GOARCH, Apps: cfg.Apps, Version: common.Version, Sandbox: doors.SandboxBin() != "",
 		Screen:   &pb.MachineScreen{Sandbox: len(cfg.SidecarCmd) > 0, Host: len(cfg.HostScreenCmd) > 0, Remote: remoteFacts(cfg), Snapshots: snapshotFacts()},
-		Hardware: hardware.Info(), Editor: editor.Offered(cfg.Local.Editor), Agents: os.Getenv("AGENT_CORE") != "0",
-	}
-	for _, n := range adapters.Names() {
-		a, _ := adapters.Get(n)
-		if bin := cfg.HarnessBins[n]; bin != "" {
-			m.Harnesses = append(m.Harnesses, n)
-		} else if a.Binary() == "" {
-			// Built into the daemon; the computer-use agent needs a screen to drive.
-			if n != "computer-use" || len(cfg.SidecarCmd) > 0 {
-				m.Harnesses = append(m.Harnesses, n)
-			}
-		} else if _, err := exec.LookPath(a.Binary()); err == nil {
-			m.Harnesses = append(m.Harnesses, n)
-		}
+		Hardware: hardware.Info(), Editor: editor.Offered(cfg.Local.Editor), Harnesses: harnessesOf(cfg),
+		AllAgents: true,
 	}
 	for name := range cfg.Repos {
 		m.Repos = append(m.Repos, name)
@@ -215,12 +203,7 @@ func osName() string {
 // under a service manager, which starts the new version).
 func (d *Daemon) Run(ctx context.Context) error {
 	d.SetLife(ctx)
-	// A computer that hosted a project before opens its records at once; a new host opens them with its first turn.
-	if d.records.Exists() {
-		d.records.Ensure(ctx)
-	}
 	defer d.records.Close()
-	defer d.host.Close()
 	defer d.editors.StopAll()
 	defer d.coord.Wait()
 	if d.remote != nil {
@@ -229,15 +212,17 @@ func (d *Daemon) Run(ctx context.Context) error {
 	defer d.snaps.Off()
 	// How busy the computer is, read apart from the heartbeats that carry it.
 	go hardware.Watch(ctx, 10*time.Second)
-	go d.logins.WatchFound(ctx, func() []string { return d.Facts().Harnesses }, d.cfg.SignInLook)
+	go d.logins.WatchFound(ctx, d.harnessesNow, d.cfg.SignInLook)
 	d.setup.look(d.cfg)
 	go d.setup.watch(ctx, d.cfg, time.Hour)
 	go d.settings.Watch(ctx, time.Hour)
 	if d.cfg.Rclone != "off" {
 		go d.mount.Run(ctx)
 	}
-	d.agents.Open(ctx)
 	defer d.agents.Close()
+	if err := d.openAgents(ctx); err != nil && update.OnTrial() {
+		return err // the last version has them again
+	}
 	backoff := time.Second
 	for ctx.Err() == nil {
 		start := time.Now()
@@ -247,12 +232,14 @@ func (d *Daemon) Run(ctx context.Context) error {
 			break
 		}
 		if next != nil {
-			d.agents.Close() // the new version goes on with them
+			// The new version goes on with the agents and the records.
+			d.agents.Close()
+			d.records.Close()
 			terr := d.updater.Trial(ctx, *next)
 			if errors.Is(terr, ErrUpdated) || errors.Is(terr, ErrRestart) {
 				return terr
 			}
-			d.agents.Open(ctx)
+			_ = d.openAgents(ctx)
 			if terr != nil {
 				d.log.Error("update", "err", terr)
 			}
@@ -269,13 +256,22 @@ func (d *Daemon) Run(ctx context.Context) error {
 		}
 		backoff = min(backoff*2, 30*time.Second)
 	}
-	d.runner.StopAll("daemon stopped")
 	for _, f := range d.logins.Flights() {
 		select {
 		case <-f.Done():
 		case <-time.After(5 * time.Second):
 		}
 	}
+	return nil
+}
+
+func (d *Daemon) openAgents(ctx context.Context) error {
+	err := d.agents.Open(ctx)
+	if err != nil {
+		d.log.Error("the agents' journals cannot be opened", "err", err)
+		return err
+	}
+	d.desks.Sweep(d.agents.IDs())
 	return nil
 }
 
@@ -324,29 +320,16 @@ func (d *Daemon) onEvent(ctx context.Context, conn *wire.Conn, ev *pb.Event) {
 	case *pb.Event_Challenge:
 		go d.hello(ctx, conn, k.Challenge.Nonce)
 	case *pb.Event_RunAssigned:
-		// Taken in order with what follows: a message for the run that comes next must find it.
-		if k.RunAssigned.Agent != nil {
-			d.agents.Assigned(k.RunAssigned)
-		} else {
-			d.runner.Start(ctx, k.RunAssigned)
-		}
-	case *pb.Event_Wake:
-		d.records.Ensure(d.Life())
-		d.coord.Take(d.Life(), k.Wake)
+		// Taken in order with what follows: what waits for the run that comes next must find it.
+		d.agents.Assigned(k.RunAssigned)
 	case *pb.Event_RelayRequest:
 		go d.relay(k.RelayRequest)
 	case *pb.Event_HostFrame:
 		d.host.Got(ctx, k.HostFrame)
 	case *pb.Event_RunInput:
-		if !d.agents.Input(k.RunInput) {
-			go d.runner.Input(k.RunInput)
-		}
+		d.agents.Input(k.RunInput)
 	case *pb.Event_RunCancel:
-		if !d.agents.Cancel(k.RunCancel.Run, k.RunCancel.Reason) {
-			go d.runner.Cancel(k.RunCancel.Run, k.RunCancel.Reason)
-		}
-	case *pb.Event_RunSetModel:
-		go d.runner.SetModel(k.RunSetModel.Run, k.RunSetModel.Model)
+		d.agents.Cancel(k.RunCancel.Run, k.RunCancel.Reason)
 	case *pb.Event_RemoteSwitch:
 		d.remoteSwitch(k.RemoteSwitch.On)
 	case *pb.Event_MachineSettings:
@@ -374,7 +357,7 @@ func (d *Daemon) onEvent(ctx context.Context, conn *wire.Conn, ev *pb.Event) {
 			go k2.Close()
 		}
 	case *pb.Event_RunPushBranch:
-		go d.pushBranch(context.WithoutCancel(ctx), k.RunPushBranch)
+		go d.agents.PushBranch(context.WithoutCancel(ctx), k.RunPushBranch)
 	case *pb.Event_DiffGet:
 		go d.places.Diff(context.WithoutCancel(ctx), k.DiffGet)
 	case *pb.Event_DaemonUpdate:
@@ -419,9 +402,16 @@ func (d *Daemon) hello(ctx context.Context, conn *wire.Conn, nonce string) {
 	// The broker knows no editor from before this connection.
 	d.editors.StopAll()
 	d.Connected(conn)
+	// Whoever is at the other end of a new connection hears what is here.
 	d.agents.Online()
+	d.desks.Online()
 	d.log.Info("connected", "machine", d.st.MachineID, "version", common.Version)
 	if d.updater.MarkHealthy() {
+		// The records of a computer that hosted a project before. A new version has brought them up to date once it opens
+		// them: until it has connected, the last one may need them as it knows them.
+		if d.records.Exists() {
+			d.records.Ensure(d.Life())
+		}
 		if gone, err := keystore.Settle(d.st.Dir); err != nil {
 			d.log.Warn("key files kept", "err", err)
 		} else if len(gone) > 0 {
@@ -439,7 +429,7 @@ func (d *Daemon) heartbeat(ctx context.Context, conn *wire.Conn, every time.Dura
 	defer t.Stop()
 	sent := setupKey(d.setup.now())
 	for {
-		hb := &pb.Heartbeat{Runs: d.runs(), Load: hardware.Load(), SignIns: d.logins.Found(), Wakes: &pb.MachineWakes{Wakes: d.coord.Running()}}
+		hb := &pb.Heartbeat{Runs: d.agents.IDs(), Load: hardware.Load(), SignIns: d.logins.Found()}
 		items := d.setup.now()
 		if setupKey(items) != sent {
 			hb.Setup = &pb.MachineSetup{Items: items}

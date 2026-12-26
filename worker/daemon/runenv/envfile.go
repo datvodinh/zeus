@@ -27,7 +27,7 @@ func WriteFile(path string, values map[string]string) error {
 	if err != nil {
 		return err
 	}
-	defer func() { _ = os.Remove(tmp.Name()) }()
+	defer RemoveFile(tmp.Name())
 	if _, err := tmp.WriteString(b.String()); err != nil {
 		_ = tmp.Close()
 		return err
@@ -40,13 +40,28 @@ func WriteFile(path string, values map[string]string) error {
 		return err
 	}
 	if runtime.GOOS == "windows" {
-		// There a file that nobody may write to is not replaced, and neither is one that somebody reads.
+		// There a file that nobody may write to is not replaced.
 		_ = os.Chmod(path, 0o600)
 	}
-	err = os.Rename(tmp.Name(), path)
+	return insist(func() error { return os.Rename(tmp.Name(), path) })
+}
+
+// RemoveFile takes the values back.
+func RemoveFile(path string) {
+	_ = insist(func() error {
+		if err := os.Remove(path); !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+		return nil
+	})
+}
+
+// insist does it again for half a second: Windows neither replaces nor removes a file that somebody reads.
+func insist(do func() error) error {
+	err := do()
 	for n := 0; err != nil && runtime.GOOS == "windows" && n < 50; n++ {
 		time.Sleep(10 * time.Millisecond)
-		err = os.Rename(tmp.Name(), path)
+		err = do()
 	}
 	return err
 }

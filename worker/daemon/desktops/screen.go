@@ -14,26 +14,19 @@ const coverEvery = 30 * time.Second
 
 // frames carries the screen while someone watches: JPEG frames over the socket (about 3 per second), and 320 px
 // thumbnails once a second for lists. An agent's desktop also sends a still every 30 seconds for its thread's cover.
-func (k *Desktop) frames(ctx context.Context, stop chan struct{}) {
-	k.mu.Lock()
-	w := k.watch
-	ch := k.watchCh
-	k.mu.Unlock()
-	if w == nil {
-		w = &pb.ScreenWatch{}
-	}
+func (k *Desktop) frames(ctx context.Context) {
 	var covered, thumbed time.Time
 	t := time.NewTicker(330 * time.Millisecond)
 	defer t.Stop()
 	for {
 		select {
-		case <-stop:
+		case <-ctx.Done():
 			return
-		case w = <-ch:
+		case <-k.look:
 		case <-t.C:
 		}
 		k.mu.Lock()
-		sc, run, cover := k.sc, k.run, k.cover
+		sc, run, cover, w := k.sc, k.run, k.cover, k.watch
 		k.mu.Unlock()
 		if sc == nil {
 			continue
@@ -44,13 +37,13 @@ func (k *Desktop) frames(ctx context.Context, stop chan struct{}) {
 				_, _ = k.d.link.Call(ctx, &pb.Request{Params: &pb.Request_ScreenFrame{ScreenFrame: &pb.ScreenFrame{Run: run, Desktop: k.id, Jpeg: jpg, Width: int32(fw), Height: int32(fh), Cover: true}}})
 			}
 		}
-		if w.Thumb && time.Since(thumbed) >= time.Second {
+		if w.GetThumb() && time.Since(thumbed) >= time.Second {
 			thumbed = time.Now()
 			if jpg, fw, fh, err := sc.Screenshot(ctx, 55, 320); err == nil {
 				_, _ = k.d.link.Call(ctx, &pb.Request{Params: &pb.Request_ScreenFrame{ScreenFrame: &pb.ScreenFrame{Run: run, Desktop: k.id, Jpeg: jpg, Width: int32(fw), Height: int32(fh), Thumb: true}}})
 			}
 		}
-		if !w.On {
+		if !w.GetOn() {
 			continue
 		}
 		jpg, fw, fh, err := sc.Screenshot(ctx, 60, 1280)

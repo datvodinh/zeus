@@ -84,9 +84,9 @@ func (a *Agent) step() bool {
 		a.start()
 	case Give:
 		v.Quiet = 0
-		text, known := "", p.Told > 0 && !p.Missed && !s.InTurn && len(s.Open) == 0
+		text, known := "", p.Told > 0 && !p.Missed && !s.InTurn && len(s.Open) == 0 && !a.opt.Script
 		if known {
-			text = words(act.Items)
+			text = said(act.Items)
 		}
 		a.write(&Line{Kind: KindTurn, Program: p.ID, Takes: ids(act.Items)})
 		if !known {
@@ -99,7 +99,7 @@ func (a *Agent) step() bool {
 		}
 		for _, i := range act.Items {
 			v.Handed[i.ID] = true
-			a.order(&Order{ID: "item:" + i.ID, Do: Send, Program: p.ID, Model: s.Model, Text: words([]Item{i})})
+			a.order(&Order{ID: "item:" + i.ID, Do: Send, Program: p.ID, Model: s.Model, Text: said([]Item{i})})
 		}
 	case Cut:
 		v.Cutting, v.Cut = true, 0
@@ -164,7 +164,7 @@ func (a *Agent) told() string {
 		return ""
 	}
 	log = append(log, a.lines...)
-	return Tell(log[:a.s.Turn.Line], a.opt.Room, a.opt.File)
+	return Tell(log[:a.s.Turn.Line], &a.opt)
 }
 
 func (a *Agent) reply(id string, was Answer) {

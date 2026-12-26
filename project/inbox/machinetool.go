@@ -7,11 +7,9 @@ import (
 	"time"
 
 	"example.com/app/shared/db/gen/store"
-	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// The coordinator's side of machine access: what its fleet tool shows, and its request_machine tool. It learns a
-// machine's apps, hardware and activity only once you allowed the machine to its project.
+// The coordinator's side of machine access: how its project stands with each machine, and its request_machine tool.
 
 // MachineAccess is how a project stands with each approved machine: always, once (one of its open threads, or the
 // next one, may use it) or ask.
@@ -39,48 +37,6 @@ func (s *Service) MachineAccess(ctx context.Context, project string) (map[string
 		}
 	}
 	return out, nil
-}
-
-// FleetFor is the coordinator's fleet tool: every approved machine with its access, and the rest of what is known
-// about it only where the project may use it.
-func (s *Service) FleetFor(ctx context.Context, project string, ms []*pb.Machine) (map[string]any, error) {
-	access, err := s.MachineAccess(ctx, project)
-	if err != nil {
-		return nil, err
-	}
-	return fleetRows(access, ms), nil
-}
-
-// fleetRows is the fleet tool's answer for the machines access names, by Machine id.
-func fleetRows(access map[string]string, ms []*pb.Machine) map[string]any {
-	list := []map[string]any{}
-	for _, m := range ms {
-		a, ok := access[m.Id]
-		if !ok {
-			continue
-		}
-		row := map[string]any{"name": m.Name, "os": m.Os, "online": m.Online, "access": a}
-		if a == "ask" {
-			list = append(list, row)
-			continue
-		}
-		row["role"], row["activity"], row["apps"] = m.Role, m.Activity, m.Apps
-		// What you wrote about the computer, and what it has: for the coordinator to read, not a rule for placing work.
-		if m.Description != "" {
-			row["description"] = m.Description
-		}
-		if len(m.Labels) > 0 {
-			row["labels"] = m.Labels
-		}
-		if h := m.Hardware; h != nil {
-			row["hardware"] = map[string]any{"cpu": h.Cpu, "cores": h.Cores, "memory_gb": h.MemoryBytes >> 30, "disk_gb": h.DiskBytes >> 30, "gpu": h.Gpu}
-		}
-		list = append(list, row)
-	}
-	return map[string]any{
-		"machines": list,
-		"how":      "access always: threads run there. once: one thread may. ask: closed to this project; request_machine asks the person, and a thread that fits nowhere else asks by itself.",
-	}
 }
 
 // RequestMachines is the coordinator's request_machine tool: it asks you to let the project use up to 4 machines,

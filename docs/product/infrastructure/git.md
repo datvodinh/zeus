@@ -10,9 +10,9 @@ can name none until the owner installs it on GitHub.
 
 ## Pull requests and changes
 
-A thread working in the project's repository starts from its integration branch, `zeus/integration`:
-the run's daemon fetches it into the fresh worktree (`RunAssigned.base_branch`), and
-`open_pull_request` without a `base` targets it. The coordinator merges those pull requests there itself
+A thread working in the project's repository starts from its integration branch, `zeus/integration`
+(`RunAssigned.base_branch`): it comes with the one fetch of the daemon's clone that threads starting together share, and a
+checkout named with `-repo` fetches it into the fresh worktree. `open_pull_request` without a `base` targets it. The coordinator merges those pull requests there itself
 ([coordinator.md](../agents/coordinator.md#what-it-does-and-cannot-do)); merging into the default branch stays yours, as below. A thread's
 result is its pull request: `report_output` takes a pull request or a link and refuses a file, telling the agent to
 commit it and open a pull request ([agents.md](../agents/agents.md#worker-sessions)).
@@ -20,15 +20,16 @@ commit it and open a pull request ([agents.md](../agents/agents.md#worker-sessio
 ```mermaid
 flowchart LR
   def[Default branch] -->|made with the project| int[zeus/integration]
-  int -->|fetched into a fresh worktree| t1[A thread's branch]
+  int -->|a fresh worktree starts there| t1[A thread's branch]
   int --> t2[Another thread's branch]
   t1 -->|"open_pull_request, merged by the coordinator"| int
   t2 -->|"open_pull_request, merged by the coordinator"| int
   int -->|"integration.propose, merged by you (pr.merge)"| def
 ```
 
-A pull request is a chip in the sentence that names it, a thread's unpushed work is a chip under its last message, and
-both open one page (contract 21). Code: `project/forge/`, requests in `project/side/git.go`.
+A pull request is a link in the sentence that names it and a row under the message, a thread's unpushed work is a card
+under its last message, and both open one page (contract 21). Code: `project/forge/`, requests in
+`project/side/git.go`.
 
 - **Naming.** Agents write `[#142](pr:<owner>/<repo>#142)` (their briefs say so); an address on the code host counts
   too. Before an agent's message is stored, a link to a pull request that is not the project's own becomes a plain link
@@ -44,7 +45,7 @@ both open one page (contract 21). Code: `project/forge/`, requests in `project/s
   line end) and `pr.checks` the checks; neither is stored.
 - **Integration.** `integration.get` says how many commits the integration branch is ahead of the default branch and
   which pull request between them is open; `integration.propose` opens it ("Integration into main"), or answers the
-  open one. The web app shows both on the coordinator's page and opens the pull request's page to merge it.
+  open one. The apps show both under Runs on in the project's settings and open the pull request's page to merge it.
 - **Merge.** `pr.merge {head_sha}` is an app request only, and the only way into the default branch. The broker asks GitHub first and refuses with a reason when
   the pull request is not open (`not_open`), a check failed or runs (`checks_failed`, `checks_running`), the head is not
   the one you looked at (`head_moved`), or GitHub says no (`blocked`). With checks `unknown` GitHub's own branch rules

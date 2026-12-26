@@ -1,0 +1,52 @@
+.dim.clear.pops {
+  z-index: 70;
+}
+.pop {
+  position: fixed;
+  z-index: 70;
+  width: 340px;
+  max-height: calc(100% - 80px);
+  border-radius: var(--r-ask);
+  background: var(--sheet);
+  box-shadow: var(--over);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transform-origin: 40px 0;
+  animation: menu-in var(--travel);
+  transition: height var(--travel);
+}
+.pop > .pbody {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: inherit;
+  padding: 16px 12px 12px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.pop .rows,
+.pop .field {
+  background: var(--fill-card);
+  box-shadow: none;
+  border-radius: 14px;
+}
+.pop-part {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pop-part.moved {
+  animation: part-moved var(--settle);
+}
+@keyframes part-moved {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--way, 1) * 24px));
+  }
+}
+.pback {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: -6px 0 0 -2px;
+}

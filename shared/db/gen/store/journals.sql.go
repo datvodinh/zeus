@@ -7,6 +7,8 @@ package store
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const addCall = `-- name: AddCall :execrows
@@ -264,6 +266,21 @@ func (q *Queries) LastLineRun(ctx context.Context, agent string) (string, error)
 	return run, err
 }
 
+const letJournalGo = `-- name: LetJournalGo :exec
+UPDATE agent_journals SET run = '' WHERE agent = $1 AND run = $2
+`
+
+type LetJournalGoParams struct {
+	Agent string
+	Run   string
+}
+
+// This run adds nothing more to it, and no other one has it yet.
+func (q *Queries) LetJournalGo(ctx context.Context, arg LetJournalGoParams) error {
+	_, err := q.db.Exec(ctx, letJournalGo, arg.Agent, arg.Run)
+	return err
+}
+
 const listMail = `-- name: ListMail :many
 SELECT id, item FROM agent_mail WHERE agent = $1 ORDER BY n
 `
@@ -317,6 +334,49 @@ func (q *Queries) OpenJournal(ctx context.Context, arg OpenJournalParams) (Agent
 		&i.Idle,
 	)
 	return i, err
+}
+
+const overWithAgent = `-- name: OverWithAgent :many
+SELECT r.id, r.thread_id, r.machine_id, r.state, r.harness, r.model, r.native_session, r.summary, r.started_at, r.ended_at, r.created_at FROM agent_journals j JOIN runs r ON r.id = j.run
+WHERE r.machine_id = $1 AND r.state IN ('finished', 'failed') AND r.id <> ALL($2::text[])
+`
+
+type OverWithAgentParams struct {
+	Machine pgtype.Text
+	Here    []string
+}
+
+// The runs of a computer that are over and still have their agent, without those that it says are there.
+func (q *Queries) OverWithAgent(ctx context.Context, arg OverWithAgentParams) ([]Run, error) {
+	rows, err := q.db.Query(ctx, overWithAgent, arg.Machine, arg.Here)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Run
+	for rows.Next() {
+		var i Run
+		if err := rows.Scan(
+			&i.ID,
+			&i.ThreadID,
+			&i.MachineID,
+			&i.State,
+			&i.Harness,
+			&i.Model,
+			&i.NativeSession,
+			&i.Summary,
+			&i.StartedAt,
+			&i.EndedAt,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const putMail = `-- name: PutMail :exec

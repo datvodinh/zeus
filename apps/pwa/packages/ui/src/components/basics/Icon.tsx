@@ -1,23 +1,26 @@
-import { type IconName, iconPaths } from "../../icons.ts";
+import { type IconName, icons } from "../../icons.ts";
 import { cx } from "../../lib/cx.ts";
 
 export function Icon({
   name,
   size,
+  weight,
   className,
 }: {
   name: IconName;
-  size?: "xs" | "s" | "l";
+  size?: number;
+  weight?: number;
   className?: string;
 }) {
+  const { line, solid } = icons[name];
+  const style: Record<string, string | number> = {};
+  if (size) style["--i"] = `${size}px`;
+  if (weight) style.strokeWidth = weight;
+  else if (size && size <= 15) style.strokeWidth = size <= 12 ? 2.8 : 2.4;
   return (
-    <svg
-      className={cx("i", size, className)}
-      viewBox="0 0 16 16"
-      aria-hidden="true"
-      style={name === "more" ? { strokeWidth: 2.6 } : undefined}
-    >
-      <path d={iconPaths[name]} />
+    <svg className={cx("i", className)} viewBox="0 0 24 24" aria-hidden="true" style={style}>
+      {line && <path d={line} />}
+      {solid && <path d={solid} fill="currentColor" stroke="none" fillRule="evenodd" />}
     </svg>
   );
 }

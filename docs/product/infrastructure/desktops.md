@@ -17,16 +17,18 @@ A thread whose needs say `kind: computer` runs on a machine with role `computer`
 Either way, each computer action is checked by policy first, for every harness: a click or key states its intent, the
 daemon waits while you are driving, reads the label under it from the desktop (the sidecar's `label_at` and
 `focused_label`: AT-SPI names, else OCR with the computer's `tesseract`), and asks as `cu_action:send`, `buy` or
-`delete` when the intent or the label says so, else as `cu_action` ([approvals.md](../agents/approvals.md#approvals-and-policy)). Then it
-acts, waits 300 ms, takes a screenshot (JPEG, max width 1280) and records a `cu_step` event for the filmstrip and a
-`step` with the agent's reason and that screenshot for the thread's steps list ([threads.md](../agents/threads.md#steps)).
+`delete` when the intent or the label says so, else as `cu_action`
+([approvals.md](../agents/approvals.md#approvals-and-policy)). Then it acts, waits 300 ms, takes a screenshot (JPEG,
+max width 1280) and records a `cu_step` event, the words beside the live picture, and a `step` with the agent's reason
+and that screenshot for the thread's steps list ([threads.md](../agents/threads.md#steps)).
 
 ### Desktops and their lifecycle
 
 A computer runs desktops when the daemon has the sidecar, found by itself or given with `-sidecar`, and you did not
 turn them off on the computer's page ([workers.md](workers.md#settings)); it reports that as
 `Machine.screen.sandbox`. The daemon's desktop manager (`worker/daemon/desktops/`) keeps one sidecar per
-**desktop**, by id:
+**desktop**, by id. The one of an agent runs in a process of its own beside the daemon, `daemon desk`
+(`worker/daemon/desktops/holder`), as the agent does in its keeper; that of the real screen is the daemon's child.
 
 | Desktop | Id | Boots | Stops |
 | --- | --- | --- | --- |
@@ -40,7 +42,10 @@ in progress. Every desktop reports `booting`, `ready` and `off`
 to the broker (`desktop.report`, in order), which keeps `Desktop` rows (with who drives each: `none`, `agent`, `you`)
 and posts `desktop.changed` on `fleet`. Each `desktop.changed` carries the desktop as the broker holds it when the
 event is written, one at a time, so the last one an app gets is where the desktop stands: a daemon's `ready` that
-lands while `desktop.open` is still finishing is never followed by the open's older `booting`.
+lands while `desktop.open` is still finishing is never followed by the open's older `booting`. A report is repeated while the
+broker answers `unavailable`, because the project that the run belongs to is away, and on each new connection a daemon says
+again how its desktops stand. Each report is answered with who watches the desktop, so a live screen goes on by itself
+after a dropped connection, a restart of the broker or an update of the daemon.
 
 ```mermaid
 stateDiagram-v2
@@ -62,11 +67,12 @@ stateDiagram-v2
   its run, and an idle session keeps its desktop until it closes, so a machine can briefly hold more desktops than
   that while sessions idle.
 - **Torn down** when the run ends for any reason: the thread is resolved, stopped, paused, moved to another machine,
-  fails, or sits idle 10 minutes after its last turn. The daemon closes the sidecar, which stops sending frames and
-  exits the Cua context (the container is removed).
-- **What survives.** Nothing inside the desktop. The harness works in the thread's folder on the host, and that
-  folder is what a checkpoint carries to the next machine (a git bundle for a worktree, a tar for a plain folder;
-  see [placement.md](placement.md#moves-and-checkpoints)). The next run gets a fresh desktop.
+  fails, or sits idle 10 minutes after its last turn. The daemon has the desktop's process end, and the sidecar with it,
+  which stops sending frames and exits the Cua context (the container is removed).
+- **What survives.** A restart, a crash or an update of the daemon leaves the desktop as it is, and the next daemon goes on
+  with it. Nothing inside it survives its run, a move or a restart of the computer. The harness works in the thread's
+  folder on the host, and that folder is what a checkpoint carries to the next machine (a git bundle for a worktree, a tar
+  for a plain folder; see [placement.md](placement.md#moves-and-checkpoints)). The next run gets a fresh desktop.
 - **Live screen.** `screen.watch`, `screen.control` and `screen.input` take a `desktop` id (a `run` still names its
   own). Watching sends about 3 JPEG frames per second over the socket (max width 1280); `thumb: true` sends 320 px
   JPEG thumbnails once a second for lists instead. An agent's desktop is only watched: `screen.control` and
@@ -163,25 +169,20 @@ backend (`HostBackend` in `worker/sandbox`) reads the X display with `XGetImage`
 (`python-xlib`); characters missing from the keymap are typed through a spare keycode. It starts nothing and closes
 nothing: your session stays as it is, and paste types the text. It has no shell.
 
-Two switches in Machines > computer > Screen, both off by default and kept in the machine's facts:
+Two switches on the machine's page, both off by default and kept in the machine's facts:
 
-- **Show Real Screen** (`machine.decide update {host_screen}`): until it is on, `desktop.open`, watching and control
-  of `host:<machine>` are refused (`forbidden`, reason `host_off`). Turning it on needs your passkey or, in the
-  Apple apps, Face ID with the device key (step-up in the last 2 minutes, reason `passkey`); turning it off needs
-  nothing, hands the screen back, closes it and turns agents off too.
-- **Let Agents Use It** (`{agents_on_host}`, only while the screen is on, passkey to turn on): a computer thread placed
-  on this computer gets the real screen (`RunAssigned.desktop = host:<machine>`) when no other agent has it, else its
-  own sandbox. Its brief says it drives your own desktop and must leave your windows, files and sign-ins alone. The
-  run keeps the screen until it ends; turning agents off takes it back at once (the agent's next computer call is
-  refused) without closing the screen.
+- **Control its screen** (`machine.decide update {host_screen}`): until it is on, `desktop.open`, watching and control
+  of `host:<machine>` are refused (`forbidden`, reason `host_off`). Turning it on needs your passkey or, in the Apple
+  apps, Face ID with the device key (step-up in the last 2 minutes, reason `passkey`); turning it off needs nothing,
+  hands the screen back, closes it and turns agents off too.
+- **Agents use it too** (`{agents_on_host}`, only while the screen is on, passkey to turn on): a computer thread
+  placed on this computer gets the real screen (`RunAssigned.desktop = host:<machine>`) when no other agent has it,
+  else its own sandbox. Its brief says it drives your own desktop and must leave your windows, files and sign-ins
+  alone. The run keeps the screen until it ends; turning agents off takes it back at once (the agent's next computer
+  call is refused) without closing the screen.
 
 Taking control of the real screen needs your passkey too. While a run has it, `run:<run>` names the real screen: the
 broker watches, drives and relays frames for `host:<machine>` and sends them to whoever watches by the run.
-
-Designed, not built ([agent sandboxes](../../projects/agent-sandboxes/README.md), 2026-12-10): only a thread whose
-needs say `kind: computer` gets the `computer_*` tools, and it runs in a Cua sandbox unless the coordinator states
-that the work needs your sign-ins or an app on the real screen, which places it on a computer that lends its screen
-to agents.
 
 Not built: macOS desktops (Lume VMs), Windows desktops (Cua Driver or Windows Sandbox), real screens on macOS and
 Windows, and Wayland. `Machine.apps` is reported and matched by placement but every sandbox today is the Linux image.

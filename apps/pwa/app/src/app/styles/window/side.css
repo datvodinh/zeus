@@ -1,0 +1,150 @@
+.side {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  bottom: 8px;
+  z-index: 30;
+  width: calc(var(--side-w) - 8px);
+  padding: 0 8px 8px;
+  display: flex;
+  flex-direction: column;
+  transform: translateX(calc((var(--side-in) - 1) * (var(--side-w) + 16px)));
+}
+.window[data-side="hidden"] .side,
+.window[data-side="tucked"] .side {
+  visibility: hidden;
+  transition: visibility 0s 0.55s;
+}
+.window[data-side="over"] .side {
+  z-index: 45;
+  box-shadow: var(--over);
+}
+.side-top {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: calc(var(--bar) - 16px);
+}
+.gl {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  color: var(--t2);
+}
+.side .gl {
+  width: 24px;
+}
+.on > .gl {
+  color: var(--t1);
+}
+.srow,
+.prow {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: var(--side-row);
+  padding: 0 8px;
+  border-radius: var(--r-row);
+  text-align: left;
+  font-weight: 500;
+  color: var(--t1);
+  transition: background-color 0.12s;
+}
+.srow.on,
+.prow.on,
+.lrow.on,
+.irow.on {
+  background: var(--lens);
+}
+@media (hover: hover) {
+  :is(.srow, .prow, .lrow, .irow):not(.on):hover {
+    background: var(--hover);
+  }
+}
+:is(.srow, .prow, .lrow, .irow):active {
+  background: var(--down);
+}
+.prow[data-lit]:not(.on) {
+  box-shadow: inset 0 0 0 1.5px var(--t3);
+}
+:is(.irow, .srow2)[data-lit] {
+  background: var(--lens);
+}
+.side :is(a, button):focus-visible {
+  outline-offset: -2px;
+}
+.srow.find {
+  margin: 4px 0 8px;
+  border-radius: 16px;
+  background: var(--well);
+  font-weight: 400;
+  color: var(--t3);
+}
+.srow.find .gl {
+  color: var(--t3);
+}
+.srow .k,
+kbd {
+  font: 500 11px / 14px var(--app);
+  letter-spacing: 0.04em;
+  color: var(--t3);
+}
+.slabel {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  height: 38px;
+  padding: 0 2px 2px 11px;
+  font-size: var(--small);
+  line-height: 24px;
+  font-weight: 600;
+  color: var(--t3);
+}
+.slabel .ib {
+  width: 24px;
+  height: 24px;
+}
+.plist {
+  flex: 1;
+  min-height: 0;
+  margin: 0 -8px;
+  padding: 0 8px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.plist::-webkit-scrollbar {
+  display: none;
+}
+.side .face {
+  --s: 24px;
+  top: -1.5px;
+  transition: opacity 0.2s;
+}
+.prow .pn {
+  flex: 1;
+  min-width: 0;
+  transition: color 0.2s;
+}
+.prow.asks .pn {
+  font-weight: 700;
+}
+.prow.muted .pn {
+  color: var(--t3);
+}
+.prow.muted > .face {
+  opacity: 0.55;
+}
+.side > .self {
+  margin-top: 4px;
+}
+.outside {
+  position: absolute;
+  inset: 0;
+  z-index: 44;
+}

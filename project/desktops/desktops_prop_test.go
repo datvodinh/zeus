@@ -43,7 +43,7 @@ func TestTheLastDesktopEventIsWhereTheDeskStands(t *testing.T) {
 		r := newRig(Config{})
 		ctx := context.Background()
 		report := func(state string) {
-			r.s.Report(ctx, r.m, &pb.Desktop{Id: "host:m1", Kind: "host", Standing: true, State: state, Width: 1440, Height: 900})
+			r.reports(t, &pb.Desktop{Id: "host:m1", Kind: "host", Standing: true, State: state, Width: 1440, Height: 900})
 		}
 		answer := rapid.SampledFrom([]string{"", "ready", "off"}).Draw(t, "daemon answers an open with")
 		if answer != "" {

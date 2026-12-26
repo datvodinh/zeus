@@ -3,6 +3,8 @@ package doors
 import (
 	"encoding/json"
 	"strings"
+
+	"example.com/app/worker/daemon/runenv"
 )
 
 // Veil is the arguments of a call without the values of its connections: each is a mark, which Unveil takes for the
@@ -24,7 +26,9 @@ func (g Given) Unveil(args, call string) json.RawMessage {
 	values, _ := g.split()
 	pairs := make([]string, 0, 2*len(values))
 	for name, v := range values {
-		pairs = append(pairs, "[redacted "+name+" in "+call+"]", v)
+		for as, form := range runenv.Forms(v) {
+			pairs = append(pairs, "[redacted "+name+as+" in "+call+"]", form)
+		}
 	}
 	return json.RawMessage(Texts(args, strings.NewReplacer(pairs...).Replace))
 }

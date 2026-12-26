@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"maps"
 	"net"
+	"os"
 	"slices"
 	"strconv"
 	"strings"
@@ -109,10 +110,13 @@ func TestHideReachesEveryTextOfAMessage(t *testing.T) {
 // whatever leases come, and when, the file has the last one's values until that one ends, and nobody finds it after.
 func TestTheFileLastsAsLongAsTheLastLease(t *testing.T) {
 	t.Parallel()
-	type lease struct{ after, lasts int }
+	type lease struct{ after, lasts, reads int }
 	rapid.Check(t, func(rt *rapid.T) {
 		leases := rapid.SliceOfN(rapid.Custom(func(t *rapid.T) lease {
-			return lease{rapid.IntRange(0, 40).Draw(t, "seconds after the one before"), rapid.IntRange(0, 40).Draw(t, "seconds it lasts")}
+			return lease{
+				rapid.IntRange(0, 40).Draw(t, "seconds after the one before"), rapid.IntRange(0, 40).Draw(t, "seconds it lasts"),
+				rapid.IntRange(0, 200).Draw(t, "milliseconds that a command reads the file as it ends"),
+			}
 		}), 1, 6).Draw(rt, "leases")
 		wrong := ""
 		synctest.Test(t, func(*testing.T) {
@@ -130,10 +134,16 @@ func TestTheFileLastsAsLongAsTheLastLease(t *testing.T) {
 			}
 			for i, l := range leases {
 				pass(l.after)
-				want, ends = strconv.Itoa(i), time.Now().Add(time.Duration(l.lasts)*time.Second)
+				want, ends = strconv.Itoa(i), time.Now().Add(time.Duration(l.lasts)*time.Second+250*time.Millisecond)
 				if err := d.Let(Given{Values: map[string]string{"LEASE": want}, Until: ends}); err != nil {
 					wrong = err.Error()
 				}
+				time.AfterFunc(time.Until(ends)-time.Millisecond, func() {
+					if f, err := os.Open(d.File()); err == nil {
+						time.Sleep(time.Duration(l.reads) * time.Millisecond)
+						_ = f.Close()
+					}
+				})
 			}
 			pass(50)
 		})

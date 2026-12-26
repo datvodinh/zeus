@@ -26,7 +26,7 @@ func TestTheControlSideHoldsNoModelCredential(t *testing.T) {
 	pr := kit.NewProject(t, app, "Rule")
 	b.StartCoordinator(coordRule)
 
-	const refused = "A model key or sign-in is set on the worker, not stored here"
+	const refused = "A model key or sign-in is set on the machine, not stored here"
 	for _, c := range []*pb.CredentialSet{
 		{Kind: "api_key", Provider: "anthropic", Value: "sk-ant-e2e-rule-secret-0123456789"},
 		{Kind: "api_key", Provider: "openai", Value: "sk-proj-e2e-rule-secret-0123456789"},

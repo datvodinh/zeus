@@ -15,13 +15,7 @@ SELECT memory FROM projects WHERE id = $1;
 UPDATE projects SET memory = $2 WHERE id = $1;
 
 -- name: CreateProjectScoped :one
-INSERT INTO projects (id, name, instructions, repos, machines, session_visibility, icon, color, avatar, repository, core) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING *;
-
--- name: CountActiveThreads :many
-SELECT project_id, count(*)::int AS active FROM threads WHERE in_turn GROUP BY project_id;
-
--- name: CountOpenThreads :many
-SELECT project_id, count(*)::int AS open FROM threads WHERE state NOT IN ('done', 'failed') AND parent_id IS NULL GROUP BY project_id;
+INSERT INTO projects (id, name, instructions, repos, machines, session_visibility, icon, color, avatar, repository) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING *;
 
 -- name: ListProjectOutputs :many
 SELECT e.body, e.ts, t.id AS thread_id, t.title AS thread_title
@@ -65,9 +59,6 @@ SELECT count(DISTINCT id)::int FROM events
 WHERE stream = sqlc.arg(stream) AND seq > sqlc.arg(after) AND kind = 'chat.message'
   AND coalesce(body->'chatMessage'->>'author', '') <> 'human';
 
--- name: CountOpenQuestions :many
-SELECT project_id, count(*)::int AS open FROM questions WHERE state = 'open' GROUP BY project_id;
-
 -- name: CountOpenQuestionsIn :one
 SELECT count(*)::int FROM questions WHERE state = 'open' AND project_id = $1;
 
@@ -99,6 +90,3 @@ WHERE id = sqlc.arg(id) AND repository = '' RETURNING *;
 
 -- name: ProjectByRepository :one
 SELECT id FROM projects WHERE repository = $1;
-
--- name: ListProjectRepositories :many
-SELECT id, repository, coordinator_machine FROM projects WHERE repository <> '' ORDER BY id;

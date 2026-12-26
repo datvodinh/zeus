@@ -1,10 +1,10 @@
 package coordinator
 
 import (
-	"context"
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	pb "example.com/app/shared/gen/protocolv1"
 )
@@ -25,10 +25,10 @@ func TestKeepCloneRefusesAProjectNameThatIsNotAPlainFolder(t *testing.T) {
 	clones := filepath.Join(t.TempDir(), "repos")
 	s := New(Config{Home: t.TempDir(), Clones: clones}, quiet(), l)
 	for _, p := range []string{"", "..", ".", ".hidden", "a/b", "../up", "/abs", "a/"} {
-		s.keepClone(context.Background(), l.Call, p)
+		s.KeepClone(p, time.Now())
 	}
 	none := New(Config{Home: t.TempDir()}, quiet(), l)
-	none.keepClone(context.Background(), l.Call, "proj1")
+	none.KeepClone("proj1", time.Now())
 	s.Wait()
 	none.Wait()
 	if len(b.all()) != 0 {
@@ -36,5 +36,24 @@ func TestKeepCloneRefusesAProjectNameThatIsNotAPlainFolder(t *testing.T) {
 	}
 	if _, err := os.Stat(clones); err == nil {
 		t.Fatal("the clones folder was made")
+	}
+}
+
+func TestForgetCloneRemovesOnlyThatProjectsClone(t *testing.T) {
+	t.Parallel()
+	clones := t.TempDir()
+	for _, p := range []string{"p1", "p2"} {
+		if err := os.MkdirAll(filepath.Join(clones, p, ".git"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s := New(Config{Clones: clones}, quiet(), nil)
+	s.ForgetClone("p1")
+	s.ForgetClone("..")
+	if _, err := os.Stat(filepath.Join(clones, "p1")); !os.IsNotExist(err) {
+		t.Fatalf("p1's clone is still there: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(clones, "p2", ".git")); err != nil {
+		t.Fatalf("p2's clone went: %v", err)
 	}
 }

@@ -17,9 +17,8 @@
 ## Why
 
 Teams run agents mostly on coding-agent subscriptions (Claude Max, ChatGPT Pro and the like): a flat fee, limited by
-the provider's 5-hour and weekly windows. With lasting agents that wake on messages and health facts
-([persistent-agents](../persistent-agents/README.md)) and no cap on agents, use grows by itself, and a team needs
-to see who and what used its windows.
+the provider's 5-hour and weekly windows. With schedules, agents that start others and no cap on agents, use grows by
+itself, and a team needs to see who and what used its windows.
 
 The owner's rule (2026-12-10): **monitor, do not limit.** The product shows usage; it does not budget or cap a
 team's credit. It follows OpenBot's usage model instead of inventing one, adding a warning before a limit, which
@@ -100,7 +99,8 @@ keeps bursts from tripping a provider's rate limit.
 
 ### Wakes and switches
 
-From the same brainstorm, for lasting agents ([persistent-agents](../persistent-agents/README.md)):
+From the same brainstorm. It was for lasting agents ([persistent-agents](../persistent-agents/README.md), dropped on
+2026-12-24); now an agent is there for its thread, so to pause one is to pause its thread:
 
 - A fact that repeats unchanged does not wake an agent again until it changes or clears; facts and messages that
   arrive within a minute wake it once, together (D10, D11).

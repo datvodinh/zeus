@@ -66,6 +66,11 @@ public struct AuthAPI: Sendable {
         return try JSONDecoder().decode(AuthState.self, from: data)
     }
 
+    public func githubInstall() async -> URL? {
+        guard let (data, res) = try? await session.data(from: url("/v1/github/app")), (try? check(res, data)) != nil else { return nil }
+        return (Self.field(data, "install_url") as? String).flatMap { $0.isEmpty ? nil : URL(string: $0) }
+    }
+
     @discardableResult
     public func post(_ path: String, _ body: [String: any Sendable]? = nil) async throws -> Data {
         var req = URLRequest(url: url(path))

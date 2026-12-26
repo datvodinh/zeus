@@ -132,7 +132,7 @@ public nonisolated struct Protocol_V1_Project: @unchecked Sendable {
     set {_uniqueStorage()._activeThreads = newValue}
   }
 
-  /// The project's Mochi: <look>-<tone>, a key from design/avatars.json (contract 18). Assigned at creation.
+  /// Its Glass: <hat>.<color>[.<item>], keys from design/avatars.json (contract 18). Assigned at creation.
   public var avatar: String {
     get {_storage._avatar}
     set {_uniqueStorage()._avatar = newValue}
@@ -364,7 +364,7 @@ public nonisolated struct Protocol_V1_Thread: @unchecked Sendable {
     set {_uniqueStorage()._scheduleLabel = newValue}
   }
 
-  /// When paused: user (you paused it; Resume carries the last summary) | no_computer (nothing fits; reason and fix say why).
+  /// When paused: user (you paused it; Resume goes on with what was left open) | no_computer (nothing fits; reason and fix say why).
   public var pauseReason: String {
     get {_storage._pauseReason}
     set {_uniqueStorage()._pauseReason = newValue}
@@ -647,10 +647,17 @@ public nonisolated struct Protocol_V1_Machine: @unchecked Sendable {
   /// Clears the value of `settings`. Subsequent reads from it will return its default value.
   public mutating func clearSettings() {_uniqueStorage()._settings = nil}
 
-  /// Its daemon keeps the journals of its agents itself (v1.96): see AgentStay.
+  /// Its daemon keeps the journals of all its agents itself (v1.98): see AgentStay. Nobody reads `agents`, v1.96's word.
+  ///
+  /// NOTE: This field was marked as deprecated in the .proto file.
   public var agents: Bool {
     get {_storage._agents}
     set {_uniqueStorage()._agents = newValue}
+  }
+
+  public var allAgents: Bool {
+    get {_storage._allAgents}
+    set {_uniqueStorage()._allAgents = newValue}
   }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -991,6 +998,26 @@ public nonisolated struct Protocol_V1_Usage: Sendable {
   public var spendTodayUsd: Double = 0
 
   public var spendCapUsd: Double = 0
+
+  /// Each limit the agent reports, as last heard.
+  public var windows: [Protocol_V1_UsageWindow] = []
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// UsageWindow is how much of one limit of a subscription is used, 0..1. Its name is session or week.
+public nonisolated struct Protocol_V1_UsageWindow: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var name: String = String()
+
+  public var utilization: Double = 0
+
+  public var resetsMs: Int64 = 0
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -1999,7 +2026,7 @@ nonisolated extension Protocol_V1_Run: SwiftProtobuf.Message, SwiftProtobuf._Mes
 
 nonisolated extension Protocol_V1_Machine: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Machine"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}role\0\u{2}\u{2}os\0\u{1}arch\0\u{1}apps\0\u{1}harnesses\0\u{1}status\0\u{1}online\0\u{1}activity\0\u{3}last_seen_ms\0\u{1}repos\0\u{1}version\0\u{1}sandbox\0\u{3}host_scripts\0\u{1}commands\0\u{3}last_active_ms\0\u{1}screen\0\u{3}can_host\0\u{3}host_blocker\0\u{3}hosted_projects\0\u{1}hardware\0\u{1}load\0\u{1}description\0\u{1}labels\0\u{1}editor\0\u{3}sign_ins\0\u{1}fingerprint\0\u{1}setup\0\u{1}settings\0\u{1}agents\0\u{b}env\0\u{c}\u{4}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}role\0\u{2}\u{2}os\0\u{1}arch\0\u{1}apps\0\u{1}harnesses\0\u{1}status\0\u{1}online\0\u{1}activity\0\u{3}last_seen_ms\0\u{1}repos\0\u{1}version\0\u{1}sandbox\0\u{3}host_scripts\0\u{1}commands\0\u{3}last_active_ms\0\u{1}screen\0\u{3}can_host\0\u{3}host_blocker\0\u{3}hosted_projects\0\u{1}hardware\0\u{1}load\0\u{1}description\0\u{1}labels\0\u{1}editor\0\u{3}sign_ins\0\u{1}fingerprint\0\u{1}setup\0\u{1}settings\0\u{1}agents\0\u{3}all_agents\0\u{b}env\0\u{c}\u{4}\u{1}")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -2033,6 +2060,7 @@ nonisolated extension Protocol_V1_Machine: SwiftProtobuf.Message, SwiftProtobuf.
     var _setup: [Protocol_V1_SetupItem] = []
     var _settings: Protocol_V1_MachineSettingsState? = nil
     var _agents: Bool = false
+    var _allAgents: Bool = false
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -2074,6 +2102,7 @@ nonisolated extension Protocol_V1_Machine: SwiftProtobuf.Message, SwiftProtobuf.
       _setup = source._setup
       _settings = source._settings
       _agents = source._agents
+      _allAgents = source._allAgents
     }
   }
 
@@ -2123,6 +2152,7 @@ nonisolated extension Protocol_V1_Machine: SwiftProtobuf.Message, SwiftProtobuf.
         case 30: try { try decoder.decodeRepeatedMessageField(value: &_storage._setup) }()
         case 31: try { try decoder.decodeSingularMessageField(value: &_storage._settings) }()
         case 32: try { try decoder.decodeSingularBoolField(value: &_storage._agents) }()
+        case 33: try { try decoder.decodeSingularBoolField(value: &_storage._allAgents) }()
         default: break
         }
       }
@@ -2228,6 +2258,9 @@ nonisolated extension Protocol_V1_Machine: SwiftProtobuf.Message, SwiftProtobuf.
       if _storage._agents != false {
         try visitor.visitSingularBoolField(value: _storage._agents, fieldNumber: 32)
       }
+      if _storage._allAgents != false {
+        try visitor.visitSingularBoolField(value: _storage._allAgents, fieldNumber: 33)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -2268,6 +2301,7 @@ nonisolated extension Protocol_V1_Machine: SwiftProtobuf.Message, SwiftProtobuf.
         if _storage._setup != rhs_storage._setup {return false}
         if _storage._settings != rhs_storage._settings {return false}
         if _storage._agents != rhs_storage._agents {return false}
+        if _storage._allAgents != rhs_storage._allAgents {return false}
         return true
       }
       if !storagesAreEqual {return false}
@@ -2827,7 +2861,7 @@ nonisolated extension Protocol_V1_CapabilityCallInfo: SwiftProtobuf.Message, Swi
 
 nonisolated extension Protocol_V1_Usage: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Usage"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}login\0\u{1}provider\0\u{1}utilization\0\u{1}window\0\u{3}resets_ms\0\u{1}status\0\u{1}running\0\u{3}max_parallel\0\u{3}spend_today_usd\0\u{3}spend_cap_usd\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}login\0\u{1}provider\0\u{1}utilization\0\u{1}window\0\u{3}resets_ms\0\u{1}status\0\u{1}running\0\u{3}max_parallel\0\u{3}spend_today_usd\0\u{3}spend_cap_usd\0\u{1}windows\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2845,6 +2879,7 @@ nonisolated extension Protocol_V1_Usage: SwiftProtobuf.Message, SwiftProtobuf._M
       case 8: try { try decoder.decodeSingularInt32Field(value: &self.maxParallel) }()
       case 9: try { try decoder.decodeSingularDoubleField(value: &self.spendTodayUsd) }()
       case 10: try { try decoder.decodeSingularDoubleField(value: &self.spendCapUsd) }()
+      case 11: try { try decoder.decodeRepeatedMessageField(value: &self.windows) }()
       default: break
       }
     }
@@ -2881,6 +2916,9 @@ nonisolated extension Protocol_V1_Usage: SwiftProtobuf.Message, SwiftProtobuf._M
     if self.spendCapUsd.bitPattern != 0 {
       try visitor.visitSingularDoubleField(value: self.spendCapUsd, fieldNumber: 10)
     }
+    if !self.windows.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.windows, fieldNumber: 11)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -2895,6 +2933,47 @@ nonisolated extension Protocol_V1_Usage: SwiftProtobuf.Message, SwiftProtobuf._M
     if lhs.maxParallel != rhs.maxParallel {return false}
     if lhs.spendTodayUsd != rhs.spendTodayUsd {return false}
     if lhs.spendCapUsd != rhs.spendCapUsd {return false}
+    if lhs.windows != rhs.windows {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Protocol_V1_UsageWindow: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".UsageWindow"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}name\0\u{1}utilization\0\u{3}resets_ms\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.name) }()
+      case 2: try { try decoder.decodeSingularDoubleField(value: &self.utilization) }()
+      case 3: try { try decoder.decodeSingularInt64Field(value: &self.resetsMs) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.name.isEmpty {
+      try visitor.visitSingularStringField(value: self.name, fieldNumber: 1)
+    }
+    if self.utilization.bitPattern != 0 {
+      try visitor.visitSingularDoubleField(value: self.utilization, fieldNumber: 2)
+    }
+    if self.resetsMs != 0 {
+      try visitor.visitSingularInt64Field(value: self.resetsMs, fieldNumber: 3)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Protocol_V1_UsageWindow, rhs: Protocol_V1_UsageWindow) -> Bool {
+    if lhs.name != rhs.name {return false}
+    if lhs.utilization != rhs.utilization {return false}
+    if lhs.resetsMs != rhs.resetsMs {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

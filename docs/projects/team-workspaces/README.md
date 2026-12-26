@@ -17,8 +17,7 @@
 The first user is a small software team or agency, three to twenty people ([model.md](../../product/model.md#who-it-is-for)),
 and a workspace has one member: whoever claims it is its owner, sign-in accepts only that person, and one person
 belongs to one workspace ([overview.md](../../product/overview.md#tenancy)). A team cannot share a project today.
-That makes members the precondition for the first user, ahead of most of
-[persistent-agents](../persistent-agents/README.md).
+That makes members the precondition for the first user.
 
 The owner's model for a team (2026-12-10): a project has **one chat**, shared by its members, with one coordinator.
 Anyone can ask for work. Only some people's word can make a rule or approve a step.

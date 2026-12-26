@@ -154,12 +154,14 @@ Pull requests: the contract with every platform's stub (P2.1), then one per task
       when the driving app goes quiet, the one-driver lock with mode 4, Let Agents Use This Screen.
 - [x] P2.9 Web: peer connection in `@app/client`; the remote desktop entry on the computer page and the control view
       per the prototype; held keys, mute, the can't-reach state. Tests: T.30 to T.32. Its switch stands in the Settings
-      group of the worker's page and ships in the same release ([worker-settings](../worker-settings/plan.md), P5).
+      group of the machine's Details and ships in the same release ([worker-settings](../worker-settings/plan.md), P5).
       2026-12-24: built. `packages/client/src/remote` has the peer connection and the input,
       `features/desktops/remote` the pages, `RemoteRow` the switch. Found on the way and fixed: the media process
       read raw records on `keys` where the wire says `RemoteInput` on `input`; taking control asked for no passkey;
       any app could hand back for the driver. A click's place is sent again in order before it, since a move can be
       lost. The web app hands back after 2 minutes hidden; the broker's own hand back is still P2.8's.
+      2026-12-26: built again on the new design of 1.30.0, as one page for desk and phone with the live screen's
+      trackpad and key bar; the app's own shortcuts no longer answer to keys meant for the machine.
 - [ ] P2.10 The person's path to `HostBackend` and the real screen tile removed on macOS and Windows; Linux keeps them
       until it has the remote desktop; mode 4 stays. Tests: T.33.
 - [ ] P2.11 Apple: the WebRTC package; the remote desktop on iPhone, iPad and Mac; held keys, mute. Tests: T.34.

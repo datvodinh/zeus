@@ -1,9 +1,9 @@
 import { coordinator, worker } from "../../support/scenarios.ts";
 import { expect, startThread, test, threadMenu, virtualPasskey } from "../../support/stack.ts";
 
-// The worker's daemon runs a stand-in for VS Code's server (e2e/go/fakes/editor): a page that names itself, shows
+// The machine's daemon runs a stand-in for VS Code's server (e2e/go/fakes/editor): a page that names itself, shows
 // the folder it opened and what came back on a socket it opened to itself.
-test("the worker's page opens VS Code after the passkey, from the editor's own origin, cookies kept out", async ({
+test("the machine's page opens VS Code after the passkey, from the editor's own origin, cookies kept out", async ({
   page,
   context,
   newBroker,
@@ -12,21 +12,22 @@ test("the worker's page opens VS Code after the passkey, from the editor's own o
   const broker = await newBroker();
   await virtualPasskey(app);
   await app.goto(`${broker.url}/#setup=${broker.setupToken}`);
-  await app.getByTestId("welcome").getByRole("button", { name: "Create a Passkey" }).click();
-  await app.getByTestId("codes-continue").click();
+  await app.getByTestId("claim-passkey").click();
+  await app.getByTestId("codes-saved").click();
   await broker.adopt(context);
   await broker.project("Billing web");
   const id = await broker.editorMachine("dev-box");
-  await app.goto(`${broker.url}/workers/${id}`);
-  // An editor is a terminal on the worker: the broker opens one only after the passkey.
+  await app.goto(`${broker.url}/machines/${id}`);
+  // An editor is a terminal on the machine: the broker opens one only after the passkey.
   const stepped = app.waitForResponse((r) => r.url().endsWith("/v1/auth/stepup/finish") && r.ok());
-  await app.getByTestId("machine-editor").click();
+  await app.getByTestId("machine-more").click();
+  await app.getByTestId("hold-edit-machine").click();
   await expect(app).toHaveURL(new RegExp(`/machines/${id}/editor$`));
   await stepped;
   const frame = app.getByTestId("editor-frame");
   const inside = frame.contentFrame();
   await expect(inside.locator("#name")).toContainText("Fake editor");
-  // A socket from the page reaches the server on the worker and comes back.
+  // A socket from the page reaches the server on the machine and comes back.
   await expect(inside.locator("#socket")).toHaveText("echo: ping from the page");
   await expect(inside.locator("#folder")).toContainText("/work");
 
@@ -46,18 +47,18 @@ test("the worker's page opens VS Code after the passkey, from the editor's own o
   expect(echoed.cookie).toBe("");
 });
 
-test("a worker without an editor offers none", async ({ app, broker }) => {
+test("a machine without an editor offers none", async ({ app, broker }) => {
   const p = await broker.project("Billing web");
   const id = await broker.machine("plain-box");
   await app.goto(`${broker.url}/p/${p}/files`);
-  await expect(app.getByTestId("files-list")).toBeVisible();
-  await expect(app.getByTestId("files-where")).toHaveCount(0);
-  await app.goto(`${broker.url}/workers/${id}`);
-  await expect(app.getByTestId("machine-system")).toBeVisible();
-  await expect(app.getByTestId("machine-editor")).toHaveCount(0);
+  await expect(app.getByTestId("files-empty")).toBeVisible();
+  await app.goto(`${broker.url}/machines/${id}`);
+  await app.getByTestId("machine-more").click();
+  await expect(app.getByTestId("machine-details")).toBeVisible();
+  await expect(app.getByTestId("hold-edit-machine")).toHaveCount(0);
 });
 
-test("a thread opens its own tree in VS Code on its worker, naming the agent that edits there", async ({
+test("a thread opens its own tree in VS Code on its machine, naming the agent that edits there", async ({
   app,
   broker,
 }) => {
@@ -70,11 +71,12 @@ test("a thread opens its own tree in VS Code on its worker, naming the agent tha
   await broker.stepUp();
   await threadMenu(app, "thread-editor");
   await expect(app).toHaveURL(new RegExp(`/t/${thread}/editor$`));
-  await expect(app.getByText("VS Code on dev-box")).toBeVisible();
-  await expect(app.getByTestId("editor-state")).toContainText("Claude Code");
-  const inside = app.getByTestId("editor-frame").contentFrame();
+  const page = app.getByTestId("editor-page");
+  await expect(page.getByText("VS Code on dev-box")).toBeVisible();
+  await expect(page.getByTestId("editor-state")).toContainText("Claude Code");
+  const inside = page.getByTestId("editor-frame").contentFrame();
   await expect(inside.locator("#name")).toContainText("Fake editor");
   await expect(inside.locator("#trees")).toHaveText("start: fix Safari checkout");
-  await app.getByRole("button", { name: "Back" }).first().click();
+  await page.getByTestId("back").click();
   await expect(app).toHaveURL(new RegExp(`/t/${thread}$`));
 });

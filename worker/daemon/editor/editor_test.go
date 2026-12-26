@@ -1,5 +1,3 @@
-//go:build !windows
-
 package editor
 
 import (
@@ -9,6 +7,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -50,7 +49,7 @@ func fakeEditor(mode string, flags []string) {
 	case "hang":
 		time.Sleep(5 * time.Minute)
 	}
-	ln, err := net.Listen("unix", sock)
+	ln, err := listen(sock)
 	if err != nil {
 		os.Exit(1)
 	}
@@ -122,7 +121,7 @@ func TestStartRunsTheEditorInTheThreadsFolderAndJoinsConnectionsToIt(t *testing.
 	}
 	h.s.Start(t.Context(), &pb.EditorStart{Session: "ses_1", Thread: "th_1", BasePath: "/e/ses_1"})
 	rep := h.report(t)
-	if rep.GetError() != "" || rep.GetSession() != "ses_1" || rep.GetFolder() != thread || rep.GetStripBase() {
+	if rep.GetError() != "" || rep.GetSession() != "ses_1" || rep.GetFolder() != urlPath(thread) || rep.GetStripBase() {
 		t.Fatalf("report = %v", rep)
 	}
 	h.s.Dial(t.Context(), &pb.EditorDial{Session: "ses_1", Conn: "conn_7"})
@@ -149,12 +148,12 @@ func TestStartRunsTheEditorInTheThreadsFolderAndJoinsConnectionsToIt(t *testing.
 	if got, _ := filepath.EvalSymlinks(lines[1]); got != mustEval(t, thread) {
 		t.Errorf("the editor ran in %q, want the thread's folder", lines[1])
 	}
-	sock := h.s.run["ses_1"].sock
-	if st, err := os.Stat(filepath.Dir(sock)); err != nil || st.Mode().Perm() != 0o700 {
-		t.Errorf("the socket's folder is open to others: %v", st.Mode())
+	dir := h.s.run["ses_1"].dir
+	if st, err := os.Stat(dir); err != nil || (runtime.GOOS != "windows" && st.Mode().Perm() != 0o700) {
+		t.Errorf("the session's folder is open to others: %v", st.Mode())
 	}
 	h.s.Stop("ses_1")
-	if _, err := os.Stat(filepath.Dir(sock)); err == nil {
+	if _, err := os.Stat(dir); err == nil {
 		t.Error("the stopped editor's socket folder is still there")
 	}
 	if _, err := far.Read(buf); err == nil {
@@ -187,7 +186,7 @@ func TestStartRefusals(t *testing.T) {
 		wait    time.Duration
 		want    string
 	}{
-		{"no editor on this computer", nil, "ses_1", time.Minute, "this computer has no editor"},
+		{"no editor on this computer", nil, "ses_1", time.Minute, "this machine has no editor"},
 		{"a session id that is a path", fake("ok"), "../ses_1", time.Minute, "bad session"},
 		{"an empty session id", fake("ok"), "", time.Minute, "bad session"},
 		{"an editor that exits", fake("exit"), "ses_1", time.Minute, "the license was not accepted"},

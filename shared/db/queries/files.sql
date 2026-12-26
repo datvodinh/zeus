@@ -52,9 +52,6 @@ UPDATE project_file_versions SET path = sqlc.arg(to_path) WHERE project_id = sql
 -- Deleted more than 30 days ago.
 SELECT * FROM project_files WHERE path LIKE '.trash/%' AND updated_at < now() - interval '30 days';
 
--- name: AllFiles :many
-SELECT * FROM project_files ORDER BY project_id, path;
-
 -- name: AddUpload :exec
 INSERT INTO file_uploads (id, project_id, path) VALUES ($1, $2, $3);
 

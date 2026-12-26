@@ -106,15 +106,19 @@ func (m *Machine) Setup() []*pb.SetupItem {
 
 // Online is the set of connected computers, by machine id. Safe for concurrent use.
 type Online struct {
-	mu   sync.Mutex
-	m    map[string]*Machine
-	left map[string]time.Time // machine -> when its last session ended, while it is away
-	came chan struct{}        // closed, and made anew, each time a session is added
-	now  func() time.Time
+	mu    sync.Mutex
+	m     map[string]*Machine
+	left  map[string]time.Time // machine -> when its last session ended, while it is away
+	came  chan struct{}        // closed, and made anew, each time a session is added
+	now   func() time.Time
+	since time.Time // from then on it is known here who is connected
 }
 
-func NewOnline() *Online {
-	return &Online{m: map[string]*Machine{}, left: map[string]time.Time{}, came: make(chan struct{}), now: time.Now}
+func NewOnline() *Online { return NewOnlineAt(time.Now) }
+
+// NewOnlineAt is NewOnline by another clock.
+func NewOnlineAt(now func() time.Time) *Online {
+	return &Online{m: map[string]*Machine{}, left: map[string]time.Time{}, came: make(chan struct{}), now: now, since: now()}
 }
 
 // Add records a session and returns the one it replaces, if any.
@@ -143,13 +147,17 @@ func (o *Online) Remove(d *Machine) bool {
 	return true
 }
 
-// AwayFor is how long a machine has been away without a break; ok is false while it is connected or was never here.
+// AwayFor is how long a machine has been away without a break, as far as it is known here: one that never came is away
+// since this set was made. ok is false while it is connected.
 func (o *Online) AwayFor(id string) (time.Duration, bool) {
 	o.mu.Lock()
 	defer o.mu.Unlock()
-	at, ok := o.left[id]
-	if !ok || o.m[id] != nil {
+	if o.m[id] != nil {
 		return 0, false
+	}
+	at, ok := o.left[id]
+	if !ok {
+		at = o.since
 	}
 	return o.now().Sub(at), true
 }

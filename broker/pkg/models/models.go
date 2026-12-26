@@ -88,10 +88,12 @@ func (s *Service) List(ctx context.Context, h string, refresh bool) (*pb.Models,
 	if !slices.Contains(Harnesses, h) {
 		return nil, bad("%q has no model list", h)
 	}
+	running := s.probeRunning(h) // first: one that ends from here on may not be in the list that is read
 	m := s.catalog(ctx, h)
 	if m == nil {
 		m = &pb.Models{Harness: h}
 	}
+	m.Refreshing = running
 	// A failed probe is shown with its reason until you ask again (Retry) or it is old.
 	if refresh || (len(m.Models) == 0 && m.Error == "") || time.Since(time.UnixMilli(m.FetchedMs)) > modelsFresh {
 		if s.Probe(ctx, h, "") {
@@ -99,9 +101,6 @@ func (s *Service) List(ctx context.Context, h string, refresh bool) (*pb.Models,
 		} else if len(m.Models) == 0 && m.Error == "" {
 			m.Error = "offline"
 		}
-	}
-	if s.probeRunning(h) {
-		m.Refreshing = true
 	}
 	return m, nil
 }
@@ -147,7 +146,6 @@ func (s *Service) Report(ctx context.Context, d *computers.Machine, r *pb.Models
 	if nu == nil || !slices.Contains(Harnesses, nu.Harness) {
 		return bad("models report without a harness")
 	}
-	s.probeDone(nu.Harness)
 	nu.MachineName, nu.Refreshing = d.Name(), false
 	old := s.catalog(ctx, nu.Harness)
 	if nu.Error != "" && old != nil && len(old.Models) > 0 {
@@ -165,10 +163,11 @@ func (s *Service) Report(ctx context.Context, d *computers.Machine, r *pb.Models
 
 func (s *Service) putCatalog(ctx context.Context, m *pb.Models, changed bool) error {
 	b, err := jsonOut.Marshal(m)
-	if err != nil {
-		return err
+	if err == nil {
+		err = s.q.PutSetting(ctx, store.PutSettingParams{Key: modelsKey(m.Harness), Value: b})
 	}
-	if err := s.q.PutSetting(ctx, store.PutSettingParams{Key: modelsKey(m.Harness), Value: b}); err != nil {
+	s.probeDone(m.Harness) // whoever finds that none runs finds what it brought
+	if err != nil {
 		return err
 	}
 	if changed {

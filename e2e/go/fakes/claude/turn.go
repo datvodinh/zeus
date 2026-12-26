@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"example.com/app/e2e/fakes/about"
 )
 
 func (f *fake) emit(v any) {
@@ -27,6 +29,7 @@ func (f *fake) runTurn(prompt string) {
 	default:
 	}
 	f.turn++
+	_ = f.follow() // a file that is being written: what it said before
 	f.record("turn", map[string]any{"prompt": prompt, "model": f.model})
 	f.env = map[string]any{}
 	lines := strings.Split(prompt, "\n")
@@ -36,6 +39,7 @@ func (f *fake) runTurn(prompt string) {
 		}
 	}
 	f.emit(map[string]any{"type": "system", "subtype": "init", "cwd": f.cwd, "session_id": f.session, "model": f.model, "tools": []string{"Bash", "Read", "Write", "Edit"}, "permissionMode": "bypassPermissions"})
+	event := about.Event(prompt)
 	var rule *Rule
 	for i := range f.scen.Rules {
 		r := &f.scen.Rules[i]
@@ -44,7 +48,7 @@ func (f *fake) runTurn(prompt string) {
 		}
 		ok := true
 		for _, m := range r.Match {
-			if !strings.Contains(prompt, m) {
+			if !strings.Contains(event, m) {
 				ok = false
 				break
 			}
@@ -171,7 +175,8 @@ func (f *fake) toolResult(id, content string, isErr bool) {
 	f.emit(map[string]any{"type": "user", "message": map[string]any{"role": "user", "content": []any{map[string]any{"type": "tool_result", "tool_use_id": id, "content": content, "is_error": isErr}}}, "session_id": f.session})
 }
 
-// allowed runs the PreToolUse hook like Claude Code does, and takes the input it changed.
+// allowed runs the PreToolUse hook like Claude Code does, and takes the input it changed. Only exit code 2 and a no
+// block the step: one whose hook failed in another way, or said nothing, is run.
 func (f *fake) allowed(name string, input map[string]any, id string) (bool, string) {
 	if f.hook == "" {
 		return true, ""
@@ -183,7 +188,7 @@ func (f *fake) allowed(name string, input map[string]any, id string) (bool, stri
 	cmd.Stderr = os.Stderr
 	out, err := cmd.Output()
 	if err != nil {
-		return false, "hook failed: " + err.Error()
+		return cmd.ProcessState.ExitCode() != 2, "hook failed: " + err.Error()
 	}
 	var res struct {
 		H struct {
@@ -198,7 +203,7 @@ func (f *fake) allowed(name string, input map[string]any, id string) (bool, stri
 		maps.Copy(input, res.H.Input)
 	}
 	f.record("hook", map[string]any{"tool": name, "decision": res.H.Decision, "reason": res.H.Reason})
-	return res.H.Decision == "allow", res.H.Reason
+	return res.H.Decision != "deny", res.H.Reason
 }
 
 func (f *fake) tool(name string, input map[string]any) {

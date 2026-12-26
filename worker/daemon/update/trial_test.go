@@ -2,8 +2,10 @@ package update
 
 import (
 	"context"
+	"errors"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -149,6 +151,55 @@ func TestTrialIgnoresAHealthyMarkLeftByAnotherVersion(t *testing.T) {
 		t.Fatalf("Trial = %v, want a rollback: the mark was there before the trial began", err)
 	}
 	f.selfIsCurrent(t)
+}
+
+// aside are the files that could not be removed.
+func (f *fixture) aside() []string {
+	left, _ := filepath.Glob(f.self + ".old.*")
+	return left
+}
+
+// Two updates after an agent's keeper was started, the file that it runs from is in the way, and Windows does not remove
+// it. A folder with something in it cannot be removed anywhere.
+func TestAFileThatCannotBeRemovedDoesNotStopAnUpdate(t *testing.T) {
+	skipOnWindows(t)
+	f := newFixture(t, nil)
+	old := f.self + ".old"
+	if err := os.MkdirAll(filepath.Join(old, "in use"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.u.Trial(ctx(t), f.standIn(t, "healthy")); !errors.Is(err, ErrUpdated) {
+		t.Fatalf("Trial = %v", err)
+	}
+	if b, _ := os.ReadFile(old); string(b) != "the current daemon" {
+		t.Errorf("the last version is not beside the new one: %.40q", b)
+	}
+	if len(f.aside()) != 1 {
+		t.Errorf("aside are %q", f.aside())
+	}
+}
+
+func TestTheFileOfAProgramIsRemovedOnceItHasEnded(t *testing.T) {
+	f := newFixture(t, nil)
+	runs := f.standIn(t, "hang").path
+	cmd := exec.Command(runs)
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	f.u.clear(runs)
+	if fileExists(runs) {
+		t.Error("it is still in the way")
+	}
+	if err := os.WriteFile(filepath.Join(f.dir, "stop"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := cmd.Wait(); err != nil {
+		t.Error(err)
+	}
+	f.u.clear(runs)
+	if len(f.aside()) > 0 {
+		t.Errorf("%q is left", f.aside())
+	}
 }
 
 func TestMarkHealthyWritesOnlyWhenThisDaemonIsTheVersionOnTrial(t *testing.T) {

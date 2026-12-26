@@ -1,12 +1,15 @@
-import { screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
+import { closeMenu } from "../../components/menu/menu.ts";
 import { FakeClient } from "../../test/fakeClient.ts";
+import { item } from "../../test/feedItems.ts";
 import { renderScreen } from "../../test/render.tsx";
-import { artifactVm, chatView, questionVm, threadVm } from "../../test/vm.ts";
+import { chatView, questionVm, threadVm } from "../../test/vm.ts";
 import { ThreadsScreen } from "./ThreadsScreen.tsx";
 
 afterEach(() => {
+  closeMenu();
   vi.useRealTimers();
 });
 
@@ -16,154 +19,80 @@ function show(chat: Parameters<typeof chatView>[0]): FakeClient {
   return renderScreen(<ThreadsScreen project="p1" />, { client: c });
 }
 
-const cards = () => screen.getAllByTestId("thread-card");
-const labels = () =>
-  [...screen.getByTestId("threads-grid").querySelectorAll(".ovlabel")].map((l) => l.textContent);
+const ask = (state: "open" | "answered", thread: string) =>
+  item("question", { question: questionVm({ id: thread, thread, state }) });
+const done = (id: string, at?: Date) => threadVm({ id, state: "done", updatedMs: at?.getTime() ?? 0 });
 
-test("threads are grouped Needs you, Working, Done with counts, newest first in each", () => {
+const rows = () => screen.getAllByTestId("thread-card");
+const names = () => rows().map((r) => r.querySelector(".t-strong")?.textContent);
+
+test("what needs you comes first, then what broke, the work and the pauses, then Done, newest first in each", () => {
   show({
     threads: [
-      threadVm({ id: "w1", title: "Old work", state: "working", updatedMs: 10 }),
-      threadVm({ id: "w2", title: "New work", state: "working", updatedMs: 20 }),
+      threadVm({ id: "w1", title: "Old work", active: true, updatedMs: 10 }),
+      threadVm({ id: "w2", title: "New work", updatedMs: 20 }),
       threadVm({ id: "p", title: "Paused one", state: "paused", updatedMs: 5 }),
-      threadVm({ id: "n", title: "Asks", state: "needs_you", reason: "Needs a token", updatedMs: 1 }),
+      threadVm({ id: "n", title: "Needs a token", state: "needs_you", updatedMs: 1 }),
+      threadVm({ id: "a", title: "Asks", active: true, updatedMs: 0 }),
+      threadVm({ id: "b", title: "Was answered", active: true, updatedMs: 0 }),
       threadVm({ id: "f", title: "Broke", state: "failed", updatedMs: 2 }),
-      threadVm({ id: "d", title: "Shipped", state: "done", latest: "Merged it", updatedMs: 3 }),
+      threadVm({ id: "d", title: "Shipped", state: "done", updatedMs: 3 }),
       threadVm({ id: "r", title: "Ready", state: "review_ready", updatedMs: 4 }),
     ],
+    items: [ask("open", "a"), ask("answered", "b")],
   });
-  expect(labels()).toEqual(["Needs you · 2", "Working · 3", "Done · 2"]);
-  expect(cards().map((c) => c.querySelector("b")?.textContent)).toEqual([
-    "Broke",
+  expect(names()).toEqual([
+    "Needs a token",
     "Asks",
+    "Broke",
     "New work",
     "Old work",
+    "Was answered",
     "Paused one",
     "Ready",
     "Shipped",
   ]);
-  expect(cards()[0]?.querySelector(".ovline")?.textContent).toBe("Failed");
-  expect(cards()[1]?.querySelector(".ovline")?.textContent).toBe("Needs a token");
-  expect(cards()[1]?.querySelector(".ovline")?.className).toContain("strong");
-  expect(cards()[6]?.querySelector(".ovline")?.textContent).toBe("Merged it");
-  expect(cards()[5]?.querySelector(".ovline")?.textContent).toBe("Review ready");
+  const [head] = screen.getAllByRole("heading");
+  expect(head?.nextElementSibling).toBe(rows()[7]);
 });
 
-test("a thread with an open question needs you and shows the question; policy asks to allow", () => {
+test("a long list of finished threads shows the latest until you ask for all", async () => {
   show({
-    threads: [
-      threadVm({ id: "a", title: "Agent asks", state: "working", updatedMs: 2 }),
-      threadVm({ id: "b", title: "Policy asks", state: "done", updatedMs: 1 }),
-      threadVm({ id: "c", title: "Answered", state: "working", updatedMs: 0 }),
-    ],
-    items: [
-      { type: "question", id: "q1", tsMs: 0, question: questionVm({ id: "q1", thread: "a" }) },
-      {
-        type: "question",
-        id: "q2",
-        tsMs: 0,
-        question: questionVm({
-          id: "q2",
-          thread: "b",
-          from: "policy",
-          items: [{ prompt: "git push", header: "", options: [], recommended: -1, multi: false }],
-        }),
-      },
-      {
-        type: "question",
-        id: "q3",
-        tsMs: 0,
-        question: questionVm({ id: "q3", thread: "c", state: "answered" }),
-      },
-    ],
-  });
-  expect(labels()).toEqual(["Needs you · 2", "Working · 1"]);
-  expect(cards().map((c) => c.querySelector(".ovline")?.textContent)).toEqual([
-    "Which database?",
-    "Allow “git push”?",
-    "Working",
-  ]);
-});
-
-test("Done shows the latest five until more is asked for", async () => {
-  show({
-    threads: Array.from({ length: 8 }, (_, i) =>
+    threads: Array.from({ length: 23 }, (_, i) =>
       threadVm({ id: `d${i}`, title: `Done ${i}`, state: "done", updatedMs: i }),
     ),
   });
-  expect(cards().map((c) => c.querySelector("b")?.textContent)).toEqual([
-    "Done 7",
-    "Done 6",
-    "Done 5",
-    "Done 4",
-    "Done 3",
-  ]);
-  const more = screen.getByTestId("overview-more-done");
-  expect(more.textContent).toBe("3 more");
-  await userEvent.click(more);
-  expect(cards()).toHaveLength(8);
+  expect(rows()).toHaveLength(20);
+  expect(names()[0]).toBe("Done 22");
+  expect(screen.queryByRole("heading")).toBeNull();
+  await userEvent.click(screen.getByTestId("overview-more-done"));
+  expect(rows()).toHaveLength(23);
   expect(screen.queryByTestId("overview-more-done")).toBeNull();
 });
 
-const at = (d: Date) => d.getTime();
-
-test("a row shows the time today, the weekday within a week, the date before, and nothing without one", () => {
+test("a finished thread says the time today, the weekday this week, then the date, and nothing without one", () => {
   vi.useFakeTimers({ toFake: ["Date"] });
-  const now = new Date(2026, 5, 17, 15, 30);
-  vi.setSystemTime(now);
+  vi.setSystemTime(new Date(2026, 5, 17, 15, 30));
   show({
     threads: [
-      threadVm({ id: "a", state: "working", updatedMs: at(new Date(2026, 5, 17, 9, 5)) }),
-      threadVm({ id: "b", state: "working", updatedMs: at(new Date(2026, 5, 15, 9, 5)) }),
-      threadVm({ id: "c", state: "working", updatedMs: at(new Date(2026, 4, 2, 9, 5)) }),
-      threadVm({ id: "d", state: "working", updatedMs: 0 }),
+      done("a", new Date(2026, 5, 17, 9, 5)),
+      done("b", new Date(2026, 5, 15, 9, 5)),
+      done("c", new Date(2026, 4, 2, 9, 5)),
+      done("d"),
     ],
   });
-  const old = new Date(2026, 4, 2);
-  expect(cards().map((c) => c.querySelector(".ovtime")?.textContent)).toEqual([
-    "09:05",
-    new Date(2026, 5, 15).toLocaleDateString([], { weekday: "short" }),
-    old.toLocaleDateString([], { month: "short", day: "numeric" }),
-    "",
-  ]);
+  expect(rows().map((r) => r.querySelector(".r")?.textContent)).toEqual(["9:05", "Mon", "May 2", ""]);
 });
 
-test("the project's artifacts lead the tab, and a thread's row carries a chip for each it made", async () => {
-  show({
-    threads: [
-      threadVm({ id: "w1", title: "Plan Q4", state: "working" }),
-      threadVm({ id: "d1", title: "Old work", state: "done" }),
-    ],
-    artifacts: [
-      artifactVm({ name: "board", kind: "html", title: "Release board", thread: "w1", entry: "index.html" }),
-      artifactVm({ name: "q4-plan", title: "Q4 plan", thread: "w1" }),
-    ],
-  });
-  const grid = screen.getByTestId("threads-grid");
-  expect(grid.firstElementChild?.getAttribute("data-testid")).toBe("artifacts-row");
-  expect(screen.getByTestId("artifacts-fold").textContent).toBe("Artifacts · 2");
-  const made = screen.getByTestId("thread-with-artifacts");
-  expect(made.querySelector("b")?.textContent).toBe("Plan Q4");
-  const chips = screen.getAllByTestId("artifact-chip");
-  expect(chips.map((c) => c.textContent)).toEqual(["Release board", "Q4 plan"]);
-  await userEvent.click(chips[1] as HTMLElement);
-  expect(location.pathname).toBe("/p/p1/artifacts/q4-plan");
-  expect(screen.getAllByTestId("thread-card")).toHaveLength(2);
+test("a right click on a row offers what the thread can do", async () => {
+  const c = show({ threads: [threadVm({ id: "w1", title: "Old work" })] });
+  fireEvent.contextMenu(rows()[0] as HTMLElement);
+  expect(screen.getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Open", "Resolve", "Stop"]);
+  await userEvent.click(screen.getByTestId("hold-stop-thread"));
+  expect(c.sentOf("threadAct")).toEqual([{ thread: "w1", action: "stop" }]);
 });
 
-test("with no artifacts there is no row", () => {
-  show({ threads: [threadVm()] });
-  expect(screen.queryByTestId("artifacts-row")).toBeNull();
-  expect(screen.queryByTestId("artifact-chip")).toBeNull();
-});
-
-test("a right-click on a thread's row opens the thread's menu", async () => {
-  show({ threads: [threadVm({ id: "w1", title: "Old work", state: "working" })] });
-  const { ContextMenuHost } = await import("../../components/menu/ContextMenu.tsx");
-  const { render, fireEvent } = await import("@testing-library/react");
-  render(<ContextMenuHost />);
-  fireEvent.contextMenu(screen.getByTestId("thread-card"));
-  expect(screen.getByTestId("thread-menu")).toBeTruthy();
-  await userEvent.click(screen.getByTestId("hold-open-thread"));
-  expect(location.pathname).toBe("/t/w1");
+test("a project with no threads says so", () => {
+  show({ threads: [] });
+  expect(screen.getByTestId("threads-empty").textContent).toContain("No threads yet");
 });

@@ -12,6 +12,7 @@ Code: `project/policy` (pure), `project/inbox/approvals.go`, `worker/daemon/hook
 How a request reaches the broker:
 
 - Claude Code: a `PreToolUse` hook on every tool (`daemon hook`, 30-minute timeout so a run can wait on the Inbox).
+  A hook that fails in any way refuses the step.
   Claude Code runs with `--permission-mode bypassPermissions` because the hook is the gate. The session's own agent
   tools (`mcp__agent__*`) are always allowed; they only talk to the broker.
 - Codex: app-server approval requests (`approvalPolicy: untrusted`), answered by the daemon. Codex also asks before
@@ -55,9 +56,9 @@ short list: it has no way to mark a rule firm or always blocked.
 
 - **A change on the branch waits for you** ([storage.md](../infrastructure/storage.md#one-writer)). A version of the
   file the writer did not make (an edit on the git host, a push, a merge you made from an app) is held as a
-  `repository_change` card: until you decide, the policy stays as it was; Approve and the kept file is the project's
-  policy until Settings change; Deny and the writer puts its own version back. A card nobody answers in 7 days is
-  put back.
+  `repository_change` card: until you decide, the policy stays as it was; Keep It and the file is the project's policy
+  until Settings change; Put It Back and the writer puts its own version back. A card nobody answers in 7 days is put
+  back.
 - **The coordinator never merges it.** Its merge of a pull request that touches `.zeus/` is refused
   ([coordinator.md](coordinator.md#what-it-does-and-cannot-do)), so a thread's change to the policy reaches the
   branch only through a merge of yours, which is held like any other change.
@@ -94,16 +95,16 @@ call blocks until you answer or the item expires (30 minutes, then deny).
 Identical pending requests collapse into one card with a count. Resolving is possible only from an app session:
 
 - "Always" saves an allow rule scoped to the project, action and pattern (optionally a harness and an expiry). It
-  never overrides the short list, and is never saved for `secret`, `peer_message`, `push_branch`, `pair` or
-  capability writes. The saved rules are listed and removed with `rule.list` and `rule.delete`.
+  never overrides the short list, and is never saved for `secret`, `peer_message`, `pair`, a change of a repository's
+  own files, a schedule or capability writes. The saved rules are listed and removed with `rule.list` and `rule.delete`.
 - A new computer's pairing card expires after 15 minutes, not 30.
 - Every decision is in the `audit` table with who made it.
 - Scheduled runs are unattended: a step that would ask is refused at once, with a line in the run's log and no card.
-- Without a card: a secret leases by name; messages between threads are delivered with their trust label (holding
-  them is a setting, `Settings.inbound`, off by default); a schedule you make, and an agent schedule the coordinator
-  makes that names no connection, is active at once, the coordinator's shown in the chat (its script schedules and
-  any naming a connection wait for you, [schedules.md](schedules.md#schedules)); a thread whose work outgrows a
-  checkpoint pushes its own work branch `thread/<id>`.
+- Without a card: a secret leases by name; messages between threads are delivered with their trust label (holding them
+  is a setting, `Settings.inbound`, off by default); a schedule you make, and an agent schedule the coordinator makes
+  that names no connection, is active at once and can be paused in the Agenda (its script schedules and any naming a
+  connection wait for you, [schedules.md](schedules.md#schedules)); a thread whose work outgrows a checkpoint pushes
+  its own work branch `thread/<id>`.
 
 ## Questions
 
@@ -145,9 +146,8 @@ sequenceDiagram
   B->>Y: question.answered folds every copy
 ```
 
-- **Answered, it folds.** In every app an answered question is one line: the question in small and the answer under
-  it, and a tap shows the options again, read only
-  ([design system 71](../design/design_system/04_components_and_assets.md#questions)).
+- **Answered, it folds.** In every app an answered question is one line, the question and what you said
+  ([Questions](../design/design_system/04_components_and_assets.md#questions)).
 - **Pushed** to the native apps as "Question · \<thread\>", category `question`, never with the question's text.
 - `message_coordinator {question: true}` still works for one release: a one-line question answered in your own words.
 
@@ -183,9 +183,9 @@ run commands and change files there. A capability node is not a place for a run 
   is not read: an app would send back the list it was shown.
 - **The coordinator's computer is always allowed.** When the coordinator moves to another computer, the one it
   left stays on the project's list.
-- **What the coordinator sees before you allow.** `fleet` gives every approved machine its `name`, `os`, `online`
-  and `access` (`always`, `once` or `ask`); role, activity, apps, description, labels and hardware only for a machine
-  the project may use.
+- **What the coordinator sees before you allow.** `fleet` gives every approved machine its `name`, `os`, `access`
+  (`always`, `once` or `ask`) and whether it is `online` or for how long it has been away; all else only for a machine the
+  project may use ([coordinator.md](coordinator.md#what-it-sees)).
 - **Projects made before this** keep every machine their threads have run on, as Always (migration `00059`).
 
 ```mermaid
