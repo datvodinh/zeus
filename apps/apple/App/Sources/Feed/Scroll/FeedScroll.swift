@@ -42,12 +42,13 @@ struct FeedScroll<Content: View>: View {
             .defaultScrollAnchor(.bottom, for: .alignment)
             .scrollDismissesKeyboard(.immediately)
             .onScrollPhaseChange { _, now in
-                stand.moves(now)
+                if stand.moves(now), stand.left > 1 { proxy.scrollTo("bottom", anchor: .bottom) }
                 if now == .interacting { held = nil }
             }
             .onScrollGeometryChange(for: FeedGeometry.self) {
                 FeedGeometry($0)
             } action: { was, now in
+                stand.page = max(0, now.room - now.low)
                 settle(proxy)
                 if was.wide > 0, was.wide != now.wide { hold() }
                 if held.map({ $0 > Date() }) ?? false {
@@ -114,7 +115,7 @@ struct FeedScroll<Content: View>: View {
     }
 
     @ViewBuilder private var page: some View {
-        let column = column.pinned { !$0.unfolds }
+        let column = column.unpinned().coordinateSpace(.named(FeedStand.column)).pins { !$0.unfolds }
         #if os(iOS)
             ZStack(alignment: .bottom) {
                 FeedFloor(stand: stand)
@@ -134,7 +135,6 @@ struct FeedScroll<Content: View>: View {
                 .padding(.bottom, pane ? 16 : Kit.pick(4, pad: 12, mac: 12))
             Color.clear.frame(height: 1).id("bottom")
         }
-        .coordinateSpace(.named(FeedStand.column))
         .background(ScrollHook(stand: stand).frame(width: 0, height: 0).accessibilityHidden(true))
         .frame(maxWidth: Kit.wide && !slim ? 776 : .infinity)
         .frame(maxWidth: .infinity)

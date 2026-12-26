@@ -2,86 +2,124 @@ import AppRules
 import DesignSystem
 import SwiftUI
 
-@MainActor
-final class Arrivals {
-    private var seen: Set<String>?
-
-    func open(_ ids: [String]) { if seen == nil { seen = Set(ids) } }
-
-    func isNew(_ id: String) -> Bool { seen.map { !$0.contains(id) } ?? false }
-
-    func saw(_ id: String) { seen?.insert(id) }
-}
-
 struct Rides: ViewModifier {
-    private struct Place: Equatable {
-        let below: CGFloat
-        let high: CGFloat
-    }
-
     @Environment(\.feedStand) private var stand
     let id: String
     let arrivals: Arrivals
+    @State private var came: Bool
     @State private var here: Bool
-    @State private var place: Place?
+    @State private var place: FeedRide.Place?
     @State private var to: CGFloat = 0
     @State private var at: CGFloat = 0
+    @State private var most: CGFloat
+    @State private var shows = Double.infinity
 
-    init(id: String, arrivals: Arrivals) {
+    /// A row that is new shows `most` of itself until it stands. The rest then takes its room above the page.
+    init(id: String, arrivals: Arrivals, most: CGFloat) {
+        let new = arrivals.isNew(id)
         self.id = id
         self.arrivals = arrivals
-        _here = State(initialValue: !arrivals.isNew(id))
+        _came = State(initialValue: new)
+        _here = State(initialValue: !new)
+        _most = State(initialValue: new ? most : .infinity)
     }
 
     func body(content: Content) -> some View {
-        content
-            .modifier(StaysPut())
-            .opacity(here ? 1 : 0)
-            .modifier(Behind(to: to, at: at))
-            .onGeometryChange(for: Place.self) {
-                Place(below: ($0.bounds(of: .named(FeedStand.column))?.maxY ?? 0).rounded(), high: $0.size.height.rounded())
-            } action: {
-                moved($0)
+        Ending(most: most) {
+            if came {
+                content.modifier(StaysPut()).opacity(here ? 1 : 0).modifier(Behind(to: to, at: at, slot: Slot(most: most, shows: shows)))
+            } else {
+                content.modifier(StaysPut()).modifier(Behind(to: to, at: at))
             }
+        }
+        .onGeometryChange(for: FeedRide.Place.self) {
+            FeedRide.Place(below: ($0.bounds(of: .named(FeedStand.column))?.maxY ?? 0).rounded(), high: $0.size.height.rounded())
+        } action: {
+            moved($0)
+        }
     }
 
-    private func moved(_ now: Place) {
+    private func moved(_ now: FeedRide.Place) {
         let was = place
         place = now
-        if let was {
-            ride(now.below - was.below)
-        } else if !here {
-            arrivals.saw(id)
-            ride(now.high + FeedStand.gap)
-            withAnimation(.settle) { here = true }
+        guard let stand, !stand.fills, was?.below != now.below else { return }
+        if was == nil, here {
+            guard stand.rides, let (ride, animation) = arrivals.joined else { return }
+            to += ride.way
+            goes(ride, animation)
+        } else if !stand.rides {
+            stands()
+        } else if let was, here {
+            to += now.below - was.below
+            shows = min(shows + now.below - was.below, FeedRide.shows(was, now, gap: FeedStand.gap))
+            arrivals.moves(id, was, now, page: stand.page) { goes($0, $1) }
+        } else {
+            if now.high > most - 1 { stand.whole[id] = { [$most, $shows] in ($most.wrappedValue, $shows.wrappedValue) = (.infinity, .infinity) } }
+            arrivals.moves(id, nil, now, page: stand.page) { comes($0, $1) }
         }
     }
 
-    private func ride(_ by: CGFloat) {
-        guard by != 0 else { return }
-        guard stand?.rides == true else {
-            stand?.lays()
-            at = to
+    private func comes(_ ride: FeedRide, _ animation: Animation) {
+        if !ride.leaps { to += ride.way }
+        shows = place.map { ride.shows($0, gap: FeedStand.gap) } ?? .infinity
+        withAnimation(ride.leaps ? nil : shows < .infinity ? .fade : .settle) { here = true }
+        goes(ride, animation)
+    }
+
+    private func goes(_ ride: FeedRide, _ animation: Animation) {
+        guard let stand, stand.rides, !ride.leaps else {
+            stands()
             return
         }
-        to += stand?.way(by) ?? by
         #if DEBUG && os(iOS)
-            if let ms = stand?.sinceOpenMs, ms < FeedLaying.settleMs, abs(by) > 8 { ChromeProbe.shared.note("slid \(Int(by)) at \(ms)") }
+            if stand.sinceOpenMs < FeedLaying.settleMs, abs(ride.way) > 8 { ChromeProbe.shared.note("slid \(Int(ride.way)) at \(stand.sinceOpenMs)") }
         #endif
-        withAnimation(.settle) { at = to }
+        withAnimation(animation, completionCriteria: .logicallyComplete) {
+            at = to
+        } completion: {
+            lands()
+        }
+    }
+
+    private func stands() {
+        stand?.lays()
+        at = to
+        lands()
+        guard !here else { return }
+        arrivals.shows(id)
+        withAnimation(.settle) { here = true }
+    }
+
+    private func lands() {
+        shows = .infinity
+        stand?.whole[id] = nil
+        guard most < .infinity else { return }
+        if let place, place.high > most - 1 { stand?.fill() }
+        most = .infinity
     }
 }
 
 struct Behind: ViewModifier, Animatable {
     let to: CGFloat
     var at: CGFloat
+    var slot: Slot?
 
     nonisolated var animatableData: CGFloat {
         get { at }
         set { at = newValue }
     }
 
-    func body(content: Content) -> some View { content.offset(y: to - at) }
+    func body(content: Content) -> some View {
+        if let slot {
+            content
+                .unpinned()
+                .offset(y: to - at)
+                .clipShape(Slot(most: slot.most, shows: slot.shows, off: to - at))
+                .pins { _ in true }
+        } else {
+            content.offset(y: to - at)
+        }
+    }
 }
 
 /// Takes its new place at once while the feed's rows ride: they move by themselves.

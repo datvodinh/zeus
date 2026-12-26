@@ -51,6 +51,7 @@ def folds(_):
                 board(f"folds {name}", lambda name=name, presses=presses: opens(app, name, presses))
     finally:
         broker.stop()
+    answers()
 
 
 def opens(app, name, presses):
@@ -60,3 +61,50 @@ def opens(app, name, presses):
     app.see(presses[0][0], 20)
     time.sleep(2)
     film(app, f"folds-{name}", 4 + 2 * len(presses), *presses)
+
+
+def lines(count):
+    return "\n\n".join(f"Line {i} of the answer: it says what was found and where." for i in range(1, count + 1))
+
+
+ANSWERS = {"rules": [
+    *({"match": [ask], "steps": [{"sleep_ms": 1500}, {"text": lines(count)}, {"sleep_ms": 2500}]}
+      for ask, count in (("nine lines", 6), ("a whole page", 20), ("many pages", 60))),
+    {"match": ["chat.message"], "steps": [{"sleep_ms": 1}]},
+    {"match": ["New event"], "steps": [{"sleep_ms": 1}]}]}
+
+
+def answers():
+    broker = Broker()
+    try:
+        broker.onboarded()
+        broker.coordinator(json.dumps(ANSWERS))
+        chats = {}
+        for name, count in (("Few notes", 5), ("Many notes", 30)):
+            chats[name] = broker.project(name, "cap.sky")
+            for i in range(1, count + 1):
+                broker.say(chats[name], f"Note {i}: the refund export needs the charge id, the credit note and the amount.")
+        time.sleep(5)
+        with App(broker) as app:
+            for name in ("Few notes", "Many notes"):
+                board(f"answers {name}", lambda name=name: comes(app, broker, chats[name], name))
+    finally:
+        broker.stop()
+
+
+def comes(app, broker, chat, name):
+    app.click("project-row", name, 60)
+    app.see("composer", 20)
+    time.sleep(3)
+
+    def asks(words):
+        broker.say(chat, f"Tell me in {words}.")
+        time.sleep(5.5)
+
+    def three():
+        for one in ("One", "Two", "Three"):
+            broker.say(chat, f"{one} of three that come at once.")
+        time.sleep(4)
+
+    walk = [lambda words=words: asks(words) for words in ("nine lines", "a whole page", "many pages")]
+    film(app, "answers" + name.replace(" ", ""), 28, *walk, three)

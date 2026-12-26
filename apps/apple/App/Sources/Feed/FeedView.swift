@@ -34,7 +34,8 @@ struct FeedView<End: View, Aside: View>: View {
     }
 
     var body: some View {
-        let rows = rows
+        let rows = drawn()
+        let most = stand?.most ?? .infinity
         let asking = items.asking
         let hand = rows.last { $0.turn.isRunning }?.turn.id
         let found = FindInChat.shared.found(in: stream)
@@ -44,10 +45,10 @@ struct FeedView<End: View, Aside: View>: View {
                     FeedTurn(turn: row.turn, continued: row.continued, waits: row.waits, live: row.turn.isOpen ? live : FeedLive(), asking: row.turn.asked(asking))
                         .modifier(FoundFill(on: row.turn.id == found))
                         .modifier(FoundMark(id: row.turn.id))
-                        .modifier(Rides(id: row.id, arrivals: arrivals))
+                        .modifier(Rides(id: row.id, arrivals: arrivals, most: most))
                 }
                 if let thread { ChangeRows(t: thread).modifier(StaysPut()) }
-                if endId.isEmpty { end.modifier(StaysPut()) } else { end.modifier(Rides(id: endId, arrivals: arrivals)).id(endId) }
+                if endId.isEmpty { end.modifier(StaysPut()) } else { end.modifier(Rides(id: endId, arrivals: arrivals, most: most)).id(endId) }
             }
             Tail(now: now, look: look, open: hand.map(opened.has) ?? false, onOpen: hand.map { id in { toggle(id) } }) { aside }
                 .modifier(StaysPut())
@@ -59,6 +60,13 @@ struct FeedView<End: View, Aside: View>: View {
         .onChange(of: rows.last?.id, initial: true) { _, last in stand?.last = last }
         .onChange(of: rows.reduce(0) { $0 + $1.turn.size }) { was, now in stand?.grows(was, now) }
         .region("feed")
+    }
+
+    /// The rows it draws now. Those on the page wait for what is new at the end.
+    private func drawn() -> [Row] {
+        let rows = rows
+        arrivals.draws(rows.map(\.id) + (endId.isEmpty ? [] : [endId]))
+        return rows
     }
 
     private var rows: [Row] {
@@ -77,7 +85,6 @@ struct FeedView<End: View, Aside: View>: View {
     }
 
     private func toggle(_ id: String) {
-        stand?.yours()
         withAnimation(.settle) { opened.set(id, !opened.has(id)) }
     }
 }
