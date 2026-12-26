@@ -26,6 +26,9 @@ struct FeedScroll<Content: View>: View {
     @State private var looks = 0
 
     var body: some View {
+        let _ = noted("feed-scroll")
+        let unwatched = without("watch")
+        let rough = without("rough")
         ScrollViewReader { proxy in
             ScrollView {
                 page
@@ -47,8 +50,11 @@ struct FeedScroll<Content: View>: View {
                 if now == .interacting { held = nil }
             }
             .onScrollGeometryChange(for: FeedGeometry.self) {
-                FeedGeometry($0)
+                unwatched
+                    ? FeedGeometry(ScrollGeometry(contentOffset: .zero, contentSize: $0.contentSize, contentInsets: $0.contentInsets, containerSize: $0.containerSize))
+                    : FeedGeometry($0, rough: rough)
             } action: { was, now in
+                noted("geometry")
                 stand.page = now.page
                 settle(proxy)
                 if was.wide > 0, was.wide != now.wide { hold() }
@@ -69,7 +75,7 @@ struct FeedScroll<Content: View>: View {
                 proxy.scrollTo("bottom", anchor: .bottom)
             }
             .onScrollGeometryChange(for: Bool.self) { g in
-                FeedLaying.adrift(content: g.contentSize.height, top: g.visibleRect.minY, bottom: g.visibleRect.maxY)
+                !unwatched && FeedLaying.adrift(content: g.contentSize.height, top: g.visibleRect.minY, bottom: g.visibleRect.maxY)
             } action: { _, lost in
                 if lost, !stand.moving { proxy.scrollTo("bottom", anchor: .bottom) }
             }

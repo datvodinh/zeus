@@ -66,6 +66,10 @@ extension ButtonStyle where Self == RowPress {
     public static func row(_ radius: CGFloat, on: Bool = false) -> RowPress { RowPress(radius: radius, on: on) }
 }
 
+/// Trial only: SwiftUI's own buttons in the rows.
+@MainActor
+public enum LightTrial { public static var heavy = false }
+
 /// The two styles for a button in a row, which comes into view while a page scrolls.
 #if os(macOS)
     extension PrimitiveButtonStyle where Self == Light<Press, PressLook> {
@@ -92,7 +96,7 @@ extension ButtonStyle where Self == RowPress {
         }
 
         public func makeBody(configuration: Configuration) -> some View {
-            if NSApplication.shared.isFullKeyboardAccessEnabled {
+            if NSApplication.shared.isFullKeyboardAccessEnabled || LightTrial.heavy {
                 Button(configuration).buttonStyle(whole)
             } else {
                 Drawn(configuration: configuration, look: look)
