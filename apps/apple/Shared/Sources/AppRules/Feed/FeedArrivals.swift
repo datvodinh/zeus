@@ -49,6 +49,9 @@ public struct FeedArrivals: Sendable {
     /// The rows that are there as the feed opens. None of them comes in.
     public mutating func open(_ ids: [String]) { if seen == nil { seen = Set(ids) } }
 
+    /// The feed leaves the screen. What comes before it opens again stands at its place then.
+    public mutating func closes() { (seen, awaited, late, held, going) = (nil, [], [], [:], []) }
+
     public func isNew(_ id: String) -> Bool { seen.map { !$0.contains(id) } ?? false }
 
     /// The feed is about to draw these rows.

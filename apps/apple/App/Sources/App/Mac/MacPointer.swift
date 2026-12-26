@@ -6,7 +6,7 @@
     /// with pointer colors of your own macOS 27 draws its picture anew each time, which takes more than half a frame.
     @MainActor
     enum MacPointer {
-        private static var rest = PointerRest<NSCursor>()
+        private static var rest = PointerRest<NSCursor, CGPoint>()
         private static var waits: Task<Void, Never>?
         private static var now: Double { ProcessInfo.processInfo.systemUptime }
 
@@ -33,7 +33,20 @@
                 while rest.left(now: now) > 0 { try? await Task.sleep(for: .seconds(rest.left(now: now))) }
                 waits = nil
                 rest.rested()?.set()
+                looksAgain()
             }
+        }
+
+        /// AppKit is one step behind with what lies under a pointer that rests while the page moves. It looks again when
+        /// the pointer moves, also by nothing.
+        private static func looksAgain() {
+            let number = NSWindow.windowNumber(at: NSEvent.mouseLocation, belowWindowWithWindowNumber: 0)
+            guard let window = NSApp.window(withWindowNumber: number),
+                let moves = NSEvent.mouseEvent(
+                    with: .mouseMoved, location: window.mouseLocationOutsideOfEventStream, modifierFlags: NSEvent.modifierFlags, timestamp: now,
+                    windowNumber: number, context: nil, eventNumber: 0, clickCount: 0, pressure: 0)
+            else { return }
+            NSApp.postEvent(moves, atStart: false)
         }
     }
 

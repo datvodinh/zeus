@@ -6,6 +6,13 @@ import Mochi
 import SwiftUI
 
 struct ChatScreen: View {
+    let project: String
+    var inbox: InInbox?
+
+    var body: some View { ChatPage(project: project, inbox: inbox).modifier(ChatAround(project: project, inbox: inbox)) }
+}
+
+struct ChatPage: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
@@ -59,14 +66,8 @@ struct ChatScreen: View {
             }
         }
         .pages(with: chat.items.openQuestions.first?.id)
-        .modifier(ForwardHost())
         .fileDrop(project: project, on: inbox == nil && p?.lostWith.isEmpty != false)
         .screen()
-        .bar(title(p)) {
-            ChatLine(facts: facts)
-        } buttons: {
-            if let inbox { inbox.menu } else if !Kit.wide { ThreadsButton(project: project, busy: facts.busy) }
-        }
         .region("chat-feed")
         .onChange(of: chat.working) { was, now in if was, !now { model.haptic(.turnDone) } }
         .onChange(of: found == .drop, initial: true) { _, drop in if drop { nav.found = nil } }
@@ -82,13 +83,6 @@ struct ChatScreen: View {
             model.markRead(project)
             await client.watching([Streams.chat(project), Streams.fleet])
         }
-    }
-
-    private func title(_ p: Project?) -> BarName {
-        let name = p?.name ?? ""
-        return BarName(
-            name: name, look: model.look(project), mood: p?.mood, label: inbox == nil ? "\(name), settings" : "Open \(name)", id: "project-name-capsule",
-            project: inbox == nil ? project : nil, action: inbox == nil ? nil : { nav.open(.chat(project)) }, back: inbox?.back)
     }
 
     private func now(_ chat: ChatView, _ facts: ChatFacts, _ posts: [Outbox.Item]) -> Now {
