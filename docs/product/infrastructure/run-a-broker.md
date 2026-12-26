@@ -229,7 +229,8 @@ that holds the project ([gaps.md](../../engineering/gaps.md#git-as-the-source-of
   which removing a worker does not end and which write whatever you let them, so with it only the read-only mount
   keeps a worker from writing the assets ([gaps.md](../../engineering/gaps.md#workers-propose-one-writer-commits-2026-12-16)).
 - **The mount.** The daemon downloads rclone at a pinned version (checked against its SHA-256) and mounts the
-  assets read only at `assets/` in its state folder: FUSE on Linux, `nfsmount` on macOS, WinFsp on Windows.
+  assets read only at `assets/` in its state folder: FUSE on Linux, `nfsmount` on macOS, WinFsp on Windows. When rclone
+  is killed its mount stays there, dead: the daemon takes it away (`fusermount -uz`, `umount -f` on macOS) and mounts again.
   `-rclone` (or `DAEMON_RCLONE`) names an rclone of your own, or `off` for none.
 
 With `-s3` and `-s3-bucket` the broker keeps its sealed blobs (checkpoints, covers, the files of projects it holds

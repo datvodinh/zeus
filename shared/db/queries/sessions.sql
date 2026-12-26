@@ -30,7 +30,7 @@ SELECT count(*) FROM peer_messages WHERE from_thread = $1 AND created_at > $2;
 SELECT count(*) FROM peer_messages WHERE to_thread = $1 AND state = 'held';
 
 -- name: SetThreadInbound :one
-UPDATE threads SET inbound = $2, updated_at = now() WHERE id = $1 RETURNING *;
+UPDATE threads SET inbound = $2, updated_at = greatest(clock_timestamp(), updated_at + interval '1 ms') WHERE id = $1 RETURNING *;
 
 -- name: ListProjectThreads :many
 SELECT * FROM threads WHERE project_id = $1 ORDER BY updated_at DESC;

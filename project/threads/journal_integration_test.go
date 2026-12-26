@@ -289,6 +289,25 @@ func TestAHeartbeatBeforeAStayHasBegunEndsNothing(t *testing.T) {
 	}
 }
 
+// Bug: a computer that came back was sent its run again, and a heartbeat from before that still counted: with the next one
+// the run was taken for one that is not there, and another computer began while it was on its way.
+func TestAHeartbeatFromBeforeARunWasSentSaysNothing(t *testing.T) {
+	w := projectWorld(t)
+	c := w.pc("m1")
+	w.pc("m2")
+	th := w.start("Make a page")
+	c.beat()
+	c.away()
+	c.back()
+	w.side.MachineLost(w.ctx, "m1", "offline")
+	for _, want := range []string{"queued", "starting"} {
+		w.side.Hub.ReconcileRuns(w.ctx, c.d, nil)
+		if r := w.activeRun(th); r.MachineID.String != "m2" || r.State != want {
+			t.Errorf("the next run is %s on %s, want it %s on m2", r.State, r.MachineID.String, want)
+		}
+	}
+}
+
 func TestALimitPausesTheThreadAndKeepsWhatWaits(t *testing.T) {
 	w := projectWorld(t)
 	th, c := w.agentAtWork()

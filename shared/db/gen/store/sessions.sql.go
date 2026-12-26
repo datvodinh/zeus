@@ -283,7 +283,7 @@ func (q *Queries) SetPeerMessageState(ctx context.Context, arg SetPeerMessageSta
 }
 
 const setThreadInbound = `-- name: SetThreadInbound :one
-UPDATE threads SET inbound = $2, updated_at = now() WHERE id = $1 RETURNING id, project_id, parent_id, title, goal, state, reason, fix, latest, needs, harness, provider, model, schedule_label, created_at, updated_at, inbound, in_turn, sign_in, plan_now, plan_total, plan_step, changes
+UPDATE threads SET inbound = $2, updated_at = greatest(clock_timestamp(), updated_at + interval '1 ms') WHERE id = $1 RETURNING id, project_id, parent_id, title, goal, state, reason, fix, latest, needs, harness, provider, model, schedule_label, created_at, updated_at, inbound, in_turn, sign_in, plan_now, plan_total, plan_step, changes
 `
 
 type SetThreadInboundParams struct {

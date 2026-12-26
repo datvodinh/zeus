@@ -123,8 +123,9 @@ What reaches you from a thread is a question (contract 16), never a request to a
   wins and `question.answered` folds every copy (with `answered_from` and `answered_by`). `question.list` returns the
   open ones.
 - **Asking doesn't stop the work.** `ask_user` waits up to 2 minutes (`-question-wait`) and returns the answers, or
-  `{pending: true}`; the agent goes on with what does not depend on it, and the later answer reaches the thread as your
-  message (trust `human`). When the project's machine is started again while the call waits, the call goes on with the
+  `{pending: true}`; the agent goes on with what does not depend on it and ends its turn, and the later answer reaches
+  the thread as your message (trust `human`). It is told not to wait for it in its turn, where Codex and the ACP
+  harnesses hear no message. When the project's machine is started again while the call waits, the call goes on with the
   same question, or returns the answer that came meanwhile. An answer is stored together with the message or wake that
   tells of it, and that of a confirmation with the decision on its step, so that one given in that very moment counts too.
   A thread is `needs_you` while a confirmation from policy waits, and when its turn ended with a question open. Resolving a thread
@@ -142,7 +143,7 @@ sequenceDiagram
     B-->>A: the answers
   else no answer yet
     B-->>A: pending
-    Note over A: goes on with what does not depend on it
+    Note over A: goes on with what does not depend on it, then ends its turn
     Y->>B: question.answer, later
     B->>A: your answer, as a message with trust human
   end

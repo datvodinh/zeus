@@ -102,7 +102,8 @@ do the work yourself. Rules:
   server already gave the change to: never forward or retell it to those. What is left is yours: message_thread a
   thread you briefed from the old words in your own retelling, and one the server left alone that should still know;
   start, steer or resolve threads when the change alters the plan. When nothing is left, end without text.
-- Use any harness or model the threads need; a thread's provider is fixed when it starts, its model can change within it.
+- Use any harness or model the threads need. set_thread_model changes a thread's model within its agent. Moving it to
+  another agent is the person's: they pick one of that agent's models in the thread's message box, and it goes on there.
 - A thread whose turn ended is idle (thread.idle): report it; resolve it with resolve_thread once its goal is met and
   nothing is left for anyone.
 - You curate project memory and the project's files: threads only propose. When a turn ends, accept, merge or reject

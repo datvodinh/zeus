@@ -98,7 +98,7 @@ func windowsPB(b []byte) []*pb.UsageWindow {
 	return out
 }
 
-// ProviderOf maps a harness (and model) to its provider. A thread's provider is fixed at start.
+// ProviderOf maps a harness (and model) to its provider.
 func ProviderOf(harness, model string) string {
 	switch harness {
 	case "claude-code", "computer-use":

@@ -241,6 +241,7 @@ func (s *Hub) assign(ctx context.Context, run store.Run, t store.Thread) {
 	if run.Harness != "script" && NeedsFromJSON(t.Needs).GetKind() == "computer" {
 		ra.Desktop = s.Desktops.LendHost(ctx, pgval.Text(run.MachineID), run.ID)
 	}
+	s.unheard.Lost(run.ID, false) // the heartbeats before this could not name it
 	ev := &pb.Event{Kind: &pb.Event_RunAssigned{RunAssigned: ra}}
 	if err := d.Conn.Push(ctx, ev); err != nil {
 		_, _ = s.SetRunState(ctx, run.ID, "queued")

@@ -18,34 +18,48 @@ func TestConfigNamesOnlyOurMCPServer(t *testing.T) {
 		spec harness.Spec
 		want string
 	}{
-		{"no server", harness.Spec{}, `{"mcp_servers":{}}`},
+		{"no server", harness.Spec{}, `{}`},
 		{
 			"http with headers",
 			harness.Spec{MCP: &harness.MCPServer{Name: "agent", URL: "http://127.0.0.1:1/mcp", Headers: map[string]string{"Authorization": "Bearer t"}, Command: "/shim"}},
-			`{"mcp_servers":{"agent":{"http_headers":{"Authorization":"Bearer t"},"tool_timeout_sec":2160,"url":"http://127.0.0.1:1/mcp"}}}`,
+			`{"agent":{"http_headers":{"Authorization":"Bearer t"},"tool_timeout_sec":2160,"url":"http://127.0.0.1:1/mcp"}}`,
 		},
-		{"http without headers", harness.Spec{MCP: &harness.MCPServer{Name: "agent", URL: "http://h/"}}, `{"mcp_servers":{"agent":{"tool_timeout_sec":2160,"url":"http://h/"}}}`},
+		{"http without headers", harness.Spec{MCP: &harness.MCPServer{Name: "agent", URL: "http://h/"}}, `{"agent":{"tool_timeout_sec":2160,"url":"http://h/"}}`},
 		{
 			"stdio",
 			harness.Spec{MCP: &harness.MCPServer{Name: "coordinator", Command: "/bin/shim", Args: []string{"a", "b"}, Env: map[string]string{"K": "v"}}},
-			`{"mcp_servers":{"coordinator":{"args":["a","b"],"command":"/bin/shim","env":{"K":"v"},"tool_timeout_sec":2160}}}`,
+			`{"coordinator":{"args":["a","b"],"command":"/bin/shim","env":{"K":"v"},"tool_timeout_sec":2160}}`,
 		},
-		{"stdio without args or env", harness.Spec{MCP: &harness.MCPServer{Name: "agent", Command: "/bin/shim"}}, `{"mcp_servers":{"agent":{"args":[],"command":"/bin/shim","tool_timeout_sec":2160}}}`},
-		{"only mcp tools turns web search off", harness.Spec{AllowedTools: []string{"mcp__agent__react"}}, `{"mcp_servers":{},"tools":{"web_search":false}}`},
-		{"no tools turns web search off", harness.Spec{AllowedTools: []string{""}}, `{"mcp_servers":{},"tools":{"web_search":false}}`},
-		{"a builtin tool keeps web search", harness.Spec{AllowedTools: []string{"shell"}}, `{"mcp_servers":{}}`},
+		{"stdio without args or env", harness.Spec{MCP: &harness.MCPServer{Name: "agent", Command: "/bin/shim"}}, `{"agent":{"args":[],"command":"/bin/shim","tool_timeout_sec":2160}}`},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
-			b, err := json.Marshal(config(c.spec))
+			b, err := json.Marshal(config(c.spec)["mcp_servers"])
 			if err != nil {
 				t.Fatal(err)
 			}
 			if string(b) != c.want {
-				t.Errorf("config = %s\nwant     %s", b, c.want)
+				t.Errorf("servers = %s\nwant      %s", b, c.want)
 			}
 		})
+	}
+}
+
+func TestWebSearchGoesWithTheOtherTools(t *testing.T) {
+	t.Parallel()
+	for name, c := range map[string]struct {
+		allowed []string
+		want    any
+	}{
+		"nothing is limited": {},
+		"only mcp tools":     {[]string{"mcp__agent__react"}, false},
+		"no tools":           {[]string{""}, false},
+		"a tool of its own":  {[]string{"shell"}, nil},
+	} {
+		if got := config(harness.Spec{AllowedTools: c.allowed})["tools"].(map[string]any)["web_search"]; got != c.want {
+			t.Errorf("%s: web search is %v, want %v", name, got, c.want)
+		}
 	}
 }
 

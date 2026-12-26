@@ -210,7 +210,9 @@ func hasBuiltin(ts []string) bool {
 	return false
 }
 
-// config gives the session only our MCP server, never the account's own, and no web search when tools are limited.
+// config gives the session only our MCP server, never the account's own, and no web search when tools are limited. Two of
+// Codex's own tools it never has: one sleeps for up to 12 hours, in a turn that no message reaches, and one asks the
+// person past ask_user, which reaches the chat and the Inbox.
 func config(s harness.Spec) map[string]any {
 	servers := map[string]any{}
 	if s.MCP != nil {
@@ -229,11 +231,11 @@ func config(s harness.Spec) map[string]any {
 		}
 		servers[s.MCP.Name] = srv
 	}
-	cfg := map[string]any{"mcp_servers": servers}
+	tools := map[string]any{"experimental_request_user_input": map[string]any{"enabled": false}}
 	if s.AllowedTools != nil && !hasBuiltin(s.AllowedTools) {
-		cfg["tools"] = map[string]any{"web_search": false}
+		tools["web_search"] = false
 	}
-	return cfg
+	return map[string]any{"mcp_servers": servers, "features": map[string]any{"sleep_tool": false}, "tools": tools}
 }
 
 type proc struct {

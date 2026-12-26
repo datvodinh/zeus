@@ -36,4 +36,14 @@ func TestAWorkerReachesTheBucketThroughTheBroker(t *testing.T) {
 		got, err := os.ReadFile(filepath.Join(mnt, "p_relay", "hello.txt"))
 		return err == nil && string(got) == "HELLO"
 	})
+
+	// An rclone that is killed leaves its mount behind, dead. The worker mounts again by itself.
+	if out, err := exec.Command("pkill", "-KILL", "-f", mnt+" --read-only").CombinedOutput(); err != nil {
+		t.Fatalf("kill the worker's rclone: %v %s", err, out)
+	}
+	bucket.Put(t, keys.Prefix+"p_relay/after.txt", []byte("AGAIN"))
+	stack.Eventually(t, time.Minute, "a new file, once the rclone was killed", func() bool {
+		got, err := os.ReadFile(filepath.Join(mnt, "p_relay", "after.txt"))
+		return err == nil && string(got) == "AGAIN"
+	})
 }

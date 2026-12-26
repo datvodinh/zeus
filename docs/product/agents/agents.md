@@ -73,8 +73,10 @@ What the daemon gives every worker (`worker/daemon/workplace`):
 - **Its own ask and artifact tools off.** Claude Code runs get `--disallowedTools` with `AskUserQuestion` and its
   artifact tools (`Artifact`, `ArtifactComments`, `ArtifactData`, `ArtifactCheck`), which are also taken out of a
   run's tool list, so a question goes through `ask_user` and reaches the chat and the Inbox, and a page or a report is
-  published with `artifact_publish`, never to claude.ai on the account the computer signed in with. Codex, OpenCode,
-  Gemini CLI and Grok Build expose no question tool over their protocols; they use `ask_user` like any MCP tool.
+  published with `artifact_publish`, never to claude.ai on the account the computer signed in with. Codex runs have
+  neither Codex's own questions nor its sleep ([harnesses.md](../infrastructure/harnesses.md#the-five-clis)).
+  OpenCode, Gemini CLI and Grok Build expose no question tool over their protocols; they use `ask_user` like any MCP
+  tool.
 - **Its own memory off.** Claude Code runs get `CLAUDE_CODE_DISABLE_AUTO_MEMORY=1`, so nothing lands in the machine's
   `~/.claude`; Gemini CLI has `save_memory` excluded; Codex memories are off by default. Project memory lives only in the project's repository, with its index in the records ([coordinator.md](coordinator.md#project-memory)).
 - **The agent MCP tools** (`daemon mcp`, `worker/daemon/mcp/tools.go`): `post_progress` (checklist),
