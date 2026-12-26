@@ -169,7 +169,8 @@ keeps its name for VoiceOver and the tests.
   `TransitionTests` walks these moves with a probe that notes in every frame which bars are on screen
   (`Services/ChromeProbe.swift`), and fails on a bar that blinks, ends wrong or comes late. The probe also follows the
   chat: how long it stood away from its end as it opened (`ChatGestureTests`), its way with the keyboard
-  (`KeyboardRideTests`), and whether the ones you left are gone from memory (`ThreadOpenTests`).
+  (`KeyboardRideTests`), how it makes room for steps you open and for a question's card (`StepsTests`,
+  `QuestionTests`), and whether the ones you left are gone from memory (`ThreadOpenTests`).
 - **Web** (`app/PhoneTabs.tsx`, `app/phoneRoutes.tsx`): the same tabs and pages, drawn by the web. Pages move with
   view transitions (`lib/router.ts`), and a swipe from the edge goes back (`useEdgeBack`).
 

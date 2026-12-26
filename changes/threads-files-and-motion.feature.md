@@ -7,6 +7,7 @@
 - The messages of a chat move as one page. An answer comes out from under the line that says what the agent does and
   takes the others up with it; one of more than a few lines pushed them away in a jump and lay over that line. A message
   you delete, Undo and a line you unfold move the rest in one go.
+- When an agent asks you something, the messages make room for its card in one move. They jumped.
 - A long chat opens at its last message. On the iPhone it opened a little above it and jumped there.
 - The button to the newest message takes you there in one smooth move, also from far up. It says New for something new
   alone, and no longer when an agent only stops working.
