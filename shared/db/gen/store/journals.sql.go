@@ -96,19 +96,23 @@ func (q *Queries) AdvanceJournal(ctx context.Context, arg AdvanceJournalParams) 
 	return result.RowsAffected(), nil
 }
 
-const answerCall = `-- name: AnswerCall :exec
-UPDATE agent_calls SET answer = $3 WHERE agent = $1 AND id = $2
+const answerCall = `-- name: AnswerCall :one
+UPDATE agent_calls SET answer = coalesce(answer, $1::jsonb)
+WHERE agent = $2 AND id = $3 RETURNING answer
 `
 
 type AnswerCallParams struct {
+	Answer []byte
 	Agent  string
 	ID     string
-	Answer []byte
 }
 
-func (q *Queries) AnswerCall(ctx context.Context, arg AnswerCallParams) error {
-	_, err := q.db.Exec(ctx, answerCall, arg.Agent, arg.ID, arg.Answer)
-	return err
+// The first answer counts, and comes back: another one, of a project's side that was killed, may have been on its way.
+func (q *Queries) AnswerCall(ctx context.Context, arg AnswerCallParams) ([]byte, error) {
+	row := q.db.QueryRow(ctx, answerCall, arg.Answer, arg.Agent, arg.ID)
+	var answer []byte
+	err := row.Scan(&answer)
+	return answer, err
 }
 
 const answerWaits = `-- name: AnswerWaits :one

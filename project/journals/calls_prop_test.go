@@ -10,6 +10,7 @@ import (
 	"math/rand/v2"
 	"runtime"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -62,28 +63,34 @@ func (o *office) start() {
 	}
 	o.life, o.kill = context.WithCancel(bg)
 	o.s = service(o.pool, o)
-	o.s.q = store.New(mortal{o.pool, o.life})
+	way := time.Duration(rapid.SampledFrom([]int{0, 5}).Draw(o.T, "way")) * time.Millisecond
+	o.s.q = store.New(mortal{o.pool, o.life, way})
 }
 
-// mortal are the records as a project's side has them until it is killed: whatever it was about to do then, it does not.
+// mortal are the records as a project's side has them until it is killed: whatever it was about to do then, it does not. What
+// came of a call is on its way there for a while, and arrives also when its sender is killed meanwhile.
 type mortal struct {
 	store.DBTX
 	life context.Context
+	way  time.Duration
 }
 
-func (m mortal) alive() store.DBTX {
+func (m mortal) alive(sql string) store.DBTX {
 	if m.life.Err() != nil {
 		runtime.Goexit()
+	}
+	if strings.Contains(sql, "SET answer") {
+		time.Sleep(m.way)
 	}
 	return m.DBTX
 }
 
 func (m mortal) Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error) {
-	return m.alive().Exec(ctx, sql, args...)
+	return m.alive(sql).Exec(ctx, sql, args...)
 }
 
 func (m mortal) QueryRow(ctx context.Context, sql string, args ...any) pgx.Row {
-	return m.alive().QueryRow(ctx, sql, args...)
+	return m.alive(sql).QueryRow(ctx, sql, args...)
 }
 
 // rest waits until no call is carried out any more, also for those who stopped waiting.
@@ -203,6 +210,11 @@ func TestACallIsCarriedOutOnce(t *testing.T) {
 				}
 				o.mu.Unlock()
 				o.write(&pb.AgentLine{})
+				if rapid.Bool().Draw(rt, "kill") {
+					time.Sleep(time.Duration(rapid.IntRange(0, 8).Draw(rt, "soon")) * time.Millisecond)
+					o.start()
+					o.ask(c.id, c.line, time.Minute)
+				}
 			case "ask":
 				if len(calls) == 0 {
 					continue
