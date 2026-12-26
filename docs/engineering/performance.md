@@ -229,19 +229,31 @@ A chat of 60 messages, half of them answers of 1,100 to 1,900 characters with li
 ### The Mac's chats beside Claude's (2026-12-27)
 
 The table above was measured with the app in the background, where nothing answers the pointer. In front, with the
-pointer over the chat, 1.31.0 fell far behind. The same MacBook, window and chats, swipes of the same synthetic wheel
-with their glide, the app in front, three runs of 9 s each:
+pointer over the chat, 1.31.0 fell far behind. The same MacBook with a display of 120 frames a second, the same window
+and chats, the same synthetic wheel, the apps in turns with a fresh start each time, three rounds:
 
-| | Frames a second | Late frames | Processor while scrolling | The window server's |
+| Single swipes with their glide | Frames a second | Late frames | Processor while scrolling | The window server's |
 | --- | --- | --- | --- | --- |
-| 1.31.0 | 54 | 81 to 86% | 57% | |
-| Now | 98 | 7 to 9% | 28% | 52% |
-| Claude's desktop app | 99 | 9 to 11% | 39% | 48% |
+| 1.31.0 | 55 | 81 to 83% | 55% | 43% |
+| Now | 101 | 6 to 8% | 28% | 56% |
+| Claude's desktop app | 99 | 10% | 39% | 50% |
+
+These frames were counted in a recording of the screen, and the recording takes its own part of every frame. This is
+what the display showed without one, as Instruments' Animation Hitches lists it:
+
+| | Pictures a second | Late | The window server's work for one | The graphics chip's |
+| --- | --- | --- | --- | --- |
+| Five swipes in a row, now | 116 | 3 to 4% | 1.9 ms | 1.2 ms |
+| Claude's desktop app | 118 | 1 to 2% | 2.5 ms | 2.2 ms |
+| Slow drags, now | 116 | 1 to 10% | 2.4 ms | 1.4 ms |
+| Claude's desktop app | 117 | 0 to 4% | 2.5 ms | 2.2 ms |
 
 | From the press of a project's row to its whole chat | 1.31.0 | Now | Claude's desktop app |
 | --- | --- | --- | --- |
-| One you were in lately | 370 to 438 ms, after you let go | 57 ms, with the pane open 69 ms | 66 ms |
-| Its first time after a start | | 395 ms | 400 to 600 ms |
+| One you were in lately | 370 to 438 ms, after you let go | 56 ms | 67 ms |
+| With its list of threads beside it | | 68 ms | |
+| With a thread beside it | 490 ms | 150 ms | |
+| Its first time after a start | | 95 ms to its words, 383 ms until all stands | 400 to 600 ms |
 
 What had cost the frames, the largest first:
 
@@ -255,6 +267,9 @@ What had cost the frames, the largest first:
   nothing be found on it (`Quiet`).
 - **A card's edge** was a line over it with a mask, and each card was cut round. The edge is a shape under the fill now,
   and a card of words is not cut (`Card`).
+- **Buttons in rows.** Each of SwiftUI's own buttons that comes into view makes the window go through its toolbar, its
+  menus and the menu bar, 4 ms each time. A row has light buttons, which leave that out (`Light`). A page that scrolls by
+  itself went from 112 to 118 frames a second, and swipes take 31% of the processor and not 38%.
 
 What had cost the time to a chat:
 
@@ -264,12 +279,21 @@ What had cost the time to a chat:
 - **The whole window was drawn again**, because its root read which project is open. Only the parts that show it do now.
 - **The row waited for the button to come up.** It opens as you press.
 
-What did not help: leaving out any single part of a row; shifting the page ourselves by what each event of the wheel
-says, which gave 101 frames a second and moved the page twice in the same frame, because AppKit's own glide goes on.
+What did not help:
+
+- Leaving out any single part of a row.
+- Shifting the page ourselves by what each event of the wheel says. It gave 101 frames a second and moved the page twice
+  in the same frame, because AppKit's own glide goes on.
+- Keeping every row of a chat built. A page that scrolls by itself is more even then, but real swipes fell to 78 frames a
+  second with twice the processor, and a long chat takes half a second to open.
 
 For the next measurement:
 
 - In front, the pointer over the page, with the pointer colors of whoever complains.
+- Count what the display showed, without a recording of the screen: `xctrace record --template 'Animation Hitches'`, then
+  `xctrace export` of `hitches-frame-lifetimes`, whose ends are the pictures, and of `hitches-renders` and `hitches-gpu`
+  for what they cost. In a recording of the screen this app was 4 frames a second behind Claude's in swipes and 17 in a
+  slow drag. Without one it is 2 and 1.
 - Nothing may read the app's accessibility tree before: SwiftUI keeps it up to date from then on, which costs 4 frames a
   second and 9 points of the processor.
 - A wheel whose events come from a program is sent a little before or after a frame. About every twelfth frame is late
