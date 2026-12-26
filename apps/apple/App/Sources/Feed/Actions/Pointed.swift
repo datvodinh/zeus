@@ -3,6 +3,9 @@ import SwiftUI
 @MainActor
 @Observable
 final class Pointed {
+    /// A button of the mouse goes down now, so what lies under it is met even while the page moves.
+    static var pressed = false
+
     private(set) var shown = false
     private(set) var met = false
     @ObservationIgnored private var over = false
@@ -21,7 +24,7 @@ final class Pointed {
 
     private func turns(_ stand: FeedStand?) {
         let here = over || overTools
-        if here, stand?.flows != true { meets() }
+        if here, stand?.flows != true || Self.pressed { meets() }
         soon?.cancel()
         soon = nil
         guard here != shown else { return }
