@@ -321,7 +321,7 @@ public final class Client {
     private func flush() async -> Duration {
         let changed = dirty
         dirty = []
-        let due = views.due { changed.contains($0.stream) }
+        let due = views.due { $0.isOld($1, after: changed) }
         let core = core
         let began = ContinuousClock.now
         let built = await Task.detached(priority: .userInitiated) {

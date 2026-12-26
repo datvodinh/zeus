@@ -8,6 +8,8 @@ public struct Recent<Key: Hashable, Value> {
 
     public var count: Int { young.count + old.count }
 
+    public var all: [Key: Value] { young.merging(old) { new, _ in new } }
+
     public subscript(key: Key) -> Value? {
         mutating get {
             if let value = young[key] { return value }

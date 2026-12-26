@@ -67,6 +67,14 @@ enum ViewKey: Hashable, Sendable {
         }
     }
 
+    /// Whether what was built is old once these streams have changed. A thread's record and its pull requests come on its
+    /// project's chat too, also when nobody watches the thread.
+    func isOld(_ built: BuiltView, after changed: Set<String>) -> Bool {
+        if changed.contains(stream) { return true }
+        guard case .thread(let view) = built else { return false }
+        return view.thread.map { changed.contains(Streams.chat($0.project)) } ?? true
+    }
+
     func build(_ core: Core) -> BuiltView {
         switch self {
         case .chat(let project): .chat(core.chat(project: project))
