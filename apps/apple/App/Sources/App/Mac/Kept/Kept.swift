@@ -1,0 +1,99 @@
+#if os(macOS)
+    import ClientKit
+    import DesignSystem
+    import SwiftUI
+
+    /// A page that is kept (`KeptPages`), at its place in the window. It goes on under the bars.
+    struct Kept<Page: KeptPage>: View {
+        @Environment(AppModel.self) private var model
+        @Environment(Client.self) private var client
+        @Environment(Nav.self) private var nav
+        @Environment(\.online) private var online
+        @Environment(\.connecting) private var connecting
+        @Environment(\.covered) private var covered
+        let pages: KeptPages<Page>
+        /// How far below its place a page starts that was not open yet.
+        var from: CGFloat = 0
+        let page: (Around) -> Page
+
+        var body: some View {
+            GeometryReader { room in
+                let (top, bottom) = (room.safeAreaInsets.top, room.safeAreaInsets.bottom)
+                let around = Around(top: top, bottom: bottom, online: online, connecting: connecting, model: model, client: client, nav: nav)
+                KeptRoom(page: covered ? nil : page(around), pages: pages, from: from).padding(.top, -top).padding(.bottom, -bottom)
+            }
+        }
+    }
+
+    /// What a kept page needs from the window. Out of it nothing is handed down to the page, so it says all of this itself.
+    struct Around: ViewModifier {
+        /// How far the window's bars reach over it.
+        let top: CGFloat
+        let bottom: CGFloat
+        let online: Bool
+        let connecting: Bool
+        let model: AppModel
+        let client: Client
+        let nav: Nav
+        var since = Date()
+
+        func body(content: Content) -> some View {
+            content
+                .steady()
+                .safeAreaPadding(.top, top)
+                .safeAreaPadding(.bottom, bottom)
+                .modifier(ComesAsOne(since: since))
+                .environment(\.online, online)
+                .environment(\.connecting, connecting)
+                .environment(model)
+                .environment(client)
+                .environment(nav)
+                .modifier(AppStyle())
+        }
+
+        func looks(like other: Self) -> Bool {
+            top == other.top && bottom == other.bottom && online == other.online && connecting == other.connecting
+        }
+    }
+
+    private struct KeptRoom<Page: KeptPage>: NSViewRepresentable {
+        /// None while it is covered: the same page can stand twice in the pane, and only what shows has it.
+        let page: Page?
+        let pages: KeptPages<Page>
+        let from: CGFloat
+
+        func makeNSView(context: Context) -> Room { Room() }
+
+        func updateNSView(_ room: Room, context: Context) { if let page { pages.shows(page, in: room, from: from) } }
+
+        func sizeThatFits(_ proposal: ProposedViewSize, nsView: Room, context: Context) -> CGSize? { proposal.replacingUnspecifiedDimensions() }
+
+        static func dismantleNSView(_ room: Room, coordinator: ()) { room.empties() }
+    }
+
+    struct MacChat: KeptPage {
+        let id: String
+        var around: Around
+
+        var body: some View { ChatPage(project: id).modifier(TopFade()).modifier(around) }
+    }
+
+    /// A thread in the pane.
+    struct MacThread: KeptPage {
+        let id: String
+        var around: Around
+
+        var body: some View {
+            ThreadPage(id: id)
+                .environment(\.barPlace, .pane)
+                .environment(\.ground, .pane)
+                .environment(\.slim, true)
+                .modifier(around)
+        }
+    }
+
+    extension EnvironmentValues {
+        /// The threads that stay as they were beside the chats.
+        @Entry var threads: KeptPages<MacThread>?
+    }
+#endif

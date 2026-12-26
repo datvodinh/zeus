@@ -1,0 +1,134 @@
+#if os(macOS)
+    import AppRules
+    import DesignSystem
+    import QuartzCore
+    import SwiftUI
+
+    /// A page that stays as it was while you are elsewhere, so going back to it builds nothing.
+    @MainActor
+    protocol KeptPage: View {
+        var id: String { get }
+        var around: Around { get set }
+    }
+
+    /// The pages you were in last, each in a view of its own. Only the one you are in is in the window. The others keep all
+    /// they drew and take no work, and a page you go back to is there in the next picture.
+    @MainActor
+    final class KeptPages<Page: KeptPage> {
+        private static var leaves: String { "leaves" }
+
+        @MainActor
+        private final class One {
+            private(set) var page: Page
+            let host: NSHostingView<Page>
+            /// A page says Today and Yesterday, so one from another day is made anew.
+            let day: Date
+
+            init(_ page: Page, on day: Date) {
+                self.page = page
+                self.day = day
+                host = NSHostingView(rootView: page)
+                host.sizingOptions = []
+                host.safeAreaRegions = []
+            }
+
+            func takes(_ next: Page) {
+                page = next
+                host.rootView = next
+            }
+        }
+
+        private var last = LastPages<String>()
+        private var all: [String: One] = [:]
+
+        func shows(_ next: Page, in room: Room, from: CGFloat) {
+            let (old, today) = (room.front, Calendar.current.startOfDay(for: Date()))
+            last.forgets { all[$0]?.page.around.client !== next.around.client || all[$0]?.day != today }
+            last.goes(to: next.id)
+            guard let one = all[next.id], one.page.around.client === next.around.client, one.day == today || one.host === old else {
+                let new = One(next, on: today)
+                all[next.id] = new
+                opens(new.host, under: old, in: room, from: from)
+                return
+            }
+            if one.host !== old || one.host.superview !== room {
+                one.takes(next)
+                returns(one.host, in: room)
+            } else if !next.around.looks(like: one.page.around) {
+                var next = next
+                next.around.since = one.page.around.since
+                one.takes(next)
+            }
+        }
+
+        /// It lies over the others at once. They leave the window when it has been drawn.
+        private func returns(_ host: NSView, in room: Room) {
+            host.layer?.removeAnimation(forKey: Self.leaves)
+            room.stands(host, .above)
+            tidies(room)
+        }
+
+        /// It takes its place under the one that was there, which fades away over it.
+        private func opens(_ host: NSView, under old: NSView?, in room: Room, from: CGFloat) {
+            guard let old, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
+                room.stands(host, .above)
+                tidies(room)
+                return
+            }
+            room.stands(host, .below)
+            CATransaction.begin()
+            CATransaction.setCompletionBlock { [weak self] in MainActor.assumeIsolated { self?.tidies(room) } }
+            let fade = Self.moves("opacity", from: 1, to: 0)
+            fade.fillMode = .forwards
+            fade.isRemovedOnCompletion = false
+            old.layer?.add(fade, forKey: Self.leaves)
+            let comes = Self.moves("position.y", from: from, to: 0)
+            comes.isAdditive = true
+            host.layer?.add(comes, forKey: nil)
+            CATransaction.commit()
+        }
+
+        private func tidies(_ room: Room) {
+            Task {
+                try? await Task.sleep(for: .milliseconds(50))
+                room.clears()
+                let stay = Set(last.keys)
+                all = all.filter { stay.contains($0.key) }
+            }
+        }
+
+        private static func moves(_ what: String, from: CGFloat, to: CGFloat) -> CASpringAnimation {
+            let moves = CASpringAnimation(perceptualDuration: Spring.settle.duration, bounce: 0)
+            moves.keyPath = what
+            moves.fromValue = from
+            moves.toValue = to
+            moves.duration = moves.settlingDuration
+            return moves
+        }
+    }
+
+    /// Where the page stands. While another leaves over it, only the one that stays takes the pointer.
+    final class Room: NSView {
+        private(set) weak var front: NSView?
+
+        override var isFlipped: Bool { true }
+
+        override func hitTest(_ point: NSPoint) -> NSView? {
+            if let page = Quiet.now?.page, let front, page.isDescendant(of: front) { return frame.contains(point) ? page : nil }
+            return front?.hitTest(convert(point, from: superview))
+        }
+
+        override func accessibilityChildren() -> [Any]? { front.map { NSAccessibility.unignoredChildren(from: [$0]) } }
+
+        func stands(_ view: NSView, _ place: NSWindow.OrderingMode) {
+            front = view
+            view.frame = bounds
+            view.autoresizingMask = [.width, .height]
+            addSubview(view, positioned: place, relativeTo: nil)
+        }
+
+        func clears() { for view in subviews where view !== front { view.removeFromSuperview() } }
+
+        func empties() { for view in subviews { view.removeFromSuperview() } }
+    }
+#endif

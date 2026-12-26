@@ -8,8 +8,7 @@ struct DeskMain: View {
     @Environment(Nav.self) private var nav
     @State private var way = Way()
     #if os(macOS)
-        @State private var chats = KeptChats()
-        @State private var top: CGFloat = 52
+        @State private var chats = KeptPages<MacChat>()
     #endif
 
     var body: some View {
@@ -18,13 +17,6 @@ struct DeskMain: View {
             page(from: way.sign * 10).modifier(ComesAsOne()).zIndex(-Double(way.turns)).id(key).transition(Takeover(from: way.sign * 10, covers: true))
         }
         .animation(.settle, value: key)
-        #if os(macOS)
-            .onGeometryChange(for: CGFloat.self) {
-                $0.safeAreaInsets.top
-            } action: {
-                top = $0
-            }
-        #endif
     }
 
     private var chat: String? { nav.chat(of: model.projects) }
@@ -50,7 +42,7 @@ struct DeskMain: View {
         case .projects:
             if let chat {
                 #if os(macOS)
-                    MacChats(project: chat, kept: chats, top: top, from: from).modifier(ChatAround(project: chat))
+                    Kept(pages: chats, from: from) { MacChat(id: chat, around: $0) }.modifier(ChatAround(project: chat))
                 #else
                     ChatScreen(project: chat).modifier(TopFade())
                 #endif
