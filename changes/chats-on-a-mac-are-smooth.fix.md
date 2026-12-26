@@ -6,3 +6,5 @@
   were built again each time, which took almost half a second.
 - On a Mac a project opens as you press its row, not only as you let go.
 - On a Mac the pointer has the right shape for what lies under it when a page has stopped.
+- A project with many threads is quicker. At every change in its chat the app had worked out the short line of each of
+  its threads anew.
