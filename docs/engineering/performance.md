@@ -282,6 +282,10 @@ What had cost the time to a chat:
   change of its chat, 0.1 to 2 ms each. Now it is worked out only where it is shown, and 2 to 20 times as fast
   (`Preview`, `ThreadIs`). In a project with many threads every app gains by it.
 - **The whole window was drawn again**, because its root read which project is open. Only the parts that show it do now.
+  Every row of a thread read where you are too, and all of them were drawn again wherever you went (`ThreadRow`).
+- **The page was gone through once more** half a second after it opened, 16 to 20 ms: its rows look then where they are,
+  and a value of the environment told them so, which every view of the page is looked through for (`Looks`). And a
+  project's list of files was written to disk again though nothing in it had changed, 8 ms. Both cost every app.
 - **The row waited for the button to come up.** It opens as you press.
 
 What did not help:
