@@ -32,6 +32,7 @@ final class FeedStand {
     private var laidMs = 0
     private var folds = 0 { didSet { onFold?(folds) } }
     private var led = Date.distantPast
+    private var went = Date.distantPast
     private var stray: Task<Void, Never>?
     weak var glide: Glide?
     #if os(iOS)
@@ -48,6 +49,9 @@ final class FeedStand {
     var rests: Bool { FeedLaying.rests(sinceOpenMs: sinceOpenMs, sinceLaidMs: sinceOpenMs - laidMs) }
 
     var rides: Bool { FeedLaying.rides(ends: ends, moving: moving, still: still, rests: rests) }
+
+    /// It opens, you scroll, or its rows are on their way: what lies under the pointer is only passing by.
+    var flows: Bool { moving || !rests || Date().timeIntervalSince(went) < FeedArrivals.arrives }
 
     var follows: Bool { FeedLaying.follows(near: near, moving: moving, still: still, sinceOpenMs: sinceOpenMs) }
 
@@ -104,12 +108,16 @@ final class FeedStand {
     func moves(_ phase: ScrollPhase) -> Bool {
         moving = phase == .tracking || phase == .interacting || phase == .decelerating
         if phase == .interacting { touched = true }
+        if phase == .animating { goes() }
         guard moving, !whole.isEmpty else { return false }
         fill()
         for shows in whole.values { shows() }
         whole = [:]
         return true
     }
+
+    /// Its rows, or all of it, start on a way.
+    func goes() { went = Date() }
 
     /// The app is about to bring a row on screen that you asked for.
     func leads() {

@@ -31,7 +31,7 @@ public struct FeedArrivals: Sendable {
     /// How long the rows wait for one that is not laid out, in seconds.
     public static let patience = 0.12
     /// After this long the rows have arrived, whatever they went for.
-    private static let arrives = 0.6
+    public static let arrives = 0.6
     private static let turn = 0.008
 
     private var seen: Set<String>?

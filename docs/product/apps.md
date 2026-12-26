@@ -345,7 +345,7 @@ open them (`ThreadMade`).
 ### Messages
 
 Holding a message, or a right click, opens its menu; under a pointer React, Reply, Copy and More stand beside it, or
-over the corner of what can fill the width: an agent's plain words, and any message in the pane (`feed/actions`,
+over the corner of what can fill the width: an agent's plain words, and an answer in the pane (`feed/actions`,
 `Feed/Actions`). It has five reactions, then Reply, Copy, Edit (yours), Forward and Delete. On the iPhone a swipe to the
 right replies too. A reply, an edit and a line of a file stand in the box above your words.
 Forward opens a sheet with the project's threads. Reactions, "Edited" and who it was forwarded to stand under the

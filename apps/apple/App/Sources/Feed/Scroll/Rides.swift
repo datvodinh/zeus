@@ -90,6 +90,7 @@ struct Rides: ViewModifier {
                 ChromeProbe.shared.note("slid \(Int(start.ride.way)) at \(stand.sinceOpenMs)")
             }
         #endif
+        stand.goes()
         starts += 1
         let mine = starts
         withAnimation(start.animation, completionCriteria: .logicallyComplete) {
