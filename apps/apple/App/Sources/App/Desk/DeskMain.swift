@@ -12,9 +12,14 @@ struct DeskMain: View {
     #endif
 
     var body: some View {
+        let _ = noted("main")
         let way = way.turned(to: at)
         ZStack {
-            page(from: way.sign * 10).modifier(ComesAsOne()).zIndex(-Double(way.turns)).id(key).transition(Takeover(from: way.sign * 10, covers: true))
+            page(from: way.sign * 10)
+                .modifier(ComesAsOne())
+                .zIndex(-Double(way.turns))
+                .id(without("group") ? key + " loose" : key)
+                .transition(Takeover(from: way.sign * 10, covers: true, grouped: !without("group")))
         }
         .animation(.settle, value: key)
     }
@@ -74,15 +79,23 @@ struct ComesAsOne: ViewModifier {
     }
 }
 
+/// Trial only: the group can be left out.
+private struct Grouped: ViewModifier {
+    let on: Bool
+
+    func body(content: Content) -> some View { if on { content.compositingGroup() } else { content } }
+}
+
 struct Takeover: Transition {
     var from: CGFloat = 0
     var covers = false
+    var grouped = true
 
     func body(content: Content, phase: TransitionPhase) -> some View {
         let leaves = phase == .didDisappear
         let comes = phase == .willAppear
         content
-            .compositingGroup()
+            .modifier(Grouped(on: grouped))
             .offset(y: comes ? from : 0)
             .opacity(leaves || comes && !covers ? 0 : 1)
             .allowsHitTesting(!leaves)

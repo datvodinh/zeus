@@ -4,7 +4,7 @@ import SwiftUI
 struct TopFade: ViewModifier {
     func body(content: Content) -> some View {
         #if os(macOS)
-            content.scrollEdgeEffectHidden(true, for: .all).overlay(alignment: .top) { TopShade().ignoresSafeArea(edges: .top) }
+            content.scrollEdgeEffectHidden(true, for: .all).overlay(alignment: .top) { if !without("shade") { TopShade().ignoresSafeArea(edges: .top) } }
         #else
             content.scrollEdgeEffectHidden(Kit.wide, for: .all)
         #endif
