@@ -41,13 +41,17 @@ struct FeedScroll<Content: View>: View {
             .defaultScrollAnchor(unfolding > 0 ? .top : .bottom, for: .sizeChanges)
             .defaultScrollAnchor(.bottom, for: .alignment)
             .scrollDismissesKeyboard(.immediately)
-            .onScrollPhaseChange { _, now in
-                stand.moves(now)
+            .onScrollPhaseChange { was, now in
+                if stand.moves(now), stand.left > 1 { proxy.scrollTo("bottom", anchor: .bottom) }
+                #if os(macOS)
+                    if was == .animating { stand.keeps(arrives: true) }
+                #endif
                 if now == .interacting { held = nil }
             }
             .onScrollGeometryChange(for: FeedGeometry.self) {
                 FeedGeometry($0)
             } action: { was, now in
+                stand.page = now.page
                 settle(proxy)
                 if was.wide > 0, was.wide != now.wide { hold() }
                 if held.map({ $0 > Date() }) ?? false {
@@ -89,7 +93,7 @@ struct FeedScroll<Content: View>: View {
                 }
             }
             .onChange(of: last) { _, _ in
-                if stand.near { withAnimation(stand.left > 2 ? .settle : nil) { proxy.scrollTo("bottom", anchor: .bottom) } }
+                if stand.near { withAnimation(stand.ends ? nil : .settle) { proxy.scrollTo("bottom", anchor: .bottom) } }
             }
             .onChange(of: sent) { _, now in if !now.isEmpty, !stand.near { toBottom(proxy) } }
             .modifier(
@@ -114,7 +118,7 @@ struct FeedScroll<Content: View>: View {
     }
 
     @ViewBuilder private var page: some View {
-        let column = column.pinned { !$0.unfolds }
+        let column = column.unpinned().coordinateSpace(.named(FeedStand.column)).pins { !$0.unfolds }
         #if os(iOS)
             ZStack(alignment: .bottom) {
                 FeedFloor(stand: stand)
@@ -134,7 +138,6 @@ struct FeedScroll<Content: View>: View {
                 .padding(.bottom, pane ? 16 : Kit.pick(4, pad: 12, mac: 12))
             Color.clear.frame(height: 1).id("bottom")
         }
-        .coordinateSpace(.named(FeedStand.column))
         .background(ScrollHook(stand: stand).frame(width: 0, height: 0).accessibilityHidden(true))
         .frame(maxWidth: Kit.wide && !slim ? 776 : .infinity)
         .frame(maxWidth: .infinity)
@@ -169,12 +172,12 @@ struct FeedScroll<Content: View>: View {
         stand.stands(left: now.left, rose: rose)
         stand.returns { if reveal == nil { proxy.scrollTo("bottom", anchor: .bottom) } }
         if stand.near, fresh { withAnimation(.settle) { fresh = false } }
-        let away = !stand.near && (fresh || FeedLaying.far(left: now.left, room: now.room))
+        let away = !stand.near && (fresh || FeedLaying.far(left: stand.left, room: now.room))
         if away != far { withAnimation(.settle) { far = away } }
     }
 
     private func toBottom(_ proxy: ScrollViewProxy) {
-        stand.ends()
+        stand.goesToItsEnd()
         opening += 1
         withAnimation(.settle) {
             far = false

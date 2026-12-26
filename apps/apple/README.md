@@ -124,10 +124,15 @@ and a screen is built from the parts below.
 - A question (`Question/`) is one view for the chat, the thread, the Inbox and the menu bar; an answer waits in
   `Answers` for its five seconds of Undo.
 - **Moves** are in `Scroll/`. `FeedStand` knows whether you are at the end. The page keeps it, so it may hold bindings
-  of the page and never its view, or each page you left would stay in memory. `Rides` moves the rows up as one page when
-  something comes in at the end or the box grows, in place of a scroll that jumps. While they ride, the page and each
-  row take their new places at once (`pinned`), or a change you make with an animation would move them twice. A fold is
-  the exception: it carries `Transaction.unfolds`, and the page makes room for it in the same movement. `Glide` is the
+  of the page and never its view, or each page you left would stay in memory. `Rides` moves the rows as one page when
+  something comes, goes or grows, in place of a scroll that jumps. `Arrivals` starts them together, once what came is
+  laid out; how far and how long they go is `FeedRide` and `FeedArrivals` in `AppRules`. A row that came is drawn
+  through a window (`Slot`), so it never shows over what stands under it, and one longer than the page is laid out as
+  its last page first (`Ending`). While they ride, the page and each row take their new places at once (`pinned`), or a
+  change you make with an animation would move them twice. The rows read their places in the column's own coordinate
+  space, and that has to be inside the part that is pinned: SwiftUI animates its size too. A fold is the exception: it
+  carries `Transaction.unfolds`, and the page makes room for it in the same movement. On a Mac `FeedStand.keeps` holds
+  the page at its end after each layout, since SwiftUI forgets the second of two changes in two frames. `Glide` is the
   round button's way to the end: the page looks for its end behind a picture of where you were, then the picture and the
   end pass by together, played by Core Animation, so the way is as smooth from a thousand messages up as from one.
 - The box (`Box/`) is one view for a chat, a thread, a file and an artifact. It rides the keyboard with the keyboard's

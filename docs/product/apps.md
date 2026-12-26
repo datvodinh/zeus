@@ -260,11 +260,25 @@ Opening a chat or a thread shows its end, and it stays there while you are there
 the keyboard rises, while a column opens beside it, or when the window changes its width (`useStickToBottom` on the
 web). In Swift a feed of up to 24 rows is laid out whole, and a longer one is a single lazy stack, its end included
 (`FeedLaying` in `AppRules`, `FeedStack`): what you read stands still on the way up and when a message comes in. The
-rules of the rest are in `Feed/Scroll`: `FeedStand` knows where you are, `Rides` moves the rows as one page when
-something comes in at the end or a message goes, and `Glide` moves the feed itself to its end from the round button.
-From far up it first looks for the end, behind a picture of the page you leave: a lazy stack only guesses where its end
-is until the last rows are drawn. The button says New once there is more to read than when you left the end: a message,
-a step, a thread. An agent that starts or stops working is nothing new (`Turn.size`, `sizeOf` in `feed/rows.ts`).
+rules of the rest are in `Feed/Scroll`: `FeedStand` knows where you are, `Rides` moves the rows, and `Glide` moves the
+feed itself to its end from the round button. From far up it first looks for the end, behind a picture of the page you
+leave: a lazy stack only guesses where its end is until the last rows are drawn. The button says New once there is more
+to read than when you left the end: a message, a step, a thread. An agent that starts or stops working is nothing new
+(`Turn.size`, `sizeOf` in `feed/rows.ts`).
+
+What comes, goes or grows moves the rows of a conversation as one page (`FeedRide` in `AppRules`, `lib/window/rides.ts`
+on the web). Each starts where it stood and what came starts right under the row above it, then all go the same way at
+the same time: no gap opens between two rows and none lies over another. The line of what runs comes in with your message
+as the last of the rows. Once there it keeps its place, and an answer shows only above it. What comes while the others are
+still on their way joins them where they are. An answer longer than the page comes in as its last page, and the rest of
+it takes its room above, where nobody sees it. A way of more than half a page takes 0.46 s, as from the round button, any
+other settle; one of more than a page and a half is no movement any more, and all of it stands in place at once. In Swift
+the rows wait until what came is laid out, 0.12 s at most (`FeedArrivals`), since a lazy stack makes room for a row a few
+frames before it draws it.
+
+In Swift the rows move only while the page stands at its very end. Up to 80 points above it, what comes takes the page
+itself to its end instead. On a Mac the app holds the page there (`FeedStand.keeps`): when a feed grows twice within two
+frames, as with your message and then the line of what runs, SwiftUI goes along with the first alone.
 
 On an iPhone and an iPad the system takes a feed along with the keyboard, in step with the box, as long as nothing else
 about the feed changes in that step. So a feed is at least as high as the page over the box, and keeps that height while
@@ -282,8 +296,8 @@ and nothing takes it on to its end until you go there (`RevealScroll`, `FeedLayi
 
 The rest of such a page is there from its first picture too. Mochi in its bar and in a new chat is drawn before you open
 the page (`readiesPages`). On an iPhone the shade under the bar stays all the way in and out: the system lays it over the
-feed only once a page stands still, and `TopDim` does it until then. It makes nothing darker than the system does, so for
-the moment in which both are there the top of the screen does not change.
+feed only once a page stands still, and `TopDim` does it until then. It covers as much at each height as the system does
+there, in the dark and in the light look, so the top of the screen does not change as the system takes over.
 
 ### Threads, files and schedules
 
@@ -331,9 +345,10 @@ open them (`ThreadMade`).
 
 ### Messages
 
-Holding a message, or a right click, opens its menu; under a pointer React, Reply, Copy and More stand at its corner
-(`feed/actions`, `Feed/Actions`). It has five reactions, then Reply, Copy, Edit (yours), Forward and Delete. On the
-iPhone a swipe to the right replies too. A reply, an edit and a line of a file stand in the box above your words.
+Holding a message, or a right click, opens its menu; under a pointer React, Reply, Copy and More stand beside it, or
+over the corner of what can fill the width: an agent's plain words, and any message in the pane (`feed/actions`,
+`Feed/Actions`). It has five reactions, then Reply, Copy, Edit (yours), Forward and Delete. On the iPhone a swipe to the
+right replies too. A reply, an edit and a line of a file stand in the box above your words.
 Forward opens a sheet with the project's threads. Reactions, "Edited" and who it was forwarded to stand under the
 message (`message.react`, `message.edit`, `message.forward`, `message.delete`, contract 19).
 
