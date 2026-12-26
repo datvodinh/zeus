@@ -285,7 +285,8 @@ What had cost the time to a chat:
   Every row of a thread read where you are too, and all of them were drawn again wherever you went (`ThreadRow`).
 - **The page was gone through once more** half a second after it opened, 16 to 20 ms: its rows look then where they are,
   and a value of the environment told them so, which every view of the page is looked through for (`Looks`). And a
-  project's list of files was written to disk again though nothing in it had changed, 8 ms. Both cost every app.
+  project's list of files was drawn and written to disk again, 8 ms, though nothing in it had changed: the broker gave it
+  in another order each time (`inOrder`). Both cost every app.
 - **The row waited for the button to come up.** It opens as you press.
 
 What did not help:

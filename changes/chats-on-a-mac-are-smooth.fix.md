@@ -1,3 +1,7 @@
+### Everywhere
+
+- A project's files are drawn again only when one of them has changed. The apps had got them in another order each time.
+
 ### iPhone, iPad and Mac
 
 - On a Mac a chat scrolls without a stutter, down to the last bit of a swipe. With pointer colors of your own it had lost
