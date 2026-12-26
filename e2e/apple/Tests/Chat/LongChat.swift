@@ -11,10 +11,12 @@ extension AppCase {
     }
 
     /// Goes from the end up to the first note by equal steps. What is on the page moves as far as the finger each
-    /// time, and a message that comes on the way moves nothing. From up there the arrow leads to that message.
+    /// time, and a message that comes on the way moves nothing. From up there the arrow leads to that message. The end
+    /// is measured without the mascot's line, which comes and goes.
     func climbsAndReturns(_ project: String, _ name: String) async throws {
         let first = "\(name), note 1.0"
         let news = "One more for \(name)."
+        gone(el("tail"), 60)
         try await Task.sleep(for: .seconds(1))
         let stood = room(under: "\(name), note 30.")
         var was = try notes(name)
@@ -42,6 +44,8 @@ extension AppCase {
         tap("scroll-to-bottom")
         let shown = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == true AND hittable == true"), object: said(news))
         XCTAssertEqual(XCTWaiter.wait(for: [shown], timeout: 3), .completed, "the arrow led to an empty page")
+        gone(el("tail"), 60)
+        try await Task.sleep(for: .seconds(1))
         XCTAssertEqual(room(under: news), stood, accuracy: 4, "the arrow did not lead to the end")
         gone(el("scroll-to-bottom"), 5)
     }

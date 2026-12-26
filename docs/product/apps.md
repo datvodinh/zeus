@@ -167,7 +167,8 @@ keeps its name for VoiceOver and the tests.
   What a list opens grows out of its row (`Nav.open(_:from:)`, `.zooms(from:)`), and the app asks for 120 frames a second
   (`CADisableMinimumFrameDurationOnPhone`).
   `TransitionTests` walks these moves with a probe that notes in every frame which bars are on screen
-  (`Services/ChromeProbe.swift`), and fails on a bar that blinks, ends wrong or comes late. The probe also follows the
+  (`Services/ChromeProbe.swift`), and fails on a bar that blinks, ends wrong or comes late, counted in the time the
+  app drew: a test Mac that stands still is not the app's fault. The probe also follows the
   chat: how long it stood away from its end as it opened (`ChatGestureTests`), its way with the keyboard
   (`KeyboardRideTests`), how it makes room for steps you open and for a question's card (`StepsTests`,
   `QuestionTests`), and whether the ones you left are gone from memory (`ThreadOpenTests`).
@@ -370,7 +371,8 @@ on a thread's page it is a card at the end of the conversation. What each kind s
 
 `features/inbox`, `Features/Inbox`. Everything that waits for you, newest first: open questions, steps that ask to be
 allowed, and sign-ins to finish. A step that asks with a question is one item. The same number stands on the tab, in
-the sidebar, on the app's icon and in the menu bar (`count.ts`, `Client.inbox`).
+the sidebar, on the app's icon and in the menu bar (`count.ts`, `InboxView.waiting`). It comes once the Inbox is read to
+its end, so nothing that is long done counts while an app opens.
 
 - **On the desk** it is a list beside the item, and the item is the thread or the chat itself with the question in its
   box, so what led to it is right above it. An item that belongs to no thread shows the question alone.

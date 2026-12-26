@@ -77,7 +77,7 @@ extension InboxView {
         return (open + steps + logins.filter { !out($0.id) }.map { .login($0) }).sorted { $0.createdMs > $1.createdMs }
     }
 
-    @MainActor var waiting: Int { items.count }
+    @MainActor var waiting: Int { loaded ? items.count : 0 }
 }
 
 extension ApprovalVm {

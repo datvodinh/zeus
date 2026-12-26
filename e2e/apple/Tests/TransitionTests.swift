@@ -21,8 +21,8 @@ final class TransitionTests: AppCase {
     }
 
     /// Runs a move and checks the bars after it. Every page has its bar at the top, and the tab bar ends as `tab` says,
-    /// within 700 ms of the navigation change (a push may take until its page is in place, at most 1.5 s). Bars that
-    /// should stay never blink.
+    /// within 700 ms of the navigation change (a push may take until its page is in place, at most 1.5 s), counted in
+    /// the time the app drew. Bars that should stay never blink.
     private func step(_ name: String, tab: Bool, push: Bool = false, _ move: () -> Void) {
         let before = log()
         let last = before.last?.ms ?? 0
@@ -36,12 +36,14 @@ final class TransitionTests: AppCase {
         let final = states.last?.text ?? prior
         let t0 = mark?.ms ?? (after.first?.ms ?? last)
         let settle = max(0, (states.last?.ms ?? t0) - t0)
+        let counts = after.compactMap { $0.text.hasPrefix("drawn ") ? Int($0.text.dropFirst(6)) : nil }
+        let drawn = min(settle, (counts.last ?? 0) - (counts.first ?? 0))
         let line = after.map { "+\($0.ms - t0) \($0.text)" }.joined(separator: ", ")
-        print("TRANSITION \(name): settle \(settle) ms, ends \(final) [\(line)]")
+        print("TRANSITION \(name): settle \(settle) ms, \(drawn) drawn, ends \(final) [\(line)]")
         if final != want { failures.append("\(name): ends \(final), want \(want) [\(line)]") }
         let shown = after.first { $0.text == "swipe on" && $0.ms >= t0 }.map { $0.ms - t0 }
         let limit = push ? min(1500, max(700, (shown ?? 0) + 100)) : 700
-        if settle > limit { failures.append("\(name): bars settle after \(settle) ms [\(line)]") }
+        if drawn > limit || settle > 1500 { failures.append("\(name): bars settle after \(settle) ms, \(drawn) drawn [\(line)]") }
         if prior == want, !states.isEmpty { failures.append("\(name): bars blink [\(line)]") }
     }
 

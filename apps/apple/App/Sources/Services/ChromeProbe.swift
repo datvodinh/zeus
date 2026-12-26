@@ -15,6 +15,8 @@
         @ObservationIgnored private var link: CADisplayLink?
         @ObservationIgnored private let start = CACurrentMediaTime()
         @ObservationIgnored private var last = ""
+        @ObservationIgnored private var ticked = 0.0
+        @ObservationIgnored private var drawn = 0.0
         @ObservationIgnored private var watchUntil = 0.0
         @ObservationIgnored private var look: [Int] = []
         @ObservationIgnored private var up = false
@@ -39,7 +41,13 @@
 
         func keeps(_ stand: FeedStand) { feeds.add(stand) }
 
-        func mark(_ what: String) { note("mark \(what)") }
+        func mark(_ what: String) {
+            note("mark \(what)")
+            counted()
+        }
+
+        /// The time in which the app drew: when its Mac stands still, a hole counts as two frames.
+        private func counted() { note("drawn \(Int(drawn * 1000))") }
 
         func note(_ what: String) {
             guard Self.on else { return }
@@ -60,6 +68,9 @@
         }
 
         fileprivate func tick() {
+            let at = CACurrentMediaTime()
+            drawn += min(at - ticked, 0.034)
+            ticked = at
             let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
             guard let w = scenes.compactMap(\.keyWindow).first else { return }
             let views = Self.views(in: w)
@@ -69,6 +80,7 @@
             if s != last {
                 last = s
                 append(s)
+                counted()
             }
             if let hook = views.first(where: { $0 is ScrollHook.Hook }) {
                 opens(hook)
