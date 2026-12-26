@@ -3,13 +3,13 @@ import { useEffect, useState } from "react";
 import { Grp } from "../../components/form/Grp.tsx";
 import { MCell } from "../../components/form/MCell.tsx";
 import { Meter } from "../../components/form/Meter.tsx";
+import { useMachineRow } from "../../components/machines/useMachineRow.ts";
 import { useClient } from "../../hooks/useClient.ts";
 import { age } from "../../lib/format.ts";
 import { systemName } from "../../lib/names.ts";
 import { navigate } from "../../lib/router.ts";
 import { toast } from "../../lib/toast.ts";
 import { MachineSignIns } from "./MachineSignIns.tsx";
-import { useMachineRow } from "./useMachineRow.ts";
 
 /** Bytes as a short size: 34359738368 is "32 GB". */
 function size(bytes: bigint): string {

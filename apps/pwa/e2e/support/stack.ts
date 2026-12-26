@@ -64,6 +64,8 @@ export class Broker {
       noMail?: boolean;
       /** A broker with no GitHub App, as a stack before `configure --github-app`. */
       noGitHubApp?: boolean;
+      /** Runs a media process beside the broker, for the remote desktop. */
+      media?: boolean;
       args?: string[];
     } = {},
   ) {
@@ -302,6 +304,21 @@ export class Broker {
     return this.pairExtra(name, scenario, { hostScreen: true }, ["claude-code", "computer-use"]);
   }
 
+  /** Pairs and approves a computer with a remote desktop: a stand-in captures a flat blue screen, green while pressed. */
+  async remoteMachine(name: string): Promise<string> {
+    return this.pairExtra(name, '{"rules":[]}', { remoteDesktop: true }, ["claude-code"]);
+  }
+
+  /** What a computer's remote desktop was given, a line each: "key down 4". */
+  async remoteInputs(machine: string): Promise<string[]> {
+    const r = await call<{ inputs: string }>(
+      `/broker/${this.id}/machine/${machine}/remote-inputs`,
+      undefined,
+      "GET",
+    );
+    return r.inputs.split("\n").filter(Boolean);
+  }
+
   private async pairExtra(
     name: string,
     scenario: string,
@@ -398,6 +415,7 @@ type Fixtures = {
     codeHost?: boolean;
     noMail?: boolean;
     noGitHubApp?: boolean;
+    media?: boolean;
     args?: string[];
   }) => Promise<Broker>;
 };

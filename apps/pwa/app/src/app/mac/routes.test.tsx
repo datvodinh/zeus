@@ -114,6 +114,7 @@ describe("useMacRoute", () => {
   test.each([
     ["/machines/m1/desktops/run%3Ar1", ["DesktopPage", { machine: "m1", id: "run:r1" }]],
     ["/machines/m1/desktops/host%3Am1/control", ["ControlPage", { machine: "m1", desktop: "host:m1" }]],
+    ["/machines/m1/remote", ["RemotePage", { machine: "m1" }]],
     ["/inbox", ["InboxScreen", {}]],
     ["/inbox/a1", ["InboxScreen", { id: "a1" }]],
     ["/schedules", ["AgendaScreen", {}]],

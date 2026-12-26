@@ -1,7 +1,7 @@
 import type { SetupItem } from "@app/protocol";
 import { CommandBox } from "../../components/form/CommandBox.tsx";
 import { Grp } from "../../components/form/Grp.tsx";
-import { useMachineRow } from "./useMachineRow.ts";
+import { useMachineRow } from "../../components/machines/useMachineRow.ts";
 
 function Item({ it }: { it: SetupItem }) {
   return (

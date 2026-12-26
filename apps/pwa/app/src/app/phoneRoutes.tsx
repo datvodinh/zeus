@@ -1,7 +1,7 @@
 import { ArtifactScreen, ArtifactsScreen } from "../features/artifacts/index.ts";
 import { ChatScreen } from "../features/chat/index.ts";
 import { ConnectionsScreen } from "../features/connections/index.ts";
-import { ControlPage, DesktopGrid, DesktopPage } from "../features/desktops/index.ts";
+import { ControlPage, DesktopGrid, DesktopPage, RemotePage } from "../features/desktops/index.ts";
 import { GettingStarted } from "../features/getting-started/index.ts";
 import { ChangePage, DiffPage } from "../features/git/index.ts";
 import { InboxScreen } from "../features/inbox/index.ts";
@@ -56,6 +56,7 @@ export function phoneRoute(path: string, onNewProject: () => void) {
     return <DesktopPage key={m.desktop} machine={m.id ?? ""} id={m.desktop ?? ""} />;
   if ((m = match("/machines/:id/desktops/:desktop/control", path)))
     return <ControlPage key={m.desktop} machine={m.id} desktop={m.desktop ?? ""} />;
+  if ((m = match("/machines/:id/remote", path))) return <RemotePage key={m.id} machine={m.id ?? ""} />;
   if ((m = match("/machines/:id/editor", path))) return <MachineEditorScreen id={m.id ?? ""} />;
   if ((m = match("/settings", path))) return <SettingsScreen />;
   if ((m = match("/settings/:tab", path))) return <SettingsScreen tab={m.tab} />;

@@ -451,7 +451,8 @@ page of it to Projects and says "Storefront was deleted"; an old removal the str
 - **A worker's settings** (`features/machines/settings/WorkerSettings.tsx`): the Settings group on a worker's page, in
   place of its daemon's flags ([infrastructure/workers.md](infrastructure/workers.md#settings)). Editor is a menu of
   Off and the editors the worker found; on asks for your passkey, and for VS Code says that you accept Microsoft's
-  license. Agent Desktops is a switch, or "Not installed". Close Idle Sessions is after 5, 10 or 30 minutes or 1 hour.
+  license. Agent Desktops is a switch, or "Not installed". Remote Desktop (`RemoteRow.tsx`) is a switch, on with your passkey, and
+  is not there for a worker without the capture helper. Close Idle Sessions is after 5, 10 or 30 minutes or 1 hour.
   Under it, **Checkouts** (`Checkouts.tsx`) lists the folders threads work in, each with the repository the worker found
   there or its reason for refusing it, and Remove; Add Checkout takes a path and your passkey. A row shows what the worker says holds: dots
   while a change is on its way, "When it is back online" for a worker that is away, "Set on this computer" where a flag
@@ -1124,7 +1125,7 @@ hour after." sits under the group, and the group goes once the list is empty. Th
    second, max width 1280; `thumb: true` gives 320 px once a second). Frames are never stored in the event log.
 3. An agent's desktop is only watched: `ScreenControl` and `ScreenInput` on a `run:` desktop are refused
    (`forbidden`, reason `agent_desktop`), and no app offers Take Over on a thread. Driving a worker's whole screen
-   is the [remote desktop](../projects/remote-desktop/README.md), in progress.
+   is the [remote desktop](#the-remote-desktop-web).
 4. **Control of the real screen:** `ScreenControl { take_over }` on `host:<machine>` makes you the driver (after the
    passkey step); an agent it is lent to waits until you hand back. Your input is `ScreenInput { click | double |
    move | drag | type | key | paste | scroll }` over the broker socket. A desktop is named by `desktop` (`run:<run>`
@@ -1161,6 +1162,29 @@ hour after." sits under the group, and the group goes once the list is empty. Th
    lost computer shows "Lost \<computer\>" with Try Again. The client (`packages/client/src/screens.ts`) keeps one
    watch per desktop with the strongest mode any view wants and steps down a second after the last full view
    leaves; every view is JPEG frames.
+
+### The remote desktop (web)
+
+A computer's own screen as video, with its sound, mouse and keyboard
+([infrastructure/desktops.md](infrastructure/desktops.md#the-remote-desktop)). Only the web app has it so far.
+
+- **On the computer's page** (`features/desktops/remote/RemoteGroup.tsx`): once Remote Desktop is on in the worker's
+  settings, a group shows the newest still and its age, who has it ("Ready", "Open in 1 app", "You’re in control",
+  "Offline") and Open. Until the first still it says what the computer waits for: on a Mac, the two permissions to allow.
+- **The page** (`/machines/<id>/remote`, `RemotePage.tsx`): opens watching. The line under the name has the frames a
+  second and the codec. Take Control asks for your passkey; Hand Back, or leaving, gives it back. While you control it
+  the picture takes the pointer and every key the browser gives, Escape too; keys and buttons stay down for as long as
+  you hold them, and all are let go when the picture loses the keyboard. Beside it: Paste (typed on the computer), the
+  sound, and Full Screen, where the browser also hands over its own shortcuts if it can. Watching, Escape leaves.
+- **On a phone** (`PhoneRemote.tsx`): the Control view's layout. The picture takes taps, the trackpad moves the cursor,
+  the glass bar has Full Screen, Keyboard, the sound and More, and a modifier tapped on the key bar is down on the
+  computer until the next key.
+- **When it does not show:** the page says why, with Try Again: the computer is offline, Remote Desktop is off, no
+  capture helper, no media process on the server, or no picture in 10 seconds (its media ports may be closed). A
+  picture that stops for 5 seconds says so. A connection that ends opens again, watching: you take control anew.
+- **Away:** a hidden tab lets go of what is held at once and hands back after 2 minutes.
+- **Code:** `packages/client/src/remote` has the peer connection (`view.ts`) and the input (`controls.ts`, `keys.ts`:
+  a key goes by its place on the keyboard, whatever the layout).
 
 ## Covers
 

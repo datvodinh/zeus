@@ -54,7 +54,8 @@ Code: `broker/pkg/auth`.
   nothing, since it has no workspace. The address is the connection's own; the first `X-Forwarded-For` hop is
   believed only from a proxy named in `-trusted-proxy`.
 - **Step-up:** a passkey assertion with user verification in the last 2 minutes. Turning on a computer's real screen
-  or letting agents use it needs one, and so does taking control of a real screen (see [desktops.md](desktops.md#the-real-screen-linux)); turning them off never does.
+  or letting agents use it needs one, and so does taking control of a real screen (see [desktops.md](desktops.md#the-real-screen-linux)), turning on a
+  computer's remote desktop or taking control of it; turning them off never does.
   Approving a new computer needs one (it is then trusted with runs and their secrets), and so does turning on or
   opening an editor on a computer (a terminal there) and letting scripts run outside its sandbox; denying or removing a computer never does. Letting a project always use a
   machine needs one, on its ask and in settings; Allow Once, Don't Allow and taking a machine back never do

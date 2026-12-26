@@ -30,6 +30,8 @@ func (ws *webStack) pairRoute(mux *http.ServeMux) {
 			Repos    []string `json:"repos"`
 			// HostScreen stands the drawn test screen in for the computer's real screen.
 			HostScreen bool `json:"hostScreen"`
+			// RemoteDesktop gives the computer a remote desktop, with the stand-in capture helper.
+			RemoteDesktop bool `json:"remoteDesktop"`
 			// Editor starts the daemon with the stand-in for an editor's server.
 			Editor bool `json:"editor"`
 			// FindsTools installs the stand-ins and the sidecar on the computer and starts the daemon with no flag of a setting.
@@ -55,7 +57,7 @@ func (ws *webStack) pairRoute(mux *http.ServeMux) {
 		if i := strings.LastIndex(code, " "); i >= 0 {
 			code = code[i+1:]
 		}
-		o := stack.MachineOpts{Name: in.Name, Scenario: in.Scenario, Apps: in.Apps, ExtraEnv: in.Env, Commands: in.Commands, Repos: repos}
+		o := stack.MachineOpts{Name: in.Name, Scenario: in.Scenario, Apps: in.Apps, ExtraEnv: in.Env, Commands: in.Commands, Repos: repos, RemoteDesktop: in.RemoteDesktop}
 		if in.HostScreen {
 			o.HostScreen = stack.FakeSidecar()
 		}

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { ArtifactScreen, ArtifactsScreen } from "../../features/artifacts/index.ts";
 import { ChatScreen } from "../../features/chat/index.ts";
-import { ControlPage, DesktopPage } from "../../features/desktops/index.ts";
+import { ControlPage, DesktopPage, RemotePage } from "../../features/desktops/index.ts";
 import { ChangePage, DiffWindow } from "../../features/git/index.ts";
 import { InboxScreen } from "../../features/inbox/index.ts";
 import { MachineEditorScreen } from "../../features/machines/index.ts";
@@ -138,6 +138,8 @@ function usePage(path: string, fallback?: string, start?: ReactNode): MacPlace {
       main: <ControlPage key={m.desktop} machine={m.id} desktop={m.desktop ?? ""} />,
       project: fallback,
     };
+  if ((m = match("/machines/:id/remote", path)))
+    return { main: <RemotePage key={m.id} machine={m.id ?? ""} />, project: fallback };
   if ((m = match("/machines/:id/editor", path)))
     return { main: <MachineEditorScreen id={m.id ?? ""} />, project: fallback };
   if (path === "/machines" || path.startsWith("/machines/"))

@@ -12,7 +12,7 @@ Agents work on their own: policy allows by default, and only a short list of ste
 pushing to a default branch) still confirms with you. What needs you, a question or one of those confirmations, lands
 in one **Inbox** for the whole workspace and inline in the chat it came from ([agents/approvals.md](agents/approvals.md#approvals-and-policy)).
 You can watch a computer-use run live, and drive a computer's real screen; a full remote desktop of a worker is
-coming ([remote desktop](../projects/remote-desktop/README.md)). Threads can message each other, start
+being built, in the web app first ([remote desktop](../projects/remote-desktop/README.md)). Threads can message each other, start
 more threads on other computers, and move to another computer between turns without losing work.
 
 ```mermaid
@@ -96,7 +96,8 @@ Built on `main`, with the gaps listed in [gaps.md](../engineering/gaps.md):
   OpenBao, approved once a thread ([infrastructure/secrets.md](infrastructure/secrets.md)); artifacts
   ([artifacts.md](artifacts.md)); a project asking before it uses a machine
   ([agents/approvals.md](agents/approvals.md)).
-- The remote desktop on the broker, its media process and the daemon; no app shows it yet
+- The remote desktop on the broker, its media process, the daemon and the web app; no daemon release has its capture
+  helper yet
   ([infrastructure/desktops.md](infrastructure/desktops.md#the-remote-desktop)).
 - The shared Rust client core, the web app (React, also the desktop frontend) and the native iPhone, iPad and Mac
   apps (SwiftUI) with Widgets and a Live Activity.

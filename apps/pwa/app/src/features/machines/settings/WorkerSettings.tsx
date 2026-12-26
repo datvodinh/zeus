@@ -4,11 +4,12 @@ import type { MessageInitShape } from "@bufbuild/protobuf";
 import { Grp } from "../../../components/form/Grp.tsx";
 import { MCell } from "../../../components/form/MCell.tsx";
 import { Popup } from "../../../components/form/Popup.tsx";
+import { useMachineRow } from "../../../components/machines/useMachineRow.ts";
 import { useClient } from "../../../hooks/useClient.ts";
 import { toast } from "../../../lib/toast.ts";
-import { useMachineRow } from "../useMachineRow.ts";
 import { Checkouts } from "./Checkouts.tsx";
 import { EditorRow } from "./EditorRow.tsx";
+import { RemoteRow } from "./RemoteRow.tsx";
 import { SettingCell } from "./SettingCell.tsx";
 import { idleName, idleTimes, standing, values } from "./settingRow.ts";
 
@@ -35,6 +36,7 @@ export function WorkerSettings({ id }: { id: string }) {
       <Grp head="Settings" testId="machine-settings">
         <EditorRow m={m} send={send} set={set} />
         <DesktopsRow m={m} set={set} />
+        <RemoteRow m={m} />
         <IdleRow m={m} set={set} />
         {m.settings.locked && <MCell label="Locked on this computer" testId="setting-locked" />}
       </Grp>

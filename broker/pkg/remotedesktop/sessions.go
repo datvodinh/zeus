@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"slices"
 
+	"example.com/app/shared/common/who"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/computers"
 	pb "example.com/app/shared/gen/protocolv1"
@@ -99,9 +100,12 @@ func (s *Service) Answer(ctx context.Context, v Viewer, sessionID, sdp string) e
 	return err
 }
 
-// Drive has an app take over a computer's remote desktop it watches, its input then reaching the computer, or hand
-// it back.
-func (s *Service) Drive(ctx context.Context, v Viewer, machine string, take bool) error {
+// Drive has an app take over a computer's remote desktop it watches (your passkey in the last minutes), its input then
+// reaching the computer, or hand it back. An app that does not drive has nothing to hand back.
+func (s *Service) Drive(ctx context.Context, id who.Identity, v Viewer, machine string, take bool) error {
+	if take && !s.auth.SteppedUp(ctx, id) {
+		return &wire.Error{Code: "forbidden", Message: "confirm with your passkey to control this computer", Reason: "passkey"}
+	}
 	defer s.host.Changed(ctx, machine)
 	s.sessMu.Lock()
 	defer s.sessMu.Unlock()
@@ -112,6 +116,8 @@ func (s *Service) Drive(ctx context.Context, v Viewer, machine string, take bool
 	driver := ""
 	if take {
 		driver = v.ViewerID()
+	} else if ss.driver != v.ViewerID() {
+		return nil
 	}
 	if _, err := s.Media.call(ctx, http.MethodPut, []string{"sessions", ss.id, "driver"}, map[string]string{"viewer": driver}, nil); err != nil {
 		return err

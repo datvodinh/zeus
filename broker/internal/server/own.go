@@ -38,7 +38,7 @@ func (o own) Request(ctx context.Context, who auth.Identity, viewer desktops.Vie
 	}
 	if c := req.GetScreenControl(); c != nil {
 		if machine, ok := remotedesktop.Machine(c.Desktop); ok {
-			return nil, true, o.s.remote.Drive(ctx, viewer, machine, c.TakeOver)
+			return nil, true, o.s.remote.Drive(ctx, who, viewer, machine, c.TakeOver)
 		}
 	}
 	switch req.Params.(type) {
