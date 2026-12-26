@@ -84,7 +84,10 @@ struct FeedView<End: View, Aside: View>: View {
     }
 
     private func toggle(_ id: String) {
-        withAnimation(.settle) { opened.set(id, !opened.has(id)) }
+        #if DEBUG && os(iOS)
+            ChromeProbe.shared.folds()
+        #endif
+        withTransaction(.feed) { opened.set(id, !opened.has(id)) }
     }
 }
 

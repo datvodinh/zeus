@@ -162,6 +162,8 @@ final class FeedStand {
 
 extension EnvironmentValues {
     @Entry var feedStand: FeedStand?
+    /// How often the feed has come to rest after it opened. Its rows look then where they are.
+    @Entry var feedLooks = 0
 }
 
 struct FeedGeometry: Equatable {

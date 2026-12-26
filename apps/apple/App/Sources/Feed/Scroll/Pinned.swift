@@ -4,6 +4,14 @@ extension Transaction {
     @Entry var kept: Animation?
     /// Something in the feed unfolds or folds: the page makes room for it in the same movement.
     @Entry var unfolds = false
+    /// Something in the feed comes, leaves or changes: its rows ride for it, and the page has its new height at once.
+    @Entry var feeds = false
+
+    @MainActor static var feed: Self {
+        var moves = Self(animation: .settle)
+        moves.feeds = true
+        return moves
+    }
 }
 
 extension View {
@@ -15,7 +23,7 @@ extension View {
     func pins(_ on: @escaping (Transaction) -> Bool) -> some View {
         geometryGroup()
             .transaction {
-                $0.kept = $0.animation
+                if let moves = $0.animation { $0.kept = moves }
                 if on($0) { $0.animation = nil }
             }
     }
