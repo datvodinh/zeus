@@ -256,15 +256,15 @@ in [Chat and thread parts](design/design_system/04_components_and_assets.md#chat
   with the first message. A script and a resolved thread have none. The list is `models.list`, by agent, with the
   names the agent gives them.
 
-Opening a chat or a thread shows its end, and it stays there while you are there: when a message comes, when the box
-or the keyboard rises, while a column opens beside it, or when the window changes its width (`useStickToBottom` on the
+Opening a chat or a thread shows its end, and it stays there while you are there: when a message comes, when the box or
+the keyboard rises, while a column opens beside it, or when the window changes its width (`useStickToBottom` on the
 web). In Swift a feed of up to 24 rows is laid out whole, and a longer one is a single lazy stack, its end included
 (`FeedLaying` in `AppRules`, `FeedStack`): what you read stands still on the way up and when a message comes in. The
 rules of the rest are in `Feed/Scroll`: `FeedStand` knows where you are, `Rides` moves the rows as one page when
-something comes in at the end, and `Glide` moves the feed itself to its end from the round button. From far up it first
-looks for the end, behind a picture of the page you leave: a lazy stack only guesses where its end is until the last rows
-are drawn. The button says New once there is more to read than when you left the end: a message, a step, a thread. An
-agent that starts or stops working is nothing new (`Turn.size`, `sizeOf` in `feed/rows.ts`).
+something comes in at the end or a message goes, and `Glide` moves the feed itself to its end from the round button.
+From far up it first looks for the end, behind a picture of the page you leave: a lazy stack only guesses where its end
+is until the last rows are drawn. The button says New once there is more to read than when you left the end: a message,
+a step, a thread. An agent that starts or stops working is nothing new (`Turn.size`, `sizeOf` in `feed/rows.ts`).
 
 On an iPhone and an iPad the system takes a feed along with the keyboard, in step with the box, as long as nothing else
 about the feed changes in that step. So a feed is at least as high as the page over the box, and keeps that height while
@@ -282,7 +282,8 @@ and nothing takes it on to its end until you go there (`RevealScroll`, `FeedLayi
 
 The rest of such a page is there from its first picture too. Mochi in its bar and in a new chat is drawn before you open
 the page (`readiesPages`). On an iPhone the shade under the bar stays all the way in and out: the system lays it over the
-feed only once a page stands still, and `TopDim` does it until then.
+feed only once a page stands still, and `TopDim` does it until then. It makes nothing darker than the system does, so for
+the moment in which both are there the top of the screen does not change.
 
 ### Threads, files and schedules
 

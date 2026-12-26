@@ -22,7 +22,7 @@ final class StepsTests: AppCase {
         send("start: read them")
         openThread(el("thread-chip"))
         see(said("Read both."), 60)
-        tap("calls-line")
+        try await opensByGliding()
         let both = all("call-group").matching(NSPredicate(format: "label CONTAINS %@", "Read 2 files")).firstMatch
         see(both)
         let one = all("call-row").matching(NSPredicate(format: "label CONTAINS %@", "a.md")).firstMatch
@@ -33,6 +33,23 @@ final class StepsTests: AppCase {
         see(el("call-page"))
         press(both)
         gone(one)
+    }
+
+    /// A thread that fits on the page stands at its end, so what is above the steps makes room for them. The app's probe
+    /// (DEBUG) counts the places it stands in on the way: a thread that jumps there has none.
+    private func opensByGliding() async throws {
+        let (end, last) = (said("Read both."), noted("fold").count)
+        let stood = end.frame.maxY
+        for (turn, what) in ["the steps open", "the steps close", "the steps open again"].enumerated() {
+            tap("calls-line")
+            try await eventually("the app's probe noted how \(what)", 10) { self.noted("fold").count > last + turn }
+            let at = (noted("fold").last ?? "").split(separator: " ").compactMap { Int($0) }
+            XCTAssertEqual(at.count, 4, "the probe said \(noted("fold"))")
+            guard at.count == 4 else { return }
+            XCTAssertGreaterThan(abs(at[2] - at[1]), 40, "\(what), and what is above did not move")
+            XCTAssertGreaterThanOrEqual(at[3], 2, "\(what), and what is above jumped from \(at[1]) to \(at[2])")
+            XCTAssertEqual(end.frame.maxY, stood, accuracy: 2, "\(what), and what is under it moved")
+        }
     }
 
     func testTappingAStepOpensTheScreenAsItWasInItsRow() async throws {

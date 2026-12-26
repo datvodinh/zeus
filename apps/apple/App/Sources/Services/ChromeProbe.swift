@@ -3,9 +3,9 @@
     import SwiftUI
     import UIKit
 
-    /// E2E only, on every frame: when the tab bar and the navigation bar show or hide, next to the navigation changes;
-    /// how long a feed that opens stands away from its end, and how many feeds are in memory; and from where to where a
-    /// feed goes, and how far on the way, while the keyboard comes or goes.
+    /// E2E only, on every frame: when the bars show or hide, next to the navigation changes; how long a feed that opens
+    /// stands away from its end, and how many are in memory; from where to where it goes with the keyboard, and how far on
+    /// the way; and in how many places it stands on the way when something in it unfolds.
     @MainActor @Observable
     final class ChromeProbe {
         static let shared = ChromeProbe()
@@ -21,6 +21,8 @@
         @ObservationIgnored private var feedAt: CGFloat = 0
         @ObservationIgnored private var ride: [CGFloat] = []
         @ObservationIgnored private var rideUntil = 0.0
+        @ObservationIgnored private var fold: [CGFloat] = []
+        @ObservationIgnored private var foldUntil = 0.0
         @ObservationIgnored private weak var feed: UIView?
         @ObservationIgnored private var opened = 0.0
         @ObservationIgnored private var late = 0
@@ -70,6 +72,7 @@
             if let hook = views.first(where: { $0 is ScrollHook.Hook }) {
                 opens(hook)
                 rides(Self.top(hook, in: w))
+                folded(feedAt)
             }
             guard CACurrentMediaTime() < watchUntil else { return }
             let now = TabBarLook.now()
@@ -107,6 +110,20 @@
             guard CACurrentMediaTime() > rideUntil, let from = ride.first, let low = ride.min(), let high = ride.max() else { return }
             rideUntil = 0
             append("ride \(up ? "up" : "down") \(Int(from)) \(Int(now)) \(Int(low)) \(Int(high))")
+        }
+
+        /// Something in the feed on screen starts to unfold or to fold.
+        func folds() {
+            fold = [feedAt]
+            foldUntil = CACurrentMediaTime() + 1
+        }
+
+        private func folded(_ now: CGFloat) {
+            guard foldUntil > 0 else { return }
+            if now != fold.last { fold.append(now) }
+            guard CACurrentMediaTime() > foldUntil, let from = fold.first else { return }
+            foldUntil = 0
+            append("fold \(Int(from)) \(Int(now)) \(fold.count { abs($0 - from) > 2 && abs($0 - now) > 2 })")
         }
 
         private static func left(_ hook: UIView) -> CGFloat {

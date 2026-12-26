@@ -139,13 +139,15 @@ A pointer gets each spring a quarter faster.
   it. In the pane a level deeper comes 24 from the right, a tab 28 from its side.
 - **The box and the question** are one shape: it grows from its old height with its bottom in place while the words
   change by a fade.
-- **What unfolds** opens under your finger: its first line stays where it is, also when the page has little to scroll.
+- **What unfolds** opens under your finger: its first line stays where it is, and what is under it makes room. A
+  conversation that fits on the page stands at its end, so there the lines above make room, in the same movement.
 - **The keyboard leads.** What moves because of it uses its curve (`Animation.keyboard`, `lib/window/keyboard.ts`): the
   box grows to two rows and the end of the conversation rises with it, in one movement. The words keep their distance to
   the box in every frame, in a chat of one line as in one of many screens (`FeedLaying.least`). What has to make room,
   as Mochi over a new chat, gets smaller with the keyboard and is never cut away (`Yields`).
 - **A conversation moves as one page.** A new message slides in from under the box while the others rise to make room
-  (`Rides`). The button to the end glides there in one movement of 0.46 s, from however far up (`Glide`).
+  (`Rides`), and what is above a message you delete comes down into its place. The button to the end glides there in one
+  movement of 0.46 s, from however far up (`Glide`).
 - **Every frame counts.** The iPhone app asks for 120 frames a second where the display has them. Pictures are decoded
   away from the main thread, and Mochi's movement is played by the system from pictures drawn once
   ([mascot.md](../mascot.md)).

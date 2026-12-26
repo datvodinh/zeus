@@ -122,6 +122,13 @@ struct FeedLayingTests {
         #expect(!FeedLaying.rides(near: true, moving: false, still: false, rests: false))
     }
 
+    @Test func aRowGoesAllOfItsWayUnlessSomethingLongComesByItself() {
+        #expect(FeedLaying.way(40, yours: false) == 40)
+        #expect(FeedLaying.way(700, yours: false) == FeedLaying.rideMost)
+        #expect(FeedLaying.way(700, yours: true) == 700)
+        #expect(FeedLaying.way(-700, yours: false) == -700)
+    }
+
     @Test func theKeyboardTakesAFeedAlongOnlyFromItsEnd() {
         let open = FeedLaying.restsMs
         #expect(FeedLaying.follows(near: true, moving: false, still: false, sinceOpenMs: open))

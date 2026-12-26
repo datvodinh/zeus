@@ -35,11 +35,10 @@ struct FoldButton<Label: View>: View {
             stand?.unfolds(true)
             Task {
                 try? await Task.sleep(for: .milliseconds(20))
-                withAnimation(.settle, completionCriteria: .removed) {
-                    open.toggle()
-                } completion: {
-                    stand?.unfolds(false)
-                }
+                var fold = Transaction(animation: .settle)
+                fold.unfolds = true
+                fold.addAnimationCompletion(criteria: .removed) { stand?.unfolds(false) }
+                withTransaction(fold) { open.toggle() }
             }
         } label: {
             label

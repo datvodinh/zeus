@@ -35,7 +35,7 @@ struct Rides: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .geometryGroup()
+            .modifier(StaysPut())
             .opacity(here ? 1 : 0)
             .modifier(Behind(to: to, at: at))
             .onGeometryChange(for: Place.self) {
@@ -64,8 +64,7 @@ struct Rides: ViewModifier {
             at = to
             return
         }
-        let most = CGFloat(FeedLaying.rideMost)
-        to += min(max(by, -most), most)
+        to += stand?.way(by) ?? by
         #if DEBUG && os(iOS)
             if let ms = stand?.sinceOpenMs, ms < FeedLaying.settleMs, abs(by) > 8 { ChromeProbe.shared.note("slid \(Int(by)) at \(ms)") }
         #endif
@@ -85,10 +84,9 @@ struct Behind: ViewModifier, Animatable {
     func body(content: Content) -> some View { content.offset(y: to - at) }
 }
 
+/// Takes its new place at once while the feed's rows ride: they move by themselves.
 struct StaysPut: ViewModifier {
     @Environment(\.feedStand) private var stand
 
-    func body(content: Content) -> some View {
-        content.transaction { if stand?.rides == true { $0.animation = nil } }
-    }
+    func body(content: Content) -> some View { content.pinned { _ in stand?.rides == true } }
 }

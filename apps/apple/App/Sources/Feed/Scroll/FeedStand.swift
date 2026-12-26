@@ -25,6 +25,7 @@ final class FeedStand {
     private var laidMs = 0
     private var folds = 0 { didSet { onFold?(folds) } }
     private var led = Date.distantPast
+    private var changed = Date.distantPast
     private var stray: Task<Void, Never>?
     weak var glide: Glide?
     #if os(iOS)
@@ -61,6 +62,9 @@ final class FeedStand {
     /// One of its rows starts to unfold or to fold, or is done with it.
     func unfolds(_ on: Bool) {
         touched = true
+        #if DEBUG && os(iOS)
+            if on { ChromeProbe.shared.folds() }
+        #endif
         if on {
             folds += 1
         } else {
@@ -70,6 +74,12 @@ final class FeedStand {
             }
         }
     }
+
+    /// You are about to open something in it or to bring it back, and its rows are to go all of their way.
+    func yours() { changed = Date() }
+
+    /// How far a row slides whose place moved by this much.
+    func way(_ by: CGFloat) -> CGFloat { FeedLaying.way(by, yours: Date().timeIntervalSince(changed) < 0.2) }
 
     /// There is more or less to read in it than before.
     func grows(_ was: Int, _ now: Int) {

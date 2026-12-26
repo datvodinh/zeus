@@ -114,10 +114,11 @@ struct FeedScroll<Content: View>: View {
     }
 
     @ViewBuilder private var page: some View {
+        let column = column.pinned { !$0.unfolds }
         #if os(iOS)
             ZStack(alignment: .bottom) {
                 FeedFloor(stand: stand)
-                column.modifier(Pinned())
+                column
             }
         #else
             column.frame(minHeight: room, alignment: .bottom)

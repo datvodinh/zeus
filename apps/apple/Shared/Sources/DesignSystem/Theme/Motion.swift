@@ -24,6 +24,11 @@ extension Animation {
 
 @MainActor
 extension AnyTransition {
+    /// One thing takes the place of another while the space around it changes: the old one is gone before they meet.
+    public static var swap: AnyTransition {
+        .asymmetric(insertion: .opacity.animation(.settle.delay(0.07)), removal: .opacity.animation(.easeOut(duration: 0.06)))
+    }
+
     public static func part(deeper: Bool) -> AnyTransition {
         .asymmetric(insertion: .offset(x: deeper ? 24 : -24).combined(with: .opacity), removal: .opacity)
     }

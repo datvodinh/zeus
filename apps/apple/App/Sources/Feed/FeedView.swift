@@ -46,8 +46,8 @@ struct FeedView<End: View, Aside: View>: View {
                         .modifier(FoundMark(id: row.turn.id))
                         .modifier(Rides(id: row.id, arrivals: arrivals))
                 }
-                if let thread { ChangeRows(t: thread) }
-                if endId.isEmpty { end } else { end.modifier(Rides(id: endId, arrivals: arrivals)).id(endId) }
+                if let thread { ChangeRows(t: thread).modifier(StaysPut()) }
+                if endId.isEmpty { end.modifier(StaysPut()) } else { end.modifier(Rides(id: endId, arrivals: arrivals)).id(endId) }
             }
             Tail(now: now, look: look, open: hand.map(opened.has) ?? false, onOpen: hand.map { id in { toggle(id) } }) { aside }
                 .modifier(StaysPut())
@@ -76,7 +76,10 @@ struct FeedView<End: View, Aside: View>: View {
         }
     }
 
-    private func toggle(_ id: String) { withAnimation(.settle) { opened.set(id, !opened.has(id)) } }
+    private func toggle(_ id: String) {
+        stand?.yours()
+        withAnimation(.settle) { opened.set(id, !opened.has(id)) }
+    }
 }
 
 private struct FeedTurn: View {
@@ -87,11 +90,11 @@ private struct FeedTurn: View {
     let asking: Set<String>
 
     var body: some View {
-        Group {
+        VStack(alignment: .leading, spacing: 0) {
             if MessageActions.shared.waits(turn.id) {
-                DeletedLine(id: turn.id, theirs: !turn.isYours)
+                DeletedLine(id: turn.id, theirs: !turn.isYours).transition(.swap)
             } else {
-                FeedItem(turn: turn, continued: continued, waits: waits, live: live, asking: asking).equatable()
+                FeedItem(turn: turn, continued: continued, waits: waits, live: live, asking: asking).equatable().transition(.swap)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -46,9 +46,9 @@ struct AskOr<Asking: View, Box: View>: View {
         let asks = question != nil && !away && !busy
         Dock(asks: asks) {
             if asks {
-                ask { withAnimation(.settle) { away = true } }.id(question).transition(.dock)
+                ask { withAnimation(.settle) { away = true } }.id(question).transition(.swap)
             } else {
-                box(question == nil ? nil : Tucked(line: line) { open(busy) }).transition(.dock)
+                box(question == nil ? nil : Tucked(line: line) { open(busy) }).transition(.swap)
             }
         }
         .animation(.settle, value: asks)
@@ -60,12 +60,6 @@ struct AskOr<Asking: View, Box: View>: View {
         if busy { MessageActions.shared.cancel() }
         Keyboard.hide()
         withAnimation(.settle) { away = false }
-    }
-}
-
-extension AnyTransition {
-    @MainActor fileprivate static var dock: AnyTransition {
-        .asymmetric(insertion: .opacity.animation(.settle.delay(0.07)), removal: .opacity.animation(.easeOut(duration: 0.06)))
     }
 }
 
