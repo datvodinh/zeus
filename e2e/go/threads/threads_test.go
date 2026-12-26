@@ -60,11 +60,12 @@ func TestThreadFollowUpAndResume(t *testing.T) {
 	if len(rs) != 2 || rs[1].MachineName != "laptop" {
 		t.Fatalf("runs %v", rs)
 	}
-	// Between turns the card shows the latest line, with no live dot.
-	card := kit.WaitIdle(t, app, pr.Id, th.Id)
-	if card.Latest == "" {
-		t.Fatal("card has no latest line")
-	}
+	// Between turns the card has no live dot and says what the agent said last, all of it although it came in pieces.
+	stack.Eventually(t, 5*time.Second, "the card says the whole answer", func() bool {
+		cards := app.Latest("chat:"+pr.Id, func(ev *pb.StreamEvent) bool { return ev.GetThreadState() != nil })
+		card := cards["card:"+th.Id].GetThreadState().GetThread()
+		return !card.GetActive() && card.GetLatest() == "Resumed and did one more thing."
+	})
 }
 
 // A thread that needs an app no computer has pauses with the reason and the fix, and starts by itself when a

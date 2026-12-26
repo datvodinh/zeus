@@ -88,11 +88,20 @@ func (s *Hub) agentTexts(ctx context.Context, thread, run string) string {
 	return strings.Join(s.runTexts(ctx, thread, run), "\n")
 }
 
-// runTexts rebuilds the latest messages of a run from their deltas, oldest first.
+// runTexts rebuilds the latest messages of a run from their pieces, oldest first. One message can have more pieces than
+// are read here: the first ones of the oldest are read as well.
 func (s *Hub) runTexts(ctx context.Context, thread, run string) []string {
-	evs, err := s.log.Last(ctx, eventlog.ThreadStream(thread), []string{"agent_message"}, 400)
+	stream := eventlog.ThreadStream(thread)
+	evs, err := s.log.Last(ctx, stream, []string{"agent_message"}, 400)
 	if err != nil {
 		return nil
+	}
+	if len(evs) > 0 && evs[0].GetAgentMessage().GetAppend() {
+		whole, err := s.log.Pieces(ctx, stream, evs[0].Id)
+		if err != nil {
+			return nil
+		}
+		evs = append(slices.DeleteFunc(whole, func(ev *pb.StreamEvent) bool { return ev.Seq >= evs[0].Seq }), evs...)
 	}
 	var order []string
 	texts := map[string]string{}

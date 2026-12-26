@@ -116,6 +116,13 @@ func (c *pc) say(text string) {
 	c.write(&pb.AgentLine{Body: []byte("said"), Event: &pb.StreamEvent{Body: &pb.StreamEvent_AgentMessage{AgentMessage: &pb.AgentMessage{Text: text}}}})
 }
 
+// more is the next piece of what the agent said last.
+func (c *pc) more(text string) {
+	id := c.log[len(c.log)-1].Event.Id
+	l := c.write(&pb.AgentLine{Body: []byte("said"), Event: &pb.StreamEvent{Body: &pb.StreamEvent_AgentMessage{AgentMessage: &pb.AgentMessage{Text: text, Append: true}}}})
+	l.Event.Id = id
+}
+
 // step is a tool call from its start to its end.
 func (c *pc) step() {
 	for _, status := range []string{"in_progress", "completed"} {

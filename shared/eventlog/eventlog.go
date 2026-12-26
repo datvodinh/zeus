@@ -245,6 +245,15 @@ func (l *Log) Last(ctx context.Context, stream string, kinds []string, n int) ([
 	return decode(rows)
 }
 
+// Pieces are the events of one item of a stream, in order.
+func (l *Log) Pieces(ctx context.Context, stream, id string) ([]*pb.StreamEvent, error) {
+	rows, err := store.New(l.pool).EventsByID(ctx, store.EventsByIDParams{Stream: stream, ID: id})
+	if err != nil {
+		return nil, err
+	}
+	return decode(rows)
+}
+
 // Item is the last event of one item of a stream, nil when the stream has none.
 func (l *Log) Item(ctx context.Context, stream, id string) (*pb.StreamEvent, error) {
 	rows, err := store.New(l.pool).EventsByID(ctx, store.EventsByIDParams{Stream: stream, ID: id})

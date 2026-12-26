@@ -57,18 +57,15 @@ func TestFirstLineIsACardsLatestLine(t *testing.T) {
 		{"trimmed", "  \n reading \n", "reading"},
 		{"first of several", "first\nsecond\nthird", "first"},
 		{"exactly 140", strings.Repeat("y", 140), strings.Repeat("y", 140)},
-		{"cut to 140 with dots", long, strings.Repeat("x", 137) + "..."},
-		{"a long first line is cut", long + "\nsecond", strings.Repeat("x", 137) + "..."},
+		{"cut to 140", long, strings.Repeat("x", 139) + "…"},
+		{"a long first line is cut", long + "\nsecond", strings.Repeat("x", 139) + "…"},
+		{"cut between two letters", strings.Repeat("ề", 200), strings.Repeat("ề", 139) + "…"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
-			got := firstLine(c.in)
-			if got != c.want {
+			if got := firstLine(c.in); got != c.want {
 				t.Fatalf("firstLine = %q, want %q", got, c.want)
-			}
-			if len(got) > 140 {
-				t.Fatalf("firstLine is %d bytes, over 140", len(got))
 			}
 		})
 	}

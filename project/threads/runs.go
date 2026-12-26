@@ -8,6 +8,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"example.com/app/shared/common/text"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db/gen/store"
@@ -107,8 +108,8 @@ func (s *Hub) KeepPlan(ctx context.Context, t store.Thread, steps []*pb.Checklis
 	return nt
 }
 
-// follow keeps the card's latest line, the plan and the state in step with a run. ended says that a turn did in these
-// events.
+// follow keeps the card's latest line, the plan and the state in step with a run. What its agent says comes in pieces: the
+// card has it when the turn is over (cameTo). ended says that a turn did in these events.
 func (s *Hub) follow(ctx context.Context, r store.Run, evs []*pb.StreamEvent) (t store.Thread, ended bool, err error) {
 	if t, err = s.q.GetThread(ctx, r.ThreadID); err != nil {
 		return t, false, err
@@ -119,10 +120,6 @@ func (s *Hub) follow(ctx context.Context, r store.Run, evs []*pb.StreamEvent) (t
 		case *pb.StreamEvent_ToolCall:
 			if b.ToolCall.Tool != nil && b.ToolCall.Tool.Title != "" {
 				latest = b.ToolCall.Tool.Title
-			}
-		case *pb.StreamEvent_AgentMessage:
-			if !b.AgentMessage.Append && b.AgentMessage.Text != "" {
-				latest = firstLine(b.AgentMessage.Text)
 			}
 		case *pb.StreamEvent_Plan:
 			for _, st := range b.Plan.Steps {
@@ -141,6 +138,9 @@ func (s *Hub) follow(ctx context.Context, r store.Run, evs []*pb.StreamEvent) (t
 				t, _ = s.Move(ctx, t.ID, "working", "", "")
 			}
 		}
+	}
+	if isOver(r) && !t.InTurn {
+		latest = firstLine(s.LastAgentText(ctx, t.ID, r.ID)) // its computer was away when the thread was put to rest
 	}
 	if latest != "" && latest != t.Latest {
 		_ = s.q.SetThreadLatest(ctx, store.SetThreadLatestParams{ID: t.ID, Latest: latest})
@@ -163,7 +163,7 @@ func (s *Hub) turnDone(ctx context.Context, r store.Run, t store.Thread, by, rea
 	n := s.newsOf(ctx, t, by, s.afterTurn(ctx, t, reason))
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) (err error) {
 		q := s.q.WithTx(tx)
-		if err = q.SetRunSummary(ctx, store.SetRunSummaryParams{ID: r.ID, Summary: n.summary}); err == nil {
+		if err = cameTo(ctx, q, r, n.summary); err == nil {
 			t, err = s.endTurn(ctx, q, t, &n)
 		}
 		return err
@@ -237,15 +237,18 @@ func (s *Hub) turnEnded(ctx context.Context, r store.Run, t store.Thread, n *new
 	}
 }
 
+// cameTo keeps the last words of a run's agent as what the run came to, and has its thread's card say their first line.
+func cameTo(ctx context.Context, q *store.Queries, r store.Run, words string) error {
+	err := q.SetRunSummary(ctx, store.SetRunSummaryParams{ID: r.ID, Summary: words})
+	if line := firstLine(words); err == nil && line != "" {
+		err = q.SetThreadLatest(ctx, store.SetThreadLatestParams{ID: r.ThreadID, Latest: line})
+	}
+	return err
+}
+
 func firstLine(s string) string {
-	s = strings.TrimSpace(s)
-	if i := strings.IndexByte(s, '\n'); i > 0 {
-		s = s[:i]
-	}
-	if len(s) > 140 {
-		s = s[:137] + "..."
-	}
-	return s
+	line, _, _ := strings.Cut(strings.TrimSpace(s), "\n")
+	return text.OneLine(line, 140)
 }
 
 func (s *Hub) RunFinished(ctx context.Context, d *computers.Machine, f *pb.RunFinish) error {

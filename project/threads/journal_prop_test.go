@@ -471,7 +471,7 @@ func (s *story) apps() {
 			s.fail("the apps are shown %v", last)
 		}
 	}
-	if !stands(keeps) {
+	if !stands(keeps) || !th.InTurn && (keeps.GetLatest() != th.Latest || !s.cut && keeps.GetUpdatedMs() != th.UpdatedAt.Time.UnixMilli()) {
 		s.fail("the apps keep %v", keeps)
 	}
 }
@@ -482,7 +482,7 @@ func (s *story) fail(format string, args ...any) {
 	var b strings.Builder
 	fmt.Fprintf(&b, format+"\n", args...)
 	th := s.w.thread(s.thread)
-	fmt.Fprintf(&b, "thread: %s, in turn %v, %q\n", th.State, th.InTurn, th.Reason)
+	fmt.Fprintf(&b, "thread: %s, in turn %v, %q, says %q, at %d\n", th.State, th.InTurn, th.Reason, th.Latest, th.UpdatedAt.Time.UnixMilli())
 	for _, r := range s.w.runs(s.thread) {
 		fmt.Fprintf(&b, "run: %s on %s, %s, %s\n", r.ID, r.MachineID.String, r.Harness, r.State)
 	}

@@ -223,7 +223,7 @@ type runEnd struct{ state, summary string }
 func (s *Hub) endRun(ctx context.Context, r store.Run, end runEnd, becomes func(q *store.Queries) error) (store.Run, error) {
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) (err error) {
 		q := s.q.WithTx(tx)
-		if err := q.SetRunSummary(ctx, store.SetRunSummaryParams{ID: r.ID, Summary: end.summary}); err != nil {
+		if err := cameTo(ctx, q, r, end.summary); err != nil {
 			return err
 		}
 		if r, err = q.SetRunState(ctx, store.SetRunStateParams{ID: r.ID, State: end.state}); err != nil {
