@@ -80,6 +80,7 @@
     }
 
     struct MacChat: KeptPage {
+        static let covers = true
         let id: String
         var around: Around
 
@@ -88,6 +89,7 @@
 
     /// A thread in the pane.
     struct MacThread: KeptPage {
+        static let covers = false
         let id: String
         var around: Around
 

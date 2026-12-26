@@ -9,6 +9,8 @@
     protocol KeptPage: View {
         var id: String { get }
         var around: Around { get set }
+        /// Whether it has a ground of its own. The page of before shows through one that has none, so nothing fades there.
+        static var covers: Bool { get }
     }
 
     /// The pages you were in last, each in a view of its own. Only the one you are in is in the window. The others keep all
@@ -64,7 +66,7 @@
         /// A covered room goes on showing its page, which another one may still move over, but never the page of before.
         func clears(_ room: Room, unless id: String) { if let front = room.front, all[id]?.host !== front { room.empties() } }
 
-        /// It lies over the others at once. They leave the window when it has been drawn.
+        /// It is all you see at once. The others leave the window when it has been drawn, which takes them a while.
         private func returns(_ host: NSView, in room: Room) {
             host.layer?.removeAnimation(forKey: Self.leaves)
             room.stands(host, .above)
@@ -73,7 +75,7 @@
 
         /// It takes its place under the one that was there, which fades away over it.
         private func opens(_ host: NSView, under old: NSView?, in room: Room, from: CGFloat) {
-            guard let old, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
+            guard let old, Page.covers, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
                 room.stands(host, .above)
                 tidies(room)
                 return
@@ -130,6 +132,8 @@
 
         /// A new room has no size yet. A page that comes back keeps its own until then, or it would be laid out twice.
         func stands(_ view: NSView, _ place: NSWindow.OrderingMode) {
+            if place == .above { for other in subviews { other.alphaValue = 0 } }
+            view.alphaValue = 1
             front = view
             if !bounds.isEmpty { view.frame = bounds }
             addSubview(view, positioned: place, relativeTo: nil)
