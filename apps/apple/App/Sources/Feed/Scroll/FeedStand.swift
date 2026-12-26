@@ -39,6 +39,7 @@ final class FeedStand {
     /// The message whose tools show.
     weak var pointed: Pointed?
     let quiet = Quiet()
+    let looks = Looks()
     #if os(iOS)
         weak var scroll: UIScrollView?
         weak var content: UIView?
@@ -178,8 +179,16 @@ final class FeedStand {
 
 extension EnvironmentValues {
     @Entry var feedStand: FeedStand?
-    /// How often the feed has come to rest after it opened. Its rows look then where they are.
-    @Entry var feedLooks = 0
+}
+
+/// How often the feed has come to rest after it opened. Its rows look then where they are. The environment does not say
+/// it: everything in the feed would be gone through for what only the rows read.
+@MainActor
+@Observable
+final class Looks {
+    private(set) var times = 0
+
+    func again() { times += 1 }
 }
 
 struct FeedGeometry: Equatable {

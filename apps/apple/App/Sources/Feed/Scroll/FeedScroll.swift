@@ -23,7 +23,6 @@ struct FeedScroll<Content: View>: View {
     @State private var room: CGFloat = 0
     @State private var held: Date?
     @State private var opening = 0
-    @State private var looks = 0
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -93,7 +92,7 @@ struct FeedScroll<Content: View>: View {
                     if Task.isCancelled { return }
                     stand.ticks()
                     if FeedLaying.looksMs.contains(stand.sinceOpenMs) { settle(proxy, look: true) }
-                    if stand.rests, !rested { looks += 1 }
+                    if stand.rests, !rested { stand.looks.again() }
                     rested = stand.rests
                 }
             }
@@ -109,7 +108,6 @@ struct FeedScroll<Content: View>: View {
             )
             .environment(\.foundRow, marked)
             .environment(\.feedStand, stand)
-            .environment(\.feedLooks, looks)
             .transaction {
                 if $0.unfolds { stand.goesAlone() }
                 let rides = $0.feeds && stand.rides

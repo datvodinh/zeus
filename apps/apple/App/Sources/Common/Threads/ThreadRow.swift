@@ -12,12 +12,27 @@ struct ThreadRow: View {
     var marked = false
     var line: Text?
     var id = "thread-card"
-    var action: (() -> Void)?
+
+    /// Where you are is read here and not in the row, or all rows would be drawn again wherever you go.
+    var body: some View {
+        DrawnThread(t: t, asked: asked, bare: bare, marked: marked, line: line, id: id, on: Kit.wide && nav.top(.thread(t.id)))
+    }
+}
+
+private struct DrawnThread: View {
+    @Environment(Nav.self) private var nav
+    let t: ThreadVm
+    let asked: Bool
+    let bare: Bool
+    let marked: Bool
+    let line: Text?
+    let id: String
+    let on: Bool
 
     var body: some View {
         let phase = t.phase(asked: asked)
         Button {
-            if let action { action() } else { nav.open(.thread(t.id), from: zoom) }
+            nav.open(.thread(t.id), from: zoom)
         } label: {
             if marked {
                 ThreadLines(title: title, line: words(phase), red: phase == .failed, bare: bare, lines: 2) {
@@ -31,7 +46,7 @@ struct ThreadRow: View {
                 }
             }
         }
-        .buttonStyle(.lightRow(bare && Kit.wide ? Kit.now.radius.row : 0, on: Kit.wide && nav.top(.thread(t.id))))
+        .buttonStyle(.lightRow(bare && Kit.wide ? Kit.now.radius.row : 0, on: on))
         .zooms(from: zoom)
         .accessibilityElement(children: .combine)
         .accessibilityValue(phase.said)
