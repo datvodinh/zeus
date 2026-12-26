@@ -41,11 +41,8 @@ struct FeedScroll<Content: View>: View {
             .defaultScrollAnchor(unfolding > 0 ? .top : .bottom, for: .sizeChanges)
             .defaultScrollAnchor(.bottom, for: .alignment)
             .scrollDismissesKeyboard(.immediately)
-            .onScrollPhaseChange { was, now in
+            .onScrollPhaseChange { _, now in
                 if stand.moves(now), stand.left > 1 { proxy.scrollTo("bottom", anchor: .bottom) }
-                #if os(macOS)
-                    if was == .animating { stand.keeps(arrives: true) }
-                #endif
                 if now == .interacting { held = nil }
             }
             .onScrollGeometryChange(for: FeedGeometry.self) {

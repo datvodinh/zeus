@@ -28,8 +28,6 @@ final class FeedStand {
     /// Something long takes the rest of its room, above the page where nobody sees it.
     private(set) var fills = false
     private(set) var moving = false
-    /// The page is on a way of its own.
-    private var going = false
     private(set) var sinceOpenMs = 0
     private var laidMs = 0
     private var folds = 0 { didSet { onFold?(folds) } }
@@ -105,7 +103,6 @@ final class FeedStand {
     /// Whether something that has just come in shows all of itself only now, because you are about to scroll to it.
     func moves(_ phase: ScrollPhase) -> Bool {
         moving = phase == .tracking || phase == .interacting || phase == .decelerating
-        going = phase == .animating
         if phase == .interacting { touched = true }
         guard moving, !whole.isEmpty else { return false }
         fill()
@@ -150,26 +147,8 @@ final class FeedStand {
     #if os(iOS)
         private var isAtItsEnd: Bool { false }
     #else
-        /// Where the page stood when it was last at its end.
-        private var end: CGFloat?
-
         /// Where the page really is. A Mac's SwiftUI is wrong about that for a while when a feed grew twice in two frames.
         private var isAtItsEnd: Bool { scroll.map { abs(Glide.left(in: $0)) <= 2 } ?? false }
-
-        /// The page or its end moved.
-        func looks() {
-            if isAtItsEnd { end = scroll?.contentView.bounds.minY }
-        }
-
-        /// Holds a page at its end when that went on without it. SwiftUI does so for the first of two changes in two
-        /// frames, and not for the second.
-        func keeps(arrives: Bool = false) {
-            guard let scroll, ends, !moving, !going, !still, !asked, !isAtItsEnd else { return }
-            let clip = scroll.contentView
-            guard arrives || clip.bounds.minY == end else { return }
-            clip.scroll(to: NSPoint(x: clip.bounds.minX, y: clip.bounds.minY + Glide.left(in: scroll)))
-            scroll.reflectScrolledClipView(clip)
-        }
     #endif
 }
 

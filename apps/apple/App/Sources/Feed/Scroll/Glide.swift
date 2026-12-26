@@ -137,7 +137,6 @@ import SwiftUI
 
         final class Hook: NSView {
             private let stand: FeedStand
-            private weak var feed: NSView?
 
             init(_ stand: FeedStand) {
                 self.stand = stand
@@ -150,28 +149,8 @@ import SwiftUI
 
             override func viewDidMoveToWindow() {
                 super.viewDidMoveToWindow()
-                guard let scroll = enclosingScrollView else { return }
-                stand.scroll = scroll
-                guard let now = scroll.documentView, now !== feed else { return }
-                feed = now
-                now.postsFrameChangedNotifications = true
-                scroll.contentView.postsBoundsChangedNotifications = true
-                let center = NotificationCenter.default
-                center.addObserver(self, selector: #selector(grew), name: NSView.frameDidChangeNotification, object: now)
-                center.addObserver(self, selector: #selector(moved), name: NSView.boundsDidChangeNotification, object: scroll.contentView)
+                if let scroll = enclosingScrollView { stand.scroll = scroll }
             }
-
-            override func layout() {
-                super.layout()
-                stand.keeps()
-            }
-
-            @objc private func grew() {
-                stand.looks()
-                needsLayout = true
-            }
-
-            @objc private func moved() { stand.looks() }
         }
     }
 

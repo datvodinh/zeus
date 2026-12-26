@@ -277,8 +277,7 @@ the rows wait until what came is laid out, 0.12 s at most (`FeedArrivals`), sinc
 frames before it draws it.
 
 In Swift the rows move only while the page stands at its very end. Up to 80 points above it, what comes takes the page
-itself to its end instead. On a Mac the app holds the page there (`FeedStand.keeps`): when a feed grows twice within two
-frames, as with your message and then the line of what runs, SwiftUI goes along with the first alone.
+itself to its end instead.
 
 On an iPhone and an iPad the system takes a feed along with the keyboard, in step with the box, as long as nothing else
 about the feed changes in that step. So a feed is at least as high as the page over the box, and keeps that height while
