@@ -28,14 +28,10 @@ struct Dock<Inside: View>: View {
 private struct DockLow: ViewModifier {
     let slim: Bool
     let panel: Bool
+    @State private var up = Keyboard.up
 
     func body(content: Content) -> some View {
-        #if os(iOS)
-            let up = KeyboardWatch.shared.up
-            content.padding(.bottom, up ? 8 : low).animation(.keyboard, value: up)
-        #else
-            content.padding(.bottom, low)
-        #endif
+        content.padding(.bottom, up ? 8 : low).animation(.keyboard, value: up).hearsKeyboard($up)
     }
 
     private var low: CGFloat {

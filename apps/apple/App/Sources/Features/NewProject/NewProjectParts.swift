@@ -64,7 +64,7 @@ struct NewProjectRows: View {
                 .accessibilityIdentifier("create-failed")
         }
         Rows {
-            Cell("Code", value: draft.code, action: code).accessibilityIdentifier("project-code")
+            Cell("Code", value: draft.code, chevron: true, action: code).accessibilityIdentifier("project-code")
             if hosts.isEmpty {
                 Cell(
                     "Runs on", sub: machines.contains { $0.status == "approved" } ? "None of your machines can run a project" : "",

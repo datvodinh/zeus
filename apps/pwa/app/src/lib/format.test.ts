@@ -4,6 +4,7 @@ import {
   clock,
   count,
   dayTime,
+  doneAt,
   mark,
   midway,
   minutesLeft,
@@ -74,6 +75,14 @@ describe("dayTime", () => {
     expect(out).toContain("2");
     expect(out).not.toMatch(/Today|Tomorrow|Yesterday|Tonight/);
   });
+});
+
+test("a finished thread says the time today, the day before that, and only Done without one", () => {
+  expect(doneAt(at(2026, 3, 10, 9, 5), noon)).toBe("Done at 9:05");
+  expect(doneAt(at(2026, 3, 9, 9, 5), noon)).toBe("Done yesterday");
+  expect(doneAt(at(2026, 3, 6, 9, 5), noon)).toBe("Done Friday");
+  expect(doneAt(at(2026, 1, 2, 9, 5), noon)).toBe("Done Jan 2");
+  expect(doneAt(0, noon)).toBe("Done");
 });
 
 describe("minutesLeft", () => {

@@ -5,11 +5,13 @@ package credentials
 
 import (
 	"context"
+	"errors"
 	"maps"
 	"slices"
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"example.com/app/broker/pkg/auth"
@@ -208,8 +210,10 @@ func (s *Service) LeaseSecrets(ctx context.Context, d *computers.Machine, r stor
 		return nil
 	}
 	// Only a computer this workspace knows gets any.
-	if _, err := s.q.GetMachine(ctx, d.ID); err != nil {
-		return nil //nolint:nilerr // a computer the workspace does not know gets an empty lease, not an error
+	if _, err := s.q.GetMachine(ctx, d.ID); errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	} else if err != nil {
+		return err
 	}
 	creds, err := s.q.ListRunCredentials(ctx)
 	if err != nil {

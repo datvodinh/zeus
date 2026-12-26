@@ -30,7 +30,7 @@ const (
 	KindMachineEvent = "machine.event"
 	// KindMachineRequest is a Request the computer in machine made, for the project side to answer with a Response.
 	KindMachineRequest = "machine.request"
-	// KindMachineLost says the computer in machine stayed away too long: its runs move. body is why, in words.
+	// KindMachineLost says that the computer in machine was removed: its runs move. body is why, in words.
 	KindMachineLost = "machine.lost"
 	// KindEmit is a StreamEvent the project side appended to its log, for the apps that follow stream.
 	KindEmit = "emit"

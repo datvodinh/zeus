@@ -5,22 +5,49 @@
 [data-desk] .stage .page > .dockwrap {
   animation: come-y var(--settle);
 }
-[data-desk] .stage .tbar > .ttl {
+[data-desk] .stage .place:not(.came) .tbar > .ttl {
   animation: title-in var(--fade);
 }
 [data-desk] .pane .page > .scroll,
 [data-desk] .pane .page > .foot {
   animation: come-x var(--settle);
 }
+.place.under {
+  isolation: isolate;
+}
+.stage > .came {
+  --seen: 1;
+}
+.place.goes {
+  animation: title-out var(--fade) both;
+}
+.tabbody {
+  --by: 64px;
+}
 [data-desk] .tabbody {
-  animation: come-tab var(--settle);
+  --by: 28px;
+}
+.tabbody.turns {
+  animation:
+    come-tab var(--settle),
+    title-in var(--fade);
+}
+.tabbody.left {
+  position: absolute;
+  overflow: clip;
+  animation:
+    go-tab var(--settle) both,
+    title-out var(--fade) both;
+}
+.tabbody.left * {
+  animation: none;
 }
 .window[data-moving] .pane .page > * {
-  animation: none;
+  animation-duration: 0s;
 }
 @keyframes come-y {
   from {
-    opacity: 0;
+    opacity: var(--seen, 0);
     transform: translateY(calc(var(--way) * 10px));
   }
 }
@@ -32,12 +59,21 @@
 }
 @keyframes come-tab {
   from {
-    opacity: 0;
-    transform: translateX(calc(var(--turn, 0) * 28px));
+    transform: translateX(calc(var(--turn, 0) * var(--by)));
+  }
+}
+@keyframes go-tab {
+  to {
+    transform: translateX(calc(var(--turn, 0) * -1 * var(--by)));
   }
 }
 @keyframes title-in {
   from {
+    opacity: 0;
+  }
+}
+@keyframes title-out {
+  to {
     opacity: 0;
   }
 }
@@ -56,8 +92,7 @@
     view-transition-name: nav-right;
   }
   html:not([data-ripple]) .phone .bar > .tabs,
-  html:not([data-ripple]) .phone .page:not([inert]) > .seg.low,
-  html:not([data-ripple]) .phone .page:not([inert]) > .dockwrap {
+  html:not([data-ripple]) .phone .page:not([inert]) > .dockwrap:not(:has(> .asks)) {
     view-transition-name: low;
   }
   html:not([data-ripple]) .phone .bar > .find {
@@ -93,6 +128,7 @@
 ::view-transition-group(low),
 ::view-transition-group(find) {
   z-index: 5;
+  backdrop-filter: none !important;
 }
 ::view-transition-old(nav-left),
 ::view-transition-old(nav-mid),

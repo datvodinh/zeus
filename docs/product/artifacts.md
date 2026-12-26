@@ -228,11 +228,11 @@ The web app (`components/artifacts`, `features/artifacts`) and the Apple apps (`
 `artifact` item; a message's cards). What each part looks like is in
 [Files and artifacts](design/design_system/04_components_and_assets.md#files-and-artifacts).
 
-- **Cards.** The coordinator's message that shows an artifact carries its card, and so does the thread's page where it
-  published: its picture and its title. The picture is the start of the live version on a sheet of paper: a doc's
-  first lines, a chart, a table or a slide drawn by the app, a page in a frame that takes no touch.
-- **Files.** Artifacts stand among the project's newest files in the Overview's Files, each with the thread that made
-  it and when. A dot marks a version you have not opened on this device.
+- **Where one stands.** The coordinator's message that shows an artifact carries it as a row, and so does the thread's
+  page where it published: an icon for its kind, its title, and what it is ("Page", "Chart"). In the Overview it is a
+  small chip under its thread. No list shows what is in it.
+- **Files.** The project's Files has its artifacts after its folders, the newest first, each with the thread that made
+  it and when. That line is brighter while there is a version you have not opened on this device.
 - **The page.** Its title has the version, and under it is the thread that made it. A doc is drawn with the app's own
   Markdown by its sections, its pictures only from its own files; a deck as slides, a table, a chart, a diagram and
   media as the app's own views; a page runs in its frame. The "…" menu has Open Thread, Edit

@@ -46,11 +46,11 @@ func (s *Service) commitmentsDue(ctx context.Context) {
 		return
 	}
 	for _, e := range es {
-		if err := s.q.MarkReminded(ctx, e.ID); err != nil {
-			continue
-		}
-		s.host.Wake(ctx, e.ProjectID.String, "commitment.due", e.ID, e.Subject,
+		err := s.host.Wake(ctx, e.ProjectID.String, "commitment.due", e.ID, e.Subject,
 			e.Body+"\nKeep it now, or move it (memory_write id, due), or mark it done (memory_write id, done).")
+		if err == nil {
+			_ = s.q.MarkReminded(ctx, e.ID) // rather twice than never
+		}
 	}
 }
 
@@ -86,7 +86,7 @@ func (s *Service) runMemoryUpkeep(ctx context.Context) {
 		}
 	}
 	for project, ns := range notes {
-		s.host.Wake(ctx, project, "memory.upkeep", "upkeep:"+time.Now().UTC().Format("2006-01-02"), "Memory upkeep",
+		_ = s.host.Wake(ctx, project, "memory.upkeep", "upkeep:"+time.Now().UTC().Format("2006-01-02"), "Memory upkeep",
 			strings.Join(ns, "\n"))
 	}
 }

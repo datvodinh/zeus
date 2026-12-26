@@ -116,7 +116,8 @@ func (s *Hub) move(ctx context.Context, run, reason string) *store.Thread {
 	from := r
 	from.State = "handing_off" // so the apps show it, and no record says it: the one who moves it may be stopped
 	_ = s.q.SetRunSummary(ctx, store.SetRunSummaryParams{ID: r.ID, Summary: s.LastAgentText(ctx, t.ID, r.ID)})
-	goesOn, state := !rests(t.State) && (t.InTurn || s.waits(ctx, r)), "finished"
+	waits, _ := s.waits(ctx, r)
+	goesOn, state := !rests(t.State) && (t.InTurn || waits), "finished"
 	if goesOn {
 		state = "failed"
 	}
@@ -249,7 +250,7 @@ func (s *Hub) setAgent(ctx context.Context, t store.Thread, harness, model, by s
 		return bad("the thread already ended")
 	}
 	goOn := t.InTurn || (t.State == "paused" && t.Reason != PausedByYou)
-	t, err := s.closeRun(ctx, t, "agent", func(q *store.Queries, _ store.Run) (store.Thread, error) {
+	t, err := s.closeRun(ctx, t, "agent", func(q *store.Queries) (store.Thread, error) {
 		return q.SetThreadAgent(ctx, store.SetThreadAgentParams{ID: t.ID, Harness: harness, Provider: ProviderOf(harness, model), Model: model, GoesOn: goOn})
 	})
 	if err != nil {

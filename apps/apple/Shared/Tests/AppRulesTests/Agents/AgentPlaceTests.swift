@@ -69,4 +69,9 @@ struct AgentPlaceTests {
         #expect(HostOrder.moved(hosts, from: 2, to: 0) == ["claude-code:sonnet", "codex:gpt", "claude-code:opus"])
         #expect(HostOrder.moved(hosts, from: 0, to: 3) == hosts)
     }
+
+    @Test func aRowKeepsItsNameWhenItMovesAndTwoOfOneAgentHaveTheirOwn() {
+        #expect(HostOrder<String>.keys(["codex", "claude-code", "claude-code"]) == ["codex 1", "claude-code 1", "claude-code 2"])
+        #expect(HostOrder<String>.keys(["claude-code", "codex", "claude-code"]) == ["claude-code 1", "codex 1", "claude-code 2"])
+    }
 }

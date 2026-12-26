@@ -1,13 +1,13 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { match, usePath } from "../../lib/router.ts";
 import { useToast } from "../../lib/toast.ts";
 import { at, machine } from "../../test/controlKit.ts";
 import type { FakeClient } from "../../test/fakeClient.ts";
 import { renderScreen } from "../../test/render.tsx";
 import { settingsClient } from "../../test/settingsKit.ts";
-import { fleetView, machineVm, usageVm } from "../../test/vm.ts";
+import { fleetView, inboxView, loginVm, machineVm, usageVm } from "../../test/vm.ts";
 import { AgentScreen, AgentsScreen } from "./index.ts";
 
 type Kept = { id: string; harness: string; model?: string; machines?: string[]; maxParallel?: number };
@@ -33,6 +33,7 @@ function show(
     allowed?: string[];
     wide?: boolean;
     refuse?: string;
+    signs?: () => object[];
   } = {},
 ): FakeClient {
   let agents = opts.records ?? [{ id: "a1", harness: "claude-code", model: "sonnet", maxParallel: 2 }];
@@ -44,7 +45,10 @@ function show(
       case: "machines",
       value: {
         machines: [
-          machine({ signIns: known.map((harness, i) => ({ harness, state: states[i] ?? "", plan: "Max" })) }),
+          machine({
+            signIns:
+              opts.signs?.() ?? known.map((harness, i) => ({ harness, state: states[i] ?? "", plan: "Max" })),
+          }),
         ],
       },
     }))
@@ -173,6 +177,67 @@ describe("an agent's page", () => {
     expect(screen.getByTestId("sign-in-sheet").textContent).toContain("Run this on Studio.");
     expect(screen.getByTestId("sign-in-command").textContent).toContain("opencode auth login");
     expect(screen.queryByTestId("agent-model")).toBeNull();
+  });
+
+  describe("one whose machine can start its sign-in", () => {
+    const codeless = { harness: "codex", state: "no", starts: true };
+
+    function signsIn() {
+      let sign: object = codeless;
+      const client = show("/machines/agents/codex", { signs: () => [sign] });
+      const open = vi.spyOn(window, "open").mockReturnValue(null);
+      const copied = vi.fn(() => Promise.resolve());
+      Object.defineProperty(navigator, "clipboard", { value: { writeText: copied }, configurable: true });
+      return {
+        client,
+        open,
+        copied,
+        card: (code: string) => {
+          const url = "https://auth.openai.com/codex/device";
+          const login = loginVm({ harness: "codex", code, url, expiresMs: Date.now() + 900_000 });
+          client.inbox = inboxView({ logins: code ? [login] : [] });
+          act(() => client.emit("inbox"));
+        },
+        row: (next: object) => {
+          sign = next;
+          act(() => client.emit("fleet"));
+        },
+      };
+    }
+
+    test("shows the code in place, copies it and opens its page, and says when it is signed in", async () => {
+      const { client, open, copied, card, row } = signsIn();
+      await userEvent.click(await screen.findByTestId("agent-sign-in"));
+      expect(client.sentOf("signInStart")).toEqual([{ machine: "m1", harness: "codex" }]);
+      expect(screen.getByTestId("sign-in-waiting").textContent).toBe("Getting a code from Studio");
+      expect(screen.getByTestId<HTMLButtonElement>("sign-in-open").disabled).toBe(true);
+      card("4F7K-2Q9D");
+      expect((await screen.findByTestId("sign-in-code")).textContent).toBe("4F7K-2Q9D");
+      await userEvent.click(screen.getByTestId("sign-in-open"));
+      expect(copied).toHaveBeenCalledWith("4F7K-2Q9D");
+      expect(open).toHaveBeenCalledWith("https://auth.openai.com/codex/device", "_blank", "noopener");
+      expect(screen.getByTestId("sign-in-open").textContent).toBe("Open Again");
+      expect(screen.getByTestId("sign-in-waiting").textContent).toBe("Waiting for ChatGPT");
+      card("");
+      expect(screen.getByTestId("sign-in-code").textContent).toBe("4F7K-2Q9D");
+      row({ harness: "codex", state: "yes", kind: "subscription", plan: "plus" });
+      expect((await screen.findByTestId("sign-in-done")).textContent).toBe(
+        "Signed in to ChatGPT PlusOn Studio",
+      );
+      await userEvent.click(screen.getByTestId("sign-in-finished"));
+      await waitFor(() => expect(screen.queryByTestId("sign-in-sheet")).toBeNull());
+      expect(client.sentOf("signInStart")).toHaveLength(1);
+    });
+
+    test("a refusal says why and leaves the command, and Try Again asks once more", async () => {
+      const { client } = signsIn();
+      client.fail("signInStart", "unavailable", "Studio is offline");
+      await userEvent.click(await screen.findByTestId("agent-sign-in"));
+      expect((await screen.findByTestId("sign-in-refused")).textContent).toBe("Studio is offline");
+      expect(screen.getByTestId("sign-in-command").textContent).toContain("codex login");
+      await userEvent.click(screen.getByTestId("sign-in-again"));
+      await waitFor(() => expect(client.sentOf("signInStart")).toHaveLength(2));
+    });
   });
 
   test("an agent nobody knows says it is gone", async () => {

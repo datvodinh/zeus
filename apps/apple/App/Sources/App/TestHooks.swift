@@ -2,10 +2,12 @@ import AppRules
 import ClientKit
 import DesignSystem
 import Foundation
+import Mochi
 import Tokens
 
 /// Launch values the end-to-end tests pass: which broker and a signed-in session cookie, or `E2E_RESET=1` to clear
 /// what a run left behind. Debug builds only.
+@MainActor
 enum TestHooks {
     static func apply() {
         #if DEBUG
@@ -25,6 +27,7 @@ enum TestHooks {
                 exit(0)
             }
             guard let s = env["E2E_BROKER_URL"], let url = URL(string: s) else { return }
+            Face.calm = TestLaunch.calm(env)
             if env["E2E_KEEP_CACHE"] != "1" {
                 DiskCache.wipeAll()
                 #if os(iOS)

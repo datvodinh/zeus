@@ -18,7 +18,9 @@ export function inboxItems(inbox: InboxView, out: (id: string) => boolean): Item
     ...inbox.pending
       .filter((a) => !out(a.id) && !(a.question && asked.has(a.question)))
       .map((a): Item => ({ kind: "step", id: a.id, createdMs: a.createdMs, a })),
-    ...inbox.logins.map((l): Item => ({ kind: "login", id: l.id, createdMs: l.createdMs, l })),
+    ...inbox.logins
+      .filter((l) => !out(l.id))
+      .map((l): Item => ({ kind: "login", id: l.id, createdMs: l.createdMs, l })),
   ];
   return items.toSorted((x, y) => y.createdMs - x.createdMs);
 }

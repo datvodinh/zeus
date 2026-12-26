@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"example.com/app/project/side"
+	"example.com/app/project/journals"
 	"example.com/app/project/threads"
 	"example.com/app/shared/eventlog"
 	pb "example.com/app/shared/gen/protocolv1"
@@ -105,6 +105,24 @@ func TestWorkThatWasOverBeforeAnybodyHadItIsNotDone(t *testing.T) {
 	same(t, "it was over before there was a computer", c.l.told(t), talk("Make a poem", "[the person] In white"), "human: It rhymes")
 }
 
+// Bug: a computer went away before the first line of its agent was here, and came back once the thread was resolved. The
+// agent then did all that it was for as well when you said something new.
+func TestWorkThatWasOverBeforeItsFirstLineCameIsNotDone(t *testing.T) {
+	w := projectWorld(t)
+	c := w.pc("m1")
+	th := w.start("Make a poem")
+	for c.hear() {
+	}
+	c.away()
+	w.side.MachineLost(w.ctx, "m1", "the machine went offline")
+	w.act(th, "resolve")
+	c.back()
+	c.leave("")
+	c.post(100, true)
+	w.message(th, "It rhymes")
+	same(t, "it was over when its first line came", c.l.told(t), "human settle:", "human: It rhymes")
+}
+
 // A stay that nobody took leaves nothing behind that the next one would be told twice, or that is not so any more.
 func TestTheNextStayIsToldWhatTheLastOneWasNot(t *testing.T) {
 	w := projectWorld(t)
@@ -154,11 +172,11 @@ func TestAnAnswerThatComesLateStartsTheAgentAgain(t *testing.T) {
 	c.post(100, true)
 
 	first, asked, answer := c.run, make(chan struct{}), make(chan string)
-	ask := func(run string, do func(context.Context) (string, error)) (*pb.AgentToolResult, error) {
+	ask := func(run string, do journals.Do) (*pb.AgentToolResult, error) {
 		return w.side.Journals.Call(w.ctx, th, run, "c1", call.N, do)
 	}
 	go func() {
-		_, _ = ask(first, func(context.Context) (string, error) { close(asked); return <-answer, nil })
+		_, _ = ask(first, func(context.Context, bool) (string, error) { close(asked); return <-answer, nil })
 	}()
 	<-asked
 	c.leave("")
@@ -174,7 +192,7 @@ func TestAnAnswerThatComesLateStartsTheAgentAgain(t *testing.T) {
 	for c.hear() {
 	}
 	c.post(100, true)
-	got, err := ask(c.run, func(context.Context) (string, error) { return "asked again", nil })
+	got, err := ask(c.run, func(context.Context, bool) (string, error) { return "asked again", nil })
 	if err != nil || got.ResultJson != `{"text":"Yes, blue"}` {
 		t.Errorf("the agent hears %v, %v", got, err)
 	}
@@ -293,14 +311,14 @@ func TestALimitPausesTheThreadAndKeepsWhatWaits(t *testing.T) {
 // that.
 func TestAThreadGoesOnAtTheResetAlsoAfterARestart(t *testing.T) {
 	w := projectWorld(t)
-	w.inBetween(side.Config{})
+	w.inBetween()
 	th, c := w.agentAtWork()
 	w.side.Hub.UsageReport(w.ctx, &pb.UsageReport{Run: c.run, Usage: &pb.Usage{
 		Login: "claude-code:subscription", Provider: "anthropic", Status: "limited", ResetsMs: time.Now().Add(time.Second).UnixMilli(),
 	}})
 	c.end("limited")
 	c.post(100, true)
-	w.stopped(side.Config{}, 0, func() {})
+	w.stopped(0, func() {})
 	ctx, stop := context.WithCancel(w.ctx)
 	defer stop()
 	w.side.Start(ctx)

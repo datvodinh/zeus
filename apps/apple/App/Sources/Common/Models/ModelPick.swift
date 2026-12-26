@@ -44,6 +44,8 @@ final class ModelLists {
         return model.isEmpty ? Fmt.harness(harness) : model
     }
 
+    func answered(_ harness: String) -> Bool { harness.isEmpty || lists[harness] != nil || failed[harness] != nil }
+
     func choice(_ harness: String, _ model: String) -> String {
         model.isEmpty ? "Default" : models(harness).first { $0.id == model }?.said ?? model
     }
@@ -64,12 +66,4 @@ private struct LoadsModels: ViewModifier {
 
 extension View {
     func loadsModels(_ harness: String) -> some View { modifier(LoadsModels(harness: harness)) }
-}
-
-struct ModelName: View {
-    let pick: ModelPick
-
-    var body: some View {
-        Text(ModelLists.shared.name(pick.harness, pick.model)).loadsModels(pick.harness)
-    }
 }

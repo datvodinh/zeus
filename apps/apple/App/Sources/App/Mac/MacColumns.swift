@@ -8,6 +8,7 @@
         let chat: String?
         let width: CGFloat
         @State private var side = CGFloat(DeskColumns.mac.sidebar)
+        @State private var arrived = true
 
         var body: some View {
             NavigationSplitView(columnVisibility: Binding(get: { nav.sideShown ? .all : .detailOnly }, set: { nav.showSide($0 != .detailOnly) })) {
@@ -21,23 +22,45 @@
                     .modifier(SideWidth(on: nav.sideShown))
             } detail: {
                 NavigationStack {
-                    PageAndPane(chat: chat, most: DeskColumns.mac.paneMax(width: Double(width), sidebar: nav.sideShown ? Double(side) : 0))
+                    PageAndPane(most: DeskColumns.mac.paneMax(width: Double(width), sidebar: nav.sideShown ? Double(side) : 0))
                 }
                 .steady()
             }
             .navigationSplitViewStyle(.balanced)
+            .overlay(alignment: .leading) {
+                if #available(macOS 27, *) { Seam(at: side).opacity(nav.sideShown && arrived ? 1 : 0) }
+            }
+            .task(id: nav.sideShown) {
+                if nav.sideShown, !arrived { try? await Task.sleep(for: .milliseconds(400)) }
+                if !Task.isCancelled { withAnimation(.fade) { arrived = nav.sideShown } }
+            }
+        }
+    }
+
+    private struct Seam: View {
+        let at: CGFloat
+
+        var body: some View {
+            ZStack(alignment: .leading) {
+                Theme.bg.frame(width: 2).padding(.leading, at - 1)
+                SideBack().frame(width: at - SideBack.edge).padding([.leading, .vertical], SideBack.edge)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .mask(alignment: .leading) { Rectangle().padding(.leading, at - 1) }
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
         }
     }
 
     private struct PageAndPane: View {
         @Environment(Nav.self) private var nav
-        let chat: String?
         let most: Double
 
         var body: some View {
             HStack(spacing: 0) {
-                DeskMain(chat: chat).steady().environment(\.barHost, .column)
-                MacPane(project: chat, most: most)
+                DeskMain().steady().environment(\.barHost, .column)
+                MacPane(most: most)
             }
             .animation(.travel, value: nav.paneShown)
             .animation(.travel, value: nav.paneWide)
@@ -65,7 +88,6 @@
         @AppStorage("paneWideWidth") private var wide = DeskColumns.mac.paneWide
         @State private var began: Double?
         @State private var leaves = false
-        let project: String?
         let most: Double
 
         var body: some View {
@@ -73,7 +95,7 @@
             let width = CGFloat(DeskColumns.mac.pane(dragged: nav.paneWide ? wide : base, most: most))
             ZStack {
                 if shown || leaves {
-                    PaneColumn(project: project)
+                    PaneColumn()
                         .environment(\.paneRoom, width - 20)
                         .overlay(alignment: .leading) { edge(Double(width)) }
                         .transition(.move(edge: .trailing))

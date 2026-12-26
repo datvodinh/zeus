@@ -71,6 +71,7 @@ export const coordinator = JSON.stringify({
       ],
     },
     { match: ["decision.answered"], steps: [{ mcp: "post_message", args: { text: "Using {{env.text}}." } }] },
+    { match: ["chat.message", "say nothing"], steps: [{ sleep_ms: 3000 }] },
     { match: ["chat.message"], steps: [{ mcp: "post_message", args: { text: "Noted." } }] },
     { match: ["thread.idle"], steps: [{ mcp: "post_message", args: { text: "{{env.name}} is done." } }] },
     { match: ["New event"], steps: [{ sleep_ms: 1 }] },

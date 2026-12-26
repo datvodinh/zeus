@@ -14,7 +14,6 @@ import (
 	"example.com/app/broker/internal/gateway/relay"
 	"example.com/app/broker/pkg/auth"
 	"example.com/app/project/desktops"
-	"example.com/app/shared/common/tunnel"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/computers"
 	"example.com/app/shared/eventlog"
@@ -240,7 +239,7 @@ func (r *Routed) request(ctx context.Context, who auth.Identity, viewer desktops
 	}
 	owner := r.Homes.Owner(ctx, kind, id)
 	if owner == "" {
-		return nil, true, notFound(kind)
+		return nil, true, r.nowhere(ctx, kind, id)
 	}
 	project := ""
 	if kind == "project" {
@@ -406,8 +405,8 @@ func (r *Routed) FromMachine(ctx context.Context, d *computers.Machine, req *pb.
 	return r.Local.FromMachine(ctx, d, req)
 }
 
-// nowhere is the answer about a thing no connected computer holds. An agent keeps what it has to say until its project
-// hears it, so it is told whether the project can still come back.
+// nowhere is the answer about a thing no connected computer holds. A person and an agent are told whether its project can
+// still come back: an agent keeps what it has to say until then.
 func (r *Routed) nowhere(ctx context.Context, kind, id string) error {
 	if _, nobodys := r.Homes.Whose(ctx, kind, id); !nobodys {
 		return &wire.Error{Code: "unavailable", Message: "the project's machine is offline", Reason: "away"}
@@ -424,11 +423,6 @@ func (r *Routed) MachineOnline(ctx context.Context, d *computers.Machine) {
 }
 
 func (r *Routed) MachineGone(ctx context.Context, machine string) { r.Local.MachineGone(ctx, machine) }
-
-func (r *Routed) MachineLost(ctx context.Context, machine, why string) {
-	r.Local.MachineLost(ctx, machine, why)
-	r.Homes.Tell(ctx, &pb.HostFrame{Kind: tunnel.KindMachineLost, Machine: machine, Body: []byte(why)})
-}
 
 // Streams is where the app socket reads and follows streams.
 type Streams interface {

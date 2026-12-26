@@ -44,7 +44,9 @@ export function Talk({
           {c.answeredIn > 0 && <p className="said-at">Changed in v{c.answeredIn}</p>}
           {look && c.toAgent && !c.answered && (
             <div className="alive live">
-              <Face look={{ ...look, item: work.write.item }} mood={work.write.mood} hand />
+              <span className="mochi">
+                <Face look={{ ...look, item: work.write.item }} mood={work.write.mood} hand />
+              </span>
               <span className="aw one">{thread} is on it</span>
             </div>
           )}

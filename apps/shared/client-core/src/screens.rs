@@ -86,8 +86,10 @@ impl Core {
         let mut plan_seq = 0;
         let mut done_at: HashMap<String, i64> = HashMap::new();
         let mut runs: Vec<(String, RunVm)> = Vec::new();
+        let mut said = "";
         for ev in s.events() {
             match &ev.body {
+                Some(Body::AgentMessage(m)) => said = m.text.trim(),
                 Some(Body::Plan(p)) if ev.seq >= plan_seq => {
                     plan_seq = ev.seq;
                     out.plan = p
@@ -142,8 +144,13 @@ impl Core {
                 }
                 _ => {}
             }
-            let start = Item::started(ev, out.thread.as_ref(), s.items.get(ORIGIN_ROW));
-            if let Some(it) = start.or_else(|| self.item(ev, true)) {
+            let start = Item::started(ev, out.thread.as_ref(), s.get(ORIGIN_ROW));
+            if let Some(mut it) = start.or_else(|| self.item(ev, true)) {
+                if let Item::Finished { summary, .. } = &mut it
+                    && summary.trim() == said
+                {
+                    summary.clear();
+                }
                 out.items.push(it);
             }
         }

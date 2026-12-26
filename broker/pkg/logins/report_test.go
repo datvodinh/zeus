@@ -7,6 +7,7 @@ import (
 	"slices"
 	"sync"
 	"testing"
+	"time"
 
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db/gen/store"
@@ -26,6 +27,7 @@ type fakeHost struct {
 	runs     map[string]store.Run
 	threads  map[string]store.Thread
 	replaced chan struct{}
+	online   map[string]*computers.Machine
 }
 
 func newHost() *fakeHost {
@@ -41,8 +43,20 @@ func (h *fakeHost) note(format string, args ...any) {
 func (h *fakeHost) Emit(_ context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent {
 	h.mu.Lock()
 	defer h.mu.Unlock()
+	ev.TsMs = time.Now().UnixMilli()
 	h.events = append(h.events, emitted{stream, ev})
 	return ev
+}
+
+func (h *fakeHost) Card(_ context.Context, id string) *pb.StreamEvent {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for _, e := range slices.Backward(h.events) {
+		if e.ev.Id == id {
+			return e.ev
+		}
+	}
+	return nil
 }
 
 func (h *fakeHost) Audit(_ context.Context, actor, action string, detail any) {
@@ -77,6 +91,8 @@ func (h *fakeHost) SetThreadSignIn(_ context.Context, id, signIn string) {
 }
 
 func (h *fakeHost) ReplacePaused(context.Context) { h.replaced <- struct{}{} }
+
+func (h *fakeHost) Online(id string) *computers.Machine { return h.online[id] }
 
 func (h *fakeHost) has(call string) bool {
 	h.mu.Lock()

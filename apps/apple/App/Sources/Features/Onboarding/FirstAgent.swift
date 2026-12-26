@@ -95,7 +95,7 @@ struct FirstAgent: View {
             guard let first = has.first else { return nil }
             let state = { (m: MachineVm) in client.info(m.id)?.signIn(harness)?.state }
             let ready = has.first { state($0) == "yes" } ?? has.first { state($0) != "no" }
-            return Found(harness: harness, on: first.name, ready: ready?.name)
+            return Found(harness: harness, on: first.id, ready: ready?.name)
         }
         return all.filter { $0.ready != nil } + all.filter { $0.ready == nil }
     }

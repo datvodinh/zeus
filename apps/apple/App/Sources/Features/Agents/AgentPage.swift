@@ -153,7 +153,7 @@ private struct SignedInOn: View {
         Rows(a.place.out ? "Sign in on" : "Signed in on") {
             ForEach(a.on) { m in
                 if m.sign?.state == "no", SignInSheet.signsIn(a.harness) {
-                    Cell(m.name, action: { signing = SheetKey(id: m.name) }) { ActWords("Sign In") }.accessibilityIdentifier("agent-sign-in")
+                    Cell(m.name, action: { signing = SheetKey(id: m.id) }) { ActWords("Sign In") }.accessibilityIdentifier("agent-sign-in")
                 } else {
                     Cell(m.name, value: m.sign?.words ?? "")
                         .accessibilityElement(children: .combine)

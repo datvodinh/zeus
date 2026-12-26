@@ -6,7 +6,7 @@
   transition: opacity var(--fade);
 }
 .popup .ud {
-  display: none;
+  flex: none;
   color: var(--t3);
 }
 .popup select {
@@ -123,6 +123,9 @@
   min-width: 0;
   font-size: 17px;
 }
+:root:not([data-desk]) .bare > .hunt {
+  margin: 0 16px;
+}
 .panel .hunt,
 .sheet .hunt,
 .pop .hunt {
@@ -205,9 +208,6 @@
   padding: 0 10px 0 13px;
   border-radius: 13px;
   background: var(--fill);
-}
-[data-desk] .form .popup .ud {
-  display: block;
 }
 [data-desk] .form .rowset > .sec {
   width: 216px;

@@ -127,6 +127,11 @@ final class Broker: @unchecked Sendable {
         try await Stack.call("/broker/\(id)/repository", ["name": name])["repository"] as? String ?? ""
     }
 
+    /// Makes a project look like one from before a project had one repository: none of its own, these in its list.
+    func oldProject(_ project: String, repos: [String] = []) async throws {
+        try await Stack.call("/broker/\(id)/old-project", ["project": project, "repos": repos])
+    }
+
     func projectNames() async throws -> [String] {
         try await projectList().compactMap { $0["name"] as? String }
     }
@@ -285,11 +290,15 @@ enum Scenarios {
          {"match":["chat.message","which"],"steps":[{"mcp":"request_decision","args":{"question":"Which Stripe account is canonical for refunds?","options":["acct_1Nx · US","acct_9Qa · EU"],"recommended":0}}]},
          {"match":["decision.answered"],"steps":[{"mcp":"post_message","args":{"text":"Using {{env.text}}."}}]},
          {"match":["chat.message","start:"],"steps":[{"mcp":"post_message","args":{"text":"On it."}},{"mcp":"start_thread","args":{"title":"{{env.text}}","goal":"{{env.text}}","needs":{"kind":"code"}}}]},
+         {"match":["chat.message","say nothing"],"steps":[{"sleep_ms":5000}]},
          {"match":["chat.message"],"steps":[{"mcp":"post_message","args":{"text":"Noted."}}]},
          {"match":["thread.idle"],"steps":[{"mcp":"post_message","args":{"text":"{{env.name}} is done."}}]},
          {"match":["New event"],"steps":[{"sleep_ms":1}]}
         ]}
         """#
+
+    /// A coordinator that reads what you write and says nothing, so that your last words stay the end of the chat.
+    static let silent = #"{"rules":[{"match":["New event"],"steps":[{"sleep_ms":1}]}]}"#
 
     /// "seed files": the coordinator writes a plan, a CSV, invoice notes and a conflict copy, then points at two files.
     static let files = #"""

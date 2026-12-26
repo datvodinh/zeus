@@ -17,12 +17,12 @@
             let pane = CGFloat(min(nav.paneWide ? cols.paneWide : cols.pane, most))
             ZStack(alignment: .leading) {
                 HStack(spacing: 0) {
-                    DeskMain(chat: chat)
+                    DeskMain()
                         .environment(\.barHost, .column)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .overlay(alignment: .leading) { if !nav.sideShown { EdgeDrag { nav.showSide(true) } } }
                     if nav.paneShown {
-                        PaneColumn(project: chat)
+                        PaneColumn()
                             .environment(\.paneRoom, pane - 8)
                             .frame(width: pane)
                             .overlay(alignment: .leading) { if nav.paneGoesBack { EdgeDrag { nav.back() } } }

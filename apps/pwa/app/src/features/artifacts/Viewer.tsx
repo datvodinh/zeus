@@ -90,7 +90,7 @@ export function Viewer({ a, live, picked, threads, home, onShow }: ViewerProps) 
           : []),
         { label: "Open Thread", onClick: () => navigate(`/t/${a.thread}`), testId: "artifact-thread" },
         ...(editable(a.kind) && !newer
-          ? [{ label: "Edit", onClick: () => setOver("edit" as const), testId: "artifact-edit-open" }]
+          ? [{ label: "Edit…", onClick: () => setOver("edit" as const), testId: "artifact-edit-open" }]
           : []),
         ...(page
           ? [
@@ -119,7 +119,7 @@ export function Viewer({ a, live, picked, threads, home, onShow }: ViewerProps) 
           {version}, {thread}
         </>
       }
-      extra={version}
+      extra={wide ? undefined : version}
       capsule
       late={late}
       onTitle={(e) => void openVersions(c, a, live, e.currentTarget, onShow)}

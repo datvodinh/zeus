@@ -2,12 +2,15 @@ import { Row, Rows } from "@app/ui";
 import { ModelPopup } from "../../components/form/ModelPopup.tsx";
 import { Popup } from "../../components/form/Popup.tsx";
 import { useSettings } from "../../hooks/useSettings.ts";
+import { shownZone, utc } from "../../lib/settings/zone.ts";
 import { atOnce, keySpend } from "./options.ts";
 
 const city = (zone: string) => (zone.split("/").at(-1) ?? zone).replaceAll("_", " ");
 
 function zonesWith(now: string) {
-  const all = new Set([now, ...Intl.supportedValuesOf("timeZone")].filter(Boolean));
+  const all = new Set(
+    [now, utc, ...Intl.supportedValuesOf("timeZone")].filter((zone) => zone && zone !== "UTC"),
+  );
   return [...all]
     .map((zone) => ({ value: zone, label: city(zone) }))
     .toSorted((a, b) => a.label.localeCompare(b.label));
@@ -59,9 +62,9 @@ export function Advanced() {
         right={
           <Popup
             label="Time zone"
-            value={s.timeZone}
+            value={shownZone(s.timeZone)}
             onChange={(v) => save({ timeZone: v })}
-            options={zonesWith(s.timeZone)}
+            options={zonesWith(shownZone(s.timeZone))}
             testId="time-zone"
           />
         }

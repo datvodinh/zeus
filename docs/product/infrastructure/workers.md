@@ -106,9 +106,10 @@ Wi-Fi left, a router restarted) looks open for many minutes. The broker marks it
 heartbeats, and moves its runs elsewhere if it stays away for a minute. On reconnect the broker re-sends runs that were still queued or starting, and each
 heartbeat reconciles both ways: a run the daemon holds that the broker has ended or moved elsewhere is cancelled
 (never one whose project's computer is only away or not yet back after a broker restart,
-[hosts.md](hosts.md#following-the-coordinator)), and a run the
+[hosts.md](hosts.md#following-the-coordinator)), a run the
 broker shows as running that the daemon no longer holds is ended and its thread placed again
-([placement.md](placement.md#moves-and-checkpoints)). Reconnects back off from 1 s to
+([placement.md](placement.md#moves-and-checkpoints)), and one that got lost on its way to the daemon is sent once more. A heartbeat that comes while the project's database does not
+answer decides nothing: the next one does. Reconnects back off from 1 s to
 30 s. Requests made while the socket is down wait for the next connection, and one whose connection ended before its
 answer goes out again on it. A running agent outlives the connection it was started on the same way: its next command,
 its agent tools and an approval it waits for wait too, and go on when the broker is back. A tool call that was already
@@ -299,13 +300,16 @@ flowchart LR
   password (`scram-sha-256`).
 - **Life.** It stops with the daemon, and before a new version of that is tried
   ([updates.md](updates.md#self-update)). A daemon that died leaves it running; the next one stops that server and starts its
-  own. Postgres does not run as root, so a daemon that runs as root needs `-records-url`.
+  own. One that ends while the daemon runs, killed or for want of memory, is started again within seconds; until then the
+  project side is closed, as while a daemon restarts, so agents work on and what they say waits. A database you gave is
+  yours to keep up. Postgres does not run as root, so a daemon that runs as root needs `-records-url`.
 - **When the computer is removed.** Its records stay on it, and the broker hands on each project they held: to a
   standby with a copy, to a restore from the backup, or listed as lost with it until you archive it
   ([hosts.md](hosts.md#a-removed-computers-projects)).
 - **What it says.** `HostInfo.records` through the relay: `state` (`starting`, `ready`, `failed`), `engine`
   ("PostgreSQL 17.12"), `managed`, `error`, `since_ms` (when this computer first made the database) and `schema`
-  (the newest migration applied). A failure is tried again after a minute.
+  (the newest migration applied). A failure is tried again, after a second and then after longer and longer, a minute at
+  most.
 - **The project side runs on it.** Once the database answers, the daemon applies the same migrations the broker
   applies to its own (`db.Up`) and starts the project side on it (`worker/daemon/host`): the same
   assembly the broker runs (`project/side`), with its own event log, its housekeeping every second and

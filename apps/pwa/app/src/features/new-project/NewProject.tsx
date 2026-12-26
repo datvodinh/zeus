@@ -142,7 +142,7 @@ function Choices({
         </p>
       )}
       <Rows>
-        <Row label="Code" value={draft.code} onClick={onCode} testId="project-code" />
+        <Row label="Code" value={draft.code} go onClick={onCode} testId="project-code" />
         {hosts.length === 0 ? (
           <Row
             label="Runs on"

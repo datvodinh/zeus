@@ -18,32 +18,44 @@ struct DeskPalette: View {
         let hits = SearchHits.palette(
             words, groups: SearchHits.groups(words, model: model, client: client, files: files), model: model, project: nav.lastProject)
         let shape = Theme.rounded(26)
-        ZStack(alignment: .top) {
+        ZStack {
             Theme.dim
+                .ignoresSafeArea()
                 .contentShape(Rectangle())
                 .onTapGesture(perform: close)
                 .accessibilityAction(.default, close)
                 .accessibilityLabel("Close")
                 .accessibilityAddTraits(.isButton)
                 .accessibilityIdentifier("palette-dim")
-            VStack(spacing: 0) {
-                field(hits)
-                list(hits, words)
+            GeometryReader { room in
+                VStack(spacing: 0) {
+                    field(hits)
+                    list(hits, words)
+                }
+                .padding(8)
+                .frame(width: Kit.pick(620, pad: 660, mac: 620))
+                .background(Theme.glassMenu, in: shape)
+                .glassEffect(.regular, in: shape)
+                .padding(.top, top(room.size.height))
+                .padding(.bottom, 12)
+                .frame(maxWidth: .infinity)
+                .region("palette")
             }
-            .padding(8)
-            .frame(width: Kit.pick(620, pad: 660, mac: 620))
-            .background(Theme.glassMenu, in: shape)
-            .glassEffect(.regular, in: shape)
-            .padding(.top, 108)
-            .region("palette")
+            .ignoresSafeArea(.container)
         }
-        .ignoresSafeArea()
         .onAppear { typing = true }
         #if os(macOS)
             .onExitCommand(perform: close)
         #endif
         .onChange(of: words) { _, _ in picked = 0 }
         .modifier(SearchesFiles(words: words, found: $files))
+    }
+
+    private static let most = 13
+
+    private func top(_ room: CGFloat) -> CGFloat {
+        let whole = 28 + Kit.pick(44, pad: 52, mac: 44) + CGFloat(Self.most) * PaletteRow.high
+        return min(108, max(40, room - whole))
     }
 
     private func field(_ hits: [Hit]) -> some View {
@@ -90,8 +102,7 @@ struct DeskPalette: View {
                 }
             }
             .scrollIndicators(.never)
-            .frame(maxHeight: 13 * PaletteRow.high)
-            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxHeight: CGFloat(min(hits.count, Self.most)) * PaletteRow.high)
             .onChange(of: picked) { _, _ in proxy.scrollTo(on) }
         }
     }

@@ -4,69 +4,57 @@ import DesignSystem
 import SwiftUI
 
 struct ProjectFilesSheet: View {
-    @Environment(Client.self) private var client
     let project: String
     let pick: (Protocol_V1_FileEntry) -> Void
     @State private var folder = ""
-    @State private var files: [Protocol_V1_FileEntry]?
-    @State private var failed = ""
+    @State private var deeper = true
+
+    private var query: FileQuery { FileQuery(project: project, prefix: folder) }
+    private var newest: FileQuery? { folder.isEmpty ? .newest(project) : nil }
 
     var body: some View {
-        SheetPage(folder.isEmpty ? "Files" : FileWords.folder(folder), size: .tall, back: folder.isEmpty ? nil : { folder = FileWords.parent(folder) }) {
-            if let files {
-                if files.isEmpty { Text("No files here yet").words(.sub).foregroundStyle(Theme.text2).padding(.top, 20) }
-                VStack(spacing: 0) {
-                    ForEach(files, id: \.path) { f in
-                        FileLine(name: f.isDir ? FileWords.folder(f.path) : f.name, by: f.isDir ? FileWords.count(Int(f.childCount)) : f.madeBy, at: at(f)) {
-                            if f.isDir { folder = f.path } else { pick(f) }
-                        } art: {
-                            if f.isDir { FolderArt() } else { FileArt(project: project, path: f.path, mime: f.mime, size: f.size) }
-                        }
-                        .accessibilityIdentifier(f.isDir ? "file-folder" : "file-row")
-                    }
+        let files = FilesStore.shared.list(query)
+        let why = FilesStore.shared.failed(query)
+        SheetPage(folder.isEmpty ? "Files" : FileWords.folder(folder), size: .tall, back: folder.isEmpty ? nil : { go(FileWords.parent(folder)) }) {
+            Loading(ready: FilesStore.shared.answered(query, newest)) {
+                VStack(spacing: Kit.now.gap) {
+                    if let files { list(files.filter { $0.path != ".trash" }) } else { note(why) }
                 }
-            } else if !failed.isEmpty {
-                Text(failed).words(.sub).foregroundStyle(Theme.text2).padding(.top, 20)
-            } else {
+            } skeleton: {
                 RowBones(groups: [5])
             }
+            .id(folder)
+            .transition(.part(deeper: deeper))
         }
         .region("pick-sheet")
-        .task(id: folder) { await load() }
+        .loads(query, and: newest)
     }
 
-    private func at(_ f: Protocol_V1_FileEntry) -> String { f.modifiedMs > 0 ? Fmt.when(f.modifiedMs) : "" }
-
-    private func load() async {
-        files = nil
-        failed = ""
-        do {
-            let list = try await client.call(
-                .filesList(
-                    .with {
-                        $0.project = project
-                        $0.prefix = folder
-                    })
-            ) { if case .files(let f) = $0 { f } else { nil } }
-            files = list.files.filter { $0.path != ".trash" }
-        } catch is CancellationError {
-            return
-        } catch {
-            failed = error.localizedDescription
+    @ViewBuilder private func list(_ files: [Protocol_V1_FileEntry]) -> some View {
+        if files.isEmpty {
+            note("No files here yet")
+        } else if let newest {
+            Rows("Recent") { rows(FileOrder.recent(FilesStore.shared.list(newest) ?? []), id: "file-recent") }
+            Rows("Folders") { rows(FileOrder.folders(files), id: "file-folder") }
+            Rows("Files") { rows(FileOrder.files(files), id: "file-row") }
+        } else {
+            Rows { rows(FileOrder.inside(files), id: "file-row") }
         }
     }
-}
 
-struct FolderArt: View {
-    var body: some View {
-        GeometryReader { box in
-            let side = min(box.size.width, box.size.height)
-            Image(systemName: "folder.fill")
-                .font(.system(size: side * 0.5))
-                .foregroundStyle(Theme.text3)
-                .frame(width: box.size.width, height: box.size.height)
+    private func rows(_ files: [Protocol_V1_FileEntry], id: String) -> some View {
+        ForEach(files, id: \.path) { f in
+            FileRow(icon: f.icon, name: f.title, line: f.made, at: f.modifiedMs, bare: false) {
+                if f.isDir { go(f.path) } else { pick(f) }
+            }
+            .accessibilityIdentifier(f.isDir ? "file-folder" : id)
         }
-        .background(Theme.fill)
-        .accessibilityHidden(true)
+    }
+
+    private func note(_ words: String) -> some View { Text(words).words(.sub).foregroundStyle(Theme.text2).padding(.top, 20) }
+
+    private func go(_ to: String) {
+        deeper = to.count > folder.count
+        withAnimation(.travel) { folder = to }
     }
 }

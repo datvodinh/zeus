@@ -6,13 +6,16 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"example.com/app/shared/common/wire"
 	"example.com/app/shared/db/dbtest"
 	"example.com/app/shared/db/gen/store"
+	"example.com/app/shared/db/pgval"
 	"example.com/app/shared/eventlog"
 	pb "example.com/app/shared/gen/protocolv1"
 )
@@ -31,6 +34,7 @@ func newWorld(t *testing.T) *world {
 	t.Helper()
 	pool := dbtest.Pool(t)
 	h := newHost()
+	h.pool = pool
 	w := &world{t: t, h: h, pool: pool, q: store.New(pool), log: eventlog.New(pool)}
 	w.s = New(Config{RetryBackoff: time.Millisecond}, pool, w.q, w.log, h, nil, quiet())
 	w.exec(`INSERT INTO projects (id, name) VALUES ('p1', 'One')`)
@@ -85,23 +89,49 @@ func (w *world) runs(id string) []string {
 	return out
 }
 
+// started is the last thread that was to be started.
 func (w *world) started() StartArgs {
 	w.t.Helper()
-	select {
-	case a := <-w.h.startedCh:
-		return a
-	case <-time.After(10 * time.Second):
-		w.t.Fatal("no thread was started within 10s")
-		return StartArgs{}
+	if len(w.h.started) == 0 {
+		w.t.Fatal("no thread was started")
 	}
+	return w.h.started[len(w.h.started)-1]
 }
 
-// fire starts one run now and returns the thread that carries it.
+// fire has a schedule run for the time at, and returns the thread of its last run.
 func (w *world) fire(sc *pb.Schedule, at time.Time) store.Thread {
 	w.t.Helper()
-	w.s.fireSchedule(context.Background(), sc, at, 1)
+	if err := w.s.fire(context.Background(), sc, []store.ScheduleRun{{ForAt: pgval.Tsz(at)}}, func(*store.Queries) error { return nil }); err != nil {
+		w.t.Fatal(err)
+	}
+	w.s.GoOn(context.Background())
 	a := w.started()
 	return store.Thread{ID: "thr_for_" + a.ScheduleRun, ProjectID: "p1", Harness: a.Harness}
+}
+
+// kinds is the kinds of the events on a stream, in order.
+func (h *fakeHost) kinds(stream string) []string {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	var out []string
+	for _, e := range h.events {
+		if e.stream == stream {
+			out = append(out, e.ev.Kind)
+		}
+	}
+	return out
+}
+
+func (h *fakeHost) on(stream string) []*pb.StreamEvent {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	var out []*pb.StreamEvent
+	for _, e := range h.events {
+		if e.stream == stream {
+			out = append(out, e.ev)
+		}
+	}
+	return out
 }
 
 func TestSetRefusesAnUnknownProjectOrSchedule(t *testing.T) {
@@ -149,22 +179,55 @@ func TestActRefusals(t *testing.T) {
 func TestAnAgentScheduleStartsAVisibleThreadWithItsGoal(t *testing.T) {
 	w := newWorld(t)
 	sc := w.set(&pb.Schedule{Project: "p1", Name: "Triage", Kind: "agent", Goal: "Triage new issues", Cron: "0 8 * * 1-5"})
-	w.s.fireSchedule(context.Background(), sc, time.Now(), 1)
+	w.fire(sc, time.Now())
 	if a := w.started(); a.Goal != "Triage new issues" || a.Harness != "" || a.Hidden || a.Label != "Scheduled · Weekdays 08:00" {
 		t.Fatalf("thread started with %+v", a)
 	}
 }
 
-func TestARunThatCannotStartFails(t *testing.T) {
+func TestARunThatCannotStart(t *testing.T) {
 	w := newWorld(t)
+	ctx := context.Background()
 	sc := w.set(script("Report"))
-	w.h.startErr = errors.New("no computer fits")
-	w.s.fireSchedule(context.Background(), sc, time.Now(), 1)
-	w.started()
-	runs, err := w.s.Runs(context.Background(), sc.Id)
-	if err != nil || len(runs) != 1 || runs[0].State != "failed" || runs[0].ExitCode != 1 || runs[0].Log != "no computer fits" || runs[0].EndedMs == 0 {
-		t.Fatalf("runs = %v, %v", runs, err)
+	w.h.startErr = errors.New("the database is away")
+	w.fire(sc, time.Now())
+	if got := w.runs(sc.Id); !slices.Equal(got, []string{"running/1"}) {
+		t.Fatalf("while something is wrong its runs are %v", got)
 	}
+	w.h.startErr = wire.Errf("bad_request", "not in this repository")
+	w.s.GoOn(ctx)
+	runs, err := w.s.Runs(ctx, sc.Id)
+	if err != nil || len(runs) != 1 || runs[0].State != "failed" || runs[0].ExitCode != 1 || !strings.Contains(runs[0].Log, "not in this repository") || runs[0].EndedMs == 0 {
+		t.Fatalf("refused, its runs are %v, %v", runs, err)
+	}
+	if chat := w.h.on(eventlog.ChatStream("p1")); len(chat) != 1 || chat[0].GetChatMessage().GetText() != "Report failed (exit 1)." {
+		t.Errorf("the chat hears %v", chat)
+	}
+}
+
+// A script that the coordinator changed waits for a person, and so does a run that was to begin with it.
+func TestAChangedScheduleRunsNothingBeforeYouAllowIt(t *testing.T) {
+	w := newWorld(t)
+	in := script("Report")
+	in.Overlap = "queue"
+	sc := w.set(in)
+	first := w.fire(sc, time.Now().Add(-time.Minute))
+	w.fire(sc, time.Now())
+	sc.Run = "make something else"
+	if _, err := w.s.Set(context.Background(), "coordinator", sc); err != nil {
+		t.Fatal(err)
+	}
+	w.rests(first.ID, "done")
+	if got := w.runs(sc.Id); !slices.Equal(got, []string{"succeeded/1", "skipped/1"}) || len(w.h.started) != 1 {
+		t.Errorf("its runs are %v, and %d threads were started", got, len(w.h.started))
+	}
+}
+
+// rests has a thread come to rest, and the schedules see that.
+func (w *world) rests(thread, state string) {
+	w.t.Helper()
+	w.exec(`UPDATE threads SET state = $2, in_turn = false WHERE id = $1`, thread, state)
+	w.s.GoOn(context.Background())
 }
 
 func TestOverlapPolicies(t *testing.T) {
@@ -182,7 +245,6 @@ func TestOverlapPolicies(t *testing.T) {
 	for _, c := range cases {
 		t.Run("overlap "+c.overlap, func(t *testing.T) {
 			w := newWorld(t)
-			ctx := context.Background()
 			in := script("Report")
 			in.Overlap = c.overlap
 			sc := w.set(in)
@@ -191,19 +253,19 @@ func TestOverlapPolicies(t *testing.T) {
 				if i == 2 && c.overlap != "queue" {
 					break
 				}
-				w.s.fireSchedule(ctx, sc, at.Add(time.Duration(i)*time.Second), 1)
+				w.fire(sc, at.Add(time.Duration(i)*time.Second))
 			}
 			if got := w.runs(sc.Id); !slices.Equal(got, c.want) {
 				t.Errorf("runs = %v, want %v", got, c.want)
 			}
-			if got := len(w.h.startedCh); got != c.starts {
+			if got := len(w.h.started); got != c.starts {
 				t.Errorf("%d threads started, want %d", got, c.starts)
 			}
 		})
 	}
 }
 
-func TestReplaceStopsTheOlderRunOnItsComputer(t *testing.T) {
+func TestReplaceEndsTheOlderRun(t *testing.T) {
 	w := newWorld(t)
 	ctx := context.Background()
 	in := script("Report")
@@ -211,11 +273,10 @@ func TestReplaceStopsTheOlderRunOnItsComputer(t *testing.T) {
 	sc := w.set(in)
 	first := w.fire(sc, time.Now().Add(-time.Minute))
 	w.exec(`INSERT INTO machines (id, name, role, public_key, status) VALUES ('m1', 'mac', 'code', 'k', 'approved')`)
-	w.exec(`INSERT INTO threads (id, project_id, title, goal, state) VALUES ($1, 'p1', 'Report', 'g', 'working')`, first.ID)
 	w.exec(`INSERT INTO runs (id, thread_id, machine_id, state, harness, model) VALUES ('r1', $1, 'm1', 'running', 'script', '')`, first.ID)
-	w.s.fireSchedule(ctx, sc, time.Now(), 1)
-	if !slices.Equal(w.h.canceled, []string{"m1 r1 replaced by a newer run"}) {
-		t.Errorf("cancelled: %v", w.h.canceled)
+	w.fire(sc, time.Now())
+	if th, err := w.q.GetThread(ctx, first.ID); err != nil || th.InTurn || th.Reason != "replaced by a newer run" {
+		t.Errorf("its thread is %+v, %v", th, err)
 	}
 	runs, _ := w.s.Runs(ctx, sc.Id)
 	if len(runs) != 2 || runs[1].State != "failed" || runs[1].Log != "replaced by a newer run" || runs[1].MachineName != "mac" {

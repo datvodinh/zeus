@@ -1,37 +1,11 @@
 import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { FakeClient } from "../../test/fakeClient.ts";
+import { describe, expect, test } from "vitest";
 import { renderScreen } from "../../test/render.tsx";
-import { artifactVm, chatView } from "../../test/vm.ts";
-import { ArtifactCard, ArtifactMade } from "./Card.tsx";
-import { resetPages } from "./load.ts";
+import { artifactVm } from "../../test/vm.ts";
+import { ArtifactItem } from "./ArtifactItem.tsx";
 import { markSeen } from "./seen.ts";
-import { ArtifactThumb } from "./Thumb.tsx";
-import { bundlePath, fileURL } from "./words.ts";
-
-const fetched: string[] = [];
-
-beforeEach(() => {
-  fetched.length = 0;
-  resetPages();
-  vi.stubGlobal(
-    "fetch",
-    vi.fn((url: string) => {
-      fetched.push(url);
-      return Promise.resolve(
-        Response.json({
-          url: `https://content.example/c/${fetched.length}/`,
-          expires_ms: Date.now() + 3_600_000,
-        }),
-      );
-    }),
-  );
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
+import { bundlePath, fileURL, kindIcon } from "./words.ts";
 
 describe("words", () => {
   test.each([
@@ -66,51 +40,29 @@ describe("words", () => {
   });
 });
 
-const page = artifactVm({ name: "board", kind: "html", title: "Release board", version: 2, excerpt: "" });
-
-test("a doc's preview is its first lines; a page's runs sandboxed and takes no clicks or keys", async () => {
-  renderScreen(
-    <>
-      <ArtifactThumb a={page} />
-      <ArtifactThumb a={artifactVm()} />
-    </>,
-  );
-  const [web, doc] = screen.getAllByTestId("artifact-thumb");
-  expect(doc?.textContent).toContain("Ship the team plan.");
-  const frame = await screen.findByTestId("artifact-thumb-page");
-  expect(fetched).toEqual(["/v1/artifacts/p1/board/open?version=2"]);
-  expect(frame.getAttribute("sandbox")).toBe("allow-scripts");
-  expect(frame.getAttribute("tabindex")).toBe("-1");
-  expect(web?.hasAttribute("inert")).toBe(true);
-  expect(web?.getAttribute("aria-hidden")).toBe("true");
+test.each([
+  ["html", "window"],
+  ["table", "table"],
+  ["deck", "slides"],
+  ["document", "docText"],
+  ["something new", "docText"],
+])("an artifact of the kind %s carries the icon %s", (kind, icon) => {
+  expect(kindIcon(kind)).toBe(icon);
 });
 
-test("a version not opened here says it is updated, until the page marks it seen", async () => {
+test("a row says the title and the thread, opens the artifact, and says when a version is new to you", async () => {
   markSeen("p1", "q4-plan", 1);
   renderScreen(
     <>
-      <ArtifactMade a={artifactVm()} as="line" />
-      <ArtifactMade a={artifactVm({ version: 2 })} as="card" />
+      <ArtifactItem a={artifactVm({ threadTitle: "Plan the quarter" })} />
+      <ArtifactItem a={artifactVm({ version: 2 })} />
     </>,
   );
-  expect(screen.getByRole("button", { name: "Open Q4 plan" }).className).toBe("frow");
-  const changed = screen.getByRole("button", { name: "Open Q4 plan, updated" });
-  expect(changed.className).toBe("file press fresh");
-  await userEvent.click(changed);
+  const seen = screen.getByRole("button", { name: "Open Q4 plan" });
+  expect([...seen.querySelectorAll(".w")].map((w) => w.textContent)).toEqual(["Q4 plan", "Plan the quarter"]);
+  expect(seen.querySelector("img, iframe")).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "Open Q4 plan, updated" }));
   expect(location.pathname).toBe("/p/p1/artifacts/q4-plan");
   act(() => markSeen("p1", "q4-plan", 2));
   expect(screen.queryByRole("button", { name: "Open Q4 plan, updated" })).toBeNull();
-});
-
-test("a message's card shows the artifact as it is now, and its name while the project does not list it", async () => {
-  const client = new FakeClient();
-  const board = { name: "board", version: 2, title: "Release board", kind: "html" };
-  renderScreen(<ArtifactCard project="p1" a={board} />, { client });
-  expect(screen.getByTestId("artifact-card").textContent).toBe("Release board");
-  expect(screen.queryByTestId("artifact-thumb")).toBeNull();
-  client.chats.set("p1", chatView({ project: "p1", artifacts: [page] }));
-  act(() => client.emit("chat:p1"));
-  expect(await screen.findByTestId("artifact-thumb")).toBeTruthy();
-  await userEvent.click(screen.getByTestId("artifact-card"));
-  expect(location.pathname).toBe("/p/p1/artifacts/board");
 });

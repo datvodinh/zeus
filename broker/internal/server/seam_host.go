@@ -16,6 +16,7 @@ import (
 	"example.com/app/shared/common/who"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/db/gen/store"
+	"example.com/app/shared/db/settings"
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/shared/seam"
 	"example.com/app/shared/seam/remote"
@@ -113,19 +114,13 @@ func (h controlHost) MachinesChanged(ctx context.Context, machines ...string) {
 
 // SaveRule adds the rule to the saved ones, and sends it on to the computers that hold projects.
 func (h controlHost) SaveRule(ctx context.Context, rule []byte) error {
-	var saved []json.RawMessage
-	if b, err := h.s.q.GetSetting(ctx, "policy.saved"); err == nil {
-		_ = json.Unmarshal(b, &saved)
+	err := settings.Change(ctx, h.s.pool, settings.Rules, func(saved []json.RawMessage) ([]json.RawMessage, error) {
+		return append(saved, rule), nil
+	})
+	if err == nil {
+		h.s.homes.Sync(ctx)
 	}
-	b, err := json.Marshal(append(saved, rule))
-	if err != nil {
-		return err
-	}
-	if err := h.s.q.PutSetting(ctx, store.PutSettingParams{Key: "policy.saved", Value: b}); err != nil {
-		return err
-	}
-	h.s.homes.Sync(ctx)
-	return nil
+	return err
 }
 
 // Projects are all your projects, on your computers.

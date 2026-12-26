@@ -112,7 +112,7 @@ func CheckedSignIns(in []*pb.MachineSignIn) []*pb.MachineSignIn {
 			continue
 		}
 		seen[x.Harness] = true
-		o := &pb.MachineSignIn{Harness: cut(x.Harness), State: x.State, Account: cut(x.Account), Plan: cut(x.Plan)}
+		o := &pb.MachineSignIn{Harness: cut(x.Harness), State: x.State, Account: cut(x.Account), Plan: cut(x.Plan), Starts: x.Starts}
 		if o.State != "yes" && o.State != "no" {
 			o.State = "unknown"
 		}

@@ -50,19 +50,27 @@ struct FoundFill: ViewModifier {
 
 struct RevealScroll: ViewModifier {
     let proxy: ScrollViewProxy
+    let stand: FeedStand
     let id: String?
     let key: (String) -> String
     let done: (String) -> Void
 
     func body(content: Content) -> some View {
-        content.task(id: id) {
-            guard let id else { return }
-            try? await Task.sleep(for: .milliseconds(100))
-            proxy.scrollTo(key(id), anchor: .center)
-            try? await Task.sleep(for: .milliseconds(150))
-            guard !Task.isCancelled else { return }
-            withAnimation(.settle) { proxy.scrollTo(key(id), anchor: .center) }
-            done(id)
-        }
+        content
+            .onAppear { if let id { show(id) } }
+            .task(id: id) {
+                guard let id else { return }
+                try? await Task.sleep(for: .milliseconds(100))
+                show(id)
+                try? await Task.sleep(for: .milliseconds(150))
+                guard !Task.isCancelled else { return }
+                withAnimation(.settle) { show(id) }
+                done(id)
+            }
+    }
+
+    private func show(_ id: String) {
+        stand.leads()
+        proxy.scrollTo(key(id), anchor: .center)
     }
 }

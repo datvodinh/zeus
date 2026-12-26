@@ -94,6 +94,7 @@ export function MessageBox({
   return (
     <Composer
       {...rest}
+      grows
       onSend={box.onSend}
       text={box.text}
       onText={box.onText}

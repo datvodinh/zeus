@@ -1,10 +1,6 @@
 import DesignSystem
 import SwiftUI
 
-extension EnvironmentValues {
-    @Entry var unfolds: @MainActor (Bool) -> Void = { _ in }
-}
-
 private struct Upright: Shape {
     func path(in rect: CGRect) -> Path { Path(rect.insetBy(dx: -40, dy: 0)) }
 }
@@ -30,20 +26,18 @@ struct Unfold<Content: View>: View {
 }
 
 struct FoldButton<Label: View>: View {
-    @Environment(\.unfolds) private var unfolds
+    @Environment(\.feedStand) private var stand
     @Binding var open: Bool
     @ViewBuilder let label: Label
 
     var body: some View {
         Button {
-            unfolds(true)
+            stand?.unfolds(true)
             Task {
                 try? await Task.sleep(for: .milliseconds(20))
-                withAnimation(.settle, completionCriteria: .removed) {
-                    open.toggle()
-                } completion: {
-                    unfolds(false)
-                }
+                var fold = Transaction.page
+                fold.addAnimationCompletion(criteria: .removed) { stand?.unfolds(false) }
+                withTransaction(fold) { open.toggle() }
             }
         } label: {
             label

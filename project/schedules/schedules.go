@@ -1,15 +1,13 @@
-// Package schedules runs scheduled agents and scripts.
-//
-// Schedules live in Postgres with an indexed next_run_at. Every broker replica ticks each second and claims due
-// rows with FOR UPDATE SKIP LOCKED, so each run fires once. Agent runs open a thread marked with the schedule;
-// script runs are hidden threads on the "script" harness whose output is the schedule's history.
+// Package schedules runs scheduled agents and scripts. Schedules and their runs live in Postgres alone: the project side
+// ticks each second, records the runs that are due and takes on those that are not over. An agent run opens a thread
+// marked with the schedule; a script run is a hidden thread on the "script" harness, whose output is its history.
 package schedules
 
 import (
 	"context"
 	"log/slog"
-	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -30,13 +28,15 @@ import (
 // Host is what schedules need from the rest of the broker.
 type Host interface {
 	Emit(ctx context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent
+	// EmitWith is Emit for some events with what also writes: all of it is stored or nothing.
+	EmitWith(ctx context.Context, stream string, evs []*pb.StreamEvent, also func(*store.Queries) error) error
 	Audit(ctx context.Context, actor, action string, detail any)
 	// TimeZone is the owner's time zone, for a schedule that names none.
 	TimeZone(ctx context.Context) string
 	MachineName(ctx context.Context, id string) string
-	StartThread(ctx context.Context, a StartArgs) (*pb.Thread, error)
-	// CancelRun tells the machine to stop a run, if the machine is connected.
-	CancelRun(ctx context.Context, machine, run, reason string)
+	StartThread(ctx context.Context, a StartArgs) error
+	// EndThread ends what a thread is at, wherever it stands: nothing of it goes on by itself.
+	EndThread(ctx context.Context, thread, why string) error
 	// ConnectionsSaved tells the control side which connections a schedule's runs get now, for the Connections page.
 	ConnectionsSaved(ctx context.Context, sc *pb.Schedule)
 	// AskSchedule puts a schedule that waits for a person in their Inbox with what they are asked to allow (Asking);
@@ -51,6 +51,8 @@ type StartArgs struct {
 	Harness, Label       string
 	ScheduleRun          string
 	Hidden               bool
+	// Store stores the thread, as create does, together with the run that it is for.
+	Store func(thread string, create func(*store.Queries) error) error
 }
 
 // Config: Jitter delays runs due on the hour by up to this much; RetryBackoff spaces retries.
@@ -82,6 +84,8 @@ type Service struct {
 	jitter, retry atomic.Int64
 	// filesEvery is how often FilesLoop passes (SetFilesPace).
 	filesEvery atomic.Int64
+	// firing has one new run at a time see which older ones are not over, and going has one at a time take them on.
+	firing, going sync.Mutex
 }
 
 // New wires the service.
@@ -168,18 +172,15 @@ func (s *Service) List(ctx context.Context, project string) ([]*pb.Schedule, err
 	for _, r := range rows {
 		sc := Of(r)
 		if runs, err := s.q.ListScheduleRuns(ctx, r.ID); err == nil && len(runs) > 0 {
-			sc.LastState, sc.LastRunMs = runs[0].State, pgval.Ms(runs[0].ForAt)
+			sc.LastState, sc.LastRunMs = runs[0].ScheduleRun.State, pgval.Ms(runs[0].ScheduleRun.ForAt)
 			for _, run := range runs {
 				if len(sc.Recent) == 14 {
 					break
 				}
-				if len(sc.Recent) > 0 && sc.Recent[len(sc.Recent)-1].ForMs == pgval.Ms(run.ForAt) {
+				if len(sc.Recent) > 0 && sc.Recent[len(sc.Recent)-1].ForMs == pgval.Ms(run.ScheduleRun.ForAt) {
 					continue
 				}
-				sc.Recent = append(sc.Recent, &pb.ScheduleRun{
-					Id: run.ID, Schedule: run.ScheduleID, ForMs: pgval.Ms(run.ForAt), StartedMs: pgval.Ms(run.StartedAt), EndedMs: pgval.Ms(run.EndedAt),
-					MachineName: run.MachineName, State: run.State, ExitCode: run.ExitCode, Attempt: run.Attempt, Thread: pgval.Text(run.ThreadID),
-				})
+				sc.Recent = append(sc.Recent, runPB(run.ScheduleRun, run.MachineName))
 			}
 		}
 		sc.UpcomingMs = upcoming(sc, now)
@@ -296,12 +297,11 @@ func (s *Service) set(ctx context.Context, by string, in *pb.Schedule, fromFile 
 	switch {
 	case policy.SavedByPerson(by) && sc.State != "pending_approval":
 		sc.ApprovedBy = by
-	case !policy.SavedByPerson(by) && len(sc.Secrets) > 0 && (old == nil || !slices.Equal(old.Secrets, sc.Secrets)):
-		sc.ApprovedBy = by
-	}
-	what := needsYou(old, sc)
-	if !policy.SavedByPerson(by) && what != "" && sc.State != "paused" {
-		sc.State = "pending_approval"
+	case !policy.SavedByPerson(by) && needsYou(old, sc) != "":
+		sc.ApprovedBy = by // no person has allowed what it runs now
+		if sc.State != "paused" {
+			sc.State = "pending_approval"
+		}
 	}
 	if err := s.putSchedule(ctx, sc, trig, time.Now()); err != nil {
 		return nil, err
@@ -370,21 +370,28 @@ func (s *Service) Act(ctx context.Context, by, id, action string, mayDelete bool
 	if err != nil {
 		return nil, wire.Errf("bad_request", "%v", err)
 	}
+	if sc.State == "pending_approval" && (action == "run_now" || action == "resume") {
+		return nil, wire.Errf("conflict", "approve the schedule in the Inbox first")
+	}
 	switch action {
 	case "run_now":
-		if sc.State == "pending_approval" {
-			return nil, wire.Errf("conflict", "approve the schedule in the Inbox first")
+		run := store.ScheduleRun{ForAt: pgval.Tsz(time.Now())}
+		if policy.SavedByPerson(by) {
+			run.Allowed = Asking(sc)
 		}
-		go s.fireSchedule(context.WithoutCancel(ctx), sc, time.Now(), 1)
+		if !allowed(sc, run.Allowed) {
+			return nil, wire.Errf("conflict", "a person has not allowed what this schedule runs now: they can resume it, or run it themselves")
+		}
+		if err := s.fire(ctx, sc, []store.ScheduleRun{run}, func(*store.Queries) error { return nil }); err != nil {
+			return nil, err
+		}
+		go s.GoOn(context.WithoutCancel(ctx))
 	case "pause":
 		sc.State = "paused"
 		if err := s.putSchedule(ctx, sc, trig, time.Now()); err != nil {
 			return nil, err
 		}
 	case "resume":
-		if sc.State == "pending_approval" {
-			return nil, wire.Errf("conflict", "approve the schedule in the Inbox first")
-		}
 		sc.State = "active"
 		if err := s.putSchedule(ctx, sc, trig, time.Now()); err != nil {
 			return nil, err
@@ -428,14 +435,9 @@ func (s *Service) Runs(ctx context.Context, id string) ([]*pb.ScheduleRun, error
 	}
 	out := make([]*pb.ScheduleRun, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, &pb.ScheduleRun{
-			Id: r.ID, Schedule: r.ScheduleID, ForMs: pgval.Ms(r.ForAt), StartedMs: pgval.Ms(r.StartedAt), EndedMs: pgval.Ms(r.EndedAt), MachineName: r.MachineName,
-			State: r.State, ExitCode: r.ExitCode, Log: r.Log, Attempt: r.Attempt, Thread: pgval.Text(r.ThreadID),
-		})
+		run := runPB(r.ScheduleRun, r.MachineName)
+		run.Log = r.ScheduleRun.Log
+		out = append(out, run)
 	}
 	return out, nil
 }
-
-// ---------- ticking ----------
-
-// Tick claims due schedules and fires them, applying catch-up and overlap.

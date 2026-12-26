@@ -22,7 +22,7 @@
             see(el("composer"))
 
             app.typeKey("2", modifierFlags: .command)
-            see(el("files-list"))
+            see(el("files-root"))
             app.typeKey("i", modifierFlags: [.command, .option])
             gone(el("pane"))
             app.typeKey("s", modifierFlags: [.command, .control])

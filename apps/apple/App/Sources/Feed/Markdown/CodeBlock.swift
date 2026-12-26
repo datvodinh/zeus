@@ -43,7 +43,7 @@ struct CodeBlock: View {
                 .tracking(points * -0.02)
                 .lineSpacing(leading)
                 .foregroundStyle(Theme.text)
-                .textSelection(.enabled)
+                .modifier(Selects())
                 .fixedSize()
                 .padding(.vertical, leading / 2)
         }

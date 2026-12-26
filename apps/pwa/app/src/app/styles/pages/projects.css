@@ -56,15 +56,6 @@
     background: var(--hover);
   }
 }
-.allbtn {
-  padding: 24px 16px 0;
-}
-[data-desk] .allbtn {
-  padding: 14px 12px 0;
-}
-[data-desk] .allbtn .btn {
-  background: var(--fill);
-}
 .seeks > .scroll.list {
   padding-top: calc(var(--navt) + 4px);
 }

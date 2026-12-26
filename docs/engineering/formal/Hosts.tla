@@ -18,6 +18,9 @@
    broker sends the report again. Once = TRUE is the code: the receiver drops a report of a take it has (the take's
    reported_thread). An old daemon (aNew = FALSE) gets no report frame until it updates.
 
+   ReportFirst = TRUE is the code: the standby gives the project back once A has no aside file of it. With FALSE it
+   does so while A still keeps one, and the rows A sets aside after the next takeover take its place.
+
    A removed (P6): A is removed and never connects again. AtOnce = TRUE is the code (standby/removed.go): the
    standby takes the project over at once, without the wait, and the asides written down for A are cleared
    (homes.ForgetRemoved). AtOnce = FALSE is the code before P6, which waited for After as for any computer away. *)
@@ -25,7 +28,7 @@ EXTENDS Naturals
 
 CONSTANTS After,        \* -standby-after, in ticks
           Settle,       \* how long after a start nothing is taken over
-          MaxTime, MaxRestarts, Fixed, Once, AtOnce
+          MaxTime, MaxRestarts, Fixed, Once, AtOnce, ReportFirst
 
 VARIABLES now, up, started, before, aliveAt, lastSeen,
           aOn, aConn, owner, aside, aRows, routedTo,
@@ -37,7 +40,7 @@ VARIABLES now, up, started, before, aliveAt, lastSeen,
           aNew,           \* A's daemon knows the late.* frames
           made,           \* threads made of the current take's late records
           reported,       \* the holder's take says its report arrived
-          lost,           \* ghost: the aside file went with late work in no thread
+          lost,           \* ghost: an aside file went, or was written over, with late work in no thread
           removed,        \* A was removed
           removedUp       \* ghost: ticks a broker ran while A was removed and still held the project
 
@@ -100,11 +103,13 @@ TakeOver == /\ Due
             /\ owner' = "S" /\ aside' = TRUE /\ aRows' = IF aRows = "live" THEN "stale" ELSE aRows
             /\ routedTo' = "none"
             /\ lateWork' \in BOOLEAN /\ made' = 0 /\ reported' = FALSE
+            /\ lost' = (lost \/ (asideFile = "kept" /\ lateWork /\ made = 0))
             /\ UNCHANGED <<now, up, started, before, aliveAt, lastSeen, aOn, aConn, timing, timer, awayUp, restarts>>
-            /\ UNCHANGED <<asideFile, aNew, lost, removed, removedUp>>
+            /\ UNCHANGED <<asideFile, aNew, removed, removedUp>>
 
-(* copy.return: the standby gives the project back once A set its old rows aside. *)
-GiveBack == /\ up /\ owner = "S" /\ aConn /\ ~aside
+(* copy.return: the standby gives the project back once A set its old rows aside and what was late in them is
+   reported. *)
+GiveBack == /\ up /\ owner = "S" /\ aConn /\ ~aside /\ (ReportFirst => asideFile = "none")
             /\ owner' = "A" /\ aRows' = "live" /\ routedTo' = "none"
             /\ UNCHANGED <<now, up, started, before, aliveAt, lastSeen, aOn, aConn, aside, timing, timer, awayUp, restarts, late, rm>>
 

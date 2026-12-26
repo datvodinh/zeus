@@ -113,8 +113,10 @@ describe("a call's facts", () => {
 
   test("the lines it changed, and why it failed", () => {
     const diff = "-old\n+new\n+more";
-    expect(changedOf(toolItem({ content: [{ type: "diff", text: "", path: "a", diff }] }))).toBe("+2 −1");
-    expect(changedOf(cmd("x"))).toBe("");
+    const edited = toolItem({ content: [{ type: "diff", text: "", path: "a", diff }] });
+    expect(changedOf([edited])).toBe("+2 −1");
+    expect(changedOf([edited, edited])).toBe("+4 −2");
+    expect(changedOf([cmd("x")])).toBe("");
     expect(failureOf(cmd("x", { exitCode: 1, output: "2 failed, 10 passed" }))).toBe("2 failed");
     expect(failureOf(cmd("x", { exitCode: 3 }))).toBe("Failed");
     expect(failureOf(toolItem({ status: "failed" }))).toBe("Failed");

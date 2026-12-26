@@ -38,8 +38,10 @@ struct ThreadCommands: View {
         let tv = shown.flatMap { model.client?.thread($0) }
         let state = tv?.thread?.state ?? ""
         let runs = state == "working" && tv?.thread?.active == true
-        Button("Show Plan") { withAnimation(.travel) { nav.threadPlan = shown } }.disabled(tv?.plan.isEmpty != false)
-        Button("Details") { withAnimation(.settle) { nav.threadDetails = shown } }.disabled(shown == nil)
+        let plan = shown != nil && nav.threadPlan == shown
+        let details = shown != nil && nav.threadDetails == shown
+        Button(plan ? "Hide Plan" : "Show Plan") { withAnimation(.travel) { nav.threadPlan = plan ? nil : shown } }.disabled(tv?.plan.isEmpty != false)
+        Button(details ? "Hide Details" : "Show Details") { withAnimation(.settle) { nav.threadDetails = details ? nil : shown } }.disabled(shown == nil)
         Divider()
         Button(state == "paused" ? "Resume" : "Pause") { act(state == "paused" ? "resume" : "pause") }.disabled(state != "paused" && !runs)
         Button("Stop") { act("stop") }.keyboardShortcut(".").disabled(!runs)
@@ -47,7 +49,7 @@ struct ThreadCommands: View {
             .keyboardShortcut("r", modifiers: [.command, .shift])
             .disabled(shown == nil)
         Divider()
-        Button("New Thread from Here") { nav.newThreadFrom = shown }.disabled(shown == nil)
+        Button("New Thread from Here\u{2026}") { nav.newThreadFrom = shown }.disabled(shown == nil)
         Button("Open Screen in New Window") { if let run = tv?.screen?.run, let client = model.client { nav.open(.desktop(client.desktop(of: run))) } }
             .disabled(tv?.screen?.live != true)
     }

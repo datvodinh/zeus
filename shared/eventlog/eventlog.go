@@ -18,6 +18,7 @@ import (
 	"example.com/app/shared/common/ids"
 	"example.com/app/shared/common/text"
 	"example.com/app/shared/db/gen/store"
+	"example.com/app/shared/db/patient"
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
@@ -35,7 +36,7 @@ const (
 
 // Log is the event log.
 type Log struct {
-	pool  *pgxpool.Pool
+	pool  patient.Reads
 	mu    sync.Mutex
 	locks map[string]*sync.Mutex
 	smu   sync.RWMutex
@@ -60,7 +61,7 @@ func NewSub(n int) *Sub {
 
 // New returns a log over the pool.
 func New(pool *pgxpool.Pool) *Log {
-	return &Log{pool: pool, locks: map[string]*sync.Mutex{}, subs: map[string]map[*Sub]struct{}{}}
+	return &Log{pool: patient.New(pool), locks: map[string]*sync.Mutex{}, subs: map[string]map[*Sub]struct{}{}}
 }
 
 func (l *Log) lock(stream string) *sync.Mutex {
@@ -242,6 +243,19 @@ func (l *Log) Last(ctx context.Context, stream string, kinds []string, n int) ([
 		return nil, err
 	}
 	return decode(rows)
+}
+
+// Item is the last event of one item of a stream, nil when the stream has none.
+func (l *Log) Item(ctx context.Context, stream, id string) (*pb.StreamEvent, error) {
+	rows, err := store.New(l.pool).EventsByID(ctx, store.EventsByIDParams{Stream: stream, ID: id})
+	if err != nil || len(rows) == 0 {
+		return nil, err
+	}
+	evs, err := decode(rows[len(rows)-1:])
+	if err != nil {
+		return nil, err
+	}
+	return evs[0], nil
 }
 
 // Steps is a page of a thread stream's steps: those after the first after, at most limit.

@@ -21,6 +21,9 @@ type fakeIAM struct {
 	users    map[string][]string
 	policies map[string]string
 	n        int
+	// answers is how many calls it still answers, when away.
+	away    bool
+	answers int
 }
 
 func (f *fakeIAM) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -32,6 +35,10 @@ func (f *fakeIAM) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	if f.answers--; f.away && f.answers < 0 {
+		http.Error(w, "", http.StatusServiceUnavailable)
+		return
+	}
 	a, u := q.Get("Action"), q.Get("UserName")
 	f.actions = append(f.actions, a)
 	gone := func() {
@@ -100,7 +107,7 @@ func TestAWorkerGetsItsOwnKeyAndAskingAgainEndsTheOldOne(t *testing.T) {
 	if keys := f.users["worker-m1"]; len(keys) != 1 || keys[0] != b.AccessKey {
 		t.Fatalf("the worker's keys %v, want only the new one", keys)
 	}
-	s.Revoke(context.Background(), "m1")
+	s.Drop(context.Background(), []string{"m1"})
 	if _, ok := f.users["worker-m1"]; ok {
 		t.Fatal("the removed worker's user is still there")
 	}

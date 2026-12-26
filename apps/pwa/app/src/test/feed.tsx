@@ -4,6 +4,7 @@ import { render } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { ForwardHost } from "../feed/actions/ForwardSheet.tsx";
 import { Feed } from "../feed/Feed.tsx";
+import { says } from "../feed/now.ts";
 import { useToast } from "../lib/toast.ts";
 import { FakeClient } from "./fakeClient.ts";
 import { wrapper } from "./render.tsx";
@@ -12,7 +13,7 @@ type Props = ComponentProps<typeof Feed>;
 
 const quiet = {
   look: lookOf("p1", "crown.sky"),
-  now: { mood: "ready", item: "", words: "", live: false },
+  now: says(),
   live: { inTurn: false, blocked: false },
 } as const;
 

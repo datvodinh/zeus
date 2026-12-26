@@ -10,7 +10,10 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"example.com/app/broker/pkg/pairing"
+	"example.com/app/shared/db/gen/store"
 )
 
 func newCA(t *testing.T) *pairing.CA {
@@ -36,9 +39,9 @@ func parsePEM(t *testing.T, b []byte) *x509.Certificate {
 }
 
 // clientCert is a machine certificate from ca for a new key.
-func clientCert(t *testing.T, ca *pairing.CA, id string) (*x509.Certificate, ed25519.PublicKey, ed25519.PrivateKey) {
+func clientCert(t *testing.T, ca *pairing.CA, id string) *x509.Certificate {
 	t.Helper()
-	pub, key, err := ed25519.GenerateKey(nil)
+	pub, _, err := ed25519.GenerateKey(nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -46,7 +49,7 @@ func clientCert(t *testing.T, ca *pairing.CA, id string) (*x509.Certificate, ed2
 	if err != nil {
 		t.Fatal(err)
 	}
-	return parsePEM(t, b), pub, key
+	return parsePEM(t, b)
 }
 
 // withCert is a request that came in with these client certificates.
@@ -60,7 +63,7 @@ func TestCertMachineRefusesARequestWithoutACertificateOfThisBroker(t *testing.T)
 	t.Parallel()
 	ca, other := newCA(t), newCA(t)
 	s := NewPairing(nil, ca, "wss://daemon.example.com", nil)
-	foreign, _, _ := clientCert(t, other, "m_1")
+	foreign := clientCert(t, other, "m_1")
 	serverPEM, _, err := ca.ServerCert([]string{"daemon.example.com"})
 	if err != nil {
 		t.Fatal(err)
@@ -81,6 +84,22 @@ func TestCertMachineRefusesARequestWithoutACertificateOfThisBroker(t *testing.T)
 		if status != http.StatusUnauthorized || why != c.why || m.ID != "" || pub != nil {
 			t.Errorf("%s: %d %q (machine %q), want 401 %q", c.name, status, why, m.ID, c.why)
 		}
+	}
+}
+
+// Bug: while the broker's database did not answer, what a computer brought was refused as that of one that is not approved,
+// and it did not bring it again.
+func TestADatabaseThatIsAwayRefusesNoComputer(t *testing.T) {
+	t.Parallel()
+	away, err := pgxpool.New(t.Context(), "postgres://nobody@127.0.0.1:1/none")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(away.Close)
+	ca := newCA(t)
+	cert := clientCert(t, ca, "m_2")
+	if _, _, status, why := NewPairing(store.New(away), ca, "", nil).CertMachine(withCert(cert)); status != http.StatusServiceUnavailable {
+		t.Fatalf("%d %q, want 503", status, why)
 	}
 }
 

@@ -1,6 +1,7 @@
 // Artifacts in the web app: a thread publishes a doc and a page; the chat's card, the thread's card and the project's
 // Files show them, and the viewer opens them beside the chat or in a tab of its own, the page only in its sandbox.
 import { expect, startThread, test } from "../../support/stack.ts";
+import { settled } from "../../support/touch.ts";
 
 const coordinator = JSON.stringify({
   rules: [
@@ -103,7 +104,7 @@ test("a doc and a page a thread published show in the chat, the thread, Files an
   await startThread(app, broker, p, "start: board");
   await expect(pane.getByTestId("artifact-card")).toContainText("Release board");
   await app.goto(`${broker.url}/p/${p}/files`);
-  const made = pane.getByTestId("files-list").getByTestId("artifact-open");
+  const made = pane.getByTestId("files-root").getByTestId("artifact-open");
   await expect(made).toHaveCount(2);
   await expect(made.nth(1)).toHaveAttribute("aria-label", "Open Q4 plan");
   await pane.getByRole("button", { name: "Open Release board, updated" }).click();
@@ -114,6 +115,7 @@ test("a doc and a page a thread published show in the chat, the thread, Files an
   const inside = viewer.frameLocator("[data-testid=artifact-frame]");
   await expect(inside.locator("#n")).toHaveText("42");
   await expect(inside.locator("#c")).toHaveText("no cookie");
+  await settled(app);
   await inside.locator("#add").click();
   await expect(inside.locator("#s")).toHaveText("added");
   await app.context().grantPermissions(["clipboard-read", "clipboard-write"]);

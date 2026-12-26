@@ -22,7 +22,7 @@ struct HoldsThread: ViewModifier {
             .contextMenu {
                 ThreadMenu(id: t.id, state: t.state, model: model, nav: nav)
             } preview: {
-                ThreadRow(t: t, asked: asked, inChat: inChat, bare: false)
+                ThreadRow(t: t, asked: asked, bare: false, marked: !inChat)
                     .frame(width: inChat || Kit.wide ? wide : wide - 32)
                     .background(Theme.bg2)
                     .previewShape(Theme.rounded(Kit.now.radius.card))

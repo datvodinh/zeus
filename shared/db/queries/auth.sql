@@ -16,8 +16,8 @@ UPDATE passkeys SET credential = $2 WHERE id = $1;
 -- name: ListPasskeys :many
 SELECT * FROM passkeys WHERE user_id = $1 ORDER BY created_at;
 
--- name: AddRecoveryCode :exec
-INSERT INTO recovery_codes (user_id, code_hash) VALUES ($1, $2);
+-- name: AddRecoveryCodes :exec
+INSERT INTO recovery_codes (user_id, code_hash) SELECT sqlc.arg(user_id), unnest(sqlc.arg(code_hashes)::bytea[]);
 
 -- name: CountRecoveryCodes :one
 SELECT count(*)::int FROM recovery_codes WHERE user_id = $1 AND used_at IS NULL;

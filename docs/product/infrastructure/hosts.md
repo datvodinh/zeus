@@ -20,7 +20,9 @@ Create.
 The computer runs the project side on its own database ([workers.md](workers.md#records)); the broker
 writes down only which computer holds the project (`project_homes`) and is the road for everything about it. The
 broker holds no project: its database has no project table ([The broker's own records](#the-brokers-own-records)),
-and a request about a project, a thread or a run that no computer holds is `not_found`. A project that is in no place
+and a request about a project, a thread or a run that no computer holds is `not_found`. Where a project is, is written
+down. A request about anything else is `unavailable`, with reason `away`, as long as a computer that holds projects and
+cannot be asked now may be the one (`homes.Whose`). A project that is in no place
 (no `project_homes` row, not deleted) is the computer's that sends its row: a computer paired before with another
 broker keeps the projects it made there, and the broker writes down where they are when it first hears of each
 (`homes.heard`).
@@ -61,7 +63,7 @@ sequenceDiagram
 | An "always allow" answered on such a card | The computer asks the broker to add the rule to the workspace's saved rules (`control.call` `control.save_rule`); the broker saves it and sends every such computer the new mirror | `seam/remote`, `controlHost.SaveRule` |
 | A stream of the project (`chat:`, `thread:`, `files:`, `schedules:`) | Reading it: `host_frame` `stream.head` and `stream.replay`, answered from that computer's log. Following it: the computer sends each event it stores (`emit`), and the broker hands it to the apps that follow the stream without storing it. An app that sees a gap reads it again | `gateway.RoutedStreams`, `homes/streams.go`, `worker/daemon/host/uplink.go` |
 | Which streams an app follows now | `host_frame` `stream.watched`, the whole list, when it changes and when the computer's project side starts. The computer keeps an open pull request current at the faster pace while a stream that names it is on someone's screen; the two paces themselves come with the mirror | `homes.TellWatched`, `eventlog.SetWatched`, `forge.SetPace` |
-| Events on the streams every project shares (`inbox`, `projects`, and `fleet`, where the project side reports a sign-in's usage) | The computer sends them the same way, and the broker adds them to its own stream of that name. A word on `fleet` about a computer that is not in the broker's `machines` (one a computer knew under another broker) is dropped and read past, so no app lists a computer New Project would be refused | `homes.emitted`, `homes.strangerMachine` |
+| Events on the streams every project shares (`inbox`, `projects`, and `fleet`, where the project side reports a sign-in's usage) | The computer sends them the same way, and the broker adds them to its own stream of that name. A word on `fleet` about a computer that is not in the broker's `machines` (one a computer knew under another broker) is dropped and read past, so no app lists a computer New Project would be refused. So is a word about a project that another computer holds: it comes from one that was away while a standby or a restore took the project over, and is old | `homes.emitted`, `homes.strangerMachine`, `homes.elsewhere` |
 | What the project side sends one of your computers (a wake, a run, a capability node's call) | `host_frame` `machine.event`; the broker pushes it on that computer's own socket and remembers whose run, turn or call it is. Frames keep the order they were sent in (the broker handles a computer's tunnel frames one after another), so a message for a run never passes the assignment that starts it | `homes.toMachine` |
 | What that computer answers (a turn's or a run's events, tool calls, approval asks, the end, a node's result) | The broker finds whose records hold the run, the turn or the call (what it remembered, else it asks: `owns`) and passes the request on as `machine.request`; one about a run nobody holds is `not_found`. When that computer is connected and has not said hello or taken its first mirror yet, as just after a broker restart, the request waits for it (up to 30 seconds) rather than fail as `away` or `not_found` | `Routed.FromMachine`, `homes.Owner`, `homes.readyHome` |
 | What the control side asks the project side (a run or a thread it must read, a thread that now waits for a sign-in, a run to stop because a secret it holds was revoked, paused threads to place again, how busy a computer is) | `host_frame` `side.call`, answered from that computer's records. Sign-ins, secrets and your computers read no thread or run table of their own: a run's sign-in report stays with the control side whoever holds the run, Machines adds up the runs every such computer counts and keeps when a computer last ran one (`machine_runs`), and a project's computer is found in `project_homes` | `broker/internal/server/across.go`, `homes.Side`, `worker/daemon/host/sidecall.go` |
@@ -104,9 +106,9 @@ lost. A run no computer holds is cancelled, but only once every computer that ho
 run is not its own (`homes.Whose`). The broker remembers no owner across a restart, so right after one, or while a
 project's computer is away, nobody can say whose a run is: it is left to work, and a later heartbeat decides. A
 computer you removed is not waited for. Until its project's computer is back, such a run's steps that ask the
-project's rules are refused and its lines wait in the journal there. When a computer stays away too long the broker
-tells every such computer (`machine.lost`), and each moves its own runs. Every mirror names it from then on too, so one
-that was not there in that moment, or was stopped in the middle of it, moves them later.
+project's rules are refused and its lines wait in the journal there. When a computer stays away too long
+every mirror names it from then on, and each such computer moves its own runs, also one that was not there in that
+moment or was stopped in the middle of it. A computer that is back by then keeps its runs.
 What a run sends is `unavailable`, with reason `away`, while its project's computer may only be away, so that its own
 computer keeps it and tries again, and `not_found` once no computer holds the run. A
 coordinator's run (`cs_<project>_…`) goes the same way.
@@ -171,7 +173,9 @@ The same pass watches for a project whose computer is away (`broker/internal/wor
 When the first computer connects again, the broker asks it to set the project aside (`copy.aside`) before it sends
 the first mirror, so before anything is routed to its project side: the rows go out of its records into one sealed
 file, `copies/<project>.aside`, because they are older than what the standby has and two computers must not run one
-project. Then the broker asks the standby to give the project back (`copy.return`): the row names the first
+project. When that fails, as while its own coordinator still writes, the broker asks again. Until then nothing it says of
+the project counts. Once the first computer's late records are reported ([below](#the-late-records)), so that no rows
+set aside later take the place of these, the broker asks the standby to give the project back (`copy.return`): the row names the first
 computer as the coordinator's again and the standby as the standby, and the ordinary move between computers carries
 the records once nothing is in flight. A computer's state writer commits and watches nothing from its hello until the
 mirror that answers it, so it never writes to the branch of a project its standby runs ([storage](storage.md#one-writer)).
@@ -190,12 +194,12 @@ sequenceDiagram
     H->>B: hello
     B->>H: copy.aside (rows into copies/<project>.aside)
     B->>H: mirror
-    B->>S: copy.return
-    S->>H: the project, as in a move between computers (through the broker)
     B->>S: late.heads (where the copy ended)
     B->>H: late.out.begin, late.out.next (the report)
     B->>S: late.begin, late.piece, late.commit (a thread, a late.records wake)
     B->>H: late.out.end (the aside file goes)
+    B->>S: copy.return
+    S->>H: the project, as in a move between computers (through the broker)
 ```
 
 ### The late records
@@ -381,7 +385,7 @@ flowchart TD
    is back with its copy. A project its standby already ran for the removed
    computer stays there too: the standby is told to stop waiting for it (`side.call` `standby.stays`).
 2. **A backup** leaves the project away; Runs on, in the project's settings, offers Restore to, as for any computer
-   that is gone.
+   that is gone. While the broker cannot look up whether it keeps one, the project waits for the next pass.
 3. **Neither** (D5 of [project-host-resilience](../../projects/finished/project-host-resilience/README.md)): the
    broker writes the removed computer's name into the row it keeps (`Project.lost_with`) and tells the apps. The
    project stays listed away with what the broker still knows of it, and nothing restarts it; its chat is read only,

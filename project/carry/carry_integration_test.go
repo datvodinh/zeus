@@ -145,7 +145,18 @@ func TestBusyAndLockSeeWorkInFlight(t *testing.T) {
 	pool := dbtest.Pool(t)
 	seed(t, pool)
 	ctx := context.Background()
-	lock := func() error { return inTx(t, pool, func(tx pgx.Tx) error { return Lock(ctx, tx, "p1") }) }
+	lock := func() error {
+		return inTx(t, pool, func(tx pgx.Tx) error {
+			err := Lock(ctx, tx, "p1")
+			if errors.Is(err, ErrBusy) {
+				// Its agents go on writing, so it holds none of its rows.
+				if _, held := pool.Exec(ctx, `SELECT 1 FROM projects WHERE id = 'p1' FOR UPDATE NOWAIT`); held != nil {
+					t.Errorf("a project with work in flight is held: %v", held)
+				}
+			}
+			return err
+		})
+	}
 	if busy, err := Busy(ctx, pool, "p1"); busy || err != nil {
 		t.Fatalf("Busy on a quiet project = %v, %v", busy, err)
 	}

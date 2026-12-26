@@ -16,19 +16,15 @@ export function ItemRow({
   on: boolean;
   now: number;
   onOpen: () => void;
-  onDelete?: () => void;
+  onDelete: () => void;
 }) {
   const wide = useDesk();
   const { ask, from, project } = aboutOf(it);
   const look = useLook(project);
-  const hold = useHold(() =>
-    onDelete
-      ? {
-          testId: "inbox-menu",
-          items: [{ label: "Delete", danger: true, onSelect: onDelete, testId: "hold-delete-inbox" }],
-        }
-      : null,
-  );
+  const hold = useHold(() => ({
+    testId: "inbox-menu",
+    items: [{ label: "Delete", danger: true, onSelect: onDelete, testId: "hold-delete-inbox" }],
+  }));
   const face = <Face look={project ? look : undefined} mood="ask" />;
   const at = age(it.createdMs, now);
   const props = {

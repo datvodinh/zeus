@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, test } from "vitest";
+import type { Post } from "../components/upload/outbox.ts";
 import { FakeClient } from "../test/fakeClient.ts";
 import { inThread, showFeed as show } from "../test/feed.tsx";
 import { agentItem, item, messageItem, outputVm, toolItem, youItem } from "../test/feedItems.ts";
@@ -10,6 +11,19 @@ const ids = (id: string) => screen.queryAllByTestId(id);
 const words = (id: string) => ids(id).map((e) => e.textContent);
 const post = (thread: string, text: string) =>
   messageItem({ author: "thread", thread, threadTitle: thread === "t7" ? "Fix currency" : "", text });
+const sends = (over: Partial<Post> = {}): Post => ({
+  id: "m-1",
+  project: "p1",
+  text: "and now?",
+  files: [],
+  replyTo: "",
+  after: "",
+  atMs: 9 * 3_600_000,
+  state: "sending",
+  why: "",
+  accepted: "",
+  ...over,
+});
 
 describe("messages", () => {
   test("yours stands as you wrote it, the coordinator's is Markdown and carries no name", () => {
@@ -31,6 +45,32 @@ describe("messages", () => {
     await userEvent.click(ids("connector")[0] as HTMLElement);
     expect(location.pathname).toBe("/t/t7");
   });
+
+  test("one on its way after a pause comes with its time, in the order it will have", () => {
+    show([messageItem({ tsMs: 3_600_000, text: "Done." })], { posts: [sends()] });
+    const rows = [...document.querySelectorAll("[data-testid=feed-time], [data-testid=pending-message]")];
+    expect(rows.map((r) => r.getAttribute("data-testid"))).toEqual([
+      "feed-time",
+      "feed-time",
+      "pending-message",
+    ]);
+  });
+
+  test.each([
+    ["open", "sending", false],
+    ["open", "waits", false],
+    ["offline", "waits", true],
+    ["connecting", "sending", true],
+    ["offline", "failed", false],
+  ] as const)(
+    "one on its way while the connection is %s and it %s: dimmed is %s",
+    (connection, state, dimmed) => {
+      const client = new FakeClient();
+      client.setConnection(connection);
+      show([], { client, posts: [sends({ state })] });
+      expect(screen.getByTestId("you-message").classList.contains("wait")).toBe(dimmed);
+    },
+  );
 
   test("a message without words shows only what it made", () => {
     show([messageItem({ outputs: [outputVm()] })]);
@@ -84,11 +124,12 @@ describe("steps", () => {
     show([toolItem({ category: "read", title: "Read a.ts" }), running], {
       ...inThread(),
       live: { inTurn: true, blocked: false },
-      now: { mood: "work", item: "laptop", words: "Running the tests", live: true },
+      now: { mood: "work", item: "laptop", words: "Running the tests", lingers: 0 },
     });
-    expect(screen.getByTestId("tail").getAttribute("aria-expanded")).toBe("false");
-    await userEvent.click(screen.getByTestId("tail"));
-    expect(screen.getByTestId("tail").getAttribute("aria-expanded")).toBe("true");
+    const line = screen.getByTestId("presence");
+    expect(line.getAttribute("aria-expanded")).toBe("false");
+    await userEvent.click(line);
+    expect(line.getAttribute("aria-expanded")).toBe("true");
     expect(ids("call-row").map((r) => r.querySelector(".one")?.textContent)).toEqual([
       "Read a.ts",
       "Running the tests",

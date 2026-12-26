@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { agentItem, item, messageItem, outputVm, startedItem, toolItem } from "../test/feedItems.ts";
 import { approvalVm, artifactVm, questionVm, threadVm } from "../test/vm.ts";
-import { endWords, rowsOf, sameSpeaker } from "./rows.ts";
+import { endWords, rowsOf, saidOnce, sameSpeaker, sizeOf } from "./rows.ts";
 
 const HOUR = 3_600_000;
 const types = (rows: { type: string }[]) => rows.map((r) => r.type);
@@ -28,6 +28,14 @@ test("threads started one after another stand in one card, words between them op
     ["a", "b"],
     ["c"],
   ]);
+});
+
+test("a feed is as large as what it draws: each thread and each step counts, its times and a turn's end do not", () => {
+  const items = [agentItem("one"), started("a"), started("b"), toolItem(), toolItem()];
+  expect(sizeOf(items, false)).toBe(5);
+  expect(sizeOf([...items, item("turnEnd", { reason: "end_turn" })], false)).toBe(5);
+  expect(sizeOf([...items, toolItem({ native: "ToolSearch" })], false)).toBe(5);
+  expect(sizeOf(items, true)).toBe(3);
 });
 
 const finished = (over: object) => item("finished", { summary: "Done", failed: false, outputs: [], ...over });
@@ -60,6 +68,15 @@ describe("what a chat and a thread draw", () => {
     const q = item("question", { question: questionVm({ id: "q9" }) });
     expect(types(rowsOf([q], true, new Set(["q9"])))).toEqual(["question"]);
   });
+});
+
+test.each([
+  ["while its card says the same", { state: "failed", reason: "The disk is full" }, []],
+  ["once it failed again for another reason", { state: "failed", reason: "No network" }, ["finished"]],
+  ["once it runs again", { state: "working", reason: "" }, ["finished"]],
+] as const)("why a thread failed, %s", (_, over, drawn) => {
+  const why = finished({ summary: "The disk is full", failed: true });
+  expect(types(rowsOf(saidOnce([why], threadVm(over)), true))).toEqual(drawn);
 });
 
 test.each([

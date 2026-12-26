@@ -87,14 +87,8 @@ func TestGeminiOnAPIKey(t *testing.T) {
 func signInRow(t *testing.T, app *stack.App, machine, harness, state string) {
 	t.Helper()
 	stack.Eventually(t, 30*time.Second, machine+" says "+harness+" is "+state, func() bool {
-		for _, mc := range app.Do(&pb.Request_MachineList{MachineList: &pb.MachineList{}}).GetMachines().GetMachines() {
-			for _, s := range mc.SignIns {
-				if mc.Name == machine && s.Harness == harness {
-					return s.State == state
-				}
-			}
-		}
-		return false
+		r := foundRow(app, machine, harness)
+		return r != nil && r.State == state
 	})
 }
 

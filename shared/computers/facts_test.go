@@ -43,20 +43,23 @@ func TestCheckedSignInsKeepsOneKnownRowPerHarness(t *testing.T) {
 		{Harness: "gemini-cli", State: "maybe", Kind: "api_key"},
 		{Harness: "claude-code", State: "no", Kind: "subscription"},
 		{Harness: "opencode", State: "yes", Kind: "stolen"},
-		{Harness: "grok-build", State: "yes", Kind: "api_key"},
+		{Harness: "grok-build", State: "no", Starts: true},
 	})
-	want := []struct{ harness, state, kind string }{
-		{"codex", "yes", "subscription"},
-		{"gemini-cli", "unknown", ""},
-		{"claude-code", "no", ""},
-		{"opencode", "yes", ""},
-		{"grok-build", "yes", "api_key"},
+	want := []struct {
+		harness, state, kind string
+		starts               bool
+	}{
+		{"codex", "yes", "subscription", false},
+		{"gemini-cli", "unknown", "", false},
+		{"claude-code", "no", "", false},
+		{"opencode", "yes", "", false},
+		{"grok-build", "no", "", true},
 	}
 	if len(got) != len(want) {
 		t.Fatalf("%d rows kept, want %d: %v", len(got), len(want), got)
 	}
 	for i, w := range want {
-		if got[i].Harness != w.harness || got[i].State != w.state || got[i].Kind != w.kind {
+		if got[i].Harness != w.harness || got[i].State != w.state || got[i].Kind != w.kind || got[i].Starts != w.starts {
 			t.Errorf("row %d = %v, want %+v", i, got[i], w)
 		}
 	}

@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 struct AddFile: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
+    @Environment(Nav.self) private var nav
     let project: String
     var folder = ""
     @State private var picking = false
@@ -17,6 +18,11 @@ struct AddFile: View {
         }
         .accessibilityLabel("Add a File")
         .accessibilityIdentifier("add-file")
+        .onChange(of: nav.addingFile, initial: true) { _, to in
+            guard to == project, folder.isEmpty else { return }
+            nav.addingFile = nil
+            picking = true
+        }
         .fileImporter(isPresented: $picking, allowedContentTypes: [.item], allowsMultipleSelection: true) { picked in
             guard case .success(let urls) = picked else { return }
             for url in urls { Task { await put(url) } }

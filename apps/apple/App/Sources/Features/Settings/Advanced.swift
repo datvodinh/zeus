@@ -1,3 +1,4 @@
+import AppRules
 import ClientKit
 import DesignSystem
 import SwiftUI
@@ -21,8 +22,8 @@ struct Advanced: View {
                     model.changeSettings { $0.defaultWorkerModel = picked }
                 }
                 PickCell(
-                    "Time zone", selection: Binding(get: { s.timeZone }, set: { v in model.changeSettings { $0.timeZone = v } }),
-                    options: SettingsWords.zones(with: s.timeZone), id: "time-zone")
+                    "Time zone", selection: Binding(get: { HomeZone.shown(s.timeZone) }, set: { v in model.changeSettings { $0.timeZone = v } }),
+                    options: SettingsWords.zones(with: HomeZone.shown(s.timeZone)), id: "time-zone")
             }
         }
     }

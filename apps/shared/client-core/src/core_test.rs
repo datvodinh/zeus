@@ -224,6 +224,19 @@ fn a_restored_core_shows_what_the_snapshot_held_and_resubscribes_after_it() {
 }
 
 #[test]
+fn a_snapshot_says_what_the_core_held_when_it_was_taken_whatever_comes_while_it_is_written() {
+    let mut core = Core::new();
+    core.ingest(ev("thread:t1", 1, "m", agent("One")));
+    core.mark_loaded("thread:t1");
+    let before = core.snapshot(10);
+    let kept = core.keep(10);
+    core.ingest(ev("thread:t1", 2, "m", agent("Another")));
+    core.ingest(ev("thread:t1", 3, "n", agent("Two")));
+    assert_eq!(kept.json(), before);
+    assert_ne!(core.snapshot(10), before);
+}
+
+#[test]
 fn a_restore_refuses_what_is_not_a_snapshot_of_this_version_and_keeps_nothing() {
     let mut good = Core::new();
     good.ingest(ev("chat:p1", 1, "m", agent("hello")));

@@ -52,6 +52,7 @@ struct PhoneRoot: View {
         .modifier(AccountCover(space: you))
         .modifier(RootSheets())
         .task(id: "inbox") { await client.watching([Streams.inbox]) }
+        .modifier(LoadsSchedules())
         .modifier(ProbedTabs())
     }
 }
@@ -67,6 +68,9 @@ struct PhoneStack<Home: View>: View {
             home
                 .modifier(TabBarShown())
                 .navigationDestination(for: Route.self) { RouteView(route: $0) }
+        }
+        .onChange(of: nav.barLags(tab), initial: true) { _, lags in
+            if lags { nav.moveBar(tab, away: !nav.path(tab).wrappedValue.isEmpty) }
         }
         .environment(\.phoneTab, tab)
         .environment(\.zoomSpace, zoom)

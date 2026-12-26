@@ -1,9 +1,9 @@
 import type { FileEntry } from "@app/protocol";
 import { Rows, Sheet } from "@app/ui";
+import { listFiles } from "../../../components/files/useFiles.ts";
 import { parent } from "../../../components/files/words.ts";
 import { PickRow } from "../../../components/form/PickRow.tsx";
 import { useLoad } from "../../../hooks/useClient.ts";
-import { listFiles } from "../useFiles.ts";
 
 export function folders(all: FileEntry[]): string[] {
   const set = new Set<string>();
@@ -33,7 +33,7 @@ export function MoveSheet({
         {["", ...folders(data ?? [])].map((d) => (
           <PickRow
             key={d || "/"}
-            label={d || "All Files"}
+            label={d || "Files"}
             on={d === here}
             onPick={() => (d === here ? onClose() : onMove(d))}
             testId="file-move-to"

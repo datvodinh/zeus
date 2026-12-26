@@ -28,7 +28,7 @@ struct AddConnectionSheet: View {
     }
 
     private var main: some View {
-        SheetPage("New Connection", size: .tall, width: 460) {
+        SheetPage("New Connection", size: Kit.wide ? .fits : .tall, width: 460) {
             Rows {
                 InputRow(label: "Name", text: $form.name, prompt: "stripe", id: "cred-name")
                     .focused($naming)

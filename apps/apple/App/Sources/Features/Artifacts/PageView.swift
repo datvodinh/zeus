@@ -11,6 +11,7 @@ struct PageView: View {
     @State private var url: URL?
     @State private var err = ""
     @State private var tries = 0
+    @State private var drawn = false
 
     var body: some View {
         Group {
@@ -33,8 +34,10 @@ struct PageView: View {
     }
 
     @ViewBuilder private func web(_ url: URL) -> some View {
-        let web = ArtifactWeb(url: url, rows: ArtifactRowsLink(client: client, project: a.project, name: a.name, writes: true, rowsMs: rowsMs))
+        let rows = ArtifactRowsLink(client: client, project: a.project, name: a.name, writes: true, rowsMs: rowsMs)
+        let web = ArtifactWeb(url: url, rows: rows) { withAnimation(.fade) { drawn = true } }
             .background(Theme.paper)
+            .opacity(drawn ? 1 : 0)
             .accessibilityIdentifier("artifact-page")
         if place == .pane {
             web.clipShape(Theme.rounded(10)).padding(.horizontal, 8).padding(.bottom, 8)

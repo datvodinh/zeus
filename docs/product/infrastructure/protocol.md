@@ -22,7 +22,7 @@ Two socket roles, each with its own endpoint and authentication:
 | Role | Endpoint | Auth | Sends | Receives |
 | --- | --- | --- | --- | --- |
 | App | `GET /v1/ws` on the HTTP listener | `app_session` cookie (full session, passkey done) | `subscribe`, `chat.send`, `thread.*`, `approval.resolve`, `credential.*`, `machine.*`, `schedule.*`, settings, screens, devices | `StreamEvent`, `ScreenFrame` |
-| Daemon | `GET /v1/daemon` on the daemon listener | mutual TLS with a broker-signed client cert, then a signed nonce | `daemon.hello`, heartbeat, `run.accept`, `run.lines`, `journal.get`, `run.finish`, `lease.get`, `approval.ask`, `agent.tool`, `git.credential_get`, `bucket.access_get`, login and usage reports, capability results, screen frames, `desktop.report` | `Challenge`, `RunAssigned`, `RunInput`, `RunCancel`, `ScreenWatch`, `ScreenInput`, `DesktopOpen`, `DesktopClose`, `RemoteSwitch`, `RunPushBranch`, `CapabilityRun`, `DaemonUpdate`, `ProjectForget` (remove what it keeps of a deleted project outside the records) |
+| Daemon | `GET /v1/daemon` on the daemon listener | mutual TLS with a broker-signed client cert, then a signed nonce | `daemon.hello`, heartbeat, `run.accept`, `run.lines`, `journal.get`, `run.finish`, `lease.get`, `approval.ask`, `agent.tool`, `git.credential_get`, `bucket.access_get`, login, sign-in and usage reports, capability results, screen frames, `desktop.report` | `Challenge`, `RunAssigned`, `RunInput`, `RunCancel`, `ScreenWatch`, `ScreenInput`, `DesktopOpen`, `DesktopClose`, `RemoteSwitch`, `RunPushBranch`, `CapabilityRun`, `SignInStart` (an agent's own sign-in, as an app asked), `DaemonUpdate`, `ProjectForget` (remove what it keeps of a deleted project outside the records) |
 
 ### Requests
 
@@ -36,7 +36,7 @@ From an app, about a project and its work:
 | --- | --- |
 | `subscribe`, `unsubscribe` | Replay each stream to its head, then follow it live; stop ([Streams](#streams)) |
 | `project.create`, `project.update`, `project.list` | Make a project with its coordinator chat; change its settings (the whole set each time); list them, pinned first, then by latest message, archived only when asked |
-| `project.read`, `project.flags` | Move your read mark forward; pin, mute or archive a project |
+| `project.read`, `project.flags` | Move your read mark forward; pin, mute or archive a project, or close a card in its chat for good (`Project.closed`) |
 | `project.delete` | Delete an archived project and everything it keeps but its repository, after a passkey step-up (the device key on Apple); refused `not_archived`, `restoring` or `update_computer` (its computer's daemon is too old) and then nothing is deleted. `project.removed` follows on `projects` |
 | `chat.send` | Your message in a project chat; the coordinator wakes on it |
 | `thread.list`, `thread.get`, `thread.steps` | A project's threads; one thread with its runs (Details); a thread's steps, oldest first, 200 a page (at most 500) |
@@ -62,6 +62,8 @@ From an app, about your computers, secrets and settings:
 | Method | What it does |
 | --- | --- |
 | `setup.code_create`, `machine.list`, `machine.decide` | Start pairing a computer; list them (each with its fingerprint); approve (step-up, else `forbidden` with reason `passkey`) or remove one ([identity](identity.md#machine-identity)) |
+| `sign.in_start` | Start an agent's own device sign-in on a computer whose row for that agent says it can (`MachineSignIn.starts`). The answer comes once its code is in the Inbox (`login.required`) or the computer is signed in already; `unavailable` while it is offline, `failed_precondition` with the reason when the sign-in did not start ([harnesses](harnesses.md#device-sign-in-on-the-worker)) |
+| `sign.in_close` | Take a sign-in's card out of the Inbox on every device. It stays out until Sign In is pressed or a run that started later needs it ([harnesses](harnesses.md#device-sign-in-on-the-worker)) |
 | `repo.list` | The repositories your computers have checked out |
 | `desktop.list`, `desktop.open`, `desktop.close` | A computer's desktops; open or close its real screen (`kind: host`, the only kind they take) |
 | `screen.watch`, `screen.control`, `screen.input` | Watch a screen; take it over or hand it back; your mouse and keys while you drive ([desktops](desktops.md)) |
@@ -121,7 +123,7 @@ writes it, and the project keeps a copy, so the agent goes on from it whatever e
 | --- | --- |
 | What is said to the agent | `RunAssigned.agent` and `RunInput.items` bring everything that waits, each with an id (`AgentItem`), and so does every answer to `run.lines`. It is sent again until a line of the journal shows it, so nothing is lost and nothing is done twice. `AgentItem.context` is what the app says beside it, such as how a project stands: it is told once, with the item, and is no part of the talk |
 | What the agent does | `run.lines` brings the lines after one that the project has. A line's event goes to the thread's stream when the line is stored, and lines that come again have to be the same ones, else `conflict`: the agent is somewhere else by now |
-| Its tools and questions | `agent.tool` and `approval.ask` carry an id. A tool is carried out once its line is here; asked again, both have the answer they had. An error says nothing of a call and it is asked again, so what a tool refuses is an answer too (`AgentToolResult.refused`) |
+| Its tools and questions | `agent.tool` and `approval.ask` carry an id. A tool is carried out once its line is here; asked again, both have the answer they had. A tool that the project's side was stopped in answers that nobody knows whether it was done (`journals.ErrUnknown`), and only `ask_user` goes on with its question. An error says nothing of a call and it is asked again, so what a tool refuses is an answer too (`AgentToolResult.refused`) |
 | A connection that ends | Nothing ends with it. On the next one the computer asks how far the project has the journal and what waits (`run.lines` with no lines), and sends the rest. A daemon that has just started waits for that answer, ten seconds at most, before it starts a program: what you wrote while the computer was off is in the program's first turn |
 | A project's coordinator | It is such an agent too. Its runs are named after the project (`cs_<project>_…`) and are in no list of runs. Each wake is one thing said to it, given once the one before it is done, and its lines go to the project's chat |
 | A scheduled script | It has one as well. Its first item is its command, and nothing that is said later is ever run |

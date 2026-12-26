@@ -13,7 +13,6 @@ export interface Wanted {
   color: string;
   item: string;
   theme: "dark" | "light";
-  asleep: boolean;
   small: boolean;
 }
 
@@ -25,8 +24,7 @@ const url = (
   { theme, small }: Pick<Wanted, "theme" | "small">,
 ) => files[`../../assets/glass/${part}/${name}-${theme}${small ? "-s" : ""}.webp`] ?? "";
 
-export const bodyUrl = (w: Wanted, pose: "ready" | "sleep") =>
-  url("body", `${w.color || "clear"}-${pose}`, w);
+export const bodyUrl = (w: Wanted) => url("body", `${w.color || "clear"}-ready`, w);
 export const hatUrl = (w: Wanted) => (w.hat && w.hat !== "classic" ? url("look", w.hat, w) : "");
 export const itemUrl = (w: Pick<Wanted, "item" | "theme" | "small">) =>
   w.item ? url("item", w.item, w) : "";

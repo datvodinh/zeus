@@ -14,6 +14,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"google.golang.org/protobuf/encoding/protojson"
 
 	"example.com/app/project/blob"
@@ -208,12 +209,15 @@ func (b *begun) Write(p []byte) (int, error) {
 }
 
 // For is the checkpoint a new run restores: the latest one, when it was made on another machine.
-func (s *Checkpoints) For(ctx context.Context, t store.Thread, run store.Run) *pb.Checkpoint {
+func (s *Checkpoints) For(ctx context.Context, t store.Thread, run store.Run) (*pb.Checkpoint, error) {
 	c, err := s.q.LatestCheckpoint(ctx, t.ID)
-	if err != nil || pgval.Text(c.MachineID) == pgval.Text(run.MachineID) {
-		return nil
+	switch {
+	case errors.Is(err, pgx.ErrNoRows), err == nil && c.MachineID == run.MachineID:
+		return nil, nil
+	case err != nil:
+		return nil, err
 	}
-	return &pb.Checkpoint{Id: c.ID, MetaJson: string(c.Meta), Size: c.Size, FromMachine: s.host.MachineName(ctx, pgval.Text(c.MachineID))}
+	return &pb.Checkpoint{Id: c.ID, MetaJson: string(c.Meta), Size: c.Size, FromMachine: s.host.MachineName(ctx, pgval.Text(c.MachineID))}, nil
 }
 
 func (s *Checkpoints) drop(ctx context.Context, c store.Checkpoint) {

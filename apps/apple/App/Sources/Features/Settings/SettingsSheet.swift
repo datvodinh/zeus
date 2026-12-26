@@ -21,7 +21,7 @@
                 .frame(height: 44)
                 .padding(14)
                 SettingsTabs(page: $page).padding(.bottom, 10)
-                Turning(key: page, index: SettingsPage.allCases.firstIndex(of: page) ?? 0) { SettingsBody(page: page) }
+                Turning(key: page, keys: SettingsPage.allCases) { SettingsBody(page: $0) }
             }
             .frame(width: 632, height: 660)
             .environment(\.ground, .sheet)

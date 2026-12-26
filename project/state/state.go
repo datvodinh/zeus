@@ -253,7 +253,10 @@ func (s *Service) Loop(ctx context.Context, retry time.Duration) {
 		case <-t.C:
 			watch = true
 		case d := <-s.pace:
-			t.Reset(d)
+			if d != retry { // told the same again and again, it would never come to a look
+				retry = d
+				t.Reset(d)
+			}
 			continue
 		}
 		if s.paused.Load() {

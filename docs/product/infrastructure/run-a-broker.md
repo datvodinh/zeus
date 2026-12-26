@@ -223,7 +223,8 @@ that holds the project ([gaps.md](../../engineering/gaps.md#git-as-the-source-of
   whose policy reads `<workspace>/assets/` and writes only its own staging folder, `<workspace>/staging/<machine>/`.
   The broker sets every worker's policy again when it starts, so keys made before take the same scope. The worker
   asks for its keys over its socket (`bucket.access_get`), keeps them 0600 in its state folder and asks again when
-  its mount keeps failing; each ask ends the keys before. Removing the worker deletes its user. A server with no IAM
+  its mount keeps failing; each ask ends the keys before. Removing the worker deletes its user; when the S3 server does
+  not do it, the broker asks it again each hour and when it starts. A server with no IAM
   API (R2) takes one key for every worker instead: `BROKER_S3_WORKER_ACCESS_KEY` and `BROKER_S3_WORKER_SECRET_KEY`,
   which removing a worker does not end and which write whatever you let them, so with it only the read-only mount
   keeps a worker from writing the assets ([gaps.md](../../engineering/gaps.md#workers-propose-one-writer-commits-2026-12-16)).
@@ -467,6 +468,9 @@ ExecStart=/usr/local/bin/broker
 Two things look like a stuck broker and are not, so they start nothing over: Postgres that is away (a look counts only
 while Postgres takes a new connection and the pool has none to give; the broker works again when Postgres does), and a
 workspace that opens for the first time after an update, whose migrations may take up to 15 minutes.
+
+While Postgres starts again, or has no connection to give, whoever reads waits for it, up to 10 seconds, so nothing is
+taken for missing because nobody could look it up. What writes fails at once and can be sent again.
 
 ## The stack
 

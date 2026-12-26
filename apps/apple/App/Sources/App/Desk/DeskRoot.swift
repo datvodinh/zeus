@@ -13,7 +13,7 @@ struct DeskRoot: View {
     @State private var width: CGFloat = 1440
 
     var body: some View {
-        let chat = Desk.chat(tab: nav.tab, last: nav.lastProject, projects: model.projects.map(\.id))
+        let chat = nav.chat(of: model.projects)
         columns(chat)
             .environment(\.underSearch, Kit.pointer && nav.searching)
             .background(Theme.bg.ignoresSafeArea())
@@ -37,6 +37,7 @@ struct DeskRoot: View {
             .modifier(DeskWindow())
             .region("mac-window")
             .task(id: "inbox") { await client.watching([Streams.inbox]) }
+            .modifier(LoadsSchedules())
     }
 
     private func columns(_ chat: String?) -> some View {

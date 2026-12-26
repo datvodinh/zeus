@@ -64,6 +64,7 @@ func KeyEnv(harness string) map[string]string {
 // environment, and takes nothing out of either.
 func (d *Service) found(ctx context.Context, h string) *pb.MachineSignIn {
 	out := &pb.MachineSignIn{Harness: h, State: "no"}
+	_, out.Starts = d.signer(h)
 	yes := func(kind string) *pb.MachineSignIn {
 		out.State, out.Kind = "yes", kind
 		return out
@@ -154,7 +155,15 @@ func (d *Service) WatchFound(ctx context.Context, harnesses func() []string, eve
 		select {
 		case <-ctx.Done():
 			return
+		case <-d.lookCh:
 		case <-t.C:
 		}
+	}
+}
+
+func (d *Service) lookNow() {
+	select {
+	case d.lookCh <- struct{}{}:
+	default:
 	}
 }

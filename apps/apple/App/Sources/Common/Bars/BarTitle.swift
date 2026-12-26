@@ -37,6 +37,7 @@ struct BarTitle<Line: View>: View {
                 .buttonStyle(TitlePress(glass: glass))
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel(said)
+                .accessibilityValue([title.extra, title.says].filter { !$0.isEmpty }.joined(separator: ", "))
                 .accessibilityIdentifier(title.id)
                 .modifier(OpensSettings(project: title.project))
         } else {
@@ -49,10 +50,22 @@ struct BarTitle<Line: View>: View {
     private var row: some View {
         HStack(spacing: 10) {
             if let look = title.look {
-                Face(look, mood: title.mood, size: place == .page ? Kit.pick(34, pad: 34, mac: 30) : Kit.pick(32, pad: 32, mac: 28))
+                Face(look, mood: title.mood, size: place == .page ? BarName.face : Kit.pick(32, pad: 32, mac: 28))
             }
             VStack(alignment: .leading, spacing: 0) {
-                Text(title.name).font(lone ? .role(.name) : .role(.body, .semibold)).foregroundStyle(Theme.text)
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(title.name).font(lone ? .role(.name) : .role(.body, .semibold)).foregroundStyle(Theme.text)
+                    if !title.extra.isEmpty {
+                        Text(title.extra)
+                            .font(.role(.small))
+                            .monospacedDigit()
+                            .foregroundStyle(Theme.text3)
+                            .contentTransition(.numericText())
+                            .fixedSize()
+                            .transition(.opacity)
+                    }
+                }
+                .animation(.settle, value: title.extra)
                 Group { if connecting, place == .page { Text("Connecting") } else { line } }
                     .font(.role(.small))
                     .foregroundStyle(Theme.text2)

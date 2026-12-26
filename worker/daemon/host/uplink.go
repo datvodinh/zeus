@@ -19,7 +19,6 @@ import (
 	"example.com/app/shared/common/tunnel"
 	"example.com/app/shared/common/who"
 	"example.com/app/shared/common/wire"
-	"example.com/app/shared/db/gen/store"
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/shared/seam/remote"
 )
@@ -279,12 +278,11 @@ func (s *Service) forward(ctx context.Context) {
 // runInfo is a run the records hold, with its thread, for the broker that shows the run's screen.
 func (s *Service) runInfo(ctx context.Context, id string) ([]byte, error) {
 	s.mu.Lock()
-	pool := s.pool
+	q := s.q
 	s.mu.Unlock()
-	if pool == nil {
+	if q == nil {
 		return nil, errNotRunning
 	}
-	q := store.New(pool)
 	r, err := q.GetRun(ctx, id)
 	if err != nil {
 		return nil, wire.Errf("not_found", "no such run")

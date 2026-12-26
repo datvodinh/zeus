@@ -11,12 +11,14 @@ import {
   WelcomeScreen,
 } from "../features/onboarding/index.ts";
 import { useDeletedProjects } from "../features/projects/index.ts";
+import { useSchedulesAhead } from "../features/schedules/index.ts";
 import { useEdgeBack } from "../hooks/page/useEdgeBack.ts";
 import { AuthContext, useAuth } from "../hooks/useAuth.ts";
 import { ClientContext, useClient, useConnection, useLoad } from "../hooks/useClient.ts";
 import { ProjectsContext, useProjects } from "../hooks/useProjects.ts";
 import { useSettings } from "../hooks/useSettings.ts";
 import { isTab, navigate, usePath } from "../lib/router.ts";
+import { zoneToTake } from "../lib/settings/zone.ts";
 import { useToast } from "../lib/toast.ts";
 import { FirstSteps } from "./FirstSteps.tsx";
 import { Hosts } from "./Hosts.tsx";
@@ -50,9 +52,23 @@ export function App() {
       setError((e as Error).message);
     }
   }, []);
+  // The server may be starting again when the page opens: it is asked until it answers.
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    if (auth) return;
+    let next: ReturnType<typeof setTimeout> | undefined;
+    let live = true;
+    const ask = async () => {
+      const state = await authState().catch(() => null);
+      if (!live) return;
+      if (state) setAuth(state);
+      else next = setTimeout(() => void ask(), 2000);
+    };
+    void ask();
+    return () => {
+      live = false;
+      clearTimeout(next);
+    };
+  }, [auth]);
   useEffect(() => {
     const f = () => {
       if (/^#(setup|recover|auth)=/.test(location.hash)) location.reload();
@@ -156,6 +172,11 @@ function SignedOut({
 function Signed() {
   const c = useClient();
   const { s: settings, put } = useSettings();
+  const zone = settings && zoneToTake(settings.timeZone);
+  useEffect(() => {
+    if (zone) void put({ timeZone: zone }).catch(() => undefined);
+  }, [zone, put]);
+  useSchedulesAhead();
   const projects = useLoad((c) => c.call("projectList", {}, "projects"), []);
   const archived = useLoad((c) => c.call("projectList", { archived: true }, "projects"), []);
   const reloadActive = projects.reload;

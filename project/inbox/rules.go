@@ -6,11 +6,10 @@ import (
 	"slices"
 	"time"
 
-	"example.com/app/shared/common/who"
-
 	"example.com/app/project/policy"
+	"example.com/app/shared/common/who"
 	"example.com/app/shared/common/wire"
-	"example.com/app/shared/db/gen/store"
+	"example.com/app/shared/db/settings"
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
@@ -18,7 +17,7 @@ import (
 
 func (s *Service) savedRules(ctx context.Context) []policy.Rule {
 	var saved []policy.Rule
-	if b, err := s.q.GetSetting(ctx, "policy.saved"); err == nil {
+	if b, err := s.q.GetSetting(ctx, settings.Rules); err == nil {
 		_ = json.Unmarshal(b, &saved)
 	}
 	return saved
@@ -44,12 +43,15 @@ func (s *Service) RuleList(ctx context.Context) []*pb.RuleInfo {
 }
 
 func (s *Service) DeleteRule(ctx context.Context, who who.Identity, id string) error {
-	saved := s.savedRules(ctx)
-	n := slices.DeleteFunc(saved, func(r policy.Rule) bool { return r.ID == id })
-	if len(n) == len(saved) {
-		return wire.Errf("not_found", "no such rule")
+	err := settings.Change(ctx, s.pool, settings.Rules, func(saved []policy.Rule) ([]policy.Rule, error) {
+		n := slices.DeleteFunc(saved, func(r policy.Rule) bool { return r.ID == id })
+		if len(n) == len(saved) {
+			return nil, wire.Errf("not_found", "no such rule")
+		}
+		return n, nil
+	})
+	if err == nil {
+		s.host.Audit(ctx, who.UserID, "rule.delete", map[string]string{"id": id})
 	}
-	b, _ := json.Marshal(n)
-	s.host.Audit(ctx, who.UserID, "rule.delete", map[string]string{"id": id})
-	return s.q.PutSetting(ctx, store.PutSettingParams{Key: "policy.saved", Value: b})
+	return err
 }

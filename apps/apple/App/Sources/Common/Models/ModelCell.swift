@@ -11,7 +11,7 @@ struct ModelCell: View {
     @State private var open = false
 
     var body: some View {
-        Cell(label, value: ModelLists.shared.choice(harness, model)) { open = true }
+        Cell(label, action: { open = true }, right: { Chosen(ModelLists.shared.choice(harness, model)) })
             .loadsModels(harness)
             .accessibilityIdentifier(id)
             .modifier(OpensModels(pick: ModelPick(harness: harness, model: model, agents: [harness]) { _, model in pick(model) }, open: $open))

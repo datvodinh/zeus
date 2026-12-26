@@ -17,6 +17,7 @@ import (
 
 	"example.com/app/shared/common/ids"
 	"example.com/app/shared/db/gen/store"
+	"example.com/app/shared/db/patient"
 )
 
 // homeSchema is the schema of the first workspace, which is also where the broker keeps who signs in and which
@@ -40,7 +41,7 @@ func openWorkspaces(ctx context.Context, cfg server.Config) (*pgxpool.Pool, *sto
 	if err != nil {
 		return nil, nil, err
 	}
-	return pool, store.New(pool), nil
+	return pool, store.New(patient.New(pool)), nil
 }
 
 // firstWorkspace is the workspace a broker had before it served several, made on the first start that knows of

@@ -62,6 +62,12 @@ export function dayTime(ms: number, now = Date.now()): string {
   return ms ? `${dayWord(new Date(ms), now)} ${clock(ms)}` : "";
 }
 
+export function doneAt(ms: number, now = Date.now()): string {
+  if (!ms) return "Done";
+  const d = new Date(ms);
+  return sameDay(d, new Date(now)) ? `Done at ${clock(ms)}` : `Done ${midway(dayWord(d, now))}`;
+}
+
 export function minutesLeft(ms: number, now = Date.now()): string {
   const m = Math.max(0, Math.round((ms - now) / 60000));
   return m >= 60 ? `${Math.round(m / 60)} h left` : `${m} min left`;

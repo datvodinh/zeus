@@ -1,3 +1,4 @@
+import AppRules
 import CoreFFI
 import Foundation
 import Observation
@@ -11,36 +12,30 @@ import Wire
 /// The view models the core builds for each screen.
 extension Client {
     public func chat(_ project: String) -> ChatView {
-        track(Streams.chat(project))
-        if let v = views.chats[project] { return v }
-        let v = core.chat(project: project)
-        views.chats[project] = v
-        return v
+        if case .chat(let v) = view(.chat(project)) { v } else { core.chat(project: project) }
     }
 
     public func thread(_ id: String) -> ThreadView {
-        track(Streams.thread(id))
-        if let v = views.threads[id] { return v }
-        let v = core.thread(id: id)
-        views.threads[id] = v
-        return v
+        if case .thread(let v) = view(.thread(id)) { v } else { core.thread(id: id) }
     }
 
     public func threads(_ project: String) -> [ThreadVm] {
-        track(Streams.chat(project))
-        if let v = views.lists[project] { return v }
-        let v = core.threads(project: project)
-        views.lists[project] = v
-        return v
+        if case .threads(let v) = view(.threads(project)) { v } else { core.threads(project: project) }
     }
 
     /// The project's pull requests the core knows, for the chips that name them.
     public func pulls(_ project: String) -> [PullVm] {
-        track(Streams.chat(project))
-        if let v = views.pulls[project] { return v }
-        let v = core.pulls(project: project)
-        views.pulls[project] = v
-        return v
+        if case .pulls(let v) = view(.pulls(project)) { v } else { core.pulls(project: project) }
+    }
+
+    /// A thread's steps list (contract 15): the pages `thread.steps` answered, with the live steps of its stream.
+    public func steps(_ thread: String) -> StepsView {
+        if case .steps(let v) = view(.steps(thread)) { v } else { core.steps(thread: thread) }
+    }
+
+    private func view(_ key: ViewKey) -> BuiltView {
+        track(key.stream)
+        return views.value(key) { $0.build(core) }
     }
 
     /// An artifact's comments and the pins on its parts. `present` names the parts the version on screen has: a
@@ -61,21 +56,28 @@ extension Client {
     }
 }
 
-/// The views the core last built, kept until the next event. Building one folds a whole stream and copies it out of
-/// the core, and a feed asks again for every row it draws, so a scroll with nothing new must not pay for that.
-/// Every event clears all of it: an event on one stream can change a thread that other streams' views show.
-final class ViewCache {
-    var chats: [String: ChatView] = [:]
-    var threads: [String: ThreadView] = [:]
-    var lists: [String: [ThreadVm]] = [:]
-    var pulls: [String: [PullVm]] = [:]
-    var steps: [String: StepsView] = [:]
+/// A view that folds a whole stream and is copied out of the core. In a long chat that takes longer than a frame.
+enum ViewKey: Hashable, Sendable {
+    case chat(String), threads(String), pulls(String), thread(String), steps(String)
 
-    func clear() {
-        chats.removeAll(keepingCapacity: true)
-        threads.removeAll(keepingCapacity: true)
-        lists.removeAll(keepingCapacity: true)
-        pulls.removeAll(keepingCapacity: true)
-        steps.removeAll(keepingCapacity: true)
+    var stream: String {
+        switch self {
+        case .chat(let project), .threads(let project), .pulls(let project): Streams.chat(project)
+        case .thread(let id), .steps(let id): Streams.thread(id)
+        }
     }
+
+    func build(_ core: Core) -> BuiltView {
+        switch self {
+        case .chat(let project): .chat(core.chat(project: project))
+        case .threads(let project): .threads(core.threads(project: project))
+        case .pulls(let project): .pulls(core.pulls(project: project))
+        case .thread(let id): .thread(core.thread(id: id))
+        case .steps(let id): .steps(core.steps(thread: id))
+        }
+    }
+}
+
+enum BuiltView: Sendable {
+    case chat(ChatView), threads([ThreadVm]), pulls([PullVm]), thread(ThreadView), steps(StepsView)
 }

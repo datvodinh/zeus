@@ -73,6 +73,7 @@
   }
 }
 .sethold {
+  position: relative;
   max-height: calc(100vh - var(--top) - 94px - 24px);
   overflow: hidden auto;
   overscroll-behavior: contain;
@@ -106,7 +107,7 @@
   --s: 64px;
 }
 .pop .who {
-  padding: 0 0 4px;
+  padding: 10px 0 4px;
 }
 .pop .who .face {
   --s: 72px;

@@ -66,6 +66,12 @@ public enum Fmt {
         return at.formatted(.dateTime.month(.abbreviated).day())
     }
 
+    public static func done(_ ms: Int64, now: Int64 = nowMs()) -> String {
+        guard ms > 0 else { return "Done" }
+        let day = day(ms, now: now)
+        return day == "Today" ? "Done at \(clock(ms))" : "Done \(midway(day))"
+    }
+
     public static func took(_ ms: Int64) -> String {
         let s = max(1, Int((Double(ms) / 1000).rounded()))
         if s < 60 { return "\(s) s" }

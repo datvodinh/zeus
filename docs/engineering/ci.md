@@ -151,7 +151,7 @@ is still going is not started again. Before you start one:
    before the release.
 2. Everything Linux can test passed (`mise run verify`).
 3. For a failure, fix it with what the run says and start only what failed: `gh workflow run apple.yml --ref <branch>
-   -f only=AppUITests/<Class>`. When all of it is fixed, one full run closes it.
+   -f only=AppUITests/<Class>`, several with spaces between them. When all of it is fixed, one full run closes it.
 
 A run of `apple.yml` with an input that narrows it (`only`, `lint`, `unit`, `build_only`, `shots`, `mac_pictures`)
 covers nothing for a release; its title says what it was.
@@ -179,11 +179,21 @@ background) against brokers from the `e2e/go` stack, and runs `e2e/apple/mac/pic
 `set-value`), and each picture is `agent-desktop screenshot` of the app's own window, in dark and then in light
 (`E2E_APPEARANCE`), at the size the design is drawn in (`E2E_WINDOW=1280x800`). The workspace in the pictures is the one of
 the iPhone's and the iPad's (`e2e/apple/Tests/Shots/WorldScripts.swift`, read by both), so the three can be laid side by
-side. The run may press no key and open no menu, so what is behind one opens at launch: `E2E_SETTINGS=1` the Settings
-window, `E2E_MENU_BAR_WINDOW=1` the menu bar's panel in a plain window, `E2E_THREAD_DETAILS=1` and
-`E2E_MACHINE_DETAILS=1` the Details of the thread or the machine that is opened. The boards are in
-`e2e/apple/mac/flows/`, one file an area, and `-f only="desk settings"` takes only those. The `mac-pictures` artifact holds only the named PNGs (`M<board>.png`, `M<board>-light.png`,
-`-2` for a second window), the windows' accessibility trees and the run's notes. agent-desktop needs Accessibility and
+side. On a Mac that is somebody's the run may press no key, so what is behind one opens at launch: `E2E_SETTINGS=1` the
+Settings window, `E2E_MENU_BAR_WINDOW=1` the menu bar's panel in a plain window, `E2E_THREAD_DETAILS=1` and
+`E2E_MACHINE_DETAILS=1` the Details of the thread or the machine that is opened. A menu and a browser stand in front of
+whatever is on the screen, so only a Mac that GitHub lends opens them, once each (`flows/runner.py`): one checks that a
+menu's choices can be picked, the other that the app outlives a browser sign-in that is closed. A message box hears only
+real keys, so a message too is typed only there. `flows/runner.py` also notes what
+an open chat costs the processor, with Mochi in motion and with Mochi still. Motion is judged from films
+(`flows/films.py`, `F<name>.mov`): another project, another place, a thread that opens, a tab, a message you send, and
+the way down after a real wheel went up. `flows/folds.py` films a thread's steps as they unfold and fold in the pane. The
+films are of the whole screen, so they too are taken only there. `flows/chats.py`
+checks where a chat stands: two long ones, opened in turn twelve times, each at its end by the value of its scroll bar,
+and after the round button led there from many screens up, past a message that came meanwhile (`Ffar.mov`).
+The boards are in `e2e/apple/mac/flows/`, one file an area, and `-f only="desk settings"` takes only those. The `mac-pictures` artifact
+holds the named PNGs (`M<board>.png`, `M<board>-light.png`, `-2` for a second window), the films, the windows'
+accessibility trees and the run's notes. agent-desktop needs Accessibility and
 Screen Recording for the process that starts it; the run reads both with `agent-desktop permissions` (which never
 prompts) and stops before building when one is missing. A hosted runner has neither the tool nor a desktop-sized
 display: the run installs agent-desktop (a pinned version) and, with `displayplacer`, moves the display from 1024 by

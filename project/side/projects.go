@@ -60,13 +60,17 @@ func (h projectsHost) SteppedUp(ctx context.Context, id who.Identity) bool {
 }
 
 func (h projectsHost) OnceWaiting(ctx context.Context, project string) []string {
-	return h.s.Inbox.OnceUnused(ctx, project)
+	asks, err := h.s.Inbox.MachineAsks(ctx, project)
+	if err != nil {
+		h.s.logger.Error("which machines wait for a thread", "project", project, "err", err)
+	}
+	return asks.Once()
 }
 
 // MachinesSet follows a change of the project's machines from its settings.
 func (h projectsHost) MachinesSet(ctx context.Context, project, by string, allowed, revoked []string) {
 	if len(revoked) > 0 {
-		h.s.Hub.EndAccess(ctx, project, revoked, revoked)
+		h.s.Hub.EndAccess(ctx, project, revoked)
 	}
 	if pr, err := h.s.q.GetProject(ctx, project); err == nil && len(allowed) > 0 {
 		h.s.Inbox.MachinesAllowed(ctx, project, by, func(m string) bool { return slices.Contains(pr.Machines, m) })

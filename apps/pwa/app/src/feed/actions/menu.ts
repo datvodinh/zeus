@@ -24,7 +24,7 @@ export function messageMenu(c: Client, m: MessageRef, marks: MarksVm | undefined
         testId: "message-copy",
       },
       ...(m.mine ? [{ label: "Edit", onSelect: () => actions.edit(m), testId: "message-edit" }] : []),
-      { label: "Forward", onSelect: () => actions.forward(m), testId: "message-forward" },
+      { label: "Forward…", onSelect: () => actions.forward(m), testId: "message-forward" },
       {
         label: "Delete",
         danger: true,

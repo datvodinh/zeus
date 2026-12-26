@@ -64,13 +64,18 @@ func Empty(t testing.TB) string {
 		t.Fatalf("dbtest: create database: %v", err)
 	}
 	t.Cleanup(func() { drop(admin, name) })
+	// Only a crash of Postgres itself could show it, and a test makes thousands of commits.
+	if _, err := c.Exec(ctx, "ALTER DATABASE "+name+" SET synchronous_commit = off"); err != nil {
+		t.Fatalf("dbtest: no wait for the disk: %v", err)
+	}
 
 	u.Path = "/" + name
 	return u.String()
 }
 
+// drop has a minute: it waits for a checkpoint, and a drop that is cut off leaves a database that only fills the disk.
 func drop(admin, name string) {
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
 	c, err := pgx.Connect(ctx, admin)
 	if err != nil {

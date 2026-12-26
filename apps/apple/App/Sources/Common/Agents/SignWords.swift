@@ -1,3 +1,4 @@
+import AppRules
 import ClientKit
 import CoreFFI
 
@@ -27,7 +28,7 @@ extension Protocol_V1_MachineSignIn {
         if state == "no" { return "Not signed in" }
         if state != "yes" { return "Known once it runs" }
         if kind == "api_key" { return "API key" }
-        return [plan, account].first { !$0.isEmpty } ?? "Signed in"
+        return [Fmt.plan(plan), account].first { !$0.isEmpty } ?? "Signed in"
     }
 }
 

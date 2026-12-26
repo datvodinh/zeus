@@ -1,7 +1,7 @@
 """What opens in a window of its own: a change, a file, an artifact and a live screen."""
 
 from app import boards
-from flows.desk import billing, overview
+from flows.desk import billing, outputs, overview
 
 
 def windows(broker):
@@ -26,7 +26,7 @@ def change(app):
 
 
 def file(app):
-    app.click("overview-files")
+    outputs(app)
     app.click("file-row", "refund-plan")
     app.click("file-window")
     return "file-markdown"

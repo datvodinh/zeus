@@ -46,7 +46,7 @@ func TestSetAddsChangesAndDeleteRemovesAnAgent(t *testing.T) {
 	pool := dbtest.Pool(t)
 	q := store.New(pool)
 	h := &recHost{replaced: make(chan struct{}, 8)}
-	s := New(q, h)
+	s := New(pool, q, h)
 	ctx := context.Background()
 
 	if got := s.List(ctx); len(got) != 0 {
@@ -72,7 +72,7 @@ func TestSetAddsChangesAndDeleteRemovesAnAgent(t *testing.T) {
 	}
 	h.waitReplaced(t)
 	// A second service reads what the first stored: the list is in the database, not in memory.
-	list := New(q, h).List(ctx)
+	list := New(pool, q, h).List(ctx)
 	if len(list) != 2 || list[0].Id != a.Id || list[0].Model != "gpt-next" || list[0].AutoTests || list[1].Id != b.Id ||
 		list[1].MaxParallel != 5 || !slices.Equal(list[1].Machines, []string{"mac"}) {
 		t.Fatalf("List = %v", list)

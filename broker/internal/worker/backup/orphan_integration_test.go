@@ -64,7 +64,9 @@ func TestABackupOfAGoneProjectIsDeleted(t *testing.T) {
 	}
 	w.s.goneFor = time.Nanosecond
 	w.s.Pass(ctx)
-	if w.s.Has(ctx, "fresh") || w.s.Has(ctx, "new") || !w.s.Has(ctx, "held") {
-		t.Fatal("past the wait, the backups of the projects that are gone are not the only ones deleted")
+	for p, want := range map[string]bool{"fresh": false, "new": false, "held": true} {
+		if has, err := w.s.Has(ctx, p); err != nil || has != want {
+			t.Fatalf("past the wait, a backup of %s is kept: %v (%v), want %v", p, has, err, want)
+		}
 	}
 }

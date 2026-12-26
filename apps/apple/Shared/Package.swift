@@ -33,6 +33,7 @@ let package = Package(
         .target(name: "Components", dependencies: ["Tokens"]),
         // Glass, the mascot: its moods, eyes, springs and pictures.
         .target(name: "Mochi", dependencies: ["Components"], resources: [.copy("Pictures")]),
+        .testTarget(name: "MochiTests", dependencies: ["Mochi"]),
         // Theme, type, rows, buttons and sheets. It cannot reach the client.
         .target(name: "DesignSystem", dependencies: ["AppRules", "Tokens", "Components", "Mochi"]),
         .target(name: "Wire", dependencies: [.product(name: "SwiftProtobuf", package: "swift-protobuf")]),

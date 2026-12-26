@@ -9,64 +9,88 @@ struct ThreadsList: View {
     @Environment(Client.self) private var client
     let project: String
     @State private var all = false
-    private static let shown = 20
+    private static let shown = 5
 
-    private struct Ranked {
-        let t: ThreadVm
-        let asked: Bool
-        let rank: Int
-    }
+    private var query: FileQuery { .newest(project) }
 
     var body: some View {
         let chat = client.chat(project)
-        let ranked = ranked(chat)
-        let open = ranked.filter { $0.rank < 4 }
-        let done = ranked.filter { $0.rank == 4 }
         Loading(ready: chat.loaded, failed: client.loadFailure("the threads", loaded: chat.loaded, model: model)) {
-            if ranked.isEmpty {
+            if chat.threads.isEmpty {
                 Empty("No threads yet", project: project, item: "pencil").screen()
             } else {
-                Listed {
-                    rows(open)
-                    if !open.isEmpty, !done.isEmpty { ListHead("Done") }
-                    rows(all ? done : Array(done.prefix(Self.shown)))
-                    if done.count > Self.shown, !all {
-                        Button("Show All") { withAnimation(.settle) { all = true } }
-                            .buttonStyle(.quiet.wide)
-                            .padding(.horizontal, 16)
-                            .padding(.top, 14)
-                            .accessibilityIdentifier("overview-more-done")
-                    }
-                }
-                .animation(.settle, value: ranked.map { "\($0.t.id) \($0.rank)" })
-                .refreshable { await client.refresh([Streams.chat(project)]) }
+                list(chat.threads, chat.items.asking, chat.artifacts)
             }
         } skeleton: {
-            ThreadBones()
+            ThreadBones(marked: true)
         }
         .region("threads-grid")
     }
 
-    private func ranked(_ chat: ChatView) -> [Ranked] {
-        let asked = Set(chat.items.openQuestions.map(\.thread))
-        return chat.threads
-            .map { Ranked(t: $0, asked: asked.contains($0.id), rank: rank($0.phase(asked: asked.contains($0.id)))) }
-            .sorted { $0.rank == $1.rank ? $0.t.updatedMs > $1.t.updatedMs : $0.rank < $1.rank }
+    private func list(_ threads: [ThreadVm], _ asking: Set<String>, _ artifacts: [ArtifactVm]) -> some View {
+        let files = Dictionary(grouping: (FilesStore.shared.list(query) ?? []).filter { !$0.isDir && !$0.isFixed }, by: \.by.threadID)
+        let newest = threads.sorted { $0.updatedMs > $1.updatedMs }
+        let lines = ThreadGroup.lines(newest, most: all ? nil : Self.shown) { ThreadGroup($0.phase(asked: asking.contains($0.id))) }
+        return Listed {
+            ForEach(lines) { line in
+                switch line {
+                case .head(let group, let count, let first): ListHead(group.rawValue, count: count, first: first)
+                case .row(let t):
+                    OverviewThread(t: t, asked: asking.contains(t.id), artifacts: artifacts.filter { $0.thread == t.id }, files: files[t.id] ?? [])
+                case .more(let count): More(count) { all = true }.accessibilityIdentifier("overview-more-done")
+                }
+            }
+        }
+        .animation(.settle, value: lines.map(\.id))
+        .refreshable { await client.refresh([Streams.chat(project)]) }
+    }
+}
+
+private struct OverviewThread: View {
+    @Environment(Client.self) private var client
+    let t: ThreadVm
+    let asked: Bool
+    let artifacts: [ArtifactVm]
+    let files: [Protocol_V1_FileEntry]
+
+    var body: some View {
+        let run = client.liveRun(t, asked: asked)
+        let made = run != nil || !artifacts.isEmpty || !files.isEmpty
+        VStack(alignment: .leading, spacing: 0) {
+            ThreadRow(t: t, asked: asked, marked: true).modifier(HoldsThread(t: t, asked: asked))
+            if made {
+                ThreadMade(t: t, run: run, artifacts: artifacts, files: files)
+                    .padding(.leading, Self.side + RowIcon.wide + RowIcon.gap)
+                    .padding(.trailing, Self.side)
+                    .padding(.top, Kit.pick(-1, pad: 1, mac: 1))
+                    .padding(.bottom, Self.under)
+            }
+        }
+        .background(alignment: .topLeading) { if made { branch } }
+        .geometryGroup()
+        .modifier(WatchesRun(t: t, asked: asked))
     }
 
-    private func rank(_ phase: ThreadIs) -> Int {
-        switch phase {
-        case .asks: 0
-        case .failed: 1
-        case .busy, .waits: 2
-        case .paused: 3
-        case .done: 4
-        }
-    }
+    private static var side: CGFloat { Kit.pick(16, pad: 16, mac: 12) }
+    private static var under: CGFloat { Kit.pick(12, pad: 10, mac: 7) }
 
-    private func rows(_ list: [Ranked]) -> some View {
-        ForEach(list, id: \.t.id) { r in
-            ThreadRow(t: r.t, asked: r.asked).modifier(HoldsThread(t: r.t, asked: r.asked))
-        }
+    private var branch: some View {
+        Branch()
+            .stroke(Theme.bg4, style: StrokeStyle(lineWidth: Kit.pick(2, pad: 2, mac: 1.5), lineCap: .round))
+            .frame(width: RowIcon.wide / 2 + RowIcon.gap - Kit.pick(6, pad: 6, mac: 4))
+            .padding(.leading, Self.side + RowIcon.wide / 2)
+            .padding(.top, Kit.pick(11, pad: 9, mac: 6) + Role.strong.line + Kit.pick(7, pad: 6, mac: 4))
+            .padding(.bottom, Self.under + ThreadMade.high / 2)
+            .accessibilityHidden(true)
+    }
+}
+
+private struct Branch: Shape {
+    func path(in r: CGRect) -> Path {
+        var path = Path()
+        path.move(to: r.origin)
+        path.addArc(tangent1End: CGPoint(x: r.minX, y: r.maxY), tangent2End: CGPoint(x: r.maxX, y: r.maxY), radius: 10)
+        path.addLine(to: CGPoint(x: r.maxX, y: r.maxY))
+        return path
     }
 }

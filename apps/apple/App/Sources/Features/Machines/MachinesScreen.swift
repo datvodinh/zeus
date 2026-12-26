@@ -12,8 +12,8 @@ struct MachinesScreen: View {
     }
 
     var body: some View {
-        Turning(key: nav.part, index: MachinesPart.allCases.firstIndex(of: nav.part) ?? 0) {
-            switch nav.part {
+        Turning(key: nav.part, keys: MachinesPart.allCases) { part in
+            switch part {
             case .machines: MachineGrid()
             case .agents: AgentsList()
             case .connections: ConnectionsList()

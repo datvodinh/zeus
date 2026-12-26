@@ -35,7 +35,9 @@ extension Broker {
             "mac-studio", scenario: WorldScripts.worker, hostScripts: true, repos: ["acme/web"], hostScreen: true)
         try await stepUp()
         _ = try? await self.do(["machineDecide": ["machine": studio, "decision": "update", "hostScreen": true]])
-        try await machine("linux-02", scenario: WorldScripts.worker, hostScripts: true, repos: ["acme/web"])
+        try await machine(
+            "linux-02", scenario: WorldScripts.worker, hostScripts: true, repos: ["acme/web"],
+            harnesses: ["claude-code", "codex", "computer-use"], extraEnv: ["FAKE_CODEX_SIGNED_OUT=1"])
 
         for say in Self.list("says") {
             try await chat(projects[0], say["text"] as? String ?? "")

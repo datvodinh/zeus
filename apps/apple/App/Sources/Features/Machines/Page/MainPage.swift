@@ -56,7 +56,7 @@ struct MainPage: View {
                 Button("Connections") { nav.open(.credentials) }.accessibilityIdentifier("open-credentials")
                 PictureItem(m: m, state: info?.snapshots?.state, model: model, asking: $asking)
                 Divider()
-                Button("Remove", role: .destructive) { removing = true }.accessibilityIdentifier("remove")
+                Button("Remove\u{2026}", role: .destructive) { removing = true }.accessibilityIdentifier("remove")
             }
         }
         .modifier(PictureAsk(m: m, asking: $asking))

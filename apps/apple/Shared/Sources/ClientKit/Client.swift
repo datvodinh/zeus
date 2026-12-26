@@ -41,8 +41,9 @@ public final class Client {
     public let base: URL
     @ObservationIgnored private let cache: DiskCache?
     @ObservationIgnored private var saveTask: Task<Void, Never>?
+    @ObservationIgnored private var saves = Pace(gap: 15)
     @ObservationIgnored public let core = Core()
-    @ObservationIgnored let views = ViewCache()
+    @ObservationIgnored var views = Reads<ViewKey, BuiltView>()
     @ObservationIgnored public let auth: AuthAPI
 
     @ObservationIgnored let session: URLSession
@@ -54,7 +55,7 @@ public final class Client {
     @ObservationIgnored private var wanted: [String: Int] = [:]
     @ObservationIgnored private var revs: [String: StreamRev] = [:]
     @ObservationIgnored private var dirty: Set<String> = []
-    @ObservationIgnored private var flushScheduled = false
+    @ObservationIgnored private var flushing = false
     @ObservationIgnored private var retry = 0
     @ObservationIgnored private var closed = false
     @ObservationIgnored private var paused = false
@@ -93,7 +94,7 @@ public final class Client {
     /// Writes the folded streams to the disk cache now (also done a moment after changes, and when the app leaves).
     public func saveCache() {
         saveTask?.cancel()
-        saveTask = nil
+        saves.read(at: ProcessInfo.processInfo.systemUptime)
         guard let cache else { return }
         let core = core
         Task.detached(priority: .utility) {
@@ -103,9 +104,9 @@ public final class Client {
     }
 
     private func scheduleSave() {
-        guard cache != nil, saveTask == nil else { return }
+        guard cache != nil, let wait = saves.change(at: ProcessInfo.processInfo.systemUptime) else { return }
         saveTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(2))
+            try? await Task.sleep(for: .seconds(max(wait, 2)))
             guard !Task.isCancelled else { return }
             self?.saveCache()
         }
@@ -283,7 +284,6 @@ public final class Client {
                 guard let json = try? se.jsonString() else { return }
                 let core = core
                 let changed = await Task.detached { try? core.ingest(json: json) }.value
-                views.clear()
                 // swiftlint:disable:next redundant_nil_coalescing - try? on an optional result nests two optionals
                 if let changed = changed ?? nil { markDirty(changed) }
             case .screenFrame(let sf):
@@ -305,25 +305,36 @@ public final class Client {
     // MARK: change tracking
 
     func markDirty(_ stream: String) {
-        views.clear()
         dirty.insert(stream)
-        guard !flushScheduled else { return }
-        flushScheduled = true
-        Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(30))
-            self?.flush()
+        guard !flushing else { return }
+        flushing = true
+        Task {
+            var rest = Duration.milliseconds(30)
+            while !dirty.isEmpty {
+                try? await Task.sleep(for: rest)
+                rest = max(.milliseconds(30), await flush() * 2)
+            }
+            flushing = false
         }
     }
 
-    private func flush() {
-        flushScheduled = false
-        let d = dirty
+    private func flush() async -> Duration {
+        let changed = dirty
         dirty = []
-        for s in d {
+        let due = views.due { changed.contains($0.stream) }
+        let core = core
+        let began = ContinuousClock.now
+        let built = await Task.detached(priority: .userInitiated) {
+            Dictionary(uniqueKeysWithValues: due.map { ($0, $0.build(core)) })
+        }.value
+        let took = ContinuousClock.now - began
+        views.take(built)
+        for s in changed {
             revs[s]?.n += 1
             for (_, f) in changeListeners { f(s) }
         }
-        if !d.isEmpty { scheduleSave() }
+        scheduleSave()
+        return took
     }
 
     /// Reading a stream's view inside SwiftUI makes the view redraw when that stream changes.

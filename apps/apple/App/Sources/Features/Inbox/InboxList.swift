@@ -15,11 +15,13 @@ struct InboxList: View {
     var body: some View {
         List {
             ForEach(items) { item in
-                Group {
-                    if item.id == shown.id { open(item) } else { row(item) }
+                ZStack(alignment: .top) {
+                    if item.id == shown.id { open(item).transition(Self.goes(.easeOut(duration: 0.12))) } else { row(item).transition(Self.goes(nil)) }
                 }
+                .frame(maxWidth: .infinity, alignment: .top)
+                .clippedHigh()
                 .modifier(BareRow())
-                .modifier(Removes(on: item.refusal != nil) { remove(item) })
+                .modifier(Removes { remove(item) })
             }
         }
         .listStyle(.plain)
@@ -30,6 +32,11 @@ struct InboxList: View {
         .animation(.settle, value: shown.id)
         .region("inbox-list")
         .bar(BarName(name: "Inbox", plain: true))
+    }
+
+    /// The list puts every row at its new place at once: the words of the row that opens would lie over the card that closes.
+    private static func goes(_ how: Animation?) -> AnyTransition {
+        .asymmetric(insertion: .opacity.animation(.fade.delay(0.06)), removal: .opacity.animation(how))
     }
 
     private func open(_ item: InboxItem) -> some View {
@@ -51,7 +58,7 @@ struct InboxList: View {
     private func row(_ item: InboxItem) -> some View {
         let about = item.about
         return Button {
-            nav.inboxItem = item.id
+            withAnimation(.settle) { nav.inboxItem = item.id }
         } label: {
             HStack(alignment: .top, spacing: 13) {
                 Face(about.project.isEmpty ? nil : model.look(about.project), mood: .ask, size: 44)
@@ -74,18 +81,13 @@ struct InboxList: View {
 }
 
 struct Removes: ViewModifier {
-    let on: Bool
     let remove: () -> Void
 
     func body(content: Content) -> some View {
-        if on {
-            content
-                .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                    Button("Delete", role: .destructive, action: remove).accessibilityIdentifier("item-delete")
-                }
-                .contextMenu { Button("Delete", role: .destructive, action: remove).accessibilityIdentifier("hold-delete-inbox") }
-        } else {
-            content
-        }
+        content
+            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                Button("Delete", role: .destructive, action: remove).accessibilityIdentifier("item-delete")
+            }
+            .contextMenu { Button("Delete", role: .destructive, action: remove).accessibilityIdentifier("hold-delete-inbox") }
     }
 }

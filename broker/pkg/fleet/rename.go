@@ -12,6 +12,7 @@ import (
 
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/db/gen/store"
+	"example.com/app/shared/db/settings"
 	"example.com/app/shared/eventlog"
 	pb "example.com/app/shared/gen/protocolv1"
 )
@@ -62,7 +63,7 @@ func (s *Machines) Rename(ctx context.Context, who, id, name string) error {
 		if err := q.RenameInCredentialScopes(ctx, store.RenameInCredentialScopesParams{OldName: old, NewName: name, KeepOld: keep}); err != nil {
 			return err
 		}
-		return renameInAgents(ctx, q, old, name, keep)
+		return renameInAgents(ctx, tx, old, name, keep)
 	})
 	if err != nil {
 		return err
@@ -76,29 +77,21 @@ func (s *Machines) Rename(ctx context.Context, who, id, name string) error {
 }
 
 // renameInAgents has each agent's "Runs on" list name the computer by its new name.
-func renameInAgents(ctx context.Context, q *store.Queries, old, name string, keepOld bool) error {
-	var raw []json.RawMessage
-	b, err := q.GetSetting(ctx, "agents")
-	if err != nil || json.Unmarshal(b, &raw) != nil {
-		return nil //nolint:nilerr // no agents, or none that read (agents.List reads none either): nothing names it
-	}
-	changed := false
-	for i, r := range raw {
-		a := &pb.Agent{}
-		if (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(r, a) != nil || !slices.Contains(a.Machines, old) {
-			continue
+func renameInAgents(ctx context.Context, tx pgx.Tx, old, name string, keepOld bool) error {
+	return settings.Change(ctx, tx, settings.Agents, func(as []json.RawMessage) ([]json.RawMessage, error) {
+		for i, raw := range as {
+			a := &pb.Agent{}
+			if (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(raw, a) != nil || !slices.Contains(a.Machines, old) {
+				continue
+			}
+			a.Machines = renamedIn(a.Machines, old, name, keepOld)
+			var err error
+			if as[i], err = protojson.Marshal(a); err != nil {
+				return nil, err
+			}
 		}
-		a.Machines = renamedIn(a.Machines, old, name, keepOld)
-		if raw[i], err = protojson.Marshal(a); err != nil {
-			return err
-		}
-		changed = true
-	}
-	if !changed {
-		return nil
-	}
-	out, _ := json.Marshal(raw)
-	return q.PutSetting(ctx, store.PutSettingParams{Key: "agents", Value: out})
+		return as, nil
+	})
 }
 
 // renamedIn is a list of computer names with old renamed to name, the way RenameInCredentialScopes does it.

@@ -2,3 +2,4 @@
 
 export { AgendaScreen } from "./AgendaScreen.tsx";
 export { SchedulesScreen } from "./SchedulesScreen.tsx";
+export { useSchedulesAhead } from "./useSchedules.ts";

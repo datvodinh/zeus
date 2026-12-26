@@ -32,9 +32,9 @@ export function closedLid(): Shape {
   const points: Point[] = [];
   for (let i = 0; i <= HALF; i++) {
     const u = (i / HALF) * 2 - 1;
-    points.push([0.17 * u, 0.045 - 0.11 * (1 - u * u)]);
+    points.push([0.165 * u, 0.045 - 0.11 * (1 - Math.abs(u) ** 2.6)]);
   }
-  return thereAndBack(points, 0.058);
+  return thereAndBack(points, EDGE);
 }
 
 export const line = (reach: number): Shape =>

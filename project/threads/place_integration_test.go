@@ -8,7 +8,6 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
-	"example.com/app/project/side"
 	"example.com/app/project/threads"
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db/gen/store"
@@ -138,7 +137,7 @@ func TestAThreadRunsWheneverItsComputerComes(t *testing.T) {
 	w := newWorld(t)
 	w.project()
 	w.machine("m1", computers.Facts{Harnesses: []string{"claude-code"}, AllAgents: true})
-	hook := w.inBetween(side.Config{})
+	hook := w.inBetween()
 	for n, more := 1, true; more; n++ {
 		var d *computers.Machine
 		var th string
@@ -285,7 +284,7 @@ func TestWhoMayHaveAThreadNoMoreBringsItsWork(t *testing.T) {
 		t.Fatal(err)
 	}
 	c.say("One more word.")
-	w.side.Hub.EndAccess(w.ctx, "p1", []string{"m1"}, nil)
+	w.side.Hub.EndAccess(w.ctx, "p1", []string{"m1"})
 	for c.hear() {
 	}
 	if !c.left {

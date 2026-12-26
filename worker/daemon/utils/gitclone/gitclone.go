@@ -3,9 +3,9 @@
 package gitclone
 
 import (
+	"bytes"
 	"context"
 	"encoding/base64"
-	"errors"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -26,13 +26,12 @@ func Keep(ctx context.Context, dir, remote, user, password string, extra ...stri
 		"GIT_CONFIG_KEY_1=http.extraheader", "GIT_CONFIG_VALUE_1=Authorization: Basic "+basic,
 	)
 	git := func(in string, args ...string) error {
-		cmd := exec.CommandContext(ctx, "git", args...)
-		cmd.Dir, cmd.Env, cmd.WaitDelay = in, env, 5*time.Second
-		out, err := cmd.CombinedOutput()
-		if err != nil {
-			return errors.New(strings.TrimSpace(string(out)))
-		}
-		return nil
+		_, err := Run(func() *exec.Cmd {
+			cmd := exec.CommandContext(ctx, "git", args...)
+			cmd.Dir, cmd.Env, cmd.WaitDelay = in, env, 5*time.Second
+			return cmd
+		})
+		return err
 	}
 	if _, err := os.Stat(filepath.Join(dir, ".git")); err == nil {
 		Unlock(filepath.Join(dir, ".git"))
@@ -57,22 +56,40 @@ func Keep(ctx context.Context, dir, remote, user, password string, extra ...stri
 	return os.Rename(tmp, dir)
 }
 
-// Unlock removes the locks that a git which was stopped for good left in a repository's folder: nobody else does, and
-// until then every git that writes the same file fails. Git holds one for moments, so one that is a minute old is
-// nobody's. The index is locked while a person writes a commit's message: that one stays.
+// Unlock clears away what a git that was stopped for good left in a repository's folder, as nobody else does: its locks,
+// with which every git that writes the same file fails, and the worktree it was making, with which every fetch does. Git
+// needs moments for either, so what is a minute old is nobody's. A person's commit locks the index for longer: that stays.
 func Unlock(common string) {
-	left := func(p string) {
-		if st, err := os.Lstat(p); err == nil && time.Since(st.ModTime()) > time.Minute {
+	left := func(p string) bool {
+		st, err := os.Lstat(p)
+		return err == nil && time.Since(st.ModTime()) > time.Minute
+	}
+	for _, name := range []string{"config.lock", "packed-refs.lock", "shallow.lock"} {
+		if p := filepath.Join(common, name); left(p) {
 			_ = os.Remove(p)
 		}
 	}
-	for _, name := range []string{"config.lock", "packed-refs.lock", "shallow.lock"} {
-		left(filepath.Join(common, name))
-	}
 	_ = filepath.WalkDir(filepath.Join(common, "refs"), func(p string, d fs.DirEntry, err error) error {
-		if err == nil && !d.IsDir() && strings.HasSuffix(p, ".lock") {
-			left(p)
+		if err == nil && !d.IsDir() && strings.HasSuffix(p, ".lock") && left(p) {
+			_ = os.Remove(p)
 		}
 		return nil
 	})
+	worktrees, _ := filepath.Glob(filepath.Join(common, "worktrees", "*"))
+	for _, w := range worktrees {
+		if !left(w) {
+			continue
+		}
+		// Until a new one has its branch, its HEAD holds zeros. A power cut can empty what was written just before it.
+		if head, _ := os.ReadFile(filepath.Join(w, "HEAD")); len(head) > 0 && len(bytes.Trim(head, "0\n")) == 0 {
+			_ = os.RemoveAll(w)
+		} else if to := filepath.Join(w, "commondir"); empty(to) {
+			_ = os.WriteFile(to, []byte("../..\n"), 0o600)
+		}
+	}
+}
+
+func empty(file string) bool {
+	st, err := os.Stat(file)
+	return err == nil && st.Size() == 0
 }

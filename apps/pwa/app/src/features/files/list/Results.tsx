@@ -1,4 +1,4 @@
-import { PlainRow } from "../../../components/files/FileCard.tsx";
+import { FileRow } from "../../../components/files/FileRow.tsx";
 import { line } from "../../../components/files/words.ts";
 import { useLoad } from "../../../hooks/useClient.ts";
 import { when } from "../../../lib/format.ts";
@@ -15,7 +15,11 @@ const stateWord: Record<string, string> = {
 const runLog = /^schedule:([^:]+):(.+)$/;
 
 export function Results({ project }: { project: string }) {
-  const { data } = useLoad((c) => c.call("outputList", { project }, "outputs"), [project]);
+  const { data } = useLoad(
+    (c) => c.call("outputList", { project }, "outputs"),
+    [project],
+    `outputs:${project}`,
+  );
   const tiles = tilesOf(data?.outputs ?? []);
   const pulls = tiles.filter((t) => t.output.kind === "pr");
   const links = tiles.filter((t) => t.output.kind !== "pr");
@@ -27,10 +31,11 @@ export function Results({ project }: { project: string }) {
       ))}
       {links.length > 0 && <h2 className="sec">Links</h2>}
       {links.map((t) => (
-        <PlainRow
+        <FileRow
           key={t.key}
+          icon="link"
           name={t.output.name}
-          by={t.threads[0]?.title}
+          line={t.threads[0]?.title}
           at={when(t.createdMs)}
           onClick={() => open(project, t)}
           testId="library-tile"
@@ -56,10 +61,12 @@ function Pull({ project, t }: { project: string; t: Tile }) {
         ? c.call("prGet", { project, repo: ref.repo, number: ref.number }, "pullRequest")
         : Promise.resolve(undefined),
     [t.output.url, project],
+    `pull:${t.output.url}`,
   ).data;
   const from = t.threads.length > 1 ? `${t.threads.length} threads` : (t.threads[0]?.title ?? "");
   return (
-    <PlainRow
+    <FileRow
+      icon="pr"
       name={pr?.title || t.output.name}
       line={line([pr ? `#${pr.number}` : "", (pr && stateWord[pr.state]) ?? "", from])}
       at={when(t.createdMs)}

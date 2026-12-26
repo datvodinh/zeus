@@ -25,7 +25,7 @@ struct Acts: ViewModifier {
             .contextMenu { menu }
             .padding(-bleed)
         let sided = Sided(at == .mine ? .trailing : .leading, most: most, part: part, less: less) {
-            held.modifier(Tools(m: m, marks: marks, on: post == nil && at != .plain && nav != nil, mine: at == .mine))
+            held.modifier(Tools(m: m, marks: marks, on: post == nil && nav != nil, at: at))
                 .modifier(Hangs(m: m, marks: marks, at: at))
         }
         if post == nil { sided.modifier(SwipeReply(m: m)) } else { sided }

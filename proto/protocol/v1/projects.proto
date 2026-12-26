@@ -140,12 +140,14 @@ message ProjectRead {
   uint64 seq = 2;
 }
 
-// ProjectFlags pins, mutes or archives a project; unset fields stay as they are.
+// ProjectFlags pins, mutes or archives a project, or closes a card in its chat; unset fields stay as they are.
 message ProjectFlags {
   string id = 1;
   optional bool pinned = 2;
   optional bool muted = 3;
   optional bool archived = 4;
+  // The card to close, by its name in Project.closed (v1.101).
+  string close = 5;
 }
 
 // ProjectDelete deletes an archived project and everything it keeps, except its repository. Needs a passkey step-up

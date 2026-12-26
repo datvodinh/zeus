@@ -57,7 +57,7 @@ final class MessageActions {
     func delete(_ m: MessageRef, model: AppModel) {
         if editing?.id == m.id { editing = nil }
         if replying?.id == m.id { replying = nil }
-        withAnimation(.settle) {
+        withTransaction(.feed) {
             Later.shared.hold(Self.key(m.id), "", model: model) {
                 try await model.stepped(
                     .messageDelete(
@@ -69,7 +69,7 @@ final class MessageActions {
         }
     }
 
-    func undo(_ id: String) { withAnimation(.settle) { Later.shared.undo(Self.key(id)) } }
+    func undo(_ id: String) { withTransaction(.feed) { Later.shared.undo(Self.key(id)) } }
 
     func save(_ text: String, model: AppModel) async -> Bool {
         guard let m = editing else { return false }

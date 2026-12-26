@@ -1,6 +1,7 @@
 import XCTest
 
-/// iPad and Mac: a question answered in the Inbox beside its list, the settings, and a machine beside the grid.
+/// iPad and Mac: a question answered in the Inbox beside its list, the settings, a machine beside the grid, and a
+/// sheet as high as what it holds.
 final class WideTests: AppCase {
     func testAStepAllowedInTheInbox() async throws {
         try XCTSkipUnless(wide)
@@ -54,5 +55,13 @@ final class WideTests: AppCase {
         see(el("pane"))
         see(el("machine-detail"))
         see(el("machine-card"))
+
+        tap("add-machine")
+        _ = try await pairCommand()
+        try await eventually("a sheet shows what it holds over its buttons") {
+            self.el("command").isHittable && self.el("command").frame.maxY < self.el("copy-command").frame.minY
+        }
+        tap("sheet-close")
+        gone(el("add-machine-sheet"))
     }
 }

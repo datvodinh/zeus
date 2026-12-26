@@ -1,29 +1,20 @@
 import AppRules
-import DesignSystem
 import SwiftUI
 
 struct FeedStack<Content: View>: View {
-    private let rows: Int
-    private let content: Content
-    @State private var lazy: Bool
-
-    init(rows: Int, @ViewBuilder content: () -> Content) {
-        self.rows = rows
-        self.content = content()
-        _lazy = State(initialValue: FeedLaying.lazy(rows: rows, was: nil))
-    }
-
-    static var gap: CGFloat { Kit.pick(12, pad: 14, mac: 14) }
+    let rows: Int
+    @ViewBuilder let content: Content
+    @State private var was: Bool?
 
     var body: some View {
-        let now = FeedLaying.lazy(rows: rows, was: lazy)
+        let lazy = FeedLaying.lazy(rows: rows, was: was)
         Group {
-            if now {
-                LazyVStack(alignment: .leading, spacing: Self.gap) { content }
+            if lazy {
+                LazyVStack(alignment: .leading, spacing: FeedStand.gap) { content }
             } else {
-                VStack(alignment: .leading, spacing: Self.gap) { content }
+                VStack(alignment: .leading, spacing: FeedStand.gap) { content }
             }
         }
-        .onChange(of: now) { _, to in lazy = to }
+        .onChange(of: lazy, initial: true) { _, now in was = now }
     }
 }

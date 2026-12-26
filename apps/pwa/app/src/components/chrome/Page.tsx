@@ -1,8 +1,10 @@
 import { cx, useDesk } from "@app/ui";
-import { type HTMLAttributes, type ReactNode, type Ref, type UIEvent, useState } from "react";
+import { type HTMLAttributes, type ReactNode, type Ref, type UIEvent, useRef, useState } from "react";
+import { useHere } from "../../hooks/page/useHere.ts";
 import { usePlace } from "../../hooks/page/usePlace.ts";
 import { useConnection } from "../../hooks/useClient.ts";
 import { navigate } from "../../lib/router.ts";
+import { Below } from "./Below.tsx";
 import { NavButton } from "./NavButton.tsx";
 import { PageTitle, type TitleProps } from "./PageTitle.tsx";
 import { You } from "./You.tsx";
@@ -23,6 +25,7 @@ interface PageProps extends Partial<TitleProps>, Handlers {
   close?: boolean;
   left?: ReactNode;
   right?: ReactNode;
+  below?: ReactNode;
   low?: ReactNode;
   dock?: ReactNode;
   foot?: ReactNode;
@@ -46,6 +49,7 @@ export function Page(props: PageProps) {
     close,
     left,
     right,
+    below,
     low,
     dock,
     foot,
@@ -61,6 +65,7 @@ export function Page(props: PageProps) {
     mood,
     extra,
     capsule,
+    fills,
     onTitle,
     titleOpen,
     titleLabel,
@@ -69,6 +74,8 @@ export function Page(props: PageProps) {
   } = props;
   const wide = useDesk();
   const place = usePlace();
+  const here = useRef<HTMLElement>(null);
+  useHere(here);
   const offline = useConnection() === "offline";
   const [y, setY] = useState<"top" | "under" | "past">("top");
   if (place === "embedded") return children;
@@ -81,7 +88,7 @@ export function Page(props: PageProps) {
       shown={!late || y === "past"}
       title={at === "phone" ? (says ?? title) : title}
       sub={at === "phone" ? undefined : (says ?? sub)}
-      {...{ face, mood, extra, capsule, onTitle, titleOpen, titleLabel, titleTestId }}
+      {...{ face, mood, extra, capsule, fills, onTitle, titleOpen, titleLabel, titleTestId }}
     />
   );
   const way = back !== undefined && (
@@ -100,6 +107,7 @@ export function Page(props: PageProps) {
   return (
     <section
       {...rest}
+      ref={here}
       className={cx("page", `at-${at}`, !!foot && "footed", className)}
       data-kind={kind}
       data-testid={testId}
@@ -128,6 +136,7 @@ export function Page(props: PageProps) {
           {right}
         </header>
       )}
+      {below && <Below>{below}</Below>}
       {low}
       {dock}
       {foot && <div className="foot">{foot}</div>}

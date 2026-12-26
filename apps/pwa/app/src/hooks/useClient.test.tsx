@@ -80,6 +80,18 @@ describe("useLoad", () => {
     expect(load).toHaveBeenCalledTimes(2);
   });
 
+  test("a page opened again starts with the last answer kept under its name", async () => {
+    const { Wrap } = wrapper();
+    const later = vi.fn(() => new Promise<string>(() => {}));
+    const first = renderHook(() => useLoad(() => Promise.resolve("known"), [], "files"), { wrapper: Wrap });
+    await waitFor(() => expect(first.result.current.loaded).toBe(true));
+    first.unmount();
+    const again = renderHook(() => useLoad(later, [], "files"), { wrapper: Wrap });
+    expect([again.result.current.data, again.result.current.loaded]).toEqual(["known", false]);
+    const other = renderHook(() => useLoad(later, [], "machines"), { wrapper: Wrap });
+    expect(other.result.current.data).toBeUndefined();
+  });
+
   test("a changed dependency loads again, and the slower answer of the old one is dropped", async () => {
     const { Wrap } = wrapper();
     const answers = new Map<string, (v: string) => void>();

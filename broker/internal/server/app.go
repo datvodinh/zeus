@@ -1,6 +1,7 @@
 package server
 
 import (
+	"cmp"
 	"context"
 	"encoding/base64"
 	"net/http"
@@ -125,8 +126,8 @@ func (h gatewayHost) SetMachineSettings(ctx context.Context, who auth.Identity, 
 // One that already allows them may be sent so again.
 func (h gatewayHost) ScopeMachine(ctx context.Context, who auth.Identity, id string, harnesses []string, hostScripts *bool) error {
 	if hostScripts != nil && *hostScripts && !h.s.auth.SteppedUp(ctx, who) {
-		if m, err := h.s.q.GetMachine(ctx, id); err == nil && !factsOf(m).HostScripts {
-			return &wire.Error{Code: "forbidden", Message: "Confirm with your passkey to run scripts outside the sandbox on " + m.Name, Reason: "passkey"}
+		if m, err := h.s.q.GetMachine(ctx, id); err != nil || !factsOf(m).HostScripts {
+			return &wire.Error{Code: "forbidden", Message: "Confirm with your passkey to run scripts outside the sandbox on " + cmp.Or(m.Name, "this machine"), Reason: "passkey"}
 		}
 	}
 	return h.mirrored(ctx, h.s.machines.Scope(ctx, who.UserID, id, harnesses, hostScripts))

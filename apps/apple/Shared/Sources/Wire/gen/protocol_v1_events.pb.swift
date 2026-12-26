@@ -1493,32 +1493,6 @@ public nonisolated struct Protocol_V1_UsageUpdated: Sendable {
   fileprivate var _usage: Protocol_V1_Usage? = nil
 }
 
-/// LoginRequired is an Inbox item for a device-code login, or login.expiring.
-public nonisolated struct Protocol_V1_LoginRequired: Sendable {
-  // SwiftProtobuf.Message conformance is added in an extension below. See the
-  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
-  // methods supported on all messages.
-
-  public var harness: String = String()
-
-  public var machine: String = String()
-
-  public var machineName: String = String()
-
-  public var code: String = String()
-
-  public var url: String = String()
-
-  public var expiresMs: Int64 = 0
-
-  /// paste: no code to type on the page; the page shows one to paste back here (LoginCode).
-  public var paste: Bool = false
-
-  public var unknownFields = SwiftProtobuf.UnknownStorage()
-
-  public init() {}
-}
-
 /// ModelsUpdated is models.updated on the fleet stream: a harness's catalog changed; ask models.list again.
 public nonisolated struct Protocol_V1_ModelsUpdated: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
@@ -4463,66 +4437,6 @@ nonisolated extension Protocol_V1_UsageUpdated: SwiftProtobuf.Message, SwiftProt
 
   public static func ==(lhs: Protocol_V1_UsageUpdated, rhs: Protocol_V1_UsageUpdated) -> Bool {
     if lhs._usage != rhs._usage {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-nonisolated extension Protocol_V1_LoginRequired: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".LoginRequired"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}harness\0\u{1}machine\0\u{3}machine_name\0\u{1}code\0\u{1}url\0\u{3}expires_ms\0\u{1}paste\0")
-
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.harness) }()
-      case 2: try { try decoder.decodeSingularStringField(value: &self.machine) }()
-      case 3: try { try decoder.decodeSingularStringField(value: &self.machineName) }()
-      case 4: try { try decoder.decodeSingularStringField(value: &self.code) }()
-      case 5: try { try decoder.decodeSingularStringField(value: &self.url) }()
-      case 6: try { try decoder.decodeSingularInt64Field(value: &self.expiresMs) }()
-      case 7: try { try decoder.decodeSingularBoolField(value: &self.paste) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    if !self.harness.isEmpty {
-      try visitor.visitSingularStringField(value: self.harness, fieldNumber: 1)
-    }
-    if !self.machine.isEmpty {
-      try visitor.visitSingularStringField(value: self.machine, fieldNumber: 2)
-    }
-    if !self.machineName.isEmpty {
-      try visitor.visitSingularStringField(value: self.machineName, fieldNumber: 3)
-    }
-    if !self.code.isEmpty {
-      try visitor.visitSingularStringField(value: self.code, fieldNumber: 4)
-    }
-    if !self.url.isEmpty {
-      try visitor.visitSingularStringField(value: self.url, fieldNumber: 5)
-    }
-    if self.expiresMs != 0 {
-      try visitor.visitSingularInt64Field(value: self.expiresMs, fieldNumber: 6)
-    }
-    if self.paste != false {
-      try visitor.visitSingularBoolField(value: self.paste, fieldNumber: 7)
-    }
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: Protocol_V1_LoginRequired, rhs: Protocol_V1_LoginRequired) -> Bool {
-    if lhs.harness != rhs.harness {return false}
-    if lhs.machine != rhs.machine {return false}
-    if lhs.machineName != rhs.machineName {return false}
-    if lhs.code != rhs.code {return false}
-    if lhs.url != rhs.url {return false}
-    if lhs.expiresMs != rhs.expiresMs {return false}
-    if lhs.paste != rhs.paste {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

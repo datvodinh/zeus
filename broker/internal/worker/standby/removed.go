@@ -78,7 +78,13 @@ func (s *Service) removedProjects(ctx context.Context, held []homes.Held, kept m
 		if !gone {
 			continue
 		}
-		backed := s.Backed != nil && s.Backed(ctx, p.Project)
+		backed := false
+		if s.Backed != nil {
+			if backed, err = s.Backed(ctx, p.Project); err != nil {
+				s.logger.Warn("whether a backup of a removed computer's project is kept is not known: it waits for the next pass", "project", p.Project, "err", err)
+				continue
+			}
+		}
 		switch removedNext(p, removed, kept, schemas, backed) {
 		case removedTakes:
 			if time.Now().Before(s.later[p.Project]) {

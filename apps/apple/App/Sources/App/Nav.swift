@@ -1,11 +1,13 @@
 import AppRules
+import ClientKit
+import DesignSystem
 import SwiftUI
 
 extension EnvironmentValues {
     @Entry var phoneTab: PhoneTab?
 }
 
-enum ProjectPart: Hashable { case main, look, machines, runsOn }
+enum ProjectPart: Hashable { case main, look, code, machines, runsOn }
 
 struct ProjectPopover: Equatable {
     let project: String
@@ -19,6 +21,15 @@ enum FullPage: Hashable, Codable, Identifiable {
     case change(ChangeTarget)
 
     var id: Self { self }
+
+    init?(_ route: Route) {
+        switch route {
+        case .file(let spot): self = .file(spot)
+        case .artifact(let project, let name): self = .artifact(project, name)
+        case .change(let target): self = .change(target)
+        default: return nil
+        }
+    }
 }
 
 struct ScheduleDraftIn: Identifiable, Equatable {
@@ -48,6 +59,7 @@ final class Nav {
     var saysIn: String?
     var newProject = false
     var addMachine = false
+    var addingFile: String?
     var newSchedule: ScheduleDraftIn?
     var newThreadFrom: String?
     var projectSettings: ProjectPopover?
@@ -72,6 +84,7 @@ final class Nav {
     private(set) var sideKept = true
     private(set) var tight = false
     private var panes: [PhoneTab: Bool] = [:]
+    private var barsAway: Set<PhoneTab> = []
     @ObservationIgnored private var kept: [String: Kept] = [:]
     private var offers: [String: Route] = [:]
     @ObservationIgnored var projectOf: (String) -> String? = { _ in nil }
@@ -116,7 +129,13 @@ final class Nav {
 
     var current: [Route] { path(tab).wrappedValue }
 
-    func barHidden(_ t: PhoneTab) -> Bool { !path(t).wrappedValue.isEmpty }
+    func barHidden(_ t: PhoneTab) -> Bool { !path(t).wrappedValue.isEmpty || barsAway.contains(t) }
+
+    func barLags(_ t: PhoneTab) -> Bool { path(t).wrappedValue.isEmpty == barsAway.contains(t) }
+
+    func moveBar(_ t: PhoneTab, away: Bool) {
+        withAnimation(.settle) { if away { barsAway.insert(t) } else { barsAway.remove(t) } }
+    }
 
     func top(_ r: Route) -> Bool { current.last == r && (!desk || paneShown) }
 
@@ -144,7 +163,12 @@ final class Nav {
             if let target, !target.kept(opening: id) { self.target = nil }
             if pip == id { pip = nil }
         }
-        if desk { beside(r) } else if current.last != r { stacks.push(r) }
+        if desk {
+            beside(r)
+        } else if current.last != r {
+            moveBar(tab, away: true)
+            stacks.push(r)
+        }
     }
 
     func openThread(_ id: String, at target: ThreadTarget) {
@@ -163,6 +187,11 @@ final class Nav {
             overviewTab = tab
             open(.overview(project))
         }
+    }
+
+    func addFile(to project: String) {
+        openOverview(project, .files)
+        addingFile = project
     }
 
     func reveal(_ project: String, message: String) {
@@ -254,6 +283,8 @@ extension Nav {
         case .machines: part.rawValue
         }
     }
+
+    func chat(of projects: [Project]) -> String? { Desk.chat(tab: tab, last: lastProject, projects: projects.map(\.id)) }
 
     func turn(_ to: MachinesPart) {
         if !desk { part = to } else if part != to { move { part = to } }

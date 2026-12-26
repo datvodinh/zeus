@@ -81,6 +81,7 @@ final class MessagesTests: AppCase {
         gone(el("deleted-message"), 30)
         XCTAssertFalse(said("Also check Firefox").exists)
 
+        still(threadLink())
         threadLink().press(forDuration: 0.9)
         tap("hold-open-thread")
         see(el("thread-feed"), 20)

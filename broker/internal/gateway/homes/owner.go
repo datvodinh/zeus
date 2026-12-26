@@ -245,13 +245,17 @@ func (s *Service) Owner(ctx context.Context, kind, id string) string {
 	return machine
 }
 
-// Whose is Owner, and whether the thing is nobody's for sure, which only the computers that hold projects can say
-// together: one that is away, or has not said hello since the broker started, may hold it. Only a run that is
-// nobody's for sure may be ended for having no owner.
+// Whose is Owner, and whether the thing is nobody's for sure. Where a project is, is written down; of anything else only
+// the computers that hold projects can say it together: one that is away, or has not said hello since the broker started,
+// may hold it. Only a run that is nobody's for sure may be ended for having no owner.
 func (s *Service) Whose(ctx context.Context, kind, id string) (machine string, nobodys bool) {
 	machine, no := s.find(ctx, kind, id, false)
 	if machine != "" || id == "" {
 		return machine, false
+	}
+	if kind == "project" {
+		known, err := s.Known(ctx)
+		return "", err == nil && !known[id]
 	}
 	holders, err := s.holders(ctx)
 	return "", err == nil && everyoneSaidNo(holders, no)

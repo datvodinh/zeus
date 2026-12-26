@@ -27,9 +27,20 @@ struct RootSheets: ViewModifier {
             .sheet(item: Binding(get: { nav.newThreadFrom.map(SheetKey.init) }, set: { nav.newThreadFrom = $0?.id })) { key in
                 NewThreadSheet(from: key.id)
             }
-            .overlay { PlanOver() }
-            .overlay { if let id = nav.pip, !nav.top(.thread(id)) { PipScreen(id: id) } }
+            .overlay { Pip() }
             .onChange(of: model.deleted?.id) { _, id in if let id { nav.forget(id) } }
+    }
+}
+
+private struct Pip: View {
+    @Environment(Nav.self) private var nav
+
+    var body: some View {
+        let id = nav.pip.flatMap { nav.top(.thread($0)) ? nil : $0 }
+        ZStack {
+            if let id { PipScreen(id: id).id(id).transition(.scale(scale: 0.8, anchor: .topTrailing).combined(with: .opacity)) }
+        }
+        .animation(.travel, value: id)
     }
 }
 

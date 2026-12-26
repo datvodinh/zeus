@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"testing"
 
-	"example.com/app/project/side"
 	"example.com/app/shared/computers"
 	pb "example.com/app/shared/gen/protocolv1"
 )
@@ -126,7 +125,7 @@ func TestARunReleasedWhenItStopsIsPlacedAgain(t *testing.T) {
 func TestARunThatRunsStaysSo(t *testing.T) {
 	w := projectWorld(t)
 	c := w.pc("m1")
-	hook := w.inBetween(side.Config{})
+	hook := w.inBetween()
 	for _, comesFirst := range []bool{false, true} {
 		for n, more := 1, true; more; n++ {
 			th := w.start("Make a page")
@@ -152,8 +151,8 @@ func TestARunThatRunsStaysSo(t *testing.T) {
 // Property: whichever is the last thing that it stores while a computer tells it, there is one wake for the thread
 // afterwards.
 func TestTheCoordinatorHearsOnceOfAThreadThatIsDone(t *testing.T) {
-	w, cfg := projectWorld(t), side.Config{}
-	w.inBetween(cfg)
+	w := projectWorld(t)
+	w.inBetween()
 	computers := 0
 	for how, does := range map[string]func(c *pc){
 		"it is done": func(c *pc) {
@@ -175,7 +174,7 @@ func TestTheCoordinatorHearsOnceOfAThreadThatIsDone(t *testing.T) {
 			}
 			does(c)
 			w.hook.Writes = true
-			more = w.stopped(cfg, n, func() { c.post(100, true) })
+			more = w.stopped(n, func() { c.post(100, true) })
 			c.away()
 			w.calm(c)
 			if heard := w.count(`SELECT count(*) FROM wakes WHERE envelope LIKE '%' || $1 || '%'`, th); heard != 1 {

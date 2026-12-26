@@ -110,6 +110,9 @@
   min-height: 0;
   overflow: hidden;
 }
+.unfold.still > div {
+  overflow: visible;
+}
 @starting-style {
   .unfold.on {
     grid-template-rows: 0fr;

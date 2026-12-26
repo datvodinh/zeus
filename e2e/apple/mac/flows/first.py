@@ -1,4 +1,5 @@
-"""Before there is anything: claiming the broker, signing in, the first machine, and a workspace without a project."""
+"""Before there is anything: claiming the broker, signing in, the first machine, a workspace without a project, and a
+project without a repository."""
 
 from app import App
 from broker import Broker
@@ -18,6 +19,8 @@ def first():
         board("firstMachine", lambda: machine(broker))
         broker.onboarded()
         board("firstRun", lambda: empty(broker))
+        broker.old(broker.project("Recipes", "chef.mint"))
+        board("closesCard", lambda: closed(broker))
     finally:
         broker.stop()
 
@@ -43,3 +46,17 @@ def empty(broker):
         app.shot("firstRun", 3)
         for button, name in (("side-inbox", "inboxEmpty"), ("side-schedules", "agendaEmpty"), ("side-machines", "machinesEmpty")):
             board(name, lambda button=button, name=name: (app.click(button), app.shot(name, 2)))
+
+
+def closed(broker):
+    """The card that asks for a repository, gone once it is closed, and the settings that still offer one."""
+    with App(broker) as app:
+        app.click("project-row", "Recipes", 40)
+        app.see("choose-repository")
+        app.shot("closesCard", 2)
+        app.click("choose-repository-close")
+        app.until("the card to go", 10, lambda: not app.matches("choose-repository"))
+        app.shot("closedCard", 2)
+        app.click("project-name-capsule")
+        app.held("project-code")
+        app.shot("settingsCode", 2)

@@ -8,6 +8,7 @@ import "protocol/v1/common.proto";
 import "protocol/v1/desktops.proto";
 import "protocol/v1/files.proto";
 import "protocol/v1/git.proto";
+import "protocol/v1/logins.proto";
 import "protocol/v1/machines.proto";
 import "protocol/v1/schedules.proto";
 
@@ -423,18 +424,6 @@ message SetupCodeChanged {
 // UsageUpdated is usage.updated / usage.limit.
 message UsageUpdated {
   Usage usage = 1;
-}
-
-// LoginRequired is an Inbox item for a device-code login, or login.expiring.
-message LoginRequired {
-  string harness = 1;
-  string machine = 2;
-  string machine_name = 3;
-  string code = 4;
-  string url = 5;
-  int64 expires_ms = 6;
-  // paste: no code to type on the page; the page shows one to paste back here (LoginCode).
-  bool paste = 7;
 }
 
 // ModelsUpdated is models.updated on the fleet stream: a harness's catalog changed; ask models.list again.

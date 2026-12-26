@@ -1,6 +1,7 @@
 package threads
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"slices"
@@ -74,13 +75,13 @@ func begin(ctx context.Context, q *store.Queries, t store.Thread, j *journals.Jo
 // a turn with it. A script reads nothing: its command runs once more, unless it does now.
 func (s *Hub) say(ctx context.Context, t store.Thread, in input, ev *pb.StreamEvent) error {
 	if t.Harness == "script" {
-		if ev != nil {
-			s.host.Emit(ctx, eventlog.ThreadStream(t.ID), ev)
+		if err := s.keep(ctx, t.ID, ev, in.also); err != nil {
+			return err
 		}
 		s.place(ctx, t, nil)
 		return nil
 	}
-	i := &pb.AgentItem{Id: ids.New("msg"), From: "system", Text: in.text, Now: in.steer}
+	i := &pb.AgentItem{Id: cmp.Or(in.id, ids.New("msg")), From: "system", Text: in.text, Now: in.steer}
 	if slices.Contains([]string{"human", "coordinator", "peer"}, in.trust) {
 		i.From = in.trust
 	}
@@ -90,19 +91,16 @@ func (s *Hub) say(ctx context.Context, t store.Thread, in input, ev *pb.StreamEv
 		return err
 	}
 	changed := false
-	stored := func(q *store.Queries) error {
+	err = s.keep(ctx, t.ID, ev, func(q *store.Queries) error {
 		err := journals.Say(ctx, q, t.ProjectID, t.ID, i)
 		if err == nil && !idle {
 			t, changed, err = works(ctx, q, t.ID)
 		}
+		if err == nil && in.also != nil {
+			err = in.also(q)
+		}
 		return err
-	}
-	if ev == nil {
-		err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error { return stored(s.q.WithTx(tx)) })
-	} else {
-		i.Id = ev.Id
-		err = s.host.EmitWith(ctx, eventlog.ThreadStream(t.ID), ev, stored)
-	}
+	})
 	if err != nil {
 		return err
 	}
@@ -114,6 +112,17 @@ func (s *Hub) say(ctx context.Context, t store.Thread, in input, ev *pb.StreamEv
 		s.EmitState(ctx, t)
 	}
 	s.sendMail(ctx, run)
+	return nil
+}
+
+// keep stores an event of a thread, if there is one, and what also writes: all of it, or nothing.
+func (s *Hub) keep(ctx context.Context, thread string, ev *pb.StreamEvent, also func(*store.Queries) error) error {
+	switch {
+	case ev != nil:
+		return s.host.EmitWith(ctx, eventlog.ThreadStream(thread), ev, also)
+	case also != nil:
+		return pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error { return also(s.q.WithTx(tx)) })
+	}
 	return nil
 }
 
@@ -133,28 +142,27 @@ func (s *Hub) sendMail(ctx context.Context, run store.Run) {
 	s.Journals.Send(ctx, s.online.Get(pgval.Text(run.MachineID)), run.ThreadID, run.ID)
 }
 
-// settle says that a thread's work is over: nothing that was said before goes on when it is opened again. run is the one
-// that it has, if any.
-func settle(ctx context.Context, q *store.Queries, t store.Thread, run store.Run) error {
+// settle says that a thread's work is over: nothing that was said before goes on when it is opened again. A computer that
+// was given the agent may have it all by now, also when that is not here yet.
+func settle(ctx context.Context, q *store.Queries, t store.Thread) error {
 	j, err := journals.Read(ctx, q, t.ID)
 	if err != nil {
 		return err
 	}
-	if j.N == 0 && run.ID == "" {
+	if j.N == 0 && j.Run == "" {
 		return journals.Take(ctx, q, t.ID, j.Mail...)
 	}
 	return journals.Say(ctx, q, t.ProjectID, t.ID, todo(journals.Settle))
 }
 
-// waits says whether something waits that a run's agent has a turn for.
-func (s *Hub) waits(ctx context.Context, r store.Run) bool {
+// waits says whether something waits that a run's agent has a turn for. Who ends the run need not mind the error: a thread
+// with something to do and no run is found (PlaceStrays).
+func (s *Hub) waits(ctx context.Context, r store.Run) (bool, error) {
 	j, err := s.Journals.Read(ctx, r.ThreadID)
-	return err == nil && (j.Wants() || s.answerWaits(ctx, r.ThreadID))
-}
-
-func (s *Hub) answerWaits(ctx context.Context, thread string) bool {
-	yes, err := s.q.AnswerWaits(ctx, thread)
-	return err == nil && yes
+	if err != nil || j.Wants() {
+		return err == nil, err
+	}
+	return s.q.AnswerWaits(ctx, r.ThreadID)
 }
 
 // Answered: a call of a thread's agent has its answer. An agent that no run has by now gets one, and hears it there.
@@ -165,10 +173,12 @@ func (s *Hub) Answered(ctx context.Context, thread string) {
 		return
 	}
 	t, err := s.q.GetThread(ctx, thread)
-	if err != nil || rests(t.State) || !s.answerWaits(ctx, thread) {
+	if err != nil || rests(t.State) {
 		return
 	}
-	s.place(ctx, t, nil)
+	if waits, err := s.q.AnswerWaits(ctx, thread); err == nil && waits {
+		s.place(ctx, t, nil)
+	}
 }
 
 // JournalGet gives the computer that has an agent now the lines of its journal that it does not have.
@@ -333,7 +343,7 @@ func (s *Hub) follows(ctx context.Context, r store.Run, t store.Thread, j *journ
 		return tell
 	}
 	// A message can have come since the journal was read: whoever said it saw a thread in a turn.
-	if s.waits(ctx, r) {
+	if waits, err := s.waits(ctx, r); err != nil || waits {
 		return tell
 	}
 	return s.turnDone(ctx, r, t, by, reason)

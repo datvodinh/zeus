@@ -9,6 +9,7 @@
   padding: calc(env(safe-area-inset-top, 0px) + 24px) 16px calc(var(--low) + var(--keys, 0px) + 10px);
   background: var(--page);
   animation: intro-in var(--settle);
+  transition: padding-bottom var(--settle);
 }
 @keyframes intro-in {
   from {

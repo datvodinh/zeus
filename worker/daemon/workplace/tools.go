@@ -243,18 +243,11 @@ func (p *Place) isDriving() bool { return p.desk != nil && p.desk.IsDriving() }
 func (p *Place) pullRequestArgs(raw json.RawMessage) json.RawMessage {
 	args := map[string]any{}
 	_ = json.Unmarshal(raw, &args)
-	git := func(a ...string) string {
-		out, err := exec.Command("git", append([]string{"-C", p.cwd}, a...)...).Output()
-		if err != nil {
-			return ""
-		}
-		return strings.TrimSpace(string(out))
-	}
 	if v, _ := args["head"].(string); v == "" {
-		args["head"] = git("rev-parse", "--abbrev-ref", "HEAD")
+		args["head"], _ = p.git("rev-parse", "--abbrev-ref", "HEAD")
 	}
 	if v, _ := args["repo"].(string); v == "" {
-		if u := git("remote", "get-url", "origin"); u != "" {
+		if u, _ := p.git("remote", "get-url", "origin"); u != "" {
 			args["repo"] = repoOfRemote(u)
 		}
 	}
@@ -271,17 +264,13 @@ func (p *Place) branchSecret(raw json.RawMessage) string {
 	if base == "" {
 		base = stategit.IntegrationBranch
 	}
-	git := func(a ...string) (string, error) {
-		out, err := exec.Command("git", append([]string{"-C", p.cwd}, a...)...).Output()
-		return string(out), err
-	}
-	from, err := git("merge-base", "HEAD", "origin/"+base)
+	from, err := p.git("merge-base", "HEAD", "origin/"+base)
 	if err != nil {
-		if from, err = git("merge-base", "HEAD", "origin/HEAD"); err != nil {
+		if from, err = p.git("merge-base", "HEAD", "origin/HEAD"); err != nil {
 			return ""
 		}
 	}
-	diff, err := git("diff", "--unified=0", "--no-color", "--no-ext-diff", strings.TrimSpace(from), "HEAD")
+	diff, err := p.git("diff", "--unified=0", "--no-color", "--no-ext-diff", from, "HEAD")
 	if err != nil {
 		return ""
 	}

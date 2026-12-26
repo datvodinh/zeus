@@ -208,7 +208,7 @@ func answered(t *testing.T, w *world, th string, c *pc) {
 	c.end("done")
 	c.log[len(c.log)-1].Over.Waits = []string{"c1"}
 	c.post(100, true)
-	if _, err := w.side.Journals.Call(w.ctx, th, c.run, "c1", call.N, func(context.Context) (string, error) { return "Yes, blue", nil }); err != nil {
+	if _, err := w.side.Journals.Call(w.ctx, th, c.run, "c1", call.N, func(context.Context, bool) (string, error) { return "Yes, blue", nil }); err != nil {
 		t.Fatal(err)
 	}
 	if w.thread(th).InTurn {

@@ -9,7 +9,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"example.com/app/shared/common/wire"
+	"example.com/app/shared/db/gen/store"
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
@@ -24,15 +28,13 @@ type fakeHost struct {
 	events   []emitted
 	audits   []string
 	started  []StartArgs
-	canceled []string
 	asked    []string
 	tz       string
 	startErr error
-	// startedCh gets a value each time a thread is started, so a test can wait for a run that fires on its own.
-	startedCh chan StartArgs
+	pool     *pgxpool.Pool // for what a test with a database has it store
 }
 
-func newHost() *fakeHost { return &fakeHost{tz: "UTC", startedCh: make(chan StartArgs, 16)} }
+func newHost() *fakeHost { return &fakeHost{tz: "UTC"} }
 
 func (h *fakeHost) Emit(_ context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent {
 	h.mu.Lock()
@@ -58,16 +60,32 @@ func (h *fakeHost) MachineName(_ context.Context, id string) string {
 	return "name of " + id
 }
 
-func (h *fakeHost) StartThread(_ context.Context, a StartArgs) (*pb.Thread, error) {
+func (h *fakeHost) EmitWith(ctx context.Context, stream string, evs []*pb.StreamEvent, also func(*store.Queries) error) error {
+	if also != nil {
+		if err := pgx.BeginFunc(ctx, h.pool, func(tx pgx.Tx) error { return also(store.New(tx)) }); err != nil {
+			return err
+		}
+	}
+	for _, ev := range evs {
+		h.Emit(ctx, stream, ev)
+	}
+	return nil
+}
+
+// StartThread stores a thread that is at work, unless a test has it refused.
+func (h *fakeHost) StartThread(ctx context.Context, a StartArgs) error {
 	h.mu.Lock()
 	h.started = append(h.started, a)
 	err := h.startErr
 	h.mu.Unlock()
-	h.startedCh <- a
 	if err != nil {
-		return nil, err
+		return err
 	}
-	return &pb.Thread{Id: "thr_for_" + a.ScheduleRun}, nil
+	thread := "thr_for_" + a.ScheduleRun
+	return a.Store(thread, func(q *store.Queries) error {
+		_, err := q.CreateThread(ctx, store.CreateThreadParams{ID: thread, ProjectID: a.Project, Title: a.Title, Goal: a.Goal, State: "working", Needs: []byte("{}"), Harness: a.Harness})
+		return err
+	})
 }
 
 func (h *fakeHost) AskSchedule(_ context.Context, sc *pb.Schedule, what string) {
@@ -76,35 +94,9 @@ func (h *fakeHost) AskSchedule(_ context.Context, sc *pb.Schedule, what string) 
 	h.asked = append(h.asked, sc.Id+" "+what)
 }
 
-func (h *fakeHost) CancelRun(_ context.Context, machine, run, reason string) {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	h.canceled = append(h.canceled, machine+" "+run+" "+reason)
-}
-
-// kinds is the kinds of the events on a stream, in order.
-func (h *fakeHost) kinds(stream string) []string {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	var out []string
-	for _, e := range h.events {
-		if e.stream == stream {
-			out = append(out, e.ev.Kind)
-		}
-	}
-	return out
-}
-
-func (h *fakeHost) on(stream string) []*pb.StreamEvent {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	var out []*pb.StreamEvent
-	for _, e := range h.events {
-		if e.stream == stream {
-			out = append(out, e.ev)
-		}
-	}
-	return out
+func (h *fakeHost) EndThread(ctx context.Context, thread, why string) error {
+	_, err := h.pool.Exec(ctx, `UPDATE threads SET state = 'failed', reason = $2, in_turn = false WHERE id = $1`, thread, why)
+	return err
 }
 
 func quiet() *slog.Logger { return slog.New(slog.NewTextHandler(io.Discard, nil)) }

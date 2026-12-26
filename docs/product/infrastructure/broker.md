@@ -40,15 +40,15 @@ flowchart TB
   core --> pg
 ```
 
-`Server.housekeeping` ticks every second: marks machines offline after two missed heartbeats, moves runs off machines
-that stay away (`-move-after`, default 1 minute), expires approvals (`-approval-ttl`, default 30 minutes, an expired
-request is a deny), fires due schedules, sweeps old checkpoints, offers new daemon releases
-every 30 s and compacts the event log hourly.
+`Server.housekeeping` ticks every second: marks machines offline after two missed heartbeats, says which ones stay away
+(`-move-after`, default 1 minute), lets setup codes and the cards of machines that want to join run out, keeps each
+project's standby copy and backup, offers new daemon releases every 30 s and compacts the event log hourly. What comes
+with time inside a project (approvals that run out, schedules, old checkpoints) is up to the computer that holds it
+(`Side.Tick`).
 
 State the broker keeps only in memory: which daemons and coordinators are connected, who watches which screen, who
 is driving, pending approval waiters and capability calls, and which login each run is on. Because of that, **run
-exactly one broker process per database**. The scheduler's `FOR UPDATE SKIP LOCKED` claim would tolerate replicas,
-the socket routing does not.
+exactly one broker process per database**.
 
 ## Workspaces
 

@@ -31,7 +31,7 @@ struct AgentsThere: View {
             }
         }
         .bar(BarName(name: "Agents", plain: true)) { Text(m.name) }
-        .sheet(item: $signing) { SignInSheet(harness: $0.id, machine: m.name) }
+        .sheet(item: $signing) { SignInSheet(harness: $0.id, machine: m.id) }
         .region("machine-signins")
     }
 }

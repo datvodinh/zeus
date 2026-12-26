@@ -32,8 +32,8 @@ type Messages struct {
 // Host is what messages need from the rest of the broker.
 type Host interface {
 	Emit(ctx context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent
-	// Wake queues a wake for the project's coordinator; Envelope is the text it reads.
-	Wake(ctx context.Context, project, kind, env string)
+	// ShowAndWake is the coordinator's; Envelope is the text that a wake reads.
+	ShowAndWake(ctx context.Context, project string, ev *pb.StreamEvent, kind, env string) error
 	Envelope(kind, id, from, trust, name, text string) string
 }
 
@@ -136,7 +136,11 @@ func (s *Messages) message(ctx context.Context, stream, id string) (*pb.StreamEv
 
 // remark re-sends a message with its new body under the same id.
 func (s *Messages) remark(ctx context.Context, stream string, ev *pb.StreamEvent) {
-	s.host.Emit(ctx, stream, &pb.StreamEvent{Id: ev.Id, TsMs: ev.TsMs, Turn: ev.Turn, Visibility: ev.Visibility, Body: ev.Body})
+	s.host.Emit(ctx, stream, remarked(ev))
+}
+
+func remarked(ev *pb.StreamEvent) *pb.StreamEvent {
+	return &pb.StreamEvent{Id: ev.Id, TsMs: ev.TsMs, Turn: ev.Turn, Visibility: ev.Visibility, Body: ev.Body}
 }
 
 // streamOwner checks a chat or thread stream exists and names its project (and thread).

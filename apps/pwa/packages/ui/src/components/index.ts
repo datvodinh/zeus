@@ -1,5 +1,6 @@
 export * from "./basics/Badge.tsx";
 export * from "./basics/Button.tsx";
+export * from "./basics/Corner.tsx";
 export * from "./basics/Icon.tsx";
 export * from "./basics/IconButton.tsx";
 export * from "./basics/Segmented.tsx";

@@ -15,25 +15,16 @@ struct AgendaList: View {
         let days = AgendaDays(list.map(\.inAgenda), now: now)
         let byID = Dictionary(list.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         Listed {
-            DayHead(words: "Today", first: true)
-            slots(days.past, byID)
-            NowLine(now: now)
-            slots(days.next, byID)
-            ForEach(days.later) { day in
-                DayHead(words: day.id)
-                slots(day.slots, byID)
-            }
-            if !days.waits.isEmpty {
-                DayHead(words: "Not started")
-                slots(days.waits, byID)
+            ForEach(days.lines) { line in
+                switch line {
+                case .day(let words): DayHead(words: words, first: words == "Today")
+                case .slot(let slot): if let s = byID[slot.item] { row(slot, s) }
+                case .now: NowLine(now: now)
+                }
             }
         }
         .animation(.settle, value: days)
         .refreshable { await ScheduleStore.shared.load("", client) }
-    }
-
-    private func slots(_ slots: [AgendaDays.Slot], _ byID: [String: Schedule]) -> some View {
-        ForEach(slots) { slot in if let s = byID[slot.item] { row(slot, s) } }
     }
 
     private func row(_ slot: AgendaDays.Slot, _ s: Schedule) -> some View {

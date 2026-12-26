@@ -66,6 +66,10 @@ test("who runs the projects: add a second agent, put it first, remove it, and it
   await expect(hosts).toHaveCount(2);
   await app.getByRole("button", { name: "Move Codex up" }).click();
   await expect(hosts.first()).toContainText("Codex");
+  // The list shows the move before it is saved, and a page that is left at once can take the request with it.
+  const saved = () =>
+    broker.do<{ settings: { coordinatorHosts: { harness: string }[] } }>({ settingsGet: {} });
+  await expect.poll(async () => (await saved()).settings.coordinatorHosts[0]?.harness).toBe("codex");
   await app.reload();
   await app.getByTestId("open-hosts").click();
   await expect(hosts.first()).toContainText("Codex");
@@ -76,7 +80,7 @@ test("who runs the projects: add a second agent, put it first, remove it, and it
 
 // The stand-in Codex on a test worker is signed in and its Grok Build is not; a key in the worker's own environment
 // signs Gemini CLI in. Nothing of any of them is sent to the broker.
-test("an agent's page says where it is signed in, and how to sign it in where it is not", async ({
+test("an agent's page says where it is signed in, and signs it in where it is not", async ({
   app,
   broker,
 }) => {
@@ -92,8 +96,28 @@ test("an agent's page says where it is signed in, and how to sign it in where it
   await app.goto(`${broker.url}/machines/agents/grok-build`);
   await expect(app.getByTestId("agent-sign-in")).toHaveText([/^coordinator/, /^linux-02/, /^linux-03/]);
   await expect(at).toHaveCount(0);
+
+  // A press starts the machine's own sign-in: its code, the page it is confirmed on, and a word when that is done.
+  await app.context().route("https://accounts.x.ai/**", (r) => r.fulfill({ body: "Confirm the code" }));
   await app.getByTestId("agent-sign-in").filter({ hasText: "linux-02" }).click();
-  await expect(app.getByTestId("sign-in-sheet")).toContainText("Run this on linux-02.");
+  await expect(app.getByTestId("sign-in-code")).toHaveText(/^GRFK-/);
+  await expect(app.getByTestId("sign-in-sheet")).toContainText("accounts.x.ai/oauth2/device");
+  const [page] = await Promise.all([
+    app.context().waitForEvent("page"),
+    app.getByTestId("sign-in-open").click(),
+  ]);
+  expect(page.url()).toContain("https://accounts.x.ai/oauth2/device");
+  await page.close();
+  await expect(app.getByTestId("sign-in-open")).toHaveText("Open Again");
+  await broker.touch("linux-02", "grok-device-ok");
+  await expect(app.getByTestId("sign-in-done")).toContainText("Signed in to Grok");
+  await app.getByTestId("sign-in-finished").click();
+  await expect(at).toHaveText([/^linux-02/]);
+
+  // Where the CLI refuses, its own words and the command to run there.
+  await broker.touch("linux-03", "grok-device-broken");
+  await app.getByTestId("agent-sign-in").filter({ hasText: "linux-03" }).click();
+  await expect(app.getByTestId("sign-in-refused")).toBeVisible();
   await expect(app.getByTestId("sign-in-command")).toContainText("grok login");
 });
 

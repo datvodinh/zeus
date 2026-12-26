@@ -23,7 +23,7 @@ test("folders and trails as the apps name them", () => {
   expect(trail("memory/knowledge.md")).toBe("Memory");
   expect(trail("notes/drafts/a.md")).toBe("drafts");
   expect(trail("uploads/2026-12-11/shot.png")).toBe("Uploads");
-  expect(trail("README.md")).toBe("All Files");
+  expect(trail("README.md")).toBe("Files");
 });
 
 test("a file is by who wrote it, and a conflict copy says so", () => {

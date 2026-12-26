@@ -48,6 +48,7 @@ func (s *Server) housekeeping(ctx context.Context) {
 			lastCompact = time.Now()
 			s.compact(ctx)
 			s.mediaCert()
+			go s.dropKeys(ctx) // what the S3 server did not delete as a computer was removed
 		}
 	}
 }

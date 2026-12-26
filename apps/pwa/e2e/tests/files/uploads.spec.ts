@@ -16,12 +16,18 @@ test("Add a File puts files straight into the project", async ({ app, broker }) 
   const p = await broker.project("Billing web");
   await app.goto(`${broker.url}/p/${p}/files`);
   const pane = app.getByTestId("pane");
-  await expect(pane.getByTestId("files-empty")).toContainText("No files yet");
+  const folders = pane.getByTestId("files-root").getByTestId("file-folder");
+  await expect(folders).toHaveText([/^Memory/]);
+  await expect(pane.getByTestId("file-recent")).toHaveCount(0);
   const chooser = app.waitForEvent("filechooser");
   await pane.getByTestId("add-file").click();
   await (await chooser).setFiles([text("brief.txt"), text("notes.txt")]);
-  await expect(pane.getByTestId("files-list")).toContainText("brief.txt");
-  await expect(pane.getByTestId("files-list")).toContainText("notes.txt");
+  await expect(folders).toHaveText([/^Uploads.*2 files$/, /^Memory/]);
+  await expect(pane.getByTestId("file-recent")).toHaveCount(2);
+  await folders.first().click();
+  await pane.getByTestId("files-folder").getByTestId("file-folder").click();
+  await expect(pane.getByTestId("file-row").filter({ hasText: "brief.txt" })).toBeVisible();
+  await expect(pane.getByTestId("file-row").filter({ hasText: "notes.txt" })).toBeVisible();
   await expect
     .poll(async () => (await broker.files(p)).filter((f) => f.path.startsWith("uploads/")).length)
     .toBe(2);

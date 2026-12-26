@@ -78,11 +78,11 @@ func (w *world) build(cfg side.Config) {
 }
 
 // inBetween builds the project side again, with a hook in its queries.
-func (w *world) inBetween(cfg side.Config) *sidetest.Hook {
+func (w *world) inBetween() *sidetest.Hook {
 	w.t.Helper()
 	w.hook = &sidetest.Hook{}
 	w.its = w.hook.Pool(w.t, w.pool)
-	w.build(cfg)
+	w.build(side.Config{})
 	return w.hook
 }
 
@@ -97,10 +97,10 @@ func (w *world) wrong(err error, fail func(string, ...any)) bool {
 
 // stopped has the project side stop right before the n-th query of what, and starts another one. It says whether what has
 // so many.
-func (w *world) stopped(cfg side.Config, n int, what func()) bool {
+func (w *world) stopped(n int, what func()) bool {
 	pool := w.its
 	so := w.hook.Stop(n, what)
-	w.inBetween(cfg)
+	w.inBetween()
 	go pool.Close() // waits for whoever still is at something
 	return so
 }

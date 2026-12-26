@@ -38,6 +38,21 @@ struct AgendaDaysTests {
         #expect(agenda.past.map(\.ms) == [now - 16 * hour, now - 5 * hour, now - hour])
     }
 
+    @Test func theDaysAreOneListAndASlotIsTheSameRowTheDayAfter() {
+        let items: [AgendaDays.Item] = [
+            .init(
+                id: "a", name: "Report", state: "active", runs: [.init(id: "1", state: "succeeded", at: now - hour)],
+                times: [now + 2 * hour, now + day + 2 * hour]),
+            .init(id: "b", name: "New", state: "pending_approval")
+        ]
+        let slot = "n:a:\(now + day + 2 * hour)"
+        let today = AgendaDays(items, now: now).lines.map(\.id)
+        #expect(today == ["day Today", "r:1", "now", "n:a:\(now + 2 * hour)", "day Tomorrow", slot, "day Not started", "w:b"])
+        let after = AgendaDays(items, now: now + day).lines.map(\.id)
+        #expect(after.contains(slot) && !after.contains("day Tomorrow"))
+        #expect(Set(after).count == after.count)
+    }
+
     @Test func marksTheDay() {
         let steady = AgendaDays.Item(
             id: "a", name: "Poll", state: "active", runs: [.init(id: "1", state: "failed", at: now - hour), .init(id: "2", state: "running", at: now)],

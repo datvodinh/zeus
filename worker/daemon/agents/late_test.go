@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -164,6 +165,37 @@ func TestARunThatIsOver(t *testing.T) {
 	if words := y.text(); words != "one" && words != "" {
 		t.Errorf("it says %q", words)
 	}
+}
+
+// Bug: a run whose agent another one had sent its lines again and again until it was over here, which takes a while on a
+// computer that is busy: hundreds of requests a second.
+func TestARunWhoseAgentAnotherOneHas(t *testing.T) {
+	t.Parallel()
+	y := one(t)
+	y.say(message("i1", harnesstest.Say("one"), y.wait("more"), harnesstest.Say("two")))
+	y.until("one")
+	s, busy, sent := y.at.stay(), make(chan struct{}), atomic.Int32{}
+	y.first(func(req *pb.Request) error {
+		if len(req.GetRunLines().GetLines()) == 0 {
+			return nil
+		}
+		sent.Add(1)
+		s.do(func(*life) error { <-busy; return nil })
+		return wire.Errf("conflict", "another run has the agent now")
+	})
+	y.mu.Lock()
+	y.paused = true
+	y.mu.Unlock()
+	y.goOn("more")
+	eventually(t, "sent", func() bool { return sent.Load() > 0 })
+	time.Sleep(50 * time.Millisecond)
+	if n := sent.Load(); n != 1 {
+		t.Errorf("its lines were sent %d times", n)
+	}
+	close(busy)
+	y.gone(t)
+	y.lines = nil
+	y.end()
 }
 
 // A person can end a thread whose place cannot be made ready, as when the project side is away.

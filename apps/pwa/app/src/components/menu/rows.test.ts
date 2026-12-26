@@ -7,7 +7,7 @@ test("a project's menu is Pin, Mute, Settings, Archive, and a flag flips then re
   const fake = new FakeClient();
   const reload = vi.fn();
   const m = projectMenu(fake.asClient(), project({ id: "p1", muted: true }), reload);
-  expect(m.items.map((i) => i.label)).toEqual(["Pin", "Unmute", "Settings", "Archive"]);
+  expect(m.items.map((i) => i.label)).toEqual(["Pin", "Unmute", "Settings…", "Archive"]);
   m.items[1]?.onSelect();
   m.items[3]?.onSelect();
   await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(2));

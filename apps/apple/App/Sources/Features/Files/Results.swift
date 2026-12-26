@@ -22,7 +22,7 @@ struct Results: View {
             if !pulls.isEmpty { ListHead("Pull Requests") }
             ForEach(pulls) { PullLine(project: project, tile: $0) }
             if !links.isEmpty { ListHead("Links") }
-            ForEach(links) { ResultLine(project: project, tile: $0, title: $0.output.name, line: $0.threads.first?.title ?? "") }
+            ForEach(links) { ResultLine(project: project, tile: $0, icon: "link", title: $0.output.name, line: $0.threads.first?.title ?? "") }
         }
         .task(id: project) { await load() }
     }
@@ -54,18 +54,12 @@ private struct ResultLine: View {
     @Environment(\.openURL) private var openURL
     let project: String
     let tile: Results.Tile
+    let icon: String
     let title: String
     let line: String
 
     var body: some View {
-        Button(action: open) {
-            ThreadLines(title: Text(verbatim: title), line: Text(verbatim: line)) {
-                Text(Fmt.when(tile.createdMs)).words(.sub).monospacedDigit().foregroundStyle(Theme.text3)
-            }
-        }
-        .buttonStyle(.row(Kit.wide ? Kit.now.radius.row : 0))
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("library-tile")
+        FileRow(icon: icon, name: title, line: line, at: tile.createdMs, action: open).accessibilityIdentifier("library-tile")
     }
 
     private func open() {
@@ -92,7 +86,7 @@ private struct PullLine: View {
         let from = tile.threads.count > 1 ? Fmt.count(tile.threads.count, "thread") : tile.threads.first?.title ?? ""
         let title = pull.map(\.title) ?? ""
         ResultLine(
-            project: project, tile: tile, title: title.isEmpty ? tile.output.name : title,
+            project: project, tile: tile, icon: "arrow.triangle.pull", title: title.isEmpty ? tile.output.name : title,
             line: FileWords.line([pull.map { "#\($0.number)" } ?? "", pull.map { $0.state.capitalized } ?? "", from])
         )
         .task(id: tile.id) { await load() }

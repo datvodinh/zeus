@@ -25,6 +25,7 @@ type SignIn struct {
 	mu      sync.Mutex
 	dev     harness.Device
 	waiters int
+	over    bool
 	err     error
 }
 
@@ -38,6 +39,18 @@ func (f *SignIn) Wait(n int) {
 	f.mu.Lock()
 	f.waiters += n
 	f.mu.Unlock()
+}
+
+func (f *SignIn) live() bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return !f.over && f.dev.Code != "" && time.Now().Before(f.dev.Expires)
+}
+
+func (f *SignIn) end(err error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.over, f.err = true, err
 }
 
 func (f *SignIn) waiting() bool {
@@ -165,13 +178,19 @@ func (d *Service) For(s Signer) *SignIn {
 			case <-life.Done():
 			}
 		}
-		f.err = err
+		f.end(err)
 		f.once.Do(func() { close(f.ready) })
 		if err != nil {
 			d.log.Warn("sign-in", "harness", s.Harness, "err", err)
 		}
 		if life.Err() == nil {
-			d.Report(life, &pb.LoginReport{Harness: s.Harness, Done: true, Ok: err == nil})
+			end := &pb.LoginReport{Harness: s.Harness, Done: true, Ok: err == nil}
+			if err != nil {
+				end.Error = err.Error()
+			} else {
+				d.lookNow()
+			}
+			d.Report(life, end)
 		}
 		d.mu.Lock()
 		delete(d.flights, s.Harness)

@@ -49,7 +49,7 @@ func newStack(t *testing.T, cfg Config) *stack {
 	run, err := q.CreateRun(ctx, store.CreateRunParams{ID: "run_1", ThreadID: th.ID, MachineID: pgval.PText("m1"), State: "running", Harness: "claude"})
 	must(err)
 	h := newHost()
-	h.run = run
+	h.run, h.q = run, q
 	h.setState = func(id, state string) {
 		_, _ = pool.Exec(ctx, `UPDATE threads SET state = $2 WHERE id = $1`, id, state)
 	}

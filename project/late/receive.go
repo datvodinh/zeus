@@ -30,7 +30,8 @@ type Host interface {
 	PutFile(ctx context.Context, project, path string, body io.Reader, thread string) (*pb.FileRef, error)
 	// Started tells the apps a thread is there, with its outputs, and puts line in the project's chat.
 	Started(ctx context.Context, t store.Thread, outputs []*pb.Output, line string)
-	Wake(ctx context.Context, project, kind, env string)
+	QueueWake(ctx context.Context, q *store.Queries, project, kind, env string) error
+	KickWakes()
 	Envelope(kind, id, from, trust, name, text string) string
 }
 
@@ -143,12 +144,14 @@ func (s *Service) Receive(ctx context.Context, in In, files []InFile) (string, e
 	if err := q.SetTakeReported(ctx, store.SetTakeReportedParams{ProjectID: in.Project, FromMachine: in.From, TakenAt: tk.TakenAt, ReportedThread: id}); err != nil {
 		return "", err
 	}
+	if err := s.host.QueueWake(ctx, q, in.Project, WakeKind, s.host.Envelope(WakeKind, id, "thread", "relay", title, brief)); err != nil {
+		return "", err
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return "", err
 	}
-	bg := context.WithoutCancel(ctx)
-	s.host.Started(bg, t, outputs, in.FromName+" had work from after the takeover: "+title)
-	s.host.Wake(bg, in.Project, WakeKind, s.host.Envelope(WakeKind, id, "thread", "relay", title, brief))
+	s.host.Started(context.WithoutCancel(ctx), t, outputs, in.FromName+" had work from after the takeover: "+title)
+	s.host.KickWakes()
 	s.logger.Info("late records became a thread", "project", in.Project, "from", in.From, "thread", id, "files", len(kept))
 	return id, nil
 }

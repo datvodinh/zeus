@@ -109,7 +109,7 @@ Pull request: none; committed on `main` (the owner's rule).
       second). Tests: T.22. 2026-12-11: `Client.watchingWorkers()` on every page that shows workers, on any
       `computer.*` event, spaced by `AppRules.Pace` (`PaceTests`, a property test); README, Changed in the build (P5).
 - [ ] P5.2 Tests for the machine's Signed in group and Open Sign In; `AgentSignInTests` run. Tests: T.23. 2026-12-11:
-      written (`testAMachinesSignedInGroup`, `testOpenSignInOnAWaitingThread`, `testASignInShowsWhileThePageIsOpen`);
+      written (`testAMachinesSignedInGroup`, `testOpenSignInOnAWaitingThread`, `testSignInShowsTheCodeAndSaysWhenItIsDone`);
       the run is parked: no Xcode on this machine, it waits for a dispatch (T.22, T.23).
 - [x] P5.3 Add Connection and Edit Connection on the iPhone, iPad and Mac, in new files under
       `Features/Credentials/`. Tests: T.24, T.25. 2026-12-11: `ConnectionFields.swift`, `ConnectionSheets.swift`;

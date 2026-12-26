@@ -8,6 +8,7 @@ struct BarName {
     var look: Look?
     var mood: Mood?
     var extra = ""
+    var says = ""
     var label = ""
     var id = "title"
     var plain = false
@@ -21,7 +22,10 @@ struct BarName {
     var beside: [AnyView] = []
     var choice: AnyView?
     var shares = false
+    var width: CGFloat?
     var lead: CGFloat = 20
+
+    static var face: CGFloat { Kit.pick(32, pad: 34, mac: 30) }
 }
 
 struct CloseButton: View {

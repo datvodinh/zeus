@@ -24,6 +24,7 @@ struct ArtifactViewer: View {
     @State private var follows = false
     @State private var sent = false
     @State private var versions: [ArtifactVm] = []
+    @State private var typesInPage = Keyboard.inPage
 
     private var page: Bool { a.kind == "html" }
     private var late: Bool { !Kit.wide && !page && a.kind != "deck" }
@@ -38,6 +39,7 @@ struct ArtifactViewer: View {
         content(talks)
             .overlay(alignment: .bottom) { if Kit.wide, newer { later.padding(.bottom, 16) } }
             .lower { low }
+            .hearsKeyboard($typesInPage, inPage: true)
             .screen()
             .bar(title(talks)) {
                 Text("v\(a.version), \(talks.thread)").accessibilityIdentifier("artifact-version")
@@ -106,7 +108,7 @@ struct ArtifactViewer: View {
         if Kit.wide || count > 0 { beside.append(AnyView(comments(talks, count))) }
         if place == .pane { beside.append(AnyView(WindowButton(page: .artifact(a.project, a.name), id: "artifact-window"))) }
         return BarName(
-            name: a.title, extra: "v\(a.version)", label: "\(a.title), v\(a.version), versions", id: "artifact-cap", late: late && !past, closes: true,
+            name: a.title, extra: Kit.wide ? "" : "v\(a.version)", label: "\(a.title), v\(a.version), versions", id: "artifact-cap", late: late && !past, closes: true,
             menu: AnyView(versionRows), beside: beside)
     }
 
@@ -128,7 +130,7 @@ struct ArtifactViewer: View {
         MoreMenu(id: "artifact-more") {
             if late { Menu("Versions") { versionRows }.accessibilityIdentifier("artifact-versions-open") }
             Button("Open Thread") { nav.open(.thread(a.thread)) }.accessibilityIdentifier("artifact-thread")
-            if a.kind != "media", !newer { Button("Edit") { editing = true }.accessibilityIdentifier("artifact-edit-open") }
+            if a.kind != "media", !newer { Button("Edit\u{2026}") { editing = true }.accessibilityIdentifier("artifact-edit-open") }
             if page { Button("What It Can Reach") { about = true }.accessibilityIdentifier("artifact-sandbox") }
         }
     }
@@ -165,7 +167,7 @@ struct ArtifactViewer: View {
     }
 
     @ViewBuilder private var low: some View {
-        if !Kit.wide, !Keyboard.inPage {
+        if !Kit.wide, !typesInPage {
             VStack(spacing: 4) {
                 if newer { later }
                 Dock {
@@ -183,7 +185,7 @@ struct ArtifactViewer: View {
         guard !page else { return }
         do {
             let got = try await ArtifactLoad.body(client.base, a)
-            read = got
+            withAnimation(read == nil ? nil : .fade) { read = got }
             err = ""
         } catch {
             if !Task.isCancelled { err = ArtifactLoad.words(error) }

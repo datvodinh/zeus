@@ -44,13 +44,12 @@ export class Head {
   body = { sy: new Spring(0), lean: new Spring(0), roll: new Spring(0), ears: new Spring(0) };
   lift = 0;
   dim = 0;
-  flat: number;
   hat = { y: new Spring(0), roll: 0, on: new Spring(1), spin: 0, speed: 0 };
   tool = { grown: new Spring(1), y: 0, roll: 0, sway: 0, use: 0, used: 0 };
   leaving: { item: string; picture: Picture; grown: number; y: number; roll: number } | null = null;
   aside: number;
   t = 0;
-  pictures: { body: Picture | null; asleep: Picture | null; hat: Picture | null; item: Picture | null };
+  pictures: { body: Picture | null; hat: Picture | null; item: Picture | null };
   private turn = 1;
   private seen = false;
   private fresh = true;
@@ -65,7 +64,6 @@ export class Head {
   ) {
     this.look = look;
     this.mood = look.mood;
-    this.flat = look.mood === "sleep" ? 1 : 0;
     this.pose = moods[look.mood](0.1);
     this.aside = this.room();
     this.pictures = this.dress();
@@ -87,13 +85,13 @@ export class Head {
   }
 
   get ready() {
-    const { body, asleep, hat, item } = this.pictures;
-    return (
-      !!body?.image &&
-      (!hat || !!hat.image) &&
-      (!item || !!item.image || this.look.hand) &&
-      (this.flat === 0 || !!asleep?.image)
-    );
+    const { body, hat, item } = this.pictures;
+    return !!body?.image && (!hat || !!hat.image) && (!item || !!item.image || this.look.hand);
+  }
+
+  atOnce(): boolean {
+    if (this.ready) this.beat(0);
+    return this.drawn !== "";
   }
 
   stop() {
@@ -144,7 +142,6 @@ export class Head {
     this.mood = this.look.mood;
     this.t = 0;
     this.turn = 1;
-    this.flat = this.look.mood === "sleep" ? 1 : 0;
   }
 
   private room() {
@@ -153,11 +150,10 @@ export class Head {
   }
 
   private dress() {
-    const w: Wanted = { ...this.look, asleep: false, small: this.canvas.width <= 350 };
+    const w: Wanted = { ...this.look, small: this.canvas.width <= 350 };
     const then = () => this.again();
     return {
-      body: picture(bodyUrl(w, "ready"), then),
-      asleep: this.mood === "sleep" || this.look.mood === "sleep" ? picture(bodyUrl(w, "sleep"), then) : null,
+      body: picture(bodyUrl(w), then),
       hat: picture(hatUrl(w), then),
       item: picture(itemUrl(w), then),
     };
@@ -213,11 +209,8 @@ export class Head {
       if (dt) this.body[part].pull(want, 210, 15, dt);
       else this.body[part].rest(want);
     }
-    const asleep = this.look.mood === "sleep" ? 1 : 0;
     this.lift = mix(this.lift, to.lift ?? 0, dt ? near(40, dt) : 1);
     this.dim = mix(this.dim, to.dim ?? 0, dt ? near(9, dt) : 1);
-    this.flat = mix(this.flat, asleep, dt ? near(13, dt) : 1);
-    if (Math.abs(this.flat - asleep) < 0.004) this.flat = asleep;
   }
 
   private moveHat(dt: number) {
@@ -263,7 +256,7 @@ export class Head {
     tool.roll = 0;
     if (!at.floats) return;
     if (!rest) {
-      const idle = (1 - tool.use) * (1 - this.dim) * (1 - 0.6 * this.flat);
+      const idle = (1 - tool.use) * (1 - this.dim);
       tool.y = 3 * Math.sin(tool.sway) * idle;
       tool.roll =
         0.035 * Math.sin(tool.sway * 0.8) * idle +
@@ -300,7 +293,6 @@ export class Head {
       ears.value,
       this.lift,
       this.dim,
-      this.flat,
     ].map((v) => Math.round(v * q));
     const halo = this.look.hat === "halo" ? Math.round(9 * Math.sin(this.t * 2.1)) : 0;
     return [...eyes, ...rest, Math.floor(this.hat.spin), halo, this.canvas.width].join();

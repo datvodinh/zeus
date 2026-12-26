@@ -1,5 +1,6 @@
 import { cx, Icon } from "@app/ui";
 import { type ReactNode, useLayoutEffect, useRef } from "react";
+import { sized } from "../../lib/window/sized.ts";
 
 export interface Down {
   away: boolean;
@@ -34,7 +35,6 @@ export function Dock({ scroll, children }: { scroll?: Down; children: ReactNode 
       high = dockIn(el)?.offsetHeight ?? 0;
       page.style.setProperty("--dock", `${el.offsetHeight}px`);
     };
-    fit();
     const turned = new MutationObserver(() => {
       const dock = dockIn(el);
       const asks = asksIn(el);
@@ -42,11 +42,10 @@ export function Dock({ scroll, children }: { scroll?: Down; children: ReactNode 
       asked = asks;
     });
     turned.observe(el, { childList: true });
-    const sized = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(fit);
-    sized?.observe(el);
+    const off = sized(el, fit);
     return () => {
       turned.disconnect();
-      sized?.disconnect();
+      off();
     };
   }, []);
   return (

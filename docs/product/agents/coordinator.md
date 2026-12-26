@@ -53,7 +53,8 @@ at once, and you can pause it in the Agenda; one that runs a script or names a c
 The coordinator knows how its project stands (`project/chat/now.go`):
 
 - **Its machines**: whether each is connected, or for how long it has been away; its role; how many agents run there and
-  how many more it takes; which agents it has, and what keeps one from starting there (not signed in, at its limit, no key).
+  how many more it takes; which agents it has, and what keeps one from starting there (not signed in, at its limit, no
+  key). Where you can start the missing sign-in from an app, it is told so, and can say where: Machines, Agents.
   Of a machine that the project has to ask for it sees the name, the system and whether it is connected.
 - **Its threads**: the state of each; whether its agent is alive, or why not, as in "no (mac-01 has been away for 40s)"; on
   which agent, model and machine it runs; when it last did something, and what.
@@ -169,10 +170,14 @@ sequenceDiagram
 A turn that its machine leaves out of two heartbeats in a row is lost there, and the project side gives the
 coordinator to that machine again (`Tend`). What becomes of a wake when its turn ends is decided in one place (`judge` in
 `project/chat/verdict.go`) and stored with it: done, once more after an error, the next host at a limit or without a
-sign-in, or nobody is left ([hosts and failover](../infrastructure/hosts.md#hosts-and-failover)).
+sign-in, or nobody is left ([hosts and failover](../infrastructure/hosts.md#hosts-and-failover)). A wake is done at the
+first turn that came to its end and left nothing to do. What the host begins by itself after that, as when something in its
+background ends, is no part of the wake, however it ends and also when the project side hears of both at once. A host
+that met a limit in a turn that no wake waited for any more gets a new stay with the next one: until then it rests.
 
-A thread's end and the wake that tells of it are stored at once (`Hub.endTurn`), so the coordinator hears of each one
-whatever is stopped right then.
+A thread's end and the wake that tells of it are stored at once (`Hub.endTurn`), and so are what you say, edit, delete or
+answer in the chat and its wake (`Coordinator.ShowAndWake`): the coordinator hears of each one whatever is stopped right
+then, and the chat shows nothing of yours that it does not hear of.
 
 A machine with a version before 1.30 counts as away for a coordinator until it has updated itself
 ([placement.md](../infrastructure/placement.md#what-is-from-before-the-journals)).

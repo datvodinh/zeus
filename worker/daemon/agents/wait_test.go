@@ -1,6 +1,7 @@
 package agents
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -104,4 +105,27 @@ func (y *story) ran() bool {
 		}
 	}
 	return false
+}
+
+// String is the journal as the project side has it, a line for each.
+func (y *story) String() string {
+	var b strings.Builder
+	for _, w := range y.lines {
+		l := agentLine(w)
+		what := string(l.Kind)
+		switch ev := w.Event; {
+		case ev.GetAgentMessage() != nil:
+			what += " says " + ev.GetAgentMessage().Text
+		case ev.GetTurnEnd() != nil:
+			what += " ends " + ev.GetTurnEnd().Reason
+		case ev.GetSessionState() != nil:
+			what += " is " + ev.GetSessionState().State
+		}
+		item := ""
+		if l.Item != nil {
+			item = l.Item.ID
+		}
+		fmt.Fprintf(&b, "%3d %s %s %s%s %v %s %s %v\n", w.N, w.Run, l.Program, item, what, l.Takes, l.Outcome, l.Text, w.More)
+	}
+	return b.String()
 }

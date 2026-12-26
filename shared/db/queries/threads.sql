@@ -61,6 +61,17 @@ UPDATE threads SET sign_in = $2, updated_at = now() WHERE id = $1 RETURNING *;
 -- name: SetThreadLatest :exec
 UPDATE threads SET latest = $2, updated_at = now() WHERE id = $1;
 
+-- name: AllowThreadMachine :exec
+-- You allowed a thread a machine once: it may use that until it is resolved (Needs.granted).
+UPDATE threads SET needs = jsonb_set(needs, '{granted}', coalesce(needs->'granted', '[]') || to_jsonb(sqlc.arg(machine)::text))
+WHERE id = sqlc.arg(id) AND state <> 'done' AND NOT coalesce(needs->'granted', '[]') @> to_jsonb(sqlc.arg(machine)::text);
+
+-- name: EndThreadMachines :one
+-- These machines, or all of them (null), are no longer allowed to a thread.
+UPDATE threads SET needs = jsonb_set(needs, '{granted}', coalesce((
+  SELECT jsonb_agg(m) FROM jsonb_array_elements_text(coalesce(needs->'granted', '[]')) m WHERE m <> ALL (sqlc.arg(machines)::text[])), '[]'))
+WHERE id = sqlc.arg(id) RETURNING *;
+
 -- name: SetThreadModel :one
 UPDATE threads SET model = $2, updated_at = now() WHERE id = $1 RETURNING *;
 

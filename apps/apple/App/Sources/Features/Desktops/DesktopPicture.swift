@@ -28,6 +28,7 @@ struct DesktopPicture: View {
                 }
             }
             .clipped()
+            .onAppear { if on, image == nil { image = last.flatMap { PlatformImage(data: $0.jpeg) } } }
             .task(id: on ? "\(d.id) \(d.run)" : "") { if on { await watch() } }
     }
 
@@ -39,11 +40,12 @@ struct DesktopPicture: View {
         }
     }
 
-    private func watch() async {
-        let own = thumb || d.run.isEmpty
-        if let last = own ? client.lastDesktopFrame(d.id) : client.lastFrame(d.run) { show(last) }
-        for await frame in own ? client.desktopFrames(d.id, thumb: thumb) : client.screenFrames(d.run) { show(frame) }
-    }
+    private var own: Bool { thumb || d.run.isEmpty }
+    private var last: ScreenFrame? { own ? client.lastDesktopFrame(d.id) : client.lastFrame(d.run) }
 
-    private func show(_ frame: ScreenFrame) { image = PlatformImage(data: frame.jpeg) ?? image }
+    private func watch() async {
+        for await frame in own ? client.desktopFrames(d.id, thumb: thumb) : client.screenFrames(d.run) {
+            image = await PlatformImage.ready(frame.jpeg) ?? image
+        }
+    }
 }

@@ -2,6 +2,7 @@ package threads
 
 import (
 	"context"
+	"slices"
 
 	"example.com/app/shared/common/text"
 	"example.com/app/shared/computers"
@@ -11,16 +12,19 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// findLost ends the runs we show as running on d that its daemon no longer has: the daemon died and came back before
-// its runs would have moved (a crash, a reboot, a restart by hand). Nothing else ever ends such a run: its computer
-// is online, so it does not move, and messages for it go to a daemon that drops them.
-func (s *Hub) findLost(ctx context.Context, d *computers.Machine, runs []store.Run, running []string) {
-	here := map[string]bool{}
-	for _, id := range running {
-		here[id] = true
+// findLost looks after the runs of a computer that its heartbeats leave out. One that waited for its agent may have it by
+// now (give), and one that got lost on its way is sent again. One that ran is over: its daemon died and came back before
+// its runs would have moved, and nothing else ever ends it.
+func (s *Hub) findLost(ctx context.Context, d *computers.Machine, running []string) {
+	runs, err := s.q.ActiveRunsOnMachine(ctx, pgval.PText(d.ID))
+	if err != nil {
+		return
 	}
 	for _, r := range runs {
-		if s.unheard.Lost(r.ID, r.State == "running" && !here[r.ID]) {
+		switch out := s.unheard.Lost(r.ID, r.State != "queued" && !slices.Contains(running, r.ID)); {
+		case r.State == "queued", out && r.State == "starting":
+			s.again(ctx, r, r.State)
+		case out:
 			s.runLost(ctx, d, r)
 		}
 	}
@@ -52,7 +56,8 @@ func (s *Hub) runLost(ctx context.Context, d *computers.Machine, r store.Run) {
 		return
 	}
 	_ = s.q.SetRunSummary(ctx, store.SetRunSummaryParams{ID: r.ID, Summary: s.LastAgentText(ctx, t.ID, r.ID)})
-	carryOn := (t.InTurn || s.waits(ctx, r)) && !rests(t.State)
+	waits, _ := s.waits(ctx, r)
+	carryOn := (t.InTurn || waits) && !rests(t.State)
 	state := "finished"
 	if carryOn {
 		state = "failed"

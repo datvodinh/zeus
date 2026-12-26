@@ -30,9 +30,9 @@ enum Snapshots {
         #endif
     }
 
-    static func kept(_ machine: String) -> PlatformImage? {
+    static func kept(_ machine: String) async -> PlatformImage? {
         #if os(iOS)
-            ScreenPictureStore.shared.picture(machine)?.image
+            await ScreenPictureStore.shared.picture(machine)
         #else
             nil
         #endif

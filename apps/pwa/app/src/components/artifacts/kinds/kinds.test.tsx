@@ -91,13 +91,8 @@ describe("a table", () => {
     expect(within(table).getAllByRole("row")).toHaveLength(4);
     expect(within(table).getByRole("columnheader", { name: "Revenue" }).className).toBe("num");
     expect(within(table).getByRole("cell", { name: "$2.0M" }).className).toBe("num");
-    await userEvent.click(screen.getByRole("button", { name: "Show all 5 rows" }));
+    await userEvent.click(screen.getByRole("button", { name: "Show All 5 Rows" }));
     expect(within(table).getAllByRole("row")).toHaveLength(6);
-  });
-
-  test("a card's preview shows its first rows and never asks for more", () => {
-    render(<TableView t={tableVm(5)} rows={3} preview />);
-    expect(screen.queryByTestId("table-all")).toBeNull();
   });
 
   test("a held row offers a comment on it, and a row with comments shows its pin", () => {
@@ -188,8 +183,6 @@ describe("media", () => {
     expect(container.querySelector("figcaption")?.textContent).toBe("The launch");
     rerender(<MediaView item={mediaVm({ media: "video", file: "demo.mp4" })} v={v} />);
     expect(container.querySelector("video")?.hasAttribute("controls")).toBe(true);
-    rerender(<MediaView item={mediaVm({ media: "video", file: "demo.mp4" })} v={v} still />);
-    expect(container.querySelector("video")?.hasAttribute("controls")).toBe(false);
     rerender(<MediaView item={mediaVm({ media: "sound", file: "intro.m4a" })} v={v} />);
     expect(container.querySelector("audio")?.getAttribute("src")).toBe(
       "/v1/artifacts/p1/q4/raw?version=2&path=intro.m4a",

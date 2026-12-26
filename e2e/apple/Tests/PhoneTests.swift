@@ -67,7 +67,7 @@ final class ProjectsTests: AppCase {
 }
 
 final class ChatTests: AppCase {
-    func testTheLastLineSaysWhatTheCoordinatorDoesAndItsReplyStreams() async throws {
+    func testTheLastLineSaysWhatTheCoordinatorDoesAndLeavesWithTheReply() async throws {
         _ = try await broker.project("Billing web")
         try await broker.coordinator(Scenarios.streaming)
         try await launch()
@@ -79,7 +79,7 @@ final class ChatTests: AppCase {
         see(text("watch the numbers all week"), 60)
         see(el("coordinator-message"))
         XCTAssertFalse(text("look at the threads first").exists, "what it thinks stays out of the chat")
-        try await eventually("the last line rests; it says \(el("tail").label)") { el("tail").label == "ready" }
+        gone(el("tail"))
     }
 }
 
@@ -183,6 +183,29 @@ final class QuestionTests: AppCase {
         see(el("question-answered"))
         see(text("Using"), 40)
         see(text("acct_9Qa"))
+    }
+
+    /// A question's card stands under the chat. The messages make room for it in one move, and take it back in one.
+    func testTheChatMakesRoomForAQuestion() async throws {
+        try XCTSkipIf(wide)
+        let project = try await broker.project("Billing web")
+        try await broker.coordinator(Scenarios.coordinator)
+        try await launch()
+        openChat("Billing web")
+        try await broker.chat(project, "Check the checkout tests")
+        see(said("Noted."), 60)
+        gone(el("tail"), 30)
+        try await Task.sleep(for: .seconds(2))
+        try await glides("a question comes") { try await broker.chat(project, "which account for refunds?") }
+        see(asking())
+        try await glides("it is answered") { option("acct_9Qa").tap() }
+        see(el("question-answered"))
+    }
+
+    private func glides(_ what: String, _ does: () async throws -> Void) async throws {
+        guard let way = try await room(what, within: 60, does) else { return }
+        XCTAssertGreaterThan(abs(way.to - way.from), 40, "\(what), and the messages did not move")
+        XCTAssertGreaterThanOrEqual(way.places, 2, "\(what), and the messages jumped from \(way.from) to \(way.to)")
     }
 
     func testAThreadTagOpensTheThread() async throws {
@@ -397,5 +420,26 @@ final class SearchAndLibraryTests: AppCase {
         see(again)
         again.typeText("zzz")
         see(el("search-empty"))
+    }
+
+    func testSearchOpensTheChatAtTheMessage() async throws {
+        try XCTSkipIf(wide)
+        let p = try await broker.project("Billing web")
+        try await broker.coordinator(Scenarios.silent)
+        let wanted = "Fix the currency rounding first."
+        try await broker.chat(p, wanted)
+        for i in 1...30 { try await broker.chat(p, "Note \(i) on the release checklist.") }
+        try await launch()
+        openChat("Billing web")
+        see(said("Note 30"))
+
+        tab("Search")
+        let field = app.searchFields.firstMatch
+        see(field)
+        field.tap()
+        skipKeyboardIntro()
+        field.typeText("currency")
+        tap("search-message")
+        try await stays(at: wanted, in: p)
     }
 }

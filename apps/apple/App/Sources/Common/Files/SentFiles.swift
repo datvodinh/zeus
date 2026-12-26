@@ -57,12 +57,13 @@ struct SentFiles: View {
     }
 
     private func file(_ f: SentFile) -> some View {
-        FileCard(name: FileWords.base(f.path)) {
+        Button {
             open(f)
-        } art: {
-            FileArt(project: project, path: f.path, mime: f.mime, size: f.size)
+        } label: {
+            FileChip(icon: FileKind.icon(f.path, mime: f.mime), name: FileWords.base(f.path), high: CGFloat(Kit.pick(46, pad: 42, mac: 34)).grown)
         }
-        .frame(width: 148)
+        .buttonStyle(.press)
+        .disabled(waits)
         .zooms(from: "sent:\(f.path)")
         .accessibilityIdentifier("sent-file")
     }
@@ -96,12 +97,8 @@ private struct SentPicture: View {
                     .pictured()
             }
         }
-        .task(id: file.path) {
-            if let preview = file.preview { image = PlatformImage(data: preview) }
-            guard image == nil, let url = FileLink.thumb(client.base, project, file.path) else { return }
-            guard let (data, _) = try? await URLSession.shared.data(from: url) else { return }
-            image = PlatformImage(data: data)
-        }
+        .onAppear { if image == nil, let preview = file.preview { image = PlatformImage(data: preview) } }
+        .task(id: file.path) { if image == nil { image = await PlatformImage.ready(from: FileLink.thumb(client.base, project, file.path)) } }
     }
 }
 

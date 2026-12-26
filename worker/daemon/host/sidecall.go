@@ -19,16 +19,15 @@ func (s *Service) sideCall(ctx context.Context, body []byte) ([]byte, error) {
 		return nil, err
 	}
 	s.mu.Lock()
-	pool := s.pool
+	q := s.q
 	s.mu.Unlock()
-	if pool == nil {
+	if q == nil {
 		return nil, errNotRunning
 	}
 	var c tunnel.SideCall
 	if json.Unmarshal(body, &c) != nil {
 		return nil, wire.Errf("bad_request", "the call does not parse")
 	}
-	q := store.New(pool)
 	var out tunnel.SideReply
 	switch c.Op {
 	case tunnel.SideThread:

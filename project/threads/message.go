@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"example.com/app/shared/db/gen/store"
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
@@ -75,4 +76,6 @@ func asSaid(m *pb.UserMessage) string {
 type input struct {
 	text, trust string
 	steer       bool
+	id          string                     // what it is known by, if it has a name already
+	also        func(*store.Queries) error // what is stored with it
 }

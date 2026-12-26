@@ -6,6 +6,7 @@ export function Pill({
   children,
   label,
   open,
+  waits,
   onClick,
   disabled,
   testId,
@@ -14,6 +15,7 @@ export function Pill({
   children: ReactNode;
   label?: string;
   open?: boolean;
+  waits?: boolean;
   onClick: (e: MouseEvent<HTMLButtonElement>) => void;
   disabled?: boolean;
   testId?: string;
@@ -22,7 +24,7 @@ export function Pill({
     <button
       ref={ref}
       type="button"
-      className="press pill"
+      className={waits ? "press pill waits" : "press pill"}
       aria-haspopup="dialog"
       aria-expanded={open}
       aria-label={label}

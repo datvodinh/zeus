@@ -68,7 +68,7 @@ func (w *world) dial(t *testing.T, host DaemonHost, id string) <-chan struct{} {
 	if err != nil {
 		t.Fatal(err)
 	}
-	daemons := NewDaemons(DaemonConfig{MoveAfter: time.Hour}, q, ca, w.fl.Online, fleet.NewPairing(q, ca, "", nil),
+	daemons := NewDaemons(DaemonConfig{}, q, ca, w.fl.Online, fleet.NewPairing(q, ca, "", nil),
 		fleet.NewInstalls(fleet.InstallConfig{}, q, w.fl.Online, quiet()), quiet(),
 		Parts{Relay: w.relay, Homes: w.fl.Homes, Editor: hub, Project: w.local}, host)
 	srv := httptest.NewUnstartedServer(http.HandlerFunc(daemons.Serve))

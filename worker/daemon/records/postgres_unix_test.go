@@ -106,21 +106,3 @@ func TestStopLeavesAPostmasterItDidNotStart(t *testing.T) {
 		t.Fatal("our postmaster was not stopped")
 	}
 }
-
-func TestCloseStopsTheDatabaseTheDaemonRuns(t *testing.T) {
-	t.Parallel()
-	bin, calls := fakePostgres(t)
-	data := t.TempDir()
-	if err := os.WriteFile(filepath.Join(data, "postmaster.pid"), []byte("4242\n"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	s := New(Config{Dir: t.TempDir()}, quiet())
-	s.state, s.url, s.server = "ready", "postgres://x", &server{bin: bin, data: data, pid: "4242", log: quiet()}
-	s.Close()
-	if cs := callsOf(t, calls); len(cs) != 1 || !strings.HasPrefix(cs[0], "pg_ctl stop") {
-		t.Fatalf("calls %q", cs)
-	}
-	if s.Info() != nil || s.URL() != "" {
-		t.Fatalf("after Close: %v %q", s.Info(), s.URL())
-	}
-}

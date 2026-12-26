@@ -20,7 +20,7 @@ enum SettingsWords {
     }
 
     static func zones(with now: String) -> [(String, String)] {
-        Set(TimeZone.knownTimeZoneIdentifiers + [now]).filter { !$0.isEmpty }.map { ($0, city($0)) }.sorted {
+        Set(TimeZone.knownTimeZoneIdentifiers + [HomeZone.utc, now]).filter { !$0.isEmpty }.map { ($0, city($0)) }.sorted {
             $0.1.localizedStandardCompare($1.1) == .orderedAscending
         }
     }

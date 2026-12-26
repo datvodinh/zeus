@@ -4,6 +4,7 @@ public protocol Filed {
     var path: String { get }
     var name: String { get }
     var isDir: Bool { get }
+    var isFixed: Bool { get }
     var modifiedMs: Int64 { get }
     var conflictOf: String { get }
 }
@@ -14,6 +15,10 @@ public enum FileOrder {
             let (x, y) = (rank(a.path), rank(b.path))
             return x == y ? byName(a, b) : x < y
         }
+    }
+
+    public static func recent<F: Filed>(_ list: [F]) -> [F] {
+        Array(list.filter { !$0.isDir && !$0.isFixed }.sorted { $0.modifiedMs > $1.modifiedMs }.prefix(4))
     }
 
     public static func files<F: Filed>(_ list: [F]) -> [F] { list.filter { !$0.isDir }.sorted(by: byName) }

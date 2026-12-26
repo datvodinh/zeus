@@ -1,4 +1,4 @@
-import { Face } from "../glass/index.ts";
+import { WaitLine } from "../chrome/WaitLine.tsx";
 
 export function PairStatus({ error, text = "Waiting for your machine" }: { error?: string; text?: string }) {
   if (error)
@@ -7,10 +7,5 @@ export function PairStatus({ error, text = "Waiting for your machine" }: { error
         {error}
       </p>
     );
-  return (
-    <p className="waiting t2 t-sub" role="status" data-testid="pair-waiting">
-      <Face mood="search" size={28} />
-      {text}
-    </p>
-  );
+  return <WaitLine testId="pair-waiting">{text}</WaitLine>;
 }

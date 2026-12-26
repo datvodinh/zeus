@@ -118,6 +118,36 @@
 .told-by > .btn {
   margin-top: 12px;
 }
+.signcode {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-height: 172px;
+  padding: 14px;
+  border-radius: var(--r-card);
+  background: var(--well);
+  text-align: center;
+  animation: part-in var(--fade);
+}
+.signcode > .code {
+  padding: 10px 0;
+  font-family: var(--code-font);
+  font-size: 36px;
+  font-weight: 500;
+  line-height: 48px;
+  letter-spacing: 0.03em;
+  user-select: all;
+}
+.signcode > .bone {
+  height: 11px;
+  margin: 5px 0;
+  background: var(--fill);
+}
+.signcode > .bone.big {
+  width: 210px;
+  height: 24px;
+  margin: 22px 0;
+}
 .hints {
   display: grid;
   gap: 8px;
@@ -147,6 +177,13 @@
   padding: 18px 10px;
   font-size: 22px;
   line-height: 28px;
+}
+[data-desk] .signcode {
+  min-height: 178px;
+}
+[data-desk] .signcode > .code {
+  font-size: 32px;
+  line-height: 42px;
 }
 [data-desk] .joins > .q {
   padding: 0 0 2px;

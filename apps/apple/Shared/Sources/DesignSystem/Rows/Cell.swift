@@ -87,6 +87,17 @@ public struct Chevron: View {
     }
 }
 
+struct UpDown: View {
+    var size: CGFloat = Kit.pick(12, pad: 11, mac: 9)
+
+    var body: some View {
+        Image(systemName: "chevron.up.chevron.down")
+            .font(.system(size: size.grown, weight: .semibold))
+            .foregroundStyle(Theme.text3)
+            .accessibilityHidden(true)
+    }
+}
+
 extension Cell where Right == Text {
     public init(
         _ label: String, sub: String = "", value: String, mono: Bool = false, chevron: Bool = false, danger: Bool = false,

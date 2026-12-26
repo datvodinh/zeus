@@ -146,9 +146,9 @@ func TestBrokerRestartLosesNothing(t *testing.T) {
 	}
 }
 
-// The broker restarts while the computer that holds the project is away: nobody can say whose the run on the other
-// computer is, so it is left to work. Its next step is asked of a project that cannot answer; the turn still ends,
-// and the thread has all of it once the project's computer is back, in the one run it started with.
+// The broker restarts while the project's computer is away. Nobody can say whose the run on the other computer is, so it
+// is left to work, and whoever writes to the thread hears that the project is away. The turn ends, though its next step has
+// nobody to ask, and once that computer is back the thread has all of it, in one run.
 func TestBrokerRestartLeavesARunWhoseProjectIsAway(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	br, app := b.Owner()
@@ -162,11 +162,14 @@ func TestBrokerRestartLeavesARunWhoseProjectIsAway(t *testing.T) {
 	})
 	home.Proc.Stop()
 	b.Restart()
+	app2 := br.Open()
+	if _, err := app2.Try(&pb.Request_ThreadSend{ThreadSend: &pb.ThreadSend{Thread: th.Id, Text: "Still there?"}}); err == nil || !strings.Contains(err.Error(), "the project's machine is offline") {
+		t.Errorf("a message to its thread: %v", err)
+	}
 	stack.Eventually(t, 30*time.Second, "the agent reaches its second step", func() bool {
 		return len(kit.Calls(box.Calls(), "asks")) == 2
 	})
 	home.Run()
-	app2 := br.Open()
 	stack.Eventually(t, 30*time.Second, "the project's computer answers again", func() bool {
 		_, err := app2.Try(&pb.Request_ThreadGet{ThreadGet: &pb.ThreadGet{Thread: th.Id}})
 		return err == nil

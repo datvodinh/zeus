@@ -8,7 +8,6 @@ package checkpoint
 
 import (
 	"archive/tar"
-	"bytes"
 	"compress/gzip"
 	"context"
 	"encoding/json"
@@ -24,6 +23,7 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 
 	pb "example.com/app/shared/gen/protocolv1"
+	"example.com/app/worker/daemon/utils/gitclone"
 )
 
 // Meta says what an archive holds.
@@ -55,23 +55,20 @@ type Meta struct {
 func BaseFile(dir string) string { return dir + ".base" }
 
 func git(dir string, env []string, args ...string) (string, error) {
-	cmd := exec.Command("git", append([]string{"-C", dir}, args...)...)
-	cmd.Env = append(os.Environ(), env...)
-	return run(cmd, args[0])
+	return run(args[0], func() *exec.Cmd {
+		cmd := exec.Command("git", append([]string{"-C", dir}, args...)...)
+		cmd.Env = append(os.Environ(), env...)
+		return cmd
+	})
 }
 
 // run gives what a git command prints. what names it in an error.
-func run(cmd *exec.Cmd, what string) (string, error) {
-	var out, errb bytes.Buffer
-	cmd.Stdout, cmd.Stderr = &out, &errb
-	if err := cmd.Run(); err != nil {
-		why := strings.TrimSpace(errb.String() + " " + out.String())
-		if why == "" {
-			why = err.Error()
-		}
-		return "", fmt.Errorf("git %s: %s", what, why)
+func run(what string, command func() *exec.Cmd) (string, error) {
+	out, err := gitclone.Run(command)
+	if err != nil {
+		return "", fmt.Errorf("git %s: %w", what, err)
 	}
-	return strings.TrimSpace(out.String()), nil
+	return out, nil
 }
 
 var who = []string{"GIT_AUTHOR_NAME=checkpoint", "GIT_AUTHOR_EMAIL=checkpoint@localhost", "GIT_COMMITTER_NAME=checkpoint", "GIT_COMMITTER_EMAIL=checkpoint@localhost"}
@@ -416,7 +413,7 @@ func Restore(r io.ReadSeeker, dir, src, thread, id string) (Meta, error) {
 		work = []string{"origin", "refs/heads/" + m.Pushed}
 	}
 	for _, args := range [][]string{append([]string{"fetch", "-q"}, work...), {"reset", "-q", "--hard", "FETCH_HEAD"}, {"reset", "-q", "--mixed", "HEAD~1"}} {
-		if _, err := run(made.Command(context.Background(), dir, args...), args[0]); err != nil {
+		if _, err := run(args[0], func() *exec.Cmd { return made.Command(context.Background(), dir, args...) }); err != nil {
 			return m, err
 		}
 	}

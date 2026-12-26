@@ -23,14 +23,6 @@ func (s *Service) approved(ctx context.Context, ids []string) []string {
 	return out
 }
 
-// AllowAlways puts a machine on the project's list: you answered Always Allow, there or in its settings.
-func (s *Service) AllowAlways(ctx context.Context, project, machine string) {
-	if err := s.q.AllowProjectMachine(ctx, store.AllowProjectMachineParams{ID: project, Machine: machine}); err != nil {
-		return
-	}
-	s.Changed(ctx, project, true)
-}
-
 // keepMachine leaves the computer a project's coordinator moved off on the project's list: you chose it for this
 // project once, and moving the coordinator takes nothing away.
 func (s *Service) keepMachine(ctx context.Context, pr *store.Project, machine string) {

@@ -13,11 +13,6 @@
   background: var(--fill-pane);
   box-shadow: none;
 }
-.paper .kslide {
-  border-radius: 10px;
-  background: var(--page-canvas);
-  box-shadow: 0 0 0 1px var(--faint);
-}
 .kslin {
   position: absolute;
   inset: 0;
@@ -401,22 +396,4 @@
   color: var(--t2);
   font-size: var(--sub);
   line-height: var(--sub-l);
-}
-
-.kprev {
-  display: grid;
-  gap: 14px;
-}
-.ktitle {
-  font-size: 22px;
-  line-height: 27px;
-  font-weight: 700;
-  letter-spacing: calc(var(--k) * -0.025em);
-}
-.kprev > .ksheet {
-  margin: 0 -30px;
-  padding: 0 30px;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
 }

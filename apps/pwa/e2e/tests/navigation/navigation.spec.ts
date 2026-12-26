@@ -70,7 +70,7 @@ test("a project's Files stand beside its chat, and its old Outputs and Library a
   await expect(pane.getByTestId("thread-card")).toContainText("start: fix the button");
   await app.getByTestId("overview-files").click();
   await expect(app).toHaveURL(new RegExp(`/p/${p}/files$`));
-  await expect(pane.getByTestId("files-list").getByTestId("file-row")).toContainText("notes.md");
+  await expect(pane.getByTestId("files-root").getByTestId("file-folder").first()).toContainText("Uploads");
   await expect(app.getByTestId("chat-feed")).toBeVisible();
 
   for (const old of ["outputs", "library", "artifacts"]) {

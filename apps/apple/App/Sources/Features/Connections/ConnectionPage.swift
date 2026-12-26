@@ -43,7 +43,7 @@ private struct ConnectionBody: View {
             }
             Rows("Values") {
                 ForEach(c.keys, id: \.key) { k in
-                    Cell(k.key, value: "\u{2022}\u{2022}\u{2022}\u{2022}\(k.hint)", mono: true) { value = SheetKey(id: k.key) }
+                    Cell(k.key, value: "\u{2022}\u{2022}\u{2022}\u{2022}\(k.hint)", mono: true, chevron: true) { value = SheetKey(id: k.key) }
                         .monospacedDigit()
                         .accessibilityIdentifier("conn-key-row")
                 }

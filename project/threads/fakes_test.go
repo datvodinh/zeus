@@ -82,7 +82,7 @@ func (h *fakeHost) ReplyRef(context.Context, string, string) (*pb.ReplyRef, *pb.
 	return nil, nil, errors.New("no such message")
 }
 
-func (h *fakeHost) RunAgentTool(context.Context, store.Run, store.Thread, string, string) (string, error) {
+func (h *fakeHost) RunAgentTool(context.Context, store.Run, store.Thread, *pb.AgentToolCall) (string, error) {
 	return "", nil
 }
 

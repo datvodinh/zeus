@@ -25,7 +25,7 @@ struct NodePage: View {
             Text(m.line())
         } buttons: {
             MoreMenu(id: "machine-more") {
-                Button("Remove", role: .destructive) { removing = true }.accessibilityIdentifier("remove")
+                Button("Remove\u{2026}", role: .destructive) { removing = true }.accessibilityIdentifier("remove")
             }
         }
         .modifier(Removal(m: m, asking: $removing))

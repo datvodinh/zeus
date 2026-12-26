@@ -1,11 +1,22 @@
 import type { LoginVm } from "@app/client";
-import { Button } from "@app/ui";
+import { Button, Corner } from "@app/ui";
 import type { ReactNode } from "react";
 import { useCopy } from "../../components/form/CopyButton.tsx";
 import { AskFrom } from "../../feed/question/AskFrom.tsx";
-import { loginName, loginWords } from "./words.ts";
+import { loginName } from "../../lib/names.ts";
+import { loginWords } from "./words.ts";
 
-export function LoginAsk({ l, who, at }: { l: LoginVm; who?: ReactNode; at?: ReactNode }) {
+export function LoginAsk({
+  l,
+  who,
+  at,
+  onClose,
+}: {
+  l: LoginVm;
+  who?: ReactNode;
+  at?: ReactNode;
+  onClose: () => void;
+}) {
   const { done, copy } = useCopy(l.code);
   return (
     <div className="ask" data-testid="sign-in-page">
@@ -30,6 +41,7 @@ export function LoginAsk({ l, who, at }: { l: LoginVm; who?: ReactNode; at?: Rea
           Open Page
         </Button>
       </div>
+      <Corner does="close" onClick={onClose} testId="sign-in-close" />
     </div>
   );
 }

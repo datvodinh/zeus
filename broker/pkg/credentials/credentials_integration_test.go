@@ -153,6 +153,11 @@ func TestLeaseSecretsGivesNothingForNoSecretsOrAnUnknownComputer(t *testing.T) {
 	if len(l.Env) != 0 {
 		t.Fatalf("env = %v for a thread that names no secret", l.Env)
 	}
+	away, cancel := context.WithCancel(t.Context())
+	cancel()
+	if err := k.s.LeaseSecrets(away, d, run("r1", "m1"), "", []string{"deploy"}, l); err == nil {
+		t.Fatal("a computer that could not be looked up is taken for an unknown one, and its run goes without its secrets")
+	}
 }
 
 func TestRevokeEndsLeasesCancelsTheirLiveRunsAndDeletesWhenAsked(t *testing.T) {

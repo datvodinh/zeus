@@ -61,7 +61,7 @@ func (h machinesHost) MoveRunsOff(ctx context.Context, machine, why string) {
 // deletes its keys to the bucket.
 func (h machinesHost) ComputerRemoved(ctx context.Context, machine string) {
 	go h.s.standby.ComputerRemoved(context.WithoutCancel(ctx))
-	go h.s.bucket.Revoke(context.WithoutCancel(ctx), machine)
+	go h.s.dropKeys(context.WithoutCancel(ctx))
 	h.s.snapshots.Forget(context.WithoutCancel(ctx), machine)
 }
 

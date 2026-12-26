@@ -51,6 +51,10 @@ UPDATE projects SET avatar = $2 WHERE id = $1;
 -- name: SetProjectFlags :one
 UPDATE projects SET pinned = $2, muted = $3, archived = $4 WHERE id = $1 RETURNING *;
 
+-- name: CloseProjectCard :exec
+UPDATE projects SET closed = array_append(closed, sqlc.arg(card)::text)
+WHERE id = sqlc.arg(id) AND NOT (sqlc.arg(card)::text = ANY (closed));
+
 -- name: SetProjectRead :exec
 UPDATE projects SET read_seq = GREATEST(read_seq, $2) WHERE id = $1;
 

@@ -34,7 +34,8 @@ func (s *Hub) Move(ctx context.Context, id, state, reason, fix string) (store.Th
 	return t, true
 }
 
-// works has a thread be in a turn, as its agent has something to do, unless it was paused or resolved meanwhile.
+// works has a thread be in a turn, as its agent has something to do, unless it was paused or resolved meanwhile. One that
+// waits for you to sign in goes on saying so: its agent's first word moves it.
 func (s *Hub) works(ctx context.Context, id string) {
 	if t, changed, err := works(ctx, s.q, id); err == nil && changed {
 		s.EmitState(ctx, t)
@@ -43,7 +44,7 @@ func (s *Hub) works(ctx context.Context, id string) {
 
 // works is the same in a transaction. If something changed the apps are to be told after it.
 func works(ctx context.Context, q *store.Queries, id string) (t store.Thread, changed bool, err error) {
-	if t, err = q.GetThread(ctx, id); err != nil || t.InTurn && t.State == "working" && t.Reason == "" && t.Fix == "" {
+	if t, err = q.GetThread(ctx, id); err != nil || t.InTurn && (t.SignIn != "" || t.State == "working" && t.Reason == "" && t.Fix == "") {
 		return t, false, err
 	}
 	t, err = q.MoveThread(ctx, store.MoveThreadParams{ID: id, State: "working", InTurn: pgtype.Bool{Bool: true, Valid: true}})
@@ -156,8 +157,12 @@ func (s *Hub) done(ctx context.Context, id string) (t store.Thread, was bool, er
 	if t.State == "done" {
 		return t, true, nil
 	}
-	t, err = s.closeRun(ctx, t, "resolved", func(q *store.Queries, run store.Run) (store.Thread, error) {
-		if err := settle(ctx, q, t, run); err != nil {
+	t, err = s.closeRun(ctx, t, "resolved", func(q *store.Queries) (store.Thread, error) {
+		if err := settle(ctx, q, t); err != nil {
+			return t, err
+		}
+		// An Allow Once ends with the thread: reopened, it asks again.
+		if _, err := q.EndThreadMachines(ctx, store.EndThreadMachinesParams{ID: t.ID}); err != nil {
 			return t, err
 		}
 		return rest(ctx, q, t.ID, "done", "")
@@ -167,12 +172,31 @@ func (s *Hub) done(ctx context.Context, id string) (t store.Thread, was bool, er
 	}
 	s.EmitState(ctx, t)
 	s.Inbox.CloseQuestions(ctx, t.ID)
-	// An Allow Once ends with the thread: reopened, it asks again.
-	if n := NeedsFromJSON(t.Needs); len(n.Granted) > 0 {
-		n.Granted = nil
-		s.setNeeds(ctx, t.ID, n)
-	}
 	return t, false, nil
+}
+
+// End ends what a thread is at, wherever it stands, as if its turn was over: nothing of it goes on by itself. why is for
+// its computer.
+func (s *Hub) End(ctx context.Context, id, why string) error {
+	free := s.alone(id)
+	defer free()
+	t, err := s.q.GetThread(ctx, id)
+	if err != nil || t.State == "done" || t.State == "failed" {
+		return err
+	}
+	state := s.afterTurn(ctx, t, "exit")
+	t, err = s.closeRun(ctx, t, why, func(q *store.Queries) (store.Thread, error) {
+		if err := settle(ctx, q, t); err != nil {
+			return t, err
+		}
+		return rest(ctx, q, t.ID, state, "")
+	})
+	if err != nil {
+		return err
+	}
+	s.EmitState(ctx, t)
+	go s.ReplacePaused(context.WithoutCancel(ctx))
+	return nil
 }
 
 func rest(ctx context.Context, q *store.Queries, id, state, reason string) (store.Thread, error) {
@@ -229,20 +253,30 @@ func (s *Hub) Message(ctx context.Context, m Message) (string, error) {
 		um.Marks = &pb.MessageMarks{Reply: reply}
 	}
 	ev := &pb.StreamEvent{Id: ids.New("ev"), Body: &pb.StreamEvent_UserMessage{UserMessage: um}}
-	return ev.Id, s.say(ctx, t, input{text: asSaid(um), trust: trust, steer: m.Steer}, ev)
+	return ev.Id, s.say(ctx, t, input{id: ev.Id, text: asSaid(um), trust: trust, steer: m.Steer}, ev)
 }
 
 // Deliver hands a message to a thread: into its running process (steer stops the current turn first), or a new run.
 func (s *Hub) Deliver(ctx context.Context, threadID, msg, trust string, steer bool) {
+	if err := s.deliver(ctx, threadID, input{text: msg, trust: trust, steer: steer}, nil); err != nil {
+		s.logger.Error("give a thread a message", "thread", threadID, "err", err)
+	}
+}
+
+// DeliverWith hands a person's words to a thread with ev, what its page shows of them, if anything, and with what also
+// writes: all of it is stored, or nothing.
+func (s *Hub) DeliverWith(ctx context.Context, threadID, msg string, ev *pb.StreamEvent, also func(*store.Queries) error) error {
+	return s.deliver(ctx, threadID, input{text: msg, trust: "human", also: also}, ev)
+}
+
+func (s *Hub) deliver(ctx context.Context, threadID string, in input, ev *pb.StreamEvent) error {
 	free := s.alone(threadID)
 	defer free()
 	t, err := s.q.GetThread(ctx, threadID)
 	if err != nil {
-		return
+		return err
 	}
-	if err := s.say(ctx, t, input{text: msg, trust: trust, steer: steer}, nil); err != nil {
-		s.logger.Error("give a thread a message", "thread", t.ID, "err", err)
-	}
+	return s.say(ctx, t, in, ev)
 }
 
 // SetModel changes a thread's model, and its agent when harness names another one (setAgent). A model on the same
@@ -261,8 +295,11 @@ func (s *Hub) SetModel(ctx context.Context, threadID, harness, model, by string)
 	if model != "" && t.Harness != "" && !s.Models.Fits(ctx, t.Harness, t.Provider, model) {
 		return wire.Errf("forbidden", "%s does not list %s; pick one of the models it lists", t.Harness, model)
 	}
-	run, none := s.q.ActiveRunForThread(ctx, t.ID)
-	live := none == nil && model != ""
+	run, err := s.q.ActiveRunForThread(ctx, t.ID)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return err
+	}
+	live := err == nil && model != ""
 	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) (err error) {
 		q := s.q.WithTx(tx)
 		if t, err = q.SetThreadModel(ctx, store.SetThreadModelParams{ID: t.ID, Model: model}); err != nil || !live {
@@ -287,11 +324,13 @@ func (s *Hub) SetModel(ctx context.Context, threadID, harness, model, by string)
 }
 
 // ReconcileRuns: the daemon's running list against ours. Runs we moved away get cancelled, one that is alive gets what
-// waits for its agent, one that waits for its agent may have it by now (give), and a run we show as running that the daemon
-// no longer has is lost (lost.go).
+// waits for its agent, and those that it leaves out are looked after (lost.go).
 func (s *Hub) ReconcileRuns(ctx context.Context, d *computers.Machine, running []string) {
 	for _, id := range running {
 		r, err := s.q.GetRun(ctx, id)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return // that says nothing about the run, and the next heartbeat asks again
+		}
 		if err != nil || pgval.Text(r.MachineID) != d.ID || isOver(r) {
 			_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: id, Reason: "moved"}}})
 			continue
@@ -299,16 +338,7 @@ func (s *Hub) ReconcileRuns(ctx context.Context, d *computers.Machine, running [
 		s.tend(ctx, r)
 	}
 	s.letGone(ctx, d, running)
-	runs, err := s.q.ActiveRunsOnMachine(ctx, pgval.PText(d.ID))
-	if err != nil {
-		return
-	}
-	for _, r := range runs {
-		if r.State == "queued" {
-			s.again(ctx, r, "queued")
-		}
-	}
-	s.findLost(ctx, d, runs, running)
+	s.findLost(ctx, d, running)
 }
 
 // ResumeRunsOn re-sends queued or starting runs to a machine that just connected.
@@ -360,7 +390,7 @@ func (s *Hub) pause(ctx context.Context, id string) error {
 	if t.State == "done" || t.State == "failed" {
 		return bad("the thread already ended")
 	}
-	t, err = s.closeRun(ctx, t, "paused", func(q *store.Queries, _ store.Run) (store.Thread, error) {
+	t, err = s.closeRun(ctx, t, "paused", func(q *store.Queries) (store.Thread, error) {
 		return rest(ctx, q, t.ID, "paused", PausedByYou)
 	})
 	if err != nil {

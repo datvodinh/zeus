@@ -231,7 +231,6 @@ func (s *Hub) turnEnded(ctx context.Context, r store.Run, t store.Thread, n *new
 	s.emitFinished(ctx, t, r.ID, n.kind, n.summary)
 	return func() {
 		s.host.SessionFinished(ctx, t, n.summary, true)
-		s.Schedules.ThreadEnded(ctx, t, t.State == "failed", false)
 		s.host.KickWakes()
 		// A subscription slot or machine slot just freed up.
 		go s.ReplacePaused(context.WithoutCancel(ctx))
@@ -274,6 +273,10 @@ func (s *Hub) finished(ctx context.Context, d *computers.Machine, f *pb.RunFinis
 	if err != nil {
 		return tell, err
 	}
+	waits, err := s.waits(ctx, r)
+	if err != nil {
+		return tell, err
+	}
 	end, failed := runEnd{state: "finished", summary: s.LastAgentText(ctx, r.ThreadID, r.ID)}, f.State == "failed"
 	if failed {
 		end.state = "failed"
@@ -284,7 +287,7 @@ func (s *Hub) finished(ctx context.Context, d *computers.Machine, f *pb.RunFinis
 	s.mu.Unlock()
 	// What the agent has not heard yet starts its next stay. One that failed before it could hear anything is not
 	// tried again by itself.
-	goesOn := again || !rests(t.State) && (!failed || s.Journals.Began(ctx, t.ID, r.ID)) && s.waits(ctx, r)
+	goesOn := again || !rests(t.State) && (!failed || s.Journals.Began(ctx, t.ID, r.ID)) && waits
 	fails := failed && !rests(t.State)
 	ends := !failed && !goesOn && t.InTurn && (t.State == "working" || t.State == "needs_you")
 	var n news
@@ -306,10 +309,7 @@ func (s *Hub) finished(ctx context.Context, d *computers.Machine, f *pb.RunFinis
 	if fails {
 		s.EmitState(ctx, t)
 		s.emitFinished(ctx, t, r.ID, n.kind, n.summary)
-		tell = func() {
-			s.Schedules.ThreadEnded(ctx, t, true, true)
-			s.host.KickWakes()
-		}
+		tell = s.host.KickWakes
 	}
 	switch {
 	case goesOn:

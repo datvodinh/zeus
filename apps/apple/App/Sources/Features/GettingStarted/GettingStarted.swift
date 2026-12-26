@@ -43,8 +43,9 @@ struct GettingStarted: View {
         let loaded = fleet.loaded && asked
         let complete = loaded && items.allSatisfy(\.done)
         VStack(spacing: 0) {
-            if loaded, (seen ?? kept).isEmpty { list(items) }
+            if loaded, (seen ?? kept).isEmpty { list(items).transition(.opacity) }
         }
+        .animation(.settle, value: loaded)
         .onAppear { if seen == nil { seen = kept } }
         .onChange(of: complete, initial: true) { _, done in if done, kept.isEmpty { kept = "done" } }
         .task(id: client.connection == .open) { await load() }

@@ -1,27 +1,34 @@
 import type { FileEntry } from "@app/protocol";
 import type { ReactNode } from "react";
-import { FileArt } from "../../../components/files/FileArt.tsx";
-import { FileCard, FileLine, PlainRow } from "../../../components/files/FileCard.tsx";
+import { FileRow } from "../../../components/files/FileRow.tsx";
+import { iconOf } from "../../../components/files/kind.ts";
 import { folder, isDir, madeAt, madeBy } from "../../../components/files/words.ts";
 import { useHold } from "../../../components/menu/useHold.ts";
 import { useClient } from "../../../hooks/useClient.ts";
 import { openFile } from "../../../lib/fileOpen.ts";
 import { count } from "../../../lib/format.ts";
 import { navigate } from "../../../lib/router.ts";
+import { folderPath } from "./folderPath.ts";
 import { fileMenu } from "./menu.ts";
+
+const trash = ".trash";
+
+function idOf(e: FileEntry): string {
+  if (e.path === trash) return "files-deleted";
+  if (isDir(e)) return "file-folder";
+  return e.conflictOf ? "file-conflict" : "file-row";
+}
 
 export function Entry({
   project,
   e,
-  as,
   title,
   line,
   fresh,
-  testId,
+  testId = idOf(e),
 }: {
   project: string;
   e: FileEntry;
-  as: "card" | "line" | "row";
   title?: string;
   line?: ReactNode;
   fresh?: boolean;
@@ -30,32 +37,18 @@ export function Entry({
   const c = useClient();
   const dir = isDir(e);
   const open = () =>
-    dir
-      ? navigate(`/p/${project}/files/all/${encodeURIComponent(e.path)}`)
-      : openFile({ project, path: e.path, entry: e });
-  const hold = useHold(() => (e.path === ".trash" ? null : fileMenu(c, project, e, open)));
-  const Made = as === "card" ? FileCard : as === "line" ? FileLine : PlainRow;
-  const file = { path: e.path, mime: e.mime, size: Number(e.size), version: e.version };
+    dir ? navigate(folderPath(project, e.path)) : openFile({ project, path: e.path, entry: e });
+  const hold = useHold(() => (e.path === trash ? null : fileMenu(c, project, e, open)));
   return (
-    <Made
+    <FileRow
       hold={hold}
+      icon={e.path === trash ? "trash" : dir ? "folder" : iconOf(e.path, e.mime)}
       name={title ?? (dir ? folder(e.path) : e.name)}
-      by={dir ? count(e.childCount, "file") : madeBy(e)}
-      line={line}
+      line={line ?? (dir ? count(e.childCount, "file") : madeBy(e))}
       at={madeAt(e)}
-      art={as === "row" ? undefined : <FileArt project={project} file={file} />}
       fresh={fresh}
       onClick={open}
-      testId={
-        testId ??
-        (e.path === ".trash"
-          ? "files-deleted"
-          : dir
-            ? "file-folder"
-            : e.conflictOf
-              ? "file-conflict"
-              : "file-row")
-      }
+      testId={testId}
       path={e.path}
     />
   );

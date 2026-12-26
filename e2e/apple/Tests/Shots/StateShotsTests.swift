@@ -14,7 +14,7 @@ final class StateShotsTests: ShotCase {
         shot("projectsEmpty", after: 2)
         home("Inbox")
         shot("inboxEmpty")
-        film("Sleep")
+        await film("sleep") { rest(4) }
         home("Agenda")
         shot("agendaEmpty")
         home("Machines")
@@ -24,9 +24,24 @@ final class StateShotsTests: ShotCase {
         if go("open-connections") { shot("connectionsEmpty") }
 
         _ = try await broker.project("Launch site")
+        try await broker.oldProject(broker.project("Recipes"))
         app.terminate()
         try await launch()
         home("Projects")
+        if go("project-row", "Recipes") {
+            comes("choose-repository")
+            shot("closesCard", after: 2)
+            await film("closesCard") {
+                go("choose-repository-close")
+                rest(2)
+            }
+            shot("closedCard")
+            go("project-name-capsule")
+            shot("settingsCode", after: 2)
+            go("project-code")
+            shot("chooseRepository", after: 3)
+            back(to: "project-row")
+        }
         if go("project-row", "Launch site") {
             shot("firstChat", after: 2)
             go("open-threads")
@@ -60,6 +75,9 @@ final class StateShotsTests: ShotCase {
         go("question-undo")
         home("Inbox")
         comes("approval-detail")
+        #if os(iOS)
+            XCUIDevice.shared.press(.home)
+        #endif
         rest(3)
         app.terminate()
 
@@ -102,7 +120,7 @@ final class FirstRunShotsTests: ShotCase {
         landscape()
         try await launch(signedIn: false, setup: true)
         comes("use-email", "", 30)
-        film("Welcome")
+        await film("welcome") { rest(4) }
         shot("welcome")
         go("use-email")
         words("email", "dana@example.com")

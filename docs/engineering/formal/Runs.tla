@@ -9,7 +9,8 @@
      - a message for a thread that has a run is for that run, also while its computer is away: never for one more
      - Place refuses to create a run while the thread has an active one (and a unique index backs it)
      - a run only ever leaves a terminal state by nothing: every write to a run's state is guarded
-     - a heartbeat that does not list a run the project has as running ends that run and places the thread again *)
+     - a heartbeat that does not list a run the project has as running ends that run and places the thread again
+     - one that does not list a run the project has as starting has it sent once more *)
 EXTENDS Naturals, FiniteSets, Sequences
 
 CONSTANTS Machines, MaxRuns, Fixed
@@ -76,11 +77,13 @@ Disconnect(m) ==
   /\ online' = [online EXCEPT ![m] = FALSE] /\ hbDone' = [hbDone EXCEPT ![m] = FALSE]
   /\ UNCHANGED <<runs, tstate, byYou, inTurn, procs, moving, mail>>
 
-\* hello: the socket is back; ResumeRunsOn re-sends queued and starting runs (the daemon ignores ones it has).
+\* hello: the socket is back; ResumeRunsOn re-sends queued and starting runs (the daemon ignores ones it has), unless
+\* the database fails in that moment.
 Reconnect(m) ==
   /\ ~online[m]
   /\ online' = [online EXCEPT ![m] = TRUE]
-  /\ procs' = [procs EXCEPT ![m] = @ \cup {r \in Ids : runs[r].m = m /\ runs[r].st \in {"queued", "starting"}}]
+  /\ \E sent \in SUBSET {r \in Ids : runs[r].m = m /\ runs[r].st \in {"queued", "starting"}} :
+       procs' = [procs EXCEPT ![m] = @ \cup sent]
   /\ UNCHANGED <<runs, tstate, byYou, inTurn, hbDone, moving, mail>>
 
 ReplacePaused ==
@@ -91,14 +94,15 @@ ReplacePaused ==
 (* Heartbeat -> ReconcileRuns: the daemon's list against the project's. Runs the project ended or moved are cancelled,
    and a run that is alive gets what waits.
    Fixed: a run the project has as running that the daemon does not have is lost; it fails and the thread is placed
-   again when it was mid-turn or something waits. *)
+   again when it was mid-turn or something waits. One it has as starting is sent once more. *)
 Heartbeat(m) ==
   /\ online[m] /\ Len(runs) < MaxRuns
   /\ hbDone' = [hbDone EXCEPT ![m] = TRUE]
   /\ LET keep == {r \in procs[m] : runs[r].m = m /\ runs[r].st \notin Terminal}
          lost == {r \in Ids : runs[r].m = m /\ runs[r].st = "running" /\ r \notin procs[m]}
          live == {r \in keep : runs[r].st = "running"}
-         ps   == [procs EXCEPT ![m] = keep]
+         sent == {r \in Ids : Fixed /\ runs[r].m = m /\ runs[r].st = "starting"}
+         ps   == [procs EXCEPT ![m] = keep \cup sent]
      IN IF Fixed /\ lost # {}
         THEN LET rs == [r \in Ids |-> IF r \in lost THEN [runs[r] EXCEPT !.st = "failed"] ELSE runs[r]] IN
              /\ IF inTurn \/ mail THEN Place(rs, ps, {})
@@ -192,9 +196,10 @@ OneLiveAgent == Cardinality({<<m, r>> \in Machines \X Ids : r \in procs[m] /\ r 
 \* I3. A paused or resolved thread has no active run.
 StoppedHasNoRun == tstate \in {"paused", "done"} => Active = {}
 
-\* I4. Once a connected computer's heartbeat was reconciled, every run the project shows as running there is alive.
+\* I4. Once a connected computer's heartbeat was reconciled, every run the project shows as starting or running there is
+\* alive.
 NoLostRun == \A m \in Machines : (online[m] /\ hbDone[m]) =>
-               \A r \in Ids : (runs[r].m = m /\ runs[r].st = "running") => r \in procs[m]
+               \A r \in Ids : (runs[r].m = m /\ runs[r].st \in {"starting", "running"}) => r \in procs[m]
 
 \* I6. What is said to a thread that is not paused or resolved has a run that brings it to the agent.
 MailHasRun == (mail /\ tstate = "working") => Active # {}

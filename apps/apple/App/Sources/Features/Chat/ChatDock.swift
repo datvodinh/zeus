@@ -19,7 +19,7 @@ struct ChatDock: View {
             Lost(project: p)
         } else {
             let q = chat.items.openQuestions.first
-            AskOr(question: q?.id, line: Plain.firstLine(Fmt.nice(q?.items.first?.prompt ?? "")), stream: Streams.chat(project)) { tuck in
+            AskOr(question: q?.id, line: q?.line ?? "", stream: Streams.chat(project)) { tuck in
                 if let q { Ask(q: q, from: .chat, who: who(q), tuck: tuck) }
             } box: { tucked in
                 MessageBox(

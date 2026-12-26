@@ -95,7 +95,7 @@ struct SchedulePage: View {
                     Button("Pause") { act(s, "pause") }.accessibilityIdentifier("pause")
                 }
             }
-            Button("Edit") { editing = true }.accessibilityIdentifier("edit-schedule")
+            Button("Edit\u{2026}") { editing = true }.accessibilityIdentifier("edit-schedule")
             Divider()
             Button("Delete", role: .destructive) {
                 leaving = s

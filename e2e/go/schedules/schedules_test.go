@@ -84,9 +84,9 @@ func TestScriptSchedules(t *testing.T) {
 		t.Fatalf("list last state %q", sc.LastState)
 	}
 	// The Schedules screen follows the project's schedules stream: each change in order, runs without their logs.
-	if got := scheduleKinds(app, pr.Id, ok.Id); got != "schedule.created,schedule.fired,schedule.run_started,schedule.run_finished" {
-		t.Fatalf("schedule events %s", got)
-	}
+	stack.Eventually(t, 10*time.Second, "the backup's events", func() bool {
+		return scheduleKinds(app, pr.Id, ok.Id) == "schedule.created,schedule.fired,schedule.run_started,schedule.run_finished"
+	})
 	for _, ev := range app.Events("schedules:" + pr.Id) {
 		if r := ev.GetScheduleEvent().GetRun(); r != nil && r.Log != "" {
 			t.Fatal("a run log on the schedules stream")
@@ -114,9 +114,9 @@ func TestScriptSchedules(t *testing.T) {
 		t.Fatalf("timed out run %+v", runs[0])
 	}
 	kit.ChatSays(t, app, pr.Id, "Slow timed out after 1s.")
-	if got := scheduleKinds(app, pr.Id, slow.Id); !strings.HasSuffix(got, "schedule.run_timed_out") {
-		t.Fatalf("slow events %s", got)
-	}
+	stack.Eventually(t, 10*time.Second, "the slow run's events", func() bool {
+		return strings.HasSuffix(scheduleKinds(app, pr.Id, slow.Id), "schedule.run_timed_out")
+	})
 
 	// 4. Overlap "skip": a second firing while one runs is recorded as skipped.
 	skip := kit.SetSchedule(t, app, &pb.Schedule{Project: pr.Id, Name: "Sync", Every: "6h", Kind: "script", Run: "sleep 4; echo synced", Notify: "never"})

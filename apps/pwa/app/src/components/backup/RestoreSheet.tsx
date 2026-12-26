@@ -1,7 +1,7 @@
 import { phrase } from "@app/client";
 import { Button, Sheet } from "@app/ui";
 import { useState } from "react";
-import { wordsOf } from "../../lib/backup.ts";
+import { wordsOf } from "../../lib/settings/backup.ts";
 
 const COUNT = 12;
 

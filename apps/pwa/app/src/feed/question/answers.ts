@@ -1,5 +1,6 @@
 import type { AnswerVm, QuestionItemVm, QuestionVm } from "@app/client";
 import { nice } from "../../lib/format.ts";
+import { firstLine } from "../actions/actions.ts";
 
 const ALLOW_ONCE = 0;
 export const ALWAYS_ALLOW = 1;
@@ -12,6 +13,10 @@ export function isMachineAsk(q: QuestionVm): boolean {
 
 export const isConfirm = (q: QuestionVm) =>
   q.from === "policy" && !isMachineAsk(q) && q.items.length === 1 && q.items[0]?.options.length === 2;
+
+export const questionLine = (q?: QuestionVm) => firstLine(nice(q?.items[0]?.prompt ?? ""));
+
+export const askingOf = (open: QuestionVm[]): ReadonlySet<string> => new Set(open.map((q) => q.thread));
 
 export function systemName(os: string): string {
   return { macos: "macOS", darwin: "macOS", linux: "Linux", windows: "Windows" }[os.toLowerCase()] ?? os;

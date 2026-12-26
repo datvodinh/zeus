@@ -903,13 +903,15 @@ func (x *ProjectRead) GetSeq() uint64 {
 	return 0
 }
 
-// ProjectFlags pins, mutes or archives a project; unset fields stay as they are.
+// ProjectFlags pins, mutes or archives a project, or closes a card in its chat; unset fields stay as they are.
 type ProjectFlags struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Pinned        *bool                  `protobuf:"varint,2,opt,name=pinned,proto3,oneof" json:"pinned,omitempty"`
-	Muted         *bool                  `protobuf:"varint,3,opt,name=muted,proto3,oneof" json:"muted,omitempty"`
-	Archived      *bool                  `protobuf:"varint,4,opt,name=archived,proto3,oneof" json:"archived,omitempty"`
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Id       string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Pinned   *bool                  `protobuf:"varint,2,opt,name=pinned,proto3,oneof" json:"pinned,omitempty"`
+	Muted    *bool                  `protobuf:"varint,3,opt,name=muted,proto3,oneof" json:"muted,omitempty"`
+	Archived *bool                  `protobuf:"varint,4,opt,name=archived,proto3,oneof" json:"archived,omitempty"`
+	// The card to close, by its name in Project.closed (v1.101).
+	Close         string `protobuf:"bytes,5,opt,name=close,proto3" json:"close,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -970,6 +972,13 @@ func (x *ProjectFlags) GetArchived() bool {
 		return *x.Archived
 	}
 	return false
+}
+
+func (x *ProjectFlags) GetClose() string {
+	if x != nil {
+		return x.Close
+	}
+	return ""
 }
 
 // ProjectDelete deletes an archived project and everything it keeps, except its repository. Needs a passkey step-up
@@ -1228,12 +1237,13 @@ const file_protocol_v1_projects_proto_rawDesc = "" +
 	"\barchived\x18\x01 \x01(\bR\barchived\"9\n" +
 	"\vProjectRead\x12\x18\n" +
 	"\aproject\x18\x01 \x01(\tR\aproject\x12\x10\n" +
-	"\x03seq\x18\x02 \x01(\x04R\x03seq\"\x99\x01\n" +
+	"\x03seq\x18\x02 \x01(\x04R\x03seq\"\xaf\x01\n" +
 	"\fProjectFlags\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
 	"\x06pinned\x18\x02 \x01(\bH\x00R\x06pinned\x88\x01\x01\x12\x19\n" +
 	"\x05muted\x18\x03 \x01(\bH\x01R\x05muted\x88\x01\x01\x12\x1f\n" +
-	"\barchived\x18\x04 \x01(\bH\x02R\barchived\x88\x01\x01B\t\n" +
+	"\barchived\x18\x04 \x01(\bH\x02R\barchived\x88\x01\x01\x12\x14\n" +
+	"\x05close\x18\x05 \x01(\tR\x05closeB\t\n" +
 	"\a_pinnedB\b\n" +
 	"\x06_mutedB\v\n" +
 	"\t_archived\"\x1f\n" +

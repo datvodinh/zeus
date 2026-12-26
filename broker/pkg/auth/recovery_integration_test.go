@@ -19,6 +19,11 @@ func TestAnOwnerWithNoPasskeyTakesRecoveryCodesOnce(t *testing.T) {
 	wantStatus(t, call(t, l.h, http.MethodPost, "/v1/auth/recovery/new", nil), http.StatusUnauthorized)
 	wantStatus(t, call(t, l.h, http.MethodPost, "/v1/auth/recovery/new", nil, l.session(t, uid, false)), http.StatusUnauthorized)
 
+	// Codes that are not kept are not shown.
+	l.exec(t, "ALTER TABLE recovery_codes ADD CONSTRAINT none CHECK (false)")
+	wantStatus(t, call(t, l.h, http.MethodPost, "/v1/auth/recovery/new", nil, session), http.StatusInternalServerError)
+	l.exec(t, "ALTER TABLE recovery_codes DROP CONSTRAINT none")
+
 	rec := call(t, l.h, http.MethodPost, "/v1/auth/recovery/new", nil, session)
 	wantStatus(t, rec, http.StatusOK)
 	codes, _ := decodeBody(t, rec)["recoveryCodes"].([]any)

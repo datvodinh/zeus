@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"path/filepath"
 	"strings"
 	"time"
 
@@ -179,7 +178,7 @@ func (p *Place) openCodeSignIn(ctx context.Context, env map[string]string, model
 	if in, _ := signedIn(ctx, s); in {
 		return nil
 	}
-	unavailable := filepath.Join(s.Home, "chatgpt-unavailable")
+	unavailable := p.d.logins.ChatGPTUnavailable()
 	if _, err := os.Stat(unavailable); err != nil {
 		err := p.ensureLogin(ctx, s)
 		if err == nil || !errors.Is(err, harness.ErrNoDevice) {

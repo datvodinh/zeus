@@ -1,7 +1,7 @@
 import { coordinator, screenWorker } from "../support/scenarios.ts";
 import { expect, startThread, test } from "../support/stack.ts";
 
-test("an agent's screen is watched live at the end of its thread, opened big, never taken over", async ({
+test("an agent's screen is watched live over its thread, opened big, never taken over", async ({
   app,
   broker,
 }) => {

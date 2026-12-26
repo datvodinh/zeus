@@ -67,6 +67,7 @@ type story struct {
 	lost   bool                // a save was, for good
 	wrong  []string
 	errors []string            // that a daemon logged
+	vain   map[string]int      // how often a daemon brought lines of a run whose agent another one has
 	said   map[string][]string // by program
 
 	keeps func() error  // before there is a keeper
@@ -101,7 +102,7 @@ func newStory(t rapid.TB, v *server, limits agent.Limits, computers int) *story 
 	}
 	y := &story{
 		t: t, v: v, dir: dir, thread: &pb.Thread{Id: ids.New("th"), Title: "A thread", Goal: "do it"}, limits: limits, harness: "fake", login: "subscription",
-		done: map[string]string{}, asked: map[string]int{}, said: map[string][]string{}, on: map[string]string{}, based: map[string][]string{},
+		done: map[string]string{}, asked: map[string]int{}, said: map[string][]string{}, on: map[string]string{}, based: map[string][]string{}, vain: map[string]int{},
 	}
 	for k := range computers {
 		c := &pc{y: y, name: fmt.Sprintf("m%d", k+1)}
@@ -186,6 +187,9 @@ func (d *daemon) serve(ctx context.Context, req *pb.Request) (*pb.Response, erro
 		return &pb.Response{Result: &pb.Response_AgentLines{AgentLines: &pb.AgentLines{Lines: page[:min(7, len(page))], More: more}}}, nil
 	case *pb.Request_RunLines:
 		if !y.last(p.RunLines.Run) {
+			if len(p.RunLines.Lines) > 0 {
+				y.vain[p.RunLines.Run+" of "+d.id]++
+			}
 			return nil, wire.Errf("conflict", "another run has the agent now")
 		}
 		if !y.fits(p.RunLines.Lines) {
@@ -473,27 +477,10 @@ func (y *story) end() {
 	for _, w := range y.wrong {
 		y.t.Errorf("%s", w)
 	}
-}
-
-// String is the journal as the project side has it, a line for each.
-func (y *story) String() string {
-	var b strings.Builder
-	for _, w := range y.lines {
-		l := agentLine(w)
-		what := string(l.Kind)
-		switch ev := w.Event; {
-		case ev.GetAgentMessage() != nil:
-			what += " says " + ev.GetAgentMessage().Text
-		case ev.GetTurnEnd() != nil:
-			what += " ends " + ev.GetTurnEnd().Reason
-		case ev.GetSessionState() != nil:
-			what += " is " + ev.GetSessionState().State
+	for run, n := range y.vain {
+		// A connection or a life that ends while the refusal is on its way brings the same lines again.
+		if n > 5 {
+			y.t.Errorf("lines of run %s, whose agent another one has, came %d times", run, n)
 		}
-		item := ""
-		if l.Item != nil {
-			item = l.Item.ID
-		}
-		fmt.Fprintf(&b, "%3d %s %s %s%s %v %s %s %v\n", w.N, w.Run, l.Program, item, what, l.Takes, l.Outcome, l.Text, w.More)
 	}
-	return b.String()
 }

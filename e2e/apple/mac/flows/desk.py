@@ -1,6 +1,8 @@
 """A project's chat and its pane: threads, a thread with its plan and details, files, schedules and a change, then what
 opens over them. A popover's own window takes no press, so each one ends its session."""
 
+import time
+
 from app import boards
 
 
@@ -15,8 +17,9 @@ def run(broker, steps, **extra):
 
 
 def desk(broker):
-    run(broker, (("chat", chat), ("threads", threads), ("thread", thread), ("plan", plan), ("files", files), ("file", file),
-                 ("projectSchedules", schedules), ("change", change), ("artifact", artifact), ("newThread", new_thread)))
+    run(broker, (("chat", chat), ("threads", threads), ("thread", thread), ("plan", plan), ("threadScreen", screen), ("threadFailed", failed),
+                 ("files", files), ("folder", folder), ("file", file), ("projectSchedules", schedules), ("change", change), ("artifact", artifact),
+                 ("newThread", new_thread)))
     run(broker, (("palette", palette),))
     run(broker, (("projectSettings", project_settings),))
     run(broker, (("model", model),))
@@ -26,10 +29,13 @@ def desk(broker):
 
 
 def overview(app):
-    """The pane on the project's own pages."""
-    if app.matches("pane-back"):
+    """The pane on the project's own pages: back from what is open in it, a step at a time."""
+    for _ in range(4):
+        if not app.matches("pane-back"):
+            break
         app.click("pane-back")
-    elif not app.matches("overview"):
+        time.sleep(0.8)
+    if not app.matches("overview"):
         app.click("open-threads")
     app.see("overview")
 
@@ -60,14 +66,43 @@ def plan(app):
     app.click("plan-close")
 
 
+def screen(app):
+    overview(app)
+    app.click("thread-card", "Check the checkout screen")
+    app.see("open-screen")
+    app.shot("threadScreen", 3)
+
+
+def failed(app):
+    overview(app)
+    app.click("thread-card", "Match the receipts")
+    app.see("thread-failed")
+    app.shot("threadFailed", 2)
+
+
 def files(app):
     overview(app)
     app.click("overview-files")
-    app.see("files-list")
+    app.see("files-root")
     app.shot("files", 2)
 
 
+def outputs(app):
+    """The folder of what the threads made, from the project's Files."""
+    app.click("overview-files")
+    app.click("file-folder", "Outputs")
+    app.see("files-folder")
+
+
+def folder(app):
+    overview(app)
+    outputs(app)
+    app.shot("folder", 1.5)
+
+
 def file(app):
+    overview(app)
+    outputs(app)
     app.click("file-row", "refund-plan")
     app.see("file-viewer")
     app.shot("file", 3)
@@ -91,8 +126,6 @@ def change(app):
 
 
 def artifact(app):
-    if app.matches("pane-back"):
-        app.click("pane-back")
     overview(app)
     app.click("overview-files")
     app.click("artifact-open", "Launch shots")

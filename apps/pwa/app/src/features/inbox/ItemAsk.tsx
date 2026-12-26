@@ -13,6 +13,7 @@ export function ItemAsk({
   at,
   onAnswer,
   decide,
+  onClose,
 }: {
   it: Item;
   who?: ReactNode;
@@ -20,6 +21,7 @@ export function ItemAsk({
   at?: ReactNode;
   onAnswer: (answers: AnswerVm[]) => void;
   decide: Decide;
+  onClose: () => void;
 }) {
   switch (it.kind) {
     case "question":
@@ -27,6 +29,6 @@ export function ItemAsk({
     case "step":
       return <StepAsk key={it.id} a={it.a} {...{ who, look, at, decide }} />;
     case "login":
-      return <LoginAsk key={it.id} l={it.l} {...{ who, at }} />;
+      return <LoginAsk key={it.id} l={it.l} {...{ who, at, onClose }} />;
   }
 }

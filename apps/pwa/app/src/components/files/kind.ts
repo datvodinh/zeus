@@ -1,3 +1,5 @@
+import type { IconName } from "@app/ui";
+
 export type FileKind = "picture" | "doc" | "table" | "text" | "pdf" | "other";
 
 const texty = new Set(
@@ -20,4 +22,23 @@ export function kindOf(name: string, mime: string): FileKind {
   if (mime.startsWith("image/") || pictures.has(ext)) return "picture";
   const reads = mime.startsWith("text/") || /json|xml|javascript/.test(mime) || texty.has(ext);
   return reads ? "text" : "other";
+}
+
+const plain = new Set(["", "txt", "log"]);
+
+export function iconOf(name: string, mime = ""): IconName {
+  switch (kindOf(name, mime)) {
+    case "picture":
+      return "image";
+    case "table":
+      return "table";
+    case "pdf":
+      return "pdf";
+    case "text":
+      return plain.has(extOf(name)) ? "docText" : "code";
+    case "doc":
+      return "docText";
+    case "other":
+      return "doc";
+  }
 }

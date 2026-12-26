@@ -8,6 +8,7 @@ export function Ends({
   full,
   busy,
   off,
+  waits,
   onStop,
   small,
 }: {
@@ -15,11 +16,13 @@ export function Ends({
   full: boolean;
   busy: boolean;
   off?: boolean;
+  waits?: boolean;
   onStop?: () => void;
   small?: boolean;
 }) {
   const size = useDesk() && small ? 15 : undefined;
-  const speaks = dictation.can && (dictation.on || !onStop || full);
+  const speaks = dictation.can && (dictation.on || !onStop || full || waits);
+  const sends = full || busy;
   return (
     <span className="ends">
       {speaks && (
@@ -45,10 +48,10 @@ export function Ends({
           )}
         </button>
       )}
-      {full || busy || (!dictation.can && !onStop) ? (
+      {sends || (!onStop && (waits || !dictation.can)) ? (
         <button
           type="submit"
-          className="round press send"
+          className={cx("round press send", !sends && waits && "idle")}
           aria-label="Send"
           title="Send"
           disabled={off || busy || !full}

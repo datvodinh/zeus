@@ -87,13 +87,34 @@ func (g *Host) CommitTo(repo, branch, message string) {
 
 // PutFile commits a file with this body to a branch of owner/name on the host, as a person pushing from elsewhere.
 func (g *Host) PutFile(repo, branch, path, body, message string) {
-	work := g.t.TempDir()
-	gitRun(g.t, "", "clone", "-q", "-b", branch, g.bare(repo), work)
-	_ = os.MkdirAll(filepath.Dir(filepath.Join(work, path)), 0o700)
-	_ = os.WriteFile(filepath.Join(work, path), []byte(body), 0o600)
-	gitRun(g.t, work, "add", ".")
-	gitRun(g.t, work, "-c", "user.name=someone", "-c", "user.email=someone@example.com", "commit", "-q", "-m", message)
-	gitRun(g.t, work, "push", "-q", "origin", branch)
+	g.push(repo, branch, message, func(work string) {
+		_ = os.MkdirAll(filepath.Dir(filepath.Join(work, path)), 0o700)
+		_ = os.WriteFile(filepath.Join(work, path), []byte(body), 0o600)
+		gitRun(g.t, work, "add", ".")
+	})
+}
+
+// RemoveFile commits the removal of a file from a branch of owner/name on the host.
+func (g *Host) RemoveFile(repo, branch, path, message string) {
+	g.push(repo, branch, message, func(work string) { gitRun(g.t, work, "rm", "-q", path) })
+}
+
+// push commits what change does to a branch. It begins anew, as a person would, when a commit of the project came first.
+func (g *Host) push(repo, branch, message string, change func(work string)) {
+	g.t.Helper()
+	for tries := 5; ; tries-- {
+		work := g.t.TempDir()
+		gitRun(g.t, "", "clone", "-q", "-b", branch, g.bare(repo), work)
+		change(work)
+		gitRun(g.t, work, "-c", "user.name=someone", "-c", "user.email=someone@example.com", "commit", "-q", "-m", message)
+		out, err := git(work, "push", "-q", "origin", branch)
+		if err == nil {
+			return
+		}
+		if tries == 1 {
+			g.t.Fatalf("push to %s of %s: %v\n%s", branch, repo, err, out)
+		}
+	}
 }
 
 // Repos are the repositories on the host, owner/name.
@@ -137,29 +158,25 @@ func gitRun(t testing.TB, dir string, args ...string) {
 
 func gitOut(t testing.TB, dir string, args ...string) string {
 	t.Helper()
+	out, err := git(dir, args...)
+	if err != nil {
+		t.Fatalf("git %v: %v\n%s", args, err, out)
+	}
+	return out
+}
+
+func git(dir string, args ...string) (string, error) {
 	cmd := exec.Command("git", args...)
 	cmd.Dir = dir
 	cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_NOSYSTEM=1")
 	out, err := cmd.CombinedOutput()
-	if err != nil {
-		t.Fatalf("git %v: %v\n%s", args, err, out)
-	}
-	return string(out)
+	return string(out), err
 }
 
 // File is a file as a branch of a repository on the host has it; ok is false when it has no such file.
 func (g *Host) File(repo, branch, path string) (body string, ok bool) {
 	out, err := exec.Command("git", "-C", g.bare(repo), "cat-file", "blob", branch+":"+path).Output()
 	return string(out), err == nil
-}
-
-// RemoveFile commits the removal of a file from a branch of owner/name on the host.
-func (g *Host) RemoveFile(repo, branch, path, message string) {
-	work := g.t.TempDir()
-	gitRun(g.t, "", "clone", "-q", "-b", branch, g.bare(repo), work)
-	gitRun(g.t, work, "rm", "-q", path)
-	gitRun(g.t, work, "-c", "user.name=someone", "-c", "user.email=someone@example.com", "commit", "-q", "-m", message)
-	gitRun(g.t, work, "push", "-q", "origin", branch)
 }
 
 // Tree is every file path on a branch of a repository on the host under prefix.

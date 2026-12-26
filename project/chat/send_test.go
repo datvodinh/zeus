@@ -5,14 +5,15 @@ import (
 	"testing"
 
 	"example.com/app/shared/common/who"
+	pb "example.com/app/shared/gen/protocolv1"
 )
 
-func TestUserChatRefusesAMessageWithNoTextAndNoFile(t *testing.T) {
+func TestSendRefusesAMessageWithNoTextAndNoFile(t *testing.T) {
 	t.Parallel()
 	h := &fakeHost{}
 	s := unitCoordinator(h)
 	for _, text := range []string{"", "  ", "\n"} {
-		id, err := s.UserChat(context.Background(), who.Identity{Name: "Ada"}, "p1", text, "")
+		id, err := s.Send(context.Background(), who.Identity{Name: "Ada"}, &pb.ChatSend{Project: "p1", Text: text})
 		if codeOf(err) != "bad_request" || id != "" {
 			t.Errorf("text %q: got %q, %v; want bad_request", text, id, err)
 		}

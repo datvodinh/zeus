@@ -171,6 +171,19 @@ func TestLogoutClearsTheCookieEvenWithoutASession(t *testing.T) {
 	}
 }
 
+// Bug: while the database did not answer, an app was told that nobody is signed in and that the server has no owner yet. It
+// wiped what it had and showed the sign-in page.
+// Property: whoever brings a session is never told that they are not signed in because nobody can look it up.
+func TestADatabaseThatIsAwaySignsNobodyOut(t *testing.T) {
+	t.Parallel()
+	a, h := newDownAuth(t, nil)
+	mine := a.Require(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { t.Error("a request went on that nobody could check") }))
+	session := &http.Cookie{Name: CookieName, Value: "hers"}
+	wantStatus(t, call(t, h, http.MethodGet, "/v1/auth/state", nil, session), http.StatusServiceUnavailable)
+	wantStatus(t, call(t, mine, http.MethodGet, "/v1/projects", nil, session), http.StatusServiceUnavailable)
+	wantStatus(t, call(t, mine, http.MethodGet, "/v1/projects", nil), http.StatusUnauthorized)
+}
+
 func TestStateWithoutASessionListsTheProvidersTheBrokerOffers(t *testing.T) {
 	t.Parallel()
 	cases := []struct {
@@ -187,7 +200,7 @@ func TestStateWithoutASessionListsTheProvidersTheBrokerOffers(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			_, h := newDownAuth(t, tc.edit)
+			_, h := newTestAuth(t, emptyDB{}, tc.edit)
 			rec := call(t, h, http.MethodGet, "/v1/auth/state", nil)
 			wantStatus(t, rec, http.StatusOK)
 			out := decodeBody(t, rec)

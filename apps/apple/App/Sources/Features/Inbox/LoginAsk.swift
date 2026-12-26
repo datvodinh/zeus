@@ -8,11 +8,14 @@ struct LoginAsk: View {
     @Environment(\.openURL) private var openURL
     let l: LoginVm
     let head: AskHead
+    let close: () -> Void
     @State private var copied = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            AskWords(question: l.code.isEmpty ? l.words : "Sign in to \(Fmt.loginName(l.harness)) with this code", who: head.who, at: head.at)
+            AskWords(
+                question: l.code.isEmpty ? l.words : "Sign in to \(Fmt.loginName(l.harness)) with this code", who: head.who, at: head.at,
+                corner: Corner(id: "sign-in-close", action: close))
             if !l.code.isEmpty { BigCode(code: l.code, id: "sign-in-code").padding(.bottom, 10) }
             HStack(spacing: 8) {
                 if Kit.wide { Spacer(minLength: 0) }

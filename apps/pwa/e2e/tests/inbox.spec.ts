@@ -117,6 +117,16 @@ test("a Codex thread waiting on its machine's sign-in leads to it, and goes on o
   await expect(app.getByTestId("sign-in-page").getByTestId("sign-in-code")).toBeVisible();
   await expect(app.getByTestId("inbox-row")).toContainText("linux-08");
 
+  // Closed, its card is gone from the Inbox; Sign In in the thread asks for a new code and brings it back.
+  await app.getByTestId("sign-in-close").click();
+  await expect(app.getByTestId("inbox-clear")).toBeVisible();
+  await expect(app.getByTestId("inbox-badge")).toHaveCount(0);
+  await expect(app.getByTestId("toast")).toHaveCount(0, { timeout: 10_000 });
+  await app.goBack();
+  await pane.getByTestId("open-sign-in").click();
+  await expect(app).toHaveURL(/\/inbox\/login/);
+  await expect(app.getByTestId("sign-in-page").getByTestId("sign-in-code")).toBeVisible();
+
   await app.goBack();
   await expect(pane.getByTestId("open-sign-in")).toBeVisible();
   await broker.touch("linux-08", "codex-device-ok");

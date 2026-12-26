@@ -22,15 +22,10 @@ struct FootButtons<Buttons: View>: View {
 }
 
 struct AboveHome: ViewModifier {
-    var low: CGFloat = 0
+    @State private var up = Keyboard.up
 
     func body(content: Content) -> some View {
-        #if os(iOS)
-            let up = KeyboardWatch.shared.up
-            content.padding(.bottom, up ? 10 : HomeBar.high > 0 ? -low : 14 - low / 2).animation(.keyboard, value: up)
-        #else
-            content.padding(.bottom, 14 - low / 2)
-        #endif
+        content.padding(.bottom, up ? 10 : HomeBar.high > 0 ? 0 : 14).animation(.keyboard, value: up).hearsKeyboard($up)
     }
 }
 
@@ -38,10 +33,5 @@ extension View {
     func foot(_ shown: Bool = true, @ViewBuilder _ buttons: () -> some View) -> some View {
         let buttons = buttons()
         return lower { if shown { FootButtons { buttons } } }
-    }
-
-    func lowBar(@ViewBuilder _ bar: () -> some View) -> some View {
-        let bar = bar()
-        return lower { bar.padding(.horizontal, 16).padding(.top, 8).modifier(AboveHome(low: 10)) }
     }
 }

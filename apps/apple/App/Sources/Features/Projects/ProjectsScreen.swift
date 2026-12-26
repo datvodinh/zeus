@@ -100,11 +100,12 @@ struct ProjectsScreen: View {
 
     private func row(_ p: Project) -> some View {
         Button {
-            nav.open(.chat(p.id))
+            nav.open(.chat(p.id), from: "project:\(p.id)")
         } label: {
             ProjectRow(project: p)
         }
         .buttonStyle(.row)
+        .zooms(from: "project:\(p.id)")
         .accessibilityIdentifier("project-row")
         .modifier(BareRow())
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {

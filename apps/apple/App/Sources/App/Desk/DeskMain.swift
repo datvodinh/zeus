@@ -6,12 +6,17 @@ import SwiftUI
 struct DeskMain: View {
     @Environment(AppModel.self) private var model
     @Environment(Nav.self) private var nav
-    let chat: String?
     @State private var way = Way()
 
     var body: some View {
-        page.modifier(Arrives(by: way.turned(to: at).sign * 10)).id(key)
+        let way = way.turned(to: at)
+        ZStack {
+            page.modifier(ComesAsOne()).zIndex(-Double(way.turns)).id(key).transition(Takeover(from: way.sign * 10, covers: true))
+        }
+        .animation(.settle, value: key)
     }
+
+    private var chat: String? { nav.chat(of: model.projects) }
 
     private var at: Int {
         switch nav.tab {
@@ -44,15 +49,34 @@ struct DeskMain: View {
     }
 }
 
-struct Arrives: ViewModifier {
-    let by: CGFloat
-    @State private var here = false
+/// The page that comes moves as one: animated, its own first rows and its glass came in on their own too, so it was
+/// dim for as long as the old page took to fade.
+private struct ComesAsOne: ViewModifier {
+    @State private var since = Date()
 
     func body(content: Content) -> some View {
+        content.transaction {
+            guard Date().timeIntervalSince(since) < 0.4 else { return }
+            $0.animation = nil
+            $0.disablesAnimations = true
+        }
+    }
+}
+
+struct Takeover: Transition {
+    var from: CGFloat = 0
+    var covers = false
+
+    func body(content: Content, phase: TransitionPhase) -> some View {
+        let leaves = phase == .didDisappear
+        let comes = phase == .willAppear
         content
-            .offset(y: here ? 0 : by)
-            .opacity(here ? 1 : 0)
-            .onAppear { withAnimation(.settle) { here = true } }
+            .compositingGroup()
+            .offset(y: comes ? from : 0)
+            .opacity(leaves || comes && !covers ? 0 : 1)
+            .allowsHitTesting(!leaves)
+            .accessibilityHidden(true, isEnabled: leaves)
+            .transformEnvironment(\.covered) { if leaves { $0 = true } }
     }
 }
 

@@ -25,6 +25,8 @@ class AppCase: XCTestCase {
     var brokerArgs: [String] { [] }
     /// Launch arguments for this case's app.
     var arguments: [String] { [] }
+    /// The mascot stands still: XCTest waits for every movement to end before each touch, and the mascot's never does.
+    var calm = true
 
     override func setUp() async throws {
         Stop.clear()
@@ -73,6 +75,7 @@ class AppCase: XCTestCase {
             a.launchEnvironment["E2E_COOKIE"] = cookie
         }
         if setup { a.launchEnvironment["E2E_SETUP"] = broker.setupToken }
+        if calm { a.launchEnvironment["E2E_CALM"] = "1" }
         // The notifications alert comes up in the middle of a run's first tests, and answering it can jam the test runner.
         a.launchEnvironment["E2E_NO_NOTIFICATIONS"] = "1"
         a.launch()

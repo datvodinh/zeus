@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"example.com/app/project/agents"
+	"example.com/app/project/journals"
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db/gen/store"
 	"example.com/app/shared/db/pgval"
@@ -26,19 +27,21 @@ func (s *Hub) RunLease(ctx context.Context, d *computers.Machine, req *pb.LeaseG
 	if err != nil {
 		return nil, err
 	}
+	t, err := s.q.GetThread(ctx, r.ThreadID)
+	if err != nil {
+		return nil, err
+	}
+	// Only the connections a person allowed this thread, or its schedule names (D16, D17).
+	var approved []string
+	for _, name := range NeedsFromJSON(t.Needs).Secrets {
+		if s.Inbox.ConnectorApproved(ctx, t.ID, name) {
+			approved = append(approved, name)
+		}
+	}
+	s.noteAllowed(ctx, t, approved)
 	l := &pb.Lease{Env: map[string]string{}}
-	if t, err := s.q.GetThread(ctx, r.ThreadID); err == nil {
-		// Only the connections a person allowed this thread, or its schedule names (D16, D17).
-		var approved []string
-		for _, name := range NeedsFromJSON(t.Needs).Secrets {
-			if s.Inbox.ConnectorApproved(ctx, t.ID, name) {
-				approved = append(approved, name)
-			}
-		}
-		s.noteAllowed(ctx, t, approved)
-		if err := s.Credentials.LeaseSecrets(ctx, d, r, t.Title, approved, l); err != nil {
-			return nil, err
-		}
+	if err := s.Credentials.LeaseSecrets(ctx, d, r, t.Title, approved, l); err != nil {
+		return nil, err
 	}
 	s.host.Audit(ctx, d.ID, "lease.get", map[string]string{"run": r.ID})
 	l.ExpiresMs = time.Now().Add(time.Hour).UnixMilli()
@@ -173,7 +176,12 @@ func (s *Hub) AgentTool(ctx context.Context, d *computers.Machine, c *pb.AgentTo
 		return nil, err
 	}
 	if c.Call != "" {
-		return s.Journals.Call(ctx, r.ThreadID, r.ID, c.Call, c.Line, func(ctx context.Context) (string, error) { return s.agentTool(ctx, d, r, c) })
+		return s.Journals.Call(ctx, r.ThreadID, r.ID, c.Call, c.Line, func(ctx context.Context, again bool) (string, error) {
+			if again && c.Tool != "ask_user" { // which finds its question
+				return "", journals.ErrUnknown
+			}
+			return s.agentTool(ctx, d, r, c)
+		})
 	}
 	out, err := s.agentTool(ctx, d, r, c)
 	if err != nil {
@@ -195,7 +203,7 @@ func (s *Hub) agentTool(ctx context.Context, d *computers.Machine, r store.Run, 
 		_ = json.Unmarshal([]byte(c.ArgsJson), &args)
 		return s.Nodes.Call(ctx, d, r, t, args)
 	}
-	return s.host.RunAgentTool(ctx, r, t, c.Tool, c.ArgsJson)
+	return s.host.RunAgentTool(ctx, r, t, c)
 }
 
 func (s *Hub) MachineName(ctx context.Context, id string) string {
@@ -231,15 +239,15 @@ func (s *Hub) endRun(ctx context.Context, r store.Run, end runEnd, becomes func(
 }
 
 // closeRun ends the thread's live process, if any, with what becomes of the thread (endRun). why is for the run's computer.
-func (s *Hub) closeRun(ctx context.Context, t store.Thread, why string, becomes func(q *store.Queries, run store.Run) (store.Thread, error)) (store.Thread, error) {
+func (s *Hub) closeRun(ctx context.Context, t store.Thread, why string, becomes func(q *store.Queries) (store.Thread, error)) (store.Thread, error) {
 	r, err := s.q.ActiveRunForThread(ctx, t.ID)
 	if errors.Is(err, pgx.ErrNoRows) {
-		err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) (err error) { t, err = becomes(s.q.WithTx(tx), r); return err })
+		err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) (err error) { t, err = becomes(s.q.WithTx(tx)); return err })
 		return t, err
 	} else if err != nil {
 		return t, err
 	}
-	r, err = s.endRun(ctx, r, runEnd{state: "finished", summary: s.LastAgentText(ctx, t.ID, r.ID)}, func(q *store.Queries) (err error) { t, err = becomes(q, r); return err })
+	r, err = s.endRun(ctx, r, runEnd{state: "finished", summary: s.LastAgentText(ctx, t.ID, r.ID)}, func(q *store.Queries) (err error) { t, err = becomes(q); return err })
 	if err != nil {
 		return t, err
 	}

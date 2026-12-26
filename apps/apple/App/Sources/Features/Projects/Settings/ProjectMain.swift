@@ -16,7 +16,7 @@ struct ProjectMain: View {
         let machines = client.fleet().machines
         let own = machines.filter { $0.status == "approved" && $0.role != "capability" }
         VStack(spacing: Kit.pick(14, pad: 8, mac: 4)) {
-            LookButton(look: edits.look(p), size: Kit.pick(104, pad: 84, mac: 72)) { open(.look) }
+            LookButton(look: edits.look(p), size: Kit.pick(104, pad: 84, mac: 72)) { open(.look) }.padding(.top, Kit.pick(0, pad: 10, mac: 10))
             SavedTitle(label: "Name", value: edits.name(p), role: Kit.pick(.title, pad: .name, mac: .name), id: "project-name") {
                 edits.rename(p, $0, model: model)
             }
@@ -26,9 +26,11 @@ struct ProjectMain: View {
             edits.instruct(p, $0, model: model)
         }
         Rows {
-            Cell("Code", value: code)
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("project-code")
+            if p.needsRepository {
+                Cell("Code", value: code, chevron: true) { open(.code) }.accessibilityIdentifier("project-code")
+            } else {
+                Cell("Code", value: code).accessibilityElement(children: .combine).accessibilityIdentifier("project-code")
+            }
             Cell("Runs on", value: host(machines), chevron: true) { open(.runsOn) }
                 .accessibilityIdentifier("project-coordinator")
             if !own.isEmpty {

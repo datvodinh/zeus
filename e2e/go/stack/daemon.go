@@ -355,7 +355,11 @@ func (b *Broker) startCoordinator(scenario string, extraEnv ...string) *Coordina
 			}
 			Eventually(b.t, 20*time.Second, m.Name+" offline", online(false))
 			m.Run()
-			Eventually(b.t, 20*time.Second, m.Name+" online again", online(true))
+			// A computer that had projects opens them once it is online. Before that it answers nothing about them.
+			_, none := os.Stat(filepath.Join(m.State, "records"))
+			Eventually(b.t, 20*time.Second, m.Name+" online again", func() bool {
+				return online(true)() && (none != nil || strings.Contains(m.Proc.Output(), "project side running"))
+			})
 		}
 		return m
 	}

@@ -28,7 +28,7 @@ struct DeskWindow: ViewModifier {
                     openWindow(id: MacScenes.page, value: page)
                 }
                 .onExitCommand { nav.escape() }
-                .onAppear { nav.fronts = { MacScenes.front(openWindow) } }
+                .onAppear { nav.fronts = { [openWindow] in MacScenes.front(openWindow) } }
                 .task { openAsked() }
         #else
             @Bindable var nav = nav

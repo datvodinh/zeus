@@ -55,7 +55,7 @@ struct EmailSheet: View {
     }
 
     private func again() {
-        sent = ""
+        withAnimation(.settle) { sent = "" }
         code = ""
     }
 

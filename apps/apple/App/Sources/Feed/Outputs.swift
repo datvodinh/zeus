@@ -31,13 +31,14 @@ private struct OutputRow: View {
 
     var body: some View {
         if let run {
-            row("Schedule") { nav.open(.scheduleRun(place.project, run.0, run.1)) }
+            row("clock", "Schedule") { nav.open(.scheduleRun(place.project, run.0, run.1)) }
         } else if let path {
-            row(FileWords.trail(FileWords.parent(path))) { nav.open(.file(FileSpot(project: place.project, path: path))) }
+            row(FileKind.icon(path), FileWords.trail(path)) { nav.open(.file(FileSpot(project: place.project, path: path)), from: "output:\(path)") }
+                .zooms(from: "output:\(path)")
         } else if let url = URL(string: output.url), url.scheme != nil {
-            row(url.host() ?? "") { openURL(url) }
+            row("link", url.host() ?? "") { openURL(url) }
         } else {
-            words("").accessibilityElement(children: .combine).accessibilityIdentifier("output-chip")
+            row("doc", "") {}.disabled(true)
         }
     }
 
@@ -51,15 +52,8 @@ private struct OutputRow: View {
         return String(output.url.dropFirst("project:".count))
     }
 
-    private func row(_ from: String, _ action: @escaping () -> Void) -> some View {
-        Button(action: action) { words(from) }
-            .buttonStyle(.row)
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("output-chip")
-    }
-
-    private func words(_ from: String) -> some View {
-        ThreadLines(title: Text(verbatim: output.name), line: from.isEmpty ? nil : Text(verbatim: from), bare: false) { EmptyView() }
+    private func row(_ icon: String, _ from: String, _ action: @escaping () -> Void) -> some View {
+        FileRow(icon: icon, name: output.name, line: from, bare: false, action: action).accessibilityIdentifier("output-chip")
     }
 }
 
@@ -75,9 +69,14 @@ struct PullRow: View {
             ThreadLines(
                 title: Text(verbatim: pull.title.isEmpty ? "Pull request #\(pull.number)" : pull.title), line: Text(verbatim: pull.said), bare: false,
                 centered: true
-            ) { ChangeCounts(words: pull.counts) }
+            ) {
+                RowIcon("arrow.triangle.pull")
+            } aside: {
+                ChangeCounts(words: pull.counts)
+            }
         }
         .buttonStyle(.row)
+        .iconInset()
         .accessibilityElement(children: .combine)
         .accessibilityValue(pull.state)
         .accessibilityIdentifier("pull-row")
@@ -115,6 +114,8 @@ struct ChangeRows: View {
             nav.open(.change(.work(thread: t.id)))
         } label: {
             ThreadLines(title: Text("What changed"), line: Text(Fmt.count(Int(t.changes.files), "file")), bare: false, centered: true) {
+                RowIcon("plus.forwardslash.minus")
+            } aside: {
                 ChangeCounts(words: GitWords.counts(t.changes.additions, t.changes.deletions))
             }
         }

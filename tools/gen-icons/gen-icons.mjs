@@ -122,7 +122,7 @@ const placesTs = `${looksHeader}export interface Spot {
   holdX: number;
   holdY: number;
 }
-export type Fit = Record<"dy" | "wide" | "high", readonly [awake: number, flat: number]> & { at: number };
+export type Fit = Record<"dy" | "wide" | "high" | "at", number>;
 
 export const VIEW = ${JSON.stringify(view)} as const;
 export const BODY = ${JSON.stringify(body)} as const;
@@ -163,7 +163,7 @@ const placesSwift = `${looksHeader}extension Places {
 ${pairs(pools, (k, v) => `        "${k}": Pair(dark: ${tint(v.dark)}, light: ${tint(v.light)}),`)}
     ]
     static let worn: [String: Fit] = [
-${pairs(worn, (k, v) => `        "${k}": Fit(dy: ${pair(v.dy)}, wide: ${pair(v.wide)}, high: ${pair(v.high)}, at: ${number(v.at)}),`)}
+${pairs(worn, (k, v) => `        "${k}": Fit(dy: ${number(v.dy)}, wide: ${number(v.wide)}, high: ${number(v.high)}, at: ${number(v.at)}),`)}
     ]
     static let spots: [String: Spot] = [
 ${pairs(spots, (k, v) => `        "${k}": Spot(x: ${number(v.x)}, y: ${number(v.y)}, scale: ${number(v.scale)}, floats: ${v.floats === true}, hold: ${pair(v.hold)}),`)}

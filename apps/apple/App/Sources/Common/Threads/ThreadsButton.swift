@@ -1,15 +1,12 @@
-import AppRules
-import ClientKit
 import DesignSystem
 import SwiftUI
 
 struct ThreadsButton: View {
-    @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
     let project: String
+    let busy: Int
 
     var body: some View {
-        let busy = client.threads(project).count { $0.phase() == .busy }
         Button {
             nav.openOverview(project, .threads)
         } label: {

@@ -6,7 +6,7 @@ struct Box {
     let size: Double
 }
 
-struct Tint {
+struct Tint: Hashable, Sendable {
     let red: Double
     let green: Double
     let blue: Double
@@ -24,9 +24,9 @@ struct Pair {
 }
 
 struct Fit {
-    let dy: (awake: Double, flat: Double)
-    let wide: (awake: Double, flat: Double)
-    let high: (awake: Double, flat: Double)
+    let dy: Double
+    let wide: Double
+    let high: Double
     let at: Double
 }
 

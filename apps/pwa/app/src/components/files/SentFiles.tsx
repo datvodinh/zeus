@@ -1,9 +1,8 @@
 import type { FileRefVm } from "@app/client";
 import { cx } from "@app/ui";
 import { openFile } from "../../lib/fileOpen.ts";
-import { FileArt } from "./FileArt.tsx";
-import { FileCard } from "./FileCard.tsx";
-import { kindOf } from "./kind.ts";
+import { FileChip } from "./FileChip.tsx";
+import { iconOf, kindOf } from "./kind.ts";
 import { base, thumbURL } from "./words.ts";
 
 export function SentFiles({
@@ -34,26 +33,15 @@ export function SentFiles({
         </button>
       ))}
       {others.map((f) => (
-        <FileCard
+        <FileChip
           key={f.path}
+          icon={iconOf(f.path, f.mime)}
           name={base(f.path)}
-          art={<FileArt project={project} file={f} />}
+          disabled={dim}
           onClick={() => openFile({ project, path: f.path })}
           testId="sent-file"
         />
       ))}
     </div>
   );
-}
-
-export function FileCards({ project, files }: { project: string; files: FileRefVm[] }) {
-  return files.map((f) => (
-    <FileCard
-      key={f.path}
-      name={base(f.path)}
-      art={<FileArt project={project} file={f} />}
-      onClick={() => openFile({ project, path: f.path })}
-      testId="file-chip"
-    />
-  ));
 }
