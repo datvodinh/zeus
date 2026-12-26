@@ -13,7 +13,11 @@ final class Quiet {
     #endif
 
     func moves(_ moving: Bool) {
-        guard Kit.pointer, moving != on else { return }
+        guard Kit.pointer, moving != on, !without("quiet") else { return }
+        #if os(macOS)
+            if MacTrial.words.contains("still") { page?.window?.isMovable = !moving }
+            MacPointer.said(moving ? "covers" : "uncovers")
+        #endif
         on = moving
         Self.now = moving ? self : nil
     }

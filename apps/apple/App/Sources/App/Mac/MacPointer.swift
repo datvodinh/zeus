@@ -24,6 +24,7 @@
             }
             center.addObserver(forName: NSScrollView.didEndLiveScrollNotification, object: nil, queue: nil) { _ in
                 MainActor.assumeIsolated {
+                    said("stopped")
                     rest.stopped(now: now)
                     waits(anew: true)
                 }
@@ -44,13 +45,27 @@
             window?.contentView?.layoutSubtreeIfNeeded()
         }
 
-        fileprivate static func draws(_ pointer: NSCursor) -> Bool { rest.draws(pointer, at: NSEvent.mouseLocation, now: now) }
+        fileprivate static func draws(_ pointer: NSCursor) -> Bool {
+            let draws = rest.draws(pointer, at: NSEvent.mouseLocation, now: now)
+            said((draws ? "draws " : "keeps ") + name(pointer))
+            return draws
+        }
+
+        /// Trial only: a line in the log for what the pointer does.
+        static func said(_ what: String) { MacTrial.line(String(format: "P %.1f ", MacTrial.now) + what) }
+
+        private static func name(_ pointer: NSCursor?) -> String {
+            guard let pointer else { return "none" }
+            let known: [(NSCursor, String)] = [(.arrow, "arrow"), (.iBeam, "text"), (.pointingHand, "hand")]
+            return known.first { $0.0 == pointer }?.1 ?? "other \(UInt(bitPattern: ObjectIdentifier(pointer).hashValue) % 9973)"
+        }
 
         /// Whether a page moves, or did just now.
         static var moves: Bool { rest.left(now: now) > 0 || Quiet.now != nil }
 
         /// What lies under the pointer is another thing in a moment.
         static func changes() {
+            said("changes")
             rest.changes(now: now)
             waits(anew: true)
         }
@@ -63,10 +78,13 @@
                     if moves {
                         try? await Task.sleep(for: .seconds(max(0.016, rest.left(now: now))))
                     } else if rest.looks(now: now) {
+                        said("looks")
                         looksAgain()
                     } else {
                         waiting = nil
-                        rest.asked()?.set()
+                        let last = rest.asked()
+                        said("asked " + name(last))
+                        last?.set()
                         return
                     }
                 }

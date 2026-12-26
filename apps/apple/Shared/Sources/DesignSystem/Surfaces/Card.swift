@@ -35,15 +35,22 @@ struct Lit<S: InsettableShape>: ViewModifier {
     }
 }
 
+/// Trial only: cards without their surface.
+@MainActor
+public enum CardTrial { public static var bare = false }
+
 private struct Card: ViewModifier {
     let radius: CGFloat?
     let words: Bool
     @Environment(\.ground) private var ground
 
-    func body(content: Content) -> some View {
+    @ViewBuilder func body(content: Content) -> some View { if CardTrial.bare { content } else { whole(content) } }
+
+    private func whole(_ content: Content) -> some View {
         let shape = Theme.rounded(radius ?? Kit.now.radius.card)
         let on = ground == .page
-        content
+        return
+            content
             .environment(\.ground, on ? .card : ground)
             .clipShape(words ? AnyShape(Rectangle()) : AnyShape(shape.inset(by: on ? Theme.ringLine : 0)))
             .modifier(Lit(shape: shape, fill: ground.fill, on: on))

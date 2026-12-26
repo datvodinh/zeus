@@ -21,6 +21,7 @@
         let from: CGFloat
 
         var body: some View {
+            let _ = noted("chats")
             ChatRoom(
                 chat: MacChat(project: project, top: top, online: online, connecting: connecting, model: model, client: client, nav: nav),
                 kept: kept, from: from
@@ -41,8 +42,10 @@
         var since = Date()
 
         var body: some View {
+            let _ = noted("chat-root")
             ChatPage(project: project)
-                .modifier(TopFade())
+                .id(MacTrial.shared.round)
+                .modifier(TrialShade())
                 .steady()
                 .safeAreaPadding(.top, top)
                 .modifier(ComesAsOne(since: since))
@@ -55,6 +58,10 @@
         }
 
         func looks(like other: Self) -> Bool { top == other.top && online == other.online && connecting == other.connecting }
+    }
+
+    private struct TrialShade: ViewModifier {
+        func body(content: Content) -> some View { if without("shade") { content.scrollEdgeEffectHidden(true, for: .all) } else { content.modifier(TopFade()) } }
     }
 
     private struct ChatRoom: NSViewRepresentable {
@@ -127,6 +134,7 @@
         private var all: [String: One] = [:]
 
         func shows(_ next: MacChat, in room: Room, from: CGFloat) {
+            noted("chats-shows")
             let (old, today) = (room.front, Calendar.current.startOfDay(for: Date()))
             last.forgets { all[$0]?.chat.client !== next.client || all[$0]?.day != today }
             last.goes(to: next.project)
@@ -148,6 +156,7 @@
 
         /// It lies over the others at once. They leave the window when it has been drawn.
         private func returns(_ host: NSView, in room: Room) {
+            noted("chats-returns")
             host.layer?.removeAnimation(forKey: Self.leaves)
             room.stands(host, .above)
             tidies(room)

@@ -34,6 +34,7 @@ struct FeedView<End: View, Aside: View>: View {
     }
 
     var body: some View {
+        let _ = noted("feed")
         let rows = drawn()
         let most = stand?.most ?? .infinity
         let asking = items.asking
@@ -41,11 +42,16 @@ struct FeedView<End: View, Aside: View>: View {
         let found = FindInChat.shared.found(in: stream)
         VStack(alignment: .leading, spacing: 0) {
             FeedStack(rows: rows.count) {
-                ForEach(rows) { row in
-                    FeedTurn(turn: row.turn, continued: row.continued, waits: row.waits, live: row.turn.isOpen ? live : FeedLive(), asking: row.turn.asked(asking))
-                        .modifier(FoundFill(on: row.turn.id == found))
-                        .modifier(FoundMark(id: row.turn.id))
-                        .modifier(Rides(id: row.id, arrivals: arrivals, most: most))
+                if without("one-tree") {
+                    HostedRows(ids: rows.map(\.id)) { i in
+                        FeedTurn(turn: rows[i].turn, continued: rows[i].continued, waits: false, live: FeedLive(), asking: [])
+                    }
+                } else {
+                    ForEach(rows) { row in
+                        FeedTurn(turn: row.turn, continued: row.continued, waits: row.waits, live: row.turn.isOpen ? live : FeedLive(), asking: row.turn.asked(asking))
+                            .modifier(TrialFound(on: row.turn.id == found, id: row.turn.id))
+                            .modifier(TrialRides(id: row.id, arrivals: arrivals, most: most))
+                    }
                 }
                 if let thread { ChangeRows(t: thread).modifier(StaysPut()) }
                 if endId.isEmpty { end.modifier(StaysPut()) } else { end.modifier(Rides(id: endId, arrivals: arrivals, most: most)).id(endId) }
@@ -93,6 +99,25 @@ struct FeedView<End: View, Aside: View>: View {
     }
 }
 
+private struct TrialFound: ViewModifier {
+    let on: Bool
+    let id: String
+
+    func body(content: Content) -> some View {
+        if without("found") { content } else { content.modifier(FoundFill(on: on)).modifier(FoundMark(id: id)) }
+    }
+}
+
+private struct TrialRides: ViewModifier {
+    let id: String
+    let arrivals: Arrivals
+    let most: CGFloat
+
+    func body(content: Content) -> some View {
+        if without("rides") { content } else { content.modifier(Rides(id: id, arrivals: arrivals, most: most)) }
+    }
+}
+
 private struct FeedTurn: View {
     let turn: Turn
     let continued: Bool
@@ -101,6 +126,26 @@ private struct FeedTurn: View {
     let asking: Set<String>
 
     var body: some View {
+        let _ = noted("row")
+        if without("blocks") {
+            words
+        } else if without("swap") {
+            FeedItem(turn: turn, continued: continued, waits: waits, live: live, asking: asking).frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            whole
+        }
+    }
+
+    @ViewBuilder private var words: some View {
+        let text = Text(verbatim: turn.trialWords).frame(maxWidth: .infinity, alignment: .leading)
+        if without("acts") {
+            text
+        } else {
+            SaysCard { text }.modifier(Acts(m: MessageRef(stream: "", id: turn.id, text: turn.trialWords, mine: false, project: ""), marks: nil, at: .card))
+        }
+    }
+
+    private var whole: some View {
         VStack(alignment: .leading, spacing: 0) {
             if MessageActions.shared.waits(turn.id) {
                 DeletedLine(id: turn.id, theirs: !turn.isYours).transition(.swap)
@@ -113,6 +158,14 @@ private struct FeedTurn: View {
 }
 
 extension Turn {
+    fileprivate var trialWords: String {
+        switch self {
+        case .item(.message(_, _, _, _, let text, _, _, _, _, _, _, _, _)), .item(.you(_, _, let text, _, _, _, _)), .item(.agent(_, _, let text, _)): text
+        case .time: "Today"
+        default: "Something else that is one line long"
+        }
+    }
+
     fileprivate func asked(_ asking: Set<String>) -> Set<String> {
         if case .threads(_, let threads) = self { asking.intersection(threads.map(\.id)) } else { [] }
     }

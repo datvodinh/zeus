@@ -21,6 +21,7 @@ final class Pointed {
 
     private func turns(_ stand: FeedStand?) {
         let here = over || overTools
+        noted(here ? "over" : "out")
         if here, stand?.flows != true { meets() }
         soon?.cancel()
         soon = nil
@@ -44,6 +45,7 @@ final class Pointed {
     private func meets() {
         guard !met else { return }
         met = true
+        noted("met")
         #if os(macOS)
             MacPointer.changes()
         #endif

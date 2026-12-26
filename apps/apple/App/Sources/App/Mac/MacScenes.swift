@@ -23,7 +23,8 @@
         }
 
         var body: some Scene {
-            MenuBarExtra(isInserted: $menuBar) {
+            let shown = menuBar && !without("menubar")
+            MenuBarExtra(isInserted: Binding(get: { shown }, set: { if !without("menubar") { menuBar = $0 } })) {
                 MacSceneHost(model: model, nav: nav) { MacMenuBar() }
             } label: {
                 MacMenuBarLabel(model: model)
