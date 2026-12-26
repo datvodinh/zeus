@@ -34,6 +34,10 @@ struct Tail<Aside: View>: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .onChange(of: now) { _, now in
+            FeedLog.say("tail wants \(now.words), stands \(stands?.words ?? "nil")")
+            if FeedLog.tries("c"), stands?.isEmpty == true, !now.isEmpty { (since, clear, stands) = (Date(), true, now) }
+        }
         .task(id: now) { await turns(to: now) }
         .onDisappear { stands = nil }
     }
@@ -52,6 +56,7 @@ struct Tail<Aside: View>: View {
             clear = true
             guard await waits(Self.fade) else { return }
         }
+        FeedLog.say("tail turns to \(now.words)")
         since = Date()
         clear = was.isEmpty
         stands = now

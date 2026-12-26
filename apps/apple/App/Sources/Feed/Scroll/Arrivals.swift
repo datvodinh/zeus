@@ -34,12 +34,14 @@ final class Arrivals {
             waits?.cancel()
             waits = Task {
                 if !all { try? await Task.sleep(for: .seconds(FeedArrivals.patience)) }
+                if all, FeedLog.tries("d") { try? await Task.sleep(for: .milliseconds(4)) }
                 if !Task.isCancelled { go(page) }
             }
         }
     }
 
     private func go(_ page: Double) {
+        FeedLog.say("go, \(held.count) rows, page \(page)")
         let rows = held.values
         (held, waits) = ([:], nil)
         guard let ride = rule.go(page: page, at: time) else { return }

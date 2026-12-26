@@ -42,13 +42,20 @@ struct FeedScroll<Content: View>: View {
             .defaultScrollAnchor(.bottom, for: .alignment)
             .scrollDismissesKeyboard(.immediately)
             .onScrollPhaseChange { _, now in
+                FeedLog.say("phase \(now)")
                 if stand.moves(now), stand.left > 1 { proxy.scrollTo("bottom", anchor: .bottom) }
                 if now == .interacting { held = nil }
             }
             .onScrollGeometryChange(for: FeedGeometry.self) {
                 FeedGeometry($0)
             } action: { was, now in
+                FeedLog.say("geo high \(was.high)>\(now.high) left \(was.left)>\(now.left) low \(now.low) room \(now.room) near \(stand.near) atEnd \(stand.atEnd) touched \(stand.touched) rides \(stand.rides)")
                 stand.page = max(0, now.room - now.low)
+                if FeedLog.tries("b"), was.high != now.high, now.left > 1, stand.near, !stand.moving, !stand.unfolding, held == nil, reveal == nil {
+                    let glides = FeedLog.tries("n") && !stand.atEnd
+                    FeedLog.say("  to its end by \(now.left), glides \(glides)")
+                    withAnimation(glides ? .settle : nil) { proxy.scrollTo("bottom", anchor: .bottom) }
+                }
                 settle(proxy)
                 if was.wide > 0, was.wide != now.wide { hold() }
                 if held.map({ $0 > Date() }) ?? false {
@@ -90,6 +97,8 @@ struct FeedScroll<Content: View>: View {
                 }
             }
             .onChange(of: last) { _, _ in
+                FeedLog.say("last changed, near \(stand.near) left \(stand.left)")
+                if FeedLog.tries("b") || FeedLog.tries("a") && stand.left <= 2 { return }
                 if stand.near { withAnimation(stand.left > 2 ? .settle : nil) { proxy.scrollTo("bottom", anchor: .bottom) } }
             }
             .onChange(of: sent) { _, now in if !now.isEmpty, !stand.near { toBottom(proxy) } }

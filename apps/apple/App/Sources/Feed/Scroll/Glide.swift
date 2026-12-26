@@ -147,9 +147,27 @@ import SwiftUI
 
             override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
+            private func watch(_ scroll: NSScrollView) {
+                scroll.contentView.postsBoundsChangedNotifications = true
+                scroll.documentView?.postsFrameChangedNotifications = true
+                let says: @MainActor @Sendable (String) -> Void = { [weak scroll] what in
+                    guard let scroll else { return }
+                    FeedLog.say("\(what) y \(scroll.contentView.bounds.minY) of \(scroll.documentView?.frame.height ?? 0)")
+                }
+                NotificationCenter.default.addObserver(forName: NSView.boundsDidChangeNotification, object: scroll.contentView, queue: nil) { _ in
+                    MainActor.assumeIsolated { says("clip") }
+                }
+                NotificationCenter.default.addObserver(forName: NSView.frameDidChangeNotification, object: scroll.documentView, queue: nil) { _ in
+                    MainActor.assumeIsolated { says("doc") }
+                }
+            }
+
             override func viewDidMoveToWindow() {
                 super.viewDidMoveToWindow()
-                if let scroll = enclosingScrollView { stand.scroll = scroll }
+                if let scroll = enclosingScrollView {
+                    stand.scroll = scroll
+                    if FeedLog.on { watch(scroll) }
+                }
             }
         }
     }

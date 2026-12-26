@@ -42,6 +42,7 @@ struct Rides: ViewModifier {
     private func moved(_ now: FeedRide.Place) {
         let was = place
         place = now
+        FeedLog.say("row \(id.suffix(5)) \(was.map { "\($0.below)/\($0.high)" } ?? "new")>\(now.below)/\(now.high) here \(here) rides \(stand?.rides == true) fills \(stand?.fills == true)")
         guard let stand, !stand.fills, was?.below != now.below else { return }
         if was == nil, here {
             guard stand.rides, let (ride, animation) = arrivals.joined else { return }
@@ -60,6 +61,7 @@ struct Rides: ViewModifier {
     }
 
     private func comes(_ ride: FeedRide, _ animation: Animation) {
+        FeedLog.say("  comes \(id.suffix(5)) way \(ride.way) leaps \(ride.leaps)")
         if !ride.leaps { to += ride.way }
         shows = place.map { ride.shows($0, gap: FeedStand.gap) } ?? .infinity
         withAnimation(ride.leaps ? nil : shows < .infinity ? .fade : .settle) { here = true }
@@ -67,6 +69,7 @@ struct Rides: ViewModifier {
     }
 
     private func goes(_ ride: FeedRide, _ animation: Animation) {
+        FeedLog.say("  goes \(id.suffix(5)) way \(ride.way) to \(to) at \(at)")
         guard let stand, stand.rides, !ride.leaps else {
             stands()
             return

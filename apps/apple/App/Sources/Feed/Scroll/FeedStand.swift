@@ -12,6 +12,7 @@ final class FeedStand {
     static var gap: CGFloat { Kit.pick(12, pad: 14, mac: 14) }
 
     var near = true
+    var atEnd = true
     var holds = false
     var touched = false
     var settled = 0
@@ -46,7 +47,7 @@ final class FeedStand {
 
     var rests: Bool { FeedLaying.rests(sinceOpenMs: sinceOpenMs, sinceLaidMs: sinceOpenMs - laidMs) }
 
-    var rides: Bool { FeedLaying.rides(near: near, moving: moving, still: still, rests: rests) }
+    var rides: Bool { (!FeedLog.tries("n") || atEnd) && FeedLaying.rides(near: near, moving: moving, still: still, rests: rests) }
 
     var follows: Bool { FeedLaying.follows(near: near, moving: moving, still: still, sinceOpenMs: sinceOpenMs) }
 
@@ -127,6 +128,8 @@ final class FeedStand {
         if rose { touched = true }
         let asked = Date().timeIntervalSince(led) * 1000 < Double(FeedLaying.strayMs)
         near = FeedLaying.stays(near: near, left: left, taken: moving || unfolding || rose || asked)
+        atEnd = left <= 2 || atEnd && !(moving || unfolding || rose || asked)
+        if rose { FeedLog.say("rose to \(left)") }
     }
 
     func returns(_ back: @escaping @MainActor () -> Void) {
@@ -134,7 +137,7 @@ final class FeedStand {
         guard strays else { return }
         stray = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(FeedLaying.strayMs))
-            if !Task.isCancelled, self?.strays == true { back() }
+            if !Task.isCancelled, self?.strays == true { FeedLog.say("strays, back"); back() }
         }
     }
 }
