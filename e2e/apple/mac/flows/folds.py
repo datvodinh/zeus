@@ -70,6 +70,7 @@ def lines(count):
 ANSWERS = {"rules": [
     *({"match": [ask], "steps": [{"sleep_ms": 1500}, {"text": lines(count)}, {"sleep_ms": 2500}]}
       for ask, count in (("nine lines", 6), ("a whole page", 20), ("many pages", 60))),
+    {"match": ["to do"], "steps": [{"sleep_ms": 3000}, {"text": "That is done. The refund export has the charge id, the credit note and the amount now."}, {"sleep_ms": 1200}]},
     {"match": ["chat.message"], "steps": [{"sleep_ms": 1}]},
     {"match": ["New event"], "steps": [{"sleep_ms": 1}]}]}
 
@@ -85,17 +86,32 @@ def answers():
             for i in range(1, count + 1):
                 broker.say(chats[name], f"Note {i}: the refund export needs the charge id, the credit note and the amount.")
         time.sleep(5)
-        with App(broker) as app:
-            for name in ("Few notes", "Many notes"):
-                board(f"answers {name}", lambda name=name: comes(app, broker, chats[name], name))
+        chats["Uneven notes"] = broker.project("Uneven notes", "cap.sky")
+        for i in range(1, 31):
+            broker.say(chats["Uneven notes"], f"Uneven {i}: " + "the refund export needs the charge id, the credit note and the amount. " * (i % 6 + 1))
+        with App(broker, FEED_PAGEUP="1") as app:
+            board("lifts", lambda: lifts(app))
+        for walk in (comes, sends):
+            with App(broker) as app:
+                for name in ("Few notes", "Many notes"):
+                    board(f"{walk.__name__} {name}", lambda name=name: walk(app, broker, chats[name], name))
     finally:
         broker.stop()
 
 
-def comes(app, broker, chat, name):
+def opens_chat(app, name):
     app.click("project-row", name, 60)
     app.see("composer", 20)
     time.sleep(3)
+
+
+def lifts(app):
+    app.click("project-row", "Uneven notes", 60)
+    film(app, "pageup", 11)
+
+
+def comes(app, broker, chat, name):
+    opens_chat(app, name)
 
     def asks(words):
         broker.say(chat, f"Tell me in {words}.")
@@ -108,3 +124,21 @@ def comes(app, broker, chat, name):
 
     walk = [lambda words=words: asks(words) for words in ("nine lines", "a whole page", "many pages")]
     film(app, "answers" + name.replace(" ", ""), 28, *walk, three)
+
+
+def sends(app, broker, chat, name):
+    short = name.replace(" ", "")
+    opens_chat(app, name)
+    for i, words in enumerate(("The first one to do", "The second one to do is longer, so that it takes three lines in the box and in its bubble: " + "it names the charge id, the credit note, the amount and the day. " * 2)):
+        app.write("composer", words, headed=True)
+        app.see("send")
+        time.sleep(1)
+        film(app, f"send{short}{i}", 9, ("send", ""))
+    if name != "Many notes":
+        return
+    wheel(app, 4, 40)
+    film(app, f"above{short}", 9, lambda: broker.say(chat, "Tell me in nine lines."))
+    wheel(app, 4, 40)
+    app.write("composer", "The third one to do", headed=True)
+    app.see("send")
+    film(app, f"abovesend{short}", 8, ("send", ""))

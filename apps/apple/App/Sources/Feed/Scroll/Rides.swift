@@ -6,6 +6,7 @@ struct Rides: ViewModifier {
     @Environment(\.feedStand) private var stand
     let id: String
     let arrivals: Arrivals
+    private let cuts: Bool
     @State private var came: Bool
     @State private var here: Bool
     @State private var place: FeedRide.Place?
@@ -13,21 +14,25 @@ struct Rides: ViewModifier {
     @State private var at: CGFloat = 0
     @State private var most: CGFloat
     @State private var shows = Double.infinity
+    @State private var starts = 0
 
-    /// A row that is new shows `most` of itself until it stands. The rest then takes its room above the page.
-    init(id: String, arrivals: Arrivals, most: CGFloat) {
+    /// A row that is new shows `most` of itself until it stands. The rest then takes its room above the page. The
+    /// mascot's line has nothing under it that it could lie over, and shows whole.
+    init(id: String, arrivals: Arrivals, most: CGFloat? = nil) {
         let new = arrivals.isNew(id)
         self.id = id
         self.arrivals = arrivals
+        cuts = most != nil
         _came = State(initialValue: new)
         _here = State(initialValue: !new)
-        _most = State(initialValue: new ? most : .infinity)
+        _most = State(initialValue: new ? most ?? .infinity : .infinity)
     }
 
     func body(content: Content) -> some View {
         Ending(most: most) {
             if came {
-                content.modifier(StaysPut()).opacity(here ? 1 : 0).modifier(Behind(to: to, at: at, slot: Slot(most: most, shows: shows)))
+                content.modifier(StaysPut()).opacity(here ? 1 : 0)
+                    .modifier(Behind(to: to, at: at, slot: cuts ? Slot(most: most, shows: shows) : nil))
             } else {
                 content.modifier(StaysPut()).modifier(Behind(to: to, at: at))
             }
@@ -42,42 +47,58 @@ struct Rides: ViewModifier {
     private func moved(_ now: FeedRide.Place) {
         let was = place
         place = now
+        FeedLog.say("row \(id.suffix(5)) \(was.map { "\($0.below)/\($0.high)" } ?? "new")>\(now.below)/\(now.high) here \(here) rides \(stand?.rides == true) fills \(stand?.fills == true) most \(most)")
         guard let stand, !stand.fills, was?.below != now.below else { return }
         if was == nil, here {
-            guard stand.rides, let (ride, animation) = arrivals.joined else { return }
-            to += ride.way
-            goes(ride, animation)
+            if stand.rides { joins(arrivals.joined) }
         } else if !stand.rides {
             stands()
         } else if let was, here {
             to += now.below - was.below
             shows = min(shows + now.below - was.below, FeedRide.shows(was, now, gap: FeedStand.gap))
-            arrivals.moves(id, was, now, page: stand.page) { goes($0, $1) }
+            arrivals.moves(id, was, now, page: stand.page) { $0.forEach(goes) }
         } else {
             if now.high > most - 1 { stand.whole[id] = { [$most, $shows] in ($most.wrappedValue, $shows.wrappedValue) = (.infinity, .infinity) } }
-            arrivals.moves(id, nil, now, page: stand.page) { comes($0, $1) }
+            arrivals.moves(id, nil, now, page: stand.page) { comes($0) }
         }
     }
 
-    private func comes(_ ride: FeedRide, _ animation: Animation) {
-        if !ride.leaps { to += ride.way }
+    private func comes(_ all: [Arrivals.Start]) {
+        FeedLog.say("  comes \(id.suffix(5)) ways \(all.map { Int($0.ride.way) }) leaps \(all.last?.ride.leaps ?? true)")
+        guard let ride = all.last?.ride, !ride.leaps else {
+            here = true
+            stands()
+            return
+        }
         shows = place.map { ride.shows($0, gap: FeedStand.gap) } ?? .infinity
-        withAnimation(ride.leaps ? nil : shows < .infinity ? .fade : .settle) { here = true }
-        goes(ride, animation)
+        withAnimation(shows < .infinity ? .fade : .settle) { here = true }
+        joins(all)
     }
 
-    private func goes(_ ride: FeedRide, _ animation: Animation) {
-        guard let stand, stand.rides, !ride.leaps else {
+    private func joins(_ all: [Arrivals.Start]) {
+        for start in all {
+            to += start.ride.way
+            goes(start)
+        }
+    }
+
+    private func goes(_ start: Arrivals.Start) {
+        FeedLog.say("  goes \(id.suffix(5)) way \(start.ride.way) to \(to) at \(at)")
+        guard let stand, stand.rides, !start.ride.leaps else {
             stands()
             return
         }
         #if DEBUG && os(iOS)
-            if stand.sinceOpenMs < FeedLaying.settleMs, abs(ride.way) > 8 { ChromeProbe.shared.note("slid \(Int(ride.way)) at \(stand.sinceOpenMs)") }
+            if stand.sinceOpenMs < FeedLaying.settleMs, abs(start.ride.way) > 8 {
+                ChromeProbe.shared.note("slid \(Int(start.ride.way)) at \(stand.sinceOpenMs)")
+            }
         #endif
-        withAnimation(animation, completionCriteria: .logicallyComplete) {
+        starts += 1
+        let mine = starts
+        withAnimation(start.animation, completionCriteria: .logicallyComplete) {
             at = to
         } completion: {
-            lands()
+            if starts == mine { lands() }
         }
     }
 

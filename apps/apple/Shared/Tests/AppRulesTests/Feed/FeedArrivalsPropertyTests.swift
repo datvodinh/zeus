@@ -3,12 +3,14 @@ import Foundation
 import Testing
 
 /// In a long chat an answer opened a hole under your message for a moment: a lazy stack makes room for a row a few frames
-/// before it draws it, and what stood there was on its way already. Drawn frame by frame, whatever order the rows report
-/// their places in and however late one is, no two of them ever part or lie over each other.
+/// before it draws it. And the mascot's line lit up at its place while an answer still stood there. Drawn frame by frame,
+/// however late a row is and whatever the others are on their way for, no two of them ever part or lie over each other.
 struct FeedArrivalsPropertyTests {
     private static let gap = 12.0
     private static let frame = 1.0 / 60
     private static let under = 65.0
+    /// The mascot's line, always the last one.
+    private static let line = "line"
 
     /// A row as the app draws it: at its place, less the way it still has to go.
     private struct Drawn {
@@ -34,6 +36,8 @@ struct FeedArrivalsPropertyTests {
         var on: [String: Drawn] = [:]
         var rule = FeedArrivals(gap: FeedArrivalsPropertyTests.gap)
         var goesAt: Double?
+        /// What came out from behind the line, which kept its place.
+        var behind: Set<String> = []
 
         var places: [(String, FeedRide.Place)] {
             var low = FeedArrivalsPropertyTests.under
@@ -45,7 +49,8 @@ struct FeedArrivalsPropertyTests {
 
         /// The rows that are drawn hear their places, in any order.
         mutating func lays(_ rng: inout SplitMix, at time: Double) {
-            rule.draws(rows.map(\.id))
+            rule.draws(rows.map(\.id).filter { $0 != FeedArrivalsPropertyTests.line })
+            if on[FeedArrivalsPropertyTests.line] != nil { behind.formUnion(rows.map(\.id).filter { on[$0] == nil }) }
             let shown = Set(rows.filter(\.drawn).map(\.id))
             var places = places.filter { shown.contains($0.0) }
             while !places.isEmpty {
@@ -60,35 +65,44 @@ struct FeedArrivalsPropertyTests {
         private mutating func moved(_ id: String, _ was: FeedRide.Place?, _ now: FeedRide.Place, at time: Double) {
             let here = on[id]?.here == true
             if was == nil, here {
-                if let (ride, seconds) = rule.joined(at: time) { on[id]?.goes.append((ride.way, time - seconds)) }
+                joins(id, at: time)
                 return
             }
             if here, let was { on[id]?.waits += now.below - was.below }
             switch rule.moves(id, here ? was : nil, now, page: 800, at: time) {
-            case .goes(let ride, let seconds): starts(id, ride, time - seconds)
+            case .goes: stood(id, at: time)
             case .waits(let all): goesAt = all ? time : goesAt ?? time + FeedArrivals.patience
             }
         }
 
-        private mutating func starts(_ id: String, _ ride: FeedRide, _ since: Double) {
-            let way = on[id]?.here == true ? on[id]?.waits ?? 0 : ride.way
+        private mutating func joins(_ id: String, at time: Double) {
+            on[id]?.goes += rule.joined(at: time).map { ($0.ride.way, time - $0.seconds) }
+        }
+
+        private mutating func stood(_ id: String, at time: Double) {
+            let way = on[id]?.waits ?? 0
+            on[id]?.goes.append((way, time))
             on[id]?.waits = 0
-            on[id]?.here = true
-            on[id]?.goes.append((way, since))
         }
 
         /// The next turn, before or after a frame is drawn.
         mutating func turns(at time: Double) {
             guard let at = goesAt, at <= time else { return }
             goesAt = nil
-            let all = on.filter { $0.value.waits != 0 || !$0.value.here }.map(\.key)
-            guard let ride = rule.go(page: 800, at: time) else { return }
-            for id in all { starts(id, ride, time) }
+            for (id, row) in on where !row.here { joins(id, at: time) }
+            let ride = rule.go(page: 800, at: time)
+            for (id, row) in on {
+                if row.here, row.waits != 0 { stood(id, at: time) }
+                if !row.here, let ride { on[id]?.goes.append((ride.way, time)) }
+                on[id]?.here = true
+            }
         }
 
         /// How far two rows that follow each other are from standing right, for all that are drawn.
         func parts(at time: Double) -> [Double] {
-            let drawn = rows.map { row in on[row.id]?.below(at: time).map { (top: $0, low: $0 - row.high) } }
+            let drawn = rows.map { row in
+                row.id == FeedArrivalsPropertyTests.line && !behind.isEmpty ? nil : on[row.id]?.below(at: time).map { (top: $0, low: $0 - row.high) }
+            }
             return zip(drawn, drawn.dropFirst()).compactMap { above, under in
                 guard let above, let under else { return nil }
                 return above.low - under.top - FeedArrivalsPropertyTests.gap
@@ -100,6 +114,7 @@ struct FeedArrivalsPropertyTests {
         var page = Page(rows: (0..<(3 + rng.next(5))).map { ("old \($0)", Double(40 + rng.next(160)), true) })
         page.rule.open(page.rows.map(\.id))
         page.lays(&rng, at: 0)
+        page.behind = []
         return page
     }
 
@@ -125,7 +140,7 @@ struct FeedArrivalsPropertyTests {
                     if rng.next(2) == 0 { page.turns(at: time) }
                     let parts = page.parts(at: time)
                     try #require(parts.allSatisfy { abs($0) < 1 }, "seed \(seed), \(late) frames late, frame \(frame): rows part by \(parts)")
-                    if frame < late, page.goesAt != nil {
+                    if frame < late, page.goesAt != nil, page.rule.joined(at: time).isEmpty {
                         let now = page.rows.compactMap { page.on[$0.id]?.below(at: time) }
                         let still = zip(now, stood).allSatisfy { abs($0 - $1) < 1 }
                         try #require(still, "seed \(seed), frame \(frame): the page goes before what comes is laid out")
@@ -133,6 +148,39 @@ struct FeedArrivalsPropertyTests {
                     page.turns(at: time)
                 }
                 try #require(page.on.values.allSatisfy { $0.here }, "seed \(seed): a row that came never showed")
+            }
+        }
+    }
+
+    /// Your message comes, the mascot's line a moment later, or a second message: whatever the others are on their way for
+    /// by then, all of it goes as one page. The line is gone and there again between two of them.
+    @Test func whatComesOnTheWayStaysInLineWithTheOthers() throws {
+        for seed in 1...UInt64(500) {
+            var rng = SplitMix(seed)
+            var page = Self.page(&rng)
+            var time = 1.0
+            for one in 0..<12 {
+                let lined = page.rows.last?.id == Self.line
+                switch rng.next(lined ? 3 : 2) {
+                case 0 where !lined:
+                    page.rows.append((Self.line, 40, true))
+                    page.behind = []
+                case 2:
+                    page.rows.removeLast()
+                    page.on[Self.line] = nil
+                    page.rule.leaves(Self.line)
+                default:
+                    page.rows.insert(("new \(one)", Double(30 + rng.next(200)), true), at: page.rows.count - (lined ? 1 : 0))
+                }
+                let frames = rng.next(3) == 0 ? 60 : 1 + rng.next(25)
+                for frame in 0..<frames {
+                    if frame == 0 { page.lays(&rng, at: time) }
+                    page.turns(at: time)
+                    let parts = page.parts(at: time)
+                    try #require(parts.allSatisfy { abs($0) < 1 }, "seed \(seed), change \(one), frame \(frame): rows part by \(parts)")
+                    try #require(page.on.values.allSatisfy { $0.here }, "seed \(seed), change \(one), frame \(frame): something waits for nothing")
+                    time += rng.next(8) == 0 ? 0.004 : Self.frame
+                }
             }
         }
     }
@@ -165,8 +213,8 @@ struct FeedArrivalsPropertyTests {
             page.rows.insert(contentsOf: (0..<4).map { ("above \($0)", Double(40 + rng.next(160)), false) }, at: 0)
             page.rule.open(page.rows.map(\.id))
             for id in 0..<4 { page.rule.shows("above \(id)") }
-            let at = 4 + rng.next(page.rows.count - 4)
-            page.rows[at].high = 20
+            let shrunk = Set((0...rng.next(2)).map { _ in 4 + rng.next(page.rows.count - 4) })
+            for at in shrunk { page.rows[at].high = 20 }
             let late = 1 + rng.next(3)
             for frame in 0..<40 {
                 let time = 1 + Double(frame) * Self.frame
@@ -174,7 +222,8 @@ struct FeedArrivalsPropertyTests {
                 if frame == 0 || frame == late { page.lays(&rng, at: time) }
                 page.turns(at: time)
                 let parts = page.parts(at: time)
-                let own = parts.enumerated().filter { $0.offset != at - (frame < late ? 4 : 0) && $0.offset != at - 1 - (frame < late ? 4 : 0) }
+                let first = frame < late ? 4 : 0
+                let own = parts.enumerated().filter { !shrunk.contains($0.offset + first) && !shrunk.contains($0.offset + first + 1) }
                 try #require(own.allSatisfy { abs($0.element) < 1 }, "seed \(seed), \(late) frames late, frame \(frame): rows part by \(parts)")
             }
         }

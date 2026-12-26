@@ -29,6 +29,7 @@ import SwiftUI
                     if let scroll = outer as? UIScrollView {
                         stand.scroll = scroll
                         stand.content = inner
+                        FeedLog.watch(scroll)
                         return
                     }
                     inner = outer
@@ -137,6 +138,8 @@ import SwiftUI
 
         final class Hook: NSView {
             private let stand: FeedStand
+            private weak var feed: NSView?
+            private var was = (at: CGFloat.zero, high: CGFloat.zero)
 
             init(_ stand: FeedStand) {
                 self.stand = stand
@@ -149,7 +152,30 @@ import SwiftUI
 
             override func viewDidMoveToWindow() {
                 super.viewDidMoveToWindow()
-                if let scroll = enclosingScrollView { stand.scroll = scroll }
+                guard let scroll = enclosingScrollView else { return }
+                stand.scroll = scroll
+                guard let now = scroll.documentView, now !== feed else { return }
+                feed = now
+                FeedLog.watch(scroll)
+                now.postsFrameChangedNotifications = true
+                scroll.contentView.postsBoundsChangedNotifications = true
+                NotificationCenter.default.addObserver(self, selector: #selector(grew), name: NSView.frameDidChangeNotification, object: now)
+                NotificationCenter.default.addObserver(self, selector: #selector(moved), name: NSView.boundsDidChangeNotification, object: scroll.contentView)
+            }
+
+            override func layout() {
+                super.layout()
+                stand.keeps()
+            }
+
+            @objc private func grew() { needsLayout = true }
+
+            /// The page went up though the feed kept its height: that was you. SwiftUI says so only after a layout.
+            @objc private func moved() {
+                guard let scroll = stand.scroll, let feed else { return }
+                let now = (at: scroll.contentView.bounds.minY, high: feed.frame.height)
+                if now.high == was.high, now.at < was.at - 1, Glide.left(in: scroll) > 2 { stand.leaves() }
+                was = now
             }
         }
     }
@@ -171,7 +197,7 @@ import SwiftUI
             guard let scroll = stand.scroll, scroll.window != nil, let content = scroll.documentView else { return nil }
             let clip = scroll.contentView
             let seen = clip.bounds
-            let far = clip.constrainBoundsRect(seen.offsetBy(dx: 0, dy: content.frame.maxY)).minY - seen.minY
+            let far = Self.left(in: scroll)
             let shown = content.convert(seen, from: clip).intersection(content.bounds)
             guard clip.isFlipped, far > 1, !shown.isEmpty, let drawn = content.bitmapImageRepForCachingDisplay(in: shown) else { return nil }
             content.cacheDisplay(in: shown, to: drawn)
@@ -220,5 +246,12 @@ import SwiftUI
         }
 
         private func lands() { room.removeFromSuperview() }
+
+        /// How far a feed can still scroll down.
+        static func left(in scroll: NSScrollView) -> CGFloat {
+            let clip = scroll.contentView
+            let end = clip.constrainBoundsRect(clip.bounds.offsetBy(dx: 0, dy: scroll.documentView?.frame.maxY ?? 0))
+            return end.minY - clip.bounds.minY
+        }
     }
 #endif

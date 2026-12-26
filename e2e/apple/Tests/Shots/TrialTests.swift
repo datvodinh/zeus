@@ -219,4 +219,36 @@ final class TrialTests: ShotCase {
             }
         }
     }
+
+    /// A page that stands a little above its end, not at it: a message, an answer, a message of yours, and the arrow.
+    func test8ALittleAbove() async throws {
+        try XCTSkipIf(wide)
+        try await broker.coordinator(Self.answers)
+        let many = try await notes("Thirty notes", 30)
+        try await launch()
+        comes("project-row", "", 30)
+        rest(2)
+        try await film("above") {
+            opens("Thirty notes")
+            drags(46)
+            try await broker.chat(many, "Tell me in nine lines.")
+            rest(6.5)
+            drags(46)
+            try await broker.chat(many, "One that comes alone.")
+            rest(3)
+            drags(46)
+            words("composer", "The one I send from there")
+            rest(0.6)
+            go("send")
+            rest(3)
+            keyboardAway()
+            rest(1)
+            drags(320)
+            drags(320)
+            go("scroll-to-bottom")
+            rest(2)
+            leave()
+            rest(1.3)
+        }
+    }
 }
