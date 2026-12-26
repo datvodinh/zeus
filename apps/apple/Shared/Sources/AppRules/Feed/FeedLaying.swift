@@ -109,14 +109,4 @@ public enum FeedLaying {
         guard rests else { return max(was, page) }
         return keyboard > 0 ? max(was, page + keyboard) : page
     }
-
-    /// How far rows slide at most when something new comes. A long answer that comes at once takes the last part of the
-    /// way, not a whole screen.
-    public static let rideMost = 160.0
-
-    /// How far a row slides whose place moved up by this much, or down by less than nothing. It goes all of its way when
-    /// something left or when you opened it yourself: a part of it would be a jump first.
-    public static func way(_ by: Double, yours: Bool) -> Double {
-        yours ? by : min(by, rideMost)
-    }
 }

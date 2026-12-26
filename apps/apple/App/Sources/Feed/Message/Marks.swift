@@ -150,7 +150,6 @@ struct ReplyQuote: View {
 }
 
 struct DeletedLine: View {
-    @Environment(\.feedStand) private var stand
     let id: String
     let theirs: Bool
 
@@ -159,7 +158,6 @@ struct DeletedLine: View {
             HStack(spacing: 4) {
                 Text("Deleted")
                 Button {
-                    stand?.yours()
                     MessageActions.shared.undo(id)
                 } label: {
                     Text("Undo").fontWeight(.semibold).padding(8).contentShape(Rectangle()).padding(-8)
