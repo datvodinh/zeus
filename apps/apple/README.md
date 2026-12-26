@@ -98,11 +98,12 @@ and a screen is built from the parts below.
     iPadOS puts the bars of a split view and an inspector into one. A bar in the pane is made anew when its page is
     covered and when it comes back: a button that VoiceOver could not reach for a while otherwise has its picture lying
     over it as something of its own.
-  - On the Mac a chat, and a thread in the pane, is the root of an `NSHostingView` of its own (`Kept`), and the last nine
-    of each are kept (`KeptPages`, `LastPages`). One that is not open is out of the window, where SwiftUI does no work for
-    it. Nothing is handed down to it there, so it says itself what it needs from the environment (`Around`), and its bar
-    stands outside it (`ChatAround`, `ThreadScreen`): a toolbar works only from the window's own root. `onDisappear` and
-    `onAppear` run as it leaves and comes back, and its tasks end and start anew.
+  - On the Mac a chat, and a thread in the pane, is the root of an `NSHostingView` of its own (`KeptPlace`), and the
+    last nine of each are kept (`KeptPages`, `LastPages`). One that is not open is out of the window, where SwiftUI does
+    no work for it. Nothing is handed down to it there, so what the window sets for its pages is said again in `Around`:
+    a new value of the environment that a chat or a thread reads belongs there too. Its bar stands outside it
+    (`ChatAround`, `ThreadScreen`), because a toolbar works only from the window's own root. `onDisappear` and `onAppear`
+    run as it leaves and comes back, and its tasks end and start anew.
   - A view of the window that reads what changes with the open project is drawn again on every switch, with all it
     holds. So `DeskRoot` and its columns read none of it, and each part that does is a small view of its own.
   - No column on the Mac says how large its content is (`.steady()`): a size that follows an animation makes AppKit

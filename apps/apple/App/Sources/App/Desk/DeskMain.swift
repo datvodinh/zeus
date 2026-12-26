@@ -42,7 +42,7 @@ struct DeskMain: View {
         case .projects:
             if let chat {
                 #if os(macOS)
-                    Kept(pages: chats, from: from) { MacChat(id: chat, around: $0) }.modifier(ChatAround(project: chat))
+                    KeptPlace(pages: chats, from: from) { MacChat(id: chat, around: $0) }.modifier(ChatAround(project: chat))
                 #else
                     ChatScreen(project: chat).modifier(TopFade())
                 #endif

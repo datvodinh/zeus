@@ -65,7 +65,7 @@ struct ThreadScreen: View {
     @ViewBuilder private var page: some View {
         #if os(macOS)
             if let threads, inbox == nil {
-                Kept(pages: threads) { MacThread(id: id, around: $0) }
+                KeptPlace(pages: threads) { MacThread(id: id, around: $0) }
             } else {
                 ThreadPage(id: id, inbox: inbox)
             }
