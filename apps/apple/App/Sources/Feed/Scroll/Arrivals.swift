@@ -24,6 +24,14 @@ final class Arrivals {
 
     func open(_ ids: [String]) { rule.open(ids) }
 
+    /// What still waits stands at its place.
+    func closes() {
+        rule.closes()
+        guard waits != nil else { return }
+        waits?.cancel()
+        go(0)
+    }
+
     func isNew(_ id: String) -> Bool { rule.isNew(id) }
 
     func draws(_ ids: [String]) { rule.draws(ids) }

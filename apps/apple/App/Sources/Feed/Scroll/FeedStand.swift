@@ -36,6 +36,8 @@ final class FeedStand {
     private var alone = Date.distantPast
     private var stray: Task<Void, Never>?
     weak var glide: Glide?
+    /// The message whose tools show.
+    weak var pointed: Pointed?
     #if os(iOS)
         weak var scroll: UIScrollView?
         weak var content: UIView?

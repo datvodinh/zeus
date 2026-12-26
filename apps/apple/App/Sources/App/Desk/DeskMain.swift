@@ -7,13 +7,24 @@ struct DeskMain: View {
     @Environment(AppModel.self) private var model
     @Environment(Nav.self) private var nav
     @State private var way = Way()
+    #if os(macOS)
+        @State private var chats = KeptChats()
+        @State private var top: CGFloat = 52
+    #endif
 
     var body: some View {
         let way = way.turned(to: at)
         ZStack {
-            page.modifier(ComesAsOne()).zIndex(-Double(way.turns)).id(key).transition(Takeover(from: way.sign * 10, covers: true))
+            page(from: way.sign * 10).modifier(ComesAsOne()).zIndex(-Double(way.turns)).id(key).transition(Takeover(from: way.sign * 10, covers: true))
         }
         .animation(.settle, value: key)
+        #if os(macOS)
+            .onGeometryChange(for: CGFloat.self) {
+                $0.safeAreaInsets.top
+            } action: {
+                top = $0
+            }
+        #endif
     }
 
     private var chat: String? { nav.chat(of: model.projects) }
@@ -27,16 +38,22 @@ struct DeskMain: View {
         }
     }
 
+    /// On a Mac all chats are one page, which keeps those you were in.
     private var key: String {
-        nav.tab == .projects ? nav.archived ? "archived" : "chat:\(chat ?? "")" : "\(nav.tab)"
+        guard nav.tab == .projects else { return "\(nav.tab)" }
+        return nav.archived ? "archived" : Kit.pointer && chat != nil ? "chats" : "chat:\(chat ?? "")"
     }
 
-    @ViewBuilder private var page: some View {
+    @ViewBuilder private func page(from: CGFloat) -> some View {
         switch nav.tab {
         case .projects where nav.archived: ArchivedScreen().modifier(TopFade())
         case .projects:
             if let chat {
-                ChatScreen(project: chat).modifier(TopFade())
+                #if os(macOS)
+                    MacChats(project: chat, kept: chats, top: top, from: from).modifier(ChatAround(project: chat))
+                #else
+                    ChatScreen(project: chat).modifier(TopFade())
+                #endif
             } else if model.projectsLoaded {
                 DeskFirstRun().modifier(TopFade())
             } else {
@@ -51,12 +68,14 @@ struct DeskMain: View {
 
 /// The page that comes moves as one: animated, its own first rows and its glass came in on their own too, so it was
 /// dim for as long as the old page took to fade.
-private struct ComesAsOne: ViewModifier {
-    @State private var since = Date()
+struct ComesAsOne: ViewModifier {
+    @State private var came = Date()
+    /// When a page that was kept came back.
+    var since: Date?
 
     func body(content: Content) -> some View {
         content.transaction {
-            guard Date().timeIntervalSince(since) < 0.4 else { return }
+            guard Date().timeIntervalSince(since ?? came) < 0.4 else { return }
             $0.animation = nil
             $0.disablesAnimations = true
         }

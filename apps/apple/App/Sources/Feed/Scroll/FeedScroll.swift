@@ -79,8 +79,11 @@ struct FeedScroll<Content: View>: View {
                 #if DEBUG && os(iOS)
                     ChromeProbe.shared.keeps(stand)
                 #endif
-                stand.opens()
-                settle(proxy)
+                opens(proxy)
+            }
+            .onDisappear {
+                stand.pointed?.leaves()
+                marked = nil
             }
             .task(id: opening) {
                 var rested = false
@@ -150,6 +153,18 @@ struct FeedScroll<Content: View>: View {
         .frame(maxWidth: .infinity)
         .contentShape(Rectangle())
         .modifier(TouchClosesKeyboard())
+    }
+
+    /// On a Mac a page you go back to was out of the window, and opens on its end like a new one. On a phone it lay under
+    /// another, and stands where you left it.
+    private func opens(_ proxy: ScrollViewProxy) {
+        if Kit.pointer, reveal == nil {
+            stand.goesToItsEnd()
+            (far, fresh) = (false, false)
+        } else {
+            stand.opens()
+        }
+        settle(proxy)
     }
 
     private func settle(_ proxy: ScrollViewProxy, look: Bool = false) {

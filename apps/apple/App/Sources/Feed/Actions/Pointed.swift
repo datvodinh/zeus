@@ -27,13 +27,22 @@ final class Pointed {
         soon = Task { [weak self] in
             repeat { try? await Task.sleep(for: .milliseconds(here ? 60 : 140)) } while here && stand?.flows == true && !Task.isCancelled
             guard !Task.isCancelled else { return }
-            self?.rests(here)
+            self?.rests(here, in: stand)
         }
     }
 
-    private func rests(_ here: Bool) {
-        if here { met = true }
+    private func rests(_ here: Bool, in stand: FeedStand?) {
+        if here {
+            met = true
+            stand?.pointed = self
+        }
         withAnimation(.easeOut(duration: 0.12)) { shown = here }
+    }
+
+    /// The feed leaves the screen under the pointer.
+    func leaves() {
+        soon?.cancel()
+        (over, overTools, shown) = (false, false, false)
     }
 }
 

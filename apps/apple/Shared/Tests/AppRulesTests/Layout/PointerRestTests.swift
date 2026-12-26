@@ -1,14 +1,13 @@
 import AppRules
-import Foundation
 import Testing
 
 private final class Screen<Pointer: Equatable> {
-    var rest = PointerRest<Pointer>(pause: 0.2)
+    var rest = PointerRest<Pointer, Double>(pause: 0.2)
     var x = 40.0
     private(set) var drawn: [Pointer] = []
 
     func asks(_ pointer: Pointer, now: Double) {
-        if rest.draws(pointer, at: CGPoint(x: x, y: 60), now: now) { drawn.append(pointer) }
+        if rest.draws(pointer, at: x, now: now) { drawn.append(pointer) }
     }
 
     func rests(now: Double) {
