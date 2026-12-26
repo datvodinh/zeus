@@ -14,7 +14,7 @@ struct QuietLine: View {
     var body: some View {
         if let action {
             Button(action: action) { line(.semibold).contentShape(Rectangle()) }
-                .buttonStyle(.press)
+                .buttonStyle(.lightPress)
                 .frame(maxWidth: .infinity)
         } else {
             line(.medium).frame(maxWidth: .infinity)

@@ -97,7 +97,7 @@ private struct ShowAll: View {
 
     var body: some View {
         Button("Show All \(count) Lines", action: action)
-            .buttonStyle(.press)
+            .buttonStyle(.lightPress)
             .font(.system(size: TextScale.shared.font(Kit.pick(13, pad: 13, mac: 12)), weight: .semibold))
             .foregroundStyle(Theme.text)
             .padding(.vertical, 4)

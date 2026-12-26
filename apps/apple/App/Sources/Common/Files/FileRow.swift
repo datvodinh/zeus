@@ -21,7 +21,7 @@ struct FileRow: View {
                 RowTime(at)
             }
         }
-        .buttonStyle(.row(bare && Kit.wide ? Kit.now.radius.row : 0))
+        .buttonStyle(.lightRow(bare && Kit.wide ? Kit.now.radius.row : 0))
         .iconInset()
         .accessibilityElement(children: .combine)
     }

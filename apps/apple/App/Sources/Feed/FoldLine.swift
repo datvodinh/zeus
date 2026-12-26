@@ -18,7 +18,7 @@ struct FoldLine: View {
             .padding(.vertical, Kit.pick(3, pad: 3, mac: 1))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.press)
+        .buttonStyle(.lightPress)
     }
 }
 

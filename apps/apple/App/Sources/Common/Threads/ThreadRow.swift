@@ -31,7 +31,7 @@ struct ThreadRow: View {
                 }
             }
         }
-        .buttonStyle(.row(bare && Kit.wide ? Kit.now.radius.row : 0, on: Kit.wide && nav.top(.thread(t.id))))
+        .buttonStyle(.lightRow(bare && Kit.wide ? Kit.now.radius.row : 0, on: Kit.wide && nav.top(.thread(t.id))))
         .zooms(from: zoom)
         .accessibilityElement(children: .combine)
         .accessibilityValue(phase.said)
