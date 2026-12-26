@@ -7,7 +7,7 @@
     @MainActor
     enum MacPointer {
         private static var rest = PointerRest<NSCursor, CGPoint>()
-        private static var waits: Task<Void, Never>?
+        private static var waiting: Task<Void, Never>?
         private static var now: Double { ProcessInfo.processInfo.systemUptime }
 
         static func rests() {
@@ -17,7 +17,16 @@
             method_exchangeImplementations(set, ours)
             let center = NotificationCenter.default
             center.addObserver(forName: NSScrollView.didLiveScrollNotification, object: nil, queue: nil) { _ in
-                MainActor.assumeIsolated { moved() }
+                MainActor.assumeIsolated {
+                    rest.moved(now: now)
+                    waits()
+                }
+            }
+            center.addObserver(forName: NSScrollView.didEndLiveScrollNotification, object: nil, queue: nil) { _ in
+                MainActor.assumeIsolated {
+                    rest.stopped(now: now)
+                    waits(anew: true)
+                }
             }
             center.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: nil) { _ in
                 MainActor.assumeIsolated { rest.forgets() }
@@ -37,33 +46,34 @@
 
         fileprivate static func draws(_ pointer: NSCursor) -> Bool { rest.draws(pointer, at: NSEvent.mouseLocation, now: now) }
 
-        private static func moved() {
-            rest.moved(now: now)
-            guard waits == nil else { return }
-            waits = Task {
-                repeat {
-                    while moves { try? await Task.sleep(for: .seconds(max(0.03, rest.left(now: now)))) }
-                    looksAgain()
-                    try? await Task.sleep(for: .milliseconds(40))
-                } while moves
-                waits = nil
-                rest.rested()?.set()
-            }
-        }
-
         /// Whether a page moves, or did just now.
         static var moves: Bool { rest.left(now: now) > 0 || Quiet.now != nil }
 
-        /// What lies under the pointer is about to change, and the page and the pointer rest.
-        static func looksSoon() {
-            Task {
-                try? await Task.sleep(for: .milliseconds(60))
-                if !moves { looksAgain() }
+        /// What lies under the pointer is another thing in a moment.
+        static func changes() {
+            rest.changes(now: now)
+            waits(anew: true)
+        }
+
+        private static func waits(anew: Bool = false) {
+            if anew { waiting?.cancel() }
+            guard anew || waiting == nil else { return }
+            waiting = Task {
+                while !Task.isCancelled {
+                    if moves {
+                        try? await Task.sleep(for: .seconds(max(0.016, rest.left(now: now))))
+                    } else if rest.looks(now: now) {
+                        looksAgain()
+                    } else {
+                        waiting = nil
+                        rest.asked()?.set()
+                        return
+                    }
+                }
             }
         }
 
-        /// AppKit is one step behind with what lies under a pointer that rests while the page moves. It looks again when
-        /// the pointer moves, also by nothing.
+        /// SwiftUI and AppKit find what lies under the pointer when it moves, also by nothing.
         private static func looksAgain() {
             let number = NSWindow.windowNumber(at: NSEvent.mouseLocation, belowWindowWithWindowNumber: 0)
             guard let window = NSApp.window(withWindowNumber: number),

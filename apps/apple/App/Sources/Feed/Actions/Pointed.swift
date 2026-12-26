@@ -21,6 +21,7 @@ final class Pointed {
 
     private func turns(_ stand: FeedStand?) {
         let here = over || overTools
+        if here, stand?.flows != true { meets() }
         soon?.cancel()
         soon = nil
         guard here != shown else { return }
@@ -33,13 +34,19 @@ final class Pointed {
 
     private func rests(_ here: Bool, in stand: FeedStand?) {
         if here {
-            #if os(macOS)
-                if !met { MacPointer.looksSoon() }
-            #endif
-            met = true
+            meets()
             stand?.pointed = self
         }
         withAnimation(.easeOut(duration: 0.12)) { shown = here }
+    }
+
+    /// Its words can be selected from now on, and get the pointer for that.
+    private func meets() {
+        guard !met else { return }
+        met = true
+        #if os(macOS)
+            MacPointer.changes()
+        #endif
     }
 
     /// The feed leaves the screen under the pointer.
