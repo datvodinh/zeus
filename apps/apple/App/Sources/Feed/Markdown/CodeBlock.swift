@@ -9,7 +9,6 @@ private struct BlockGround: ViewModifier {
         content
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(onCard ? Theme.well : ground.fill, in: Theme.rounded(Kit.now.radius.inner))
-            .clipShape(Theme.rounded(Kit.now.radius.inner))
     }
 }
 

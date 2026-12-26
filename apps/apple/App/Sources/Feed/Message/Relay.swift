@@ -37,6 +37,6 @@ struct Relay: View {
         .padding(.horizontal, Kit.pick(18, pad: 16, mac: 14))
         .padding(.top, Kit.pick(14, pad: 11, mac: 9))
         .padding(.bottom, Kit.pick(16, pad: 14, mac: 12))
-        .card()
+        .card(words: true)
     }
 }
