@@ -103,6 +103,7 @@
         let model: AppModel
 
         var body: some View {
+            let _ = noted("status-item")
             let count = model.client?.inbox().waiting ?? 0
             Image(count > 0 ? "menubar-ask" : "menubar")
                 .accessibilityLabel(count > 0 ? "\(AppInfo.product), \(count) waiting" : AppInfo.product)

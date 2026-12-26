@@ -16,7 +16,7 @@ struct Tools: ViewModifier {
     @State private var copied = false
 
     func body(content: Content) -> some View {
-        if Kit.pointer, !m.text.isEmpty {
+        if Kit.pointer, !m.text.isEmpty, !without("tools") {
             content
                 .environment(\.selects, pointed.met)
                 .onHover { pointed.row($0, in: stand) }
