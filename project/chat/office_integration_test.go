@@ -60,6 +60,8 @@ func (o *office) mind() *mind {
 			}
 		case "turn":
 			m.turn, m.rest, m.open, m.wait = true, false, append(m.open, m.wait...), nil
+		case "own": // a turn that it began by itself, which takes nothing
+			m.turn, m.rest = true, false
 		case "end":
 			m.turn, m.rest, m.limited = false, how == "error", how == "limited"
 			if how == "completed" || how == "interrupted" {
@@ -340,29 +342,36 @@ func words(log []*pb.AgentLine) []string {
 	return out
 }
 
-// tried is what a journal has from a wake to the next one: how many turns were for it, whether one of them came to its end,
-// and how many stays broke. Whether the project side hears of a stay that broke is not sure, and the end of a wake it may
-// hear only with that of a turn after it, which the agent began by itself.
-type tried struct{ turns, done, broken int }
+// tried is what a journal has of a wake: whether a turn that took it came to its end, and how many tries at it there were at
+// most until then. What the agent did by itself after that is none.
+type tried struct {
+	took, done bool
+	most       int
+}
 
 // tries are the wakes in a journal. One that is in it twice is an error.
 func tries(log []*pb.AgentLine) (map[string]*tried, error) {
-	all, now := map[string]*tried{}, &tried{}
+	all, now, before := map[string]*tried{}, &tried{done: true}, 0
 	for _, l := range log {
 		if id, _, ok := strings.Cut(l.Got, ":"); ok && strings.HasPrefix(id, "wk_") {
 			if all[id] != nil {
 				return nil, fmt.Errorf("%s was heard twice", id)
 			}
-			now = &tried{turns: 1}
+			now, before = &tried{most: 1 + before}, 0
 			all[id] = now
 		}
-		switch string(l.Body) {
+		switch what := string(l.Body); what {
+		case "turn":
+			now.took = true
 		case "end completed":
-			now.done = 1
-		case "end error", "end limited":
-			now.turns++
-		case "broken":
-			now.broken++
+			now.done = now.done || now.took
+		case "end error", "end limited", "broken":
+			if !now.done {
+				now.most++
+			}
+			if what != "end error" {
+				before++ // the next wake may be given to that stay before its project hears of this
+			}
 		}
 	}
 	return all, nil

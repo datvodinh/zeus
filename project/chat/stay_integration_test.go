@@ -66,17 +66,49 @@ func TestATurnWhoseTimeIsUpMakesRoomFirst(t *testing.T) {
 // Bug (2026-12-25): a program that met its usage limit in a turn that no wake waited for rests until its next stay. That did
 // not come, as nothing followed from such a turn, and the messages after it ran out of time.
 func TestALimitThatEndedNoWakeKeepsNobodyWaiting(t *testing.T) {
-	w, o := atWork(t)
-	o.end("completed")
-	o.post(100, true)
-	o.say("What I began in the background is over.")
-	o.end("limited")
-	o.post(100, true)
-	say(t, w, "Or a shorter one")
-	w.Side.Coordinator.Pass(context.Background(), 0)
-	o.hearAll()
-	if got := states(t, w); got != "done running" || !o.mind().some() {
-		t.Fatalf("the wakes are %s, and the coordinator has %+v", got, o.mind())
+	ctx := context.Background()
+	for name, known := range map[string]bool{"before your message": true, "with it": false} {
+		t.Run("the project hears of it "+name, func(t *testing.T) {
+			w, o := atWork(t)
+			o.end("completed")
+			o.post(100, true)
+			o.say("What I began in the background is over.")
+			o.end("limited")
+			if known {
+				o.post(100, true)
+			}
+			say(t, w, "Or a shorter one")
+			w.Side.Coordinator.Pass(ctx, 0)
+			o.hearAll()
+			o.post(100, true)
+			w.Side.Coordinator.Pass(ctx, 0)
+			o.hearAll()
+			if got := states(t, w); got != "done running" || !o.mind().some() {
+				t.Fatalf("the wakes are %s, and the coordinator has\n%s", got, in(o.log))
+			}
+		})
+	}
+}
+
+// Bug (2026-12-26): a coordinator answered, what it began by itself after that failed, and its project heard of both at once.
+// It took the failure for that of the answer, and had the next host try again what was done already.
+func TestAnAnswerCountsWhateverFailsAfterIt(t *testing.T) {
+	for name, fail := range map[string]func(*office){
+		"an error":              func(o *office) { o.end("error") },
+		"a limit":               func(o *office) { o.end("limited") },
+		"its program is broken": func(o *office) { o.leave("it ended 6 times in one turn") },
+	} {
+		t.Run(name, func(t *testing.T) {
+			w, o := atWork(t)
+			o.end("completed")
+			o.say("What I began in the background is over.")
+			fail(o)
+			o.post(100, true)
+			w.Side.Coordinator.Pass(context.Background(), 0)
+			if got := states(t, w); got != "done" {
+				t.Fatalf("the wake is %s, and the coordinator has\n%s", got, in(o.log))
+			}
+		})
 	}
 }
 
