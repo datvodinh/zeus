@@ -41,21 +41,19 @@ struct FeedScroll<Content: View>: View {
             .defaultScrollAnchor(unfolding > 0 ? .top : .bottom, for: .sizeChanges)
             .defaultScrollAnchor(.bottom, for: .alignment)
             .scrollDismissesKeyboard(.immediately)
-            .onScrollPhaseChange { _, now in
+            .onScrollPhaseChange { was, now in
                 FeedLog.say("phase \(now)")
                 if stand.moves(now), stand.left > 1 { proxy.scrollTo("bottom", anchor: .bottom) }
+                #if os(macOS)
+                    if was == .animating { stand.keeps() }
+                #endif
                 if now == .interacting { held = nil }
             }
             .onScrollGeometryChange(for: FeedGeometry.self) {
                 FeedGeometry($0)
             } action: { was, now in
-                FeedLog.say("geo high \(was.high)>\(now.high) left \(was.left)>\(now.left) low \(now.low) room \(now.room) near \(stand.near) atEnd \(stand.atEnd) touched \(stand.touched) rides \(stand.rides)")
-                stand.page = max(0, now.room - now.low)
-                if FeedLog.tries("b"), was.high != now.high, now.left > 1, stand.near, !stand.moving, !stand.unfolding, held == nil, reveal == nil {
-                    let glides = FeedLog.tries("n") && !stand.atEnd
-                    FeedLog.say("  to its end by \(now.left), glides \(glides)")
-                    withAnimation(glides ? .settle : nil) { proxy.scrollTo("bottom", anchor: .bottom) }
-                }
+                FeedLog.say("geo high \(was.high)>\(now.high) left \(was.left)>\(now.left) low \(was.low)>\(now.low) page \(now.page) near \(stand.near) ends \(stand.ends) touched \(stand.touched) rides \(stand.rides)")
+                stand.page = now.page
                 settle(proxy)
                 if was.wide > 0, was.wide != now.wide { hold() }
                 if held.map({ $0 > Date() }) ?? false {
@@ -77,6 +75,7 @@ struct FeedScroll<Content: View>: View {
             .onScrollGeometryChange(for: Bool.self) { g in
                 FeedLaying.adrift(content: g.contentSize.height, top: g.visibleRect.minY, bottom: g.visibleRect.maxY)
             } action: { _, lost in
+                FeedLog.say("adrift \(lost)")
                 if lost, !stand.moving { proxy.scrollTo("bottom", anchor: .bottom) }
             }
             .onAppear {
@@ -97,9 +96,8 @@ struct FeedScroll<Content: View>: View {
                 }
             }
             .onChange(of: last) { _, _ in
-                FeedLog.say("last changed, near \(stand.near) left \(stand.left)")
-                if FeedLog.tries("b") || FeedLog.tries("a") && stand.left <= 2 { return }
-                if stand.near { withAnimation(stand.left > 2 ? .settle : nil) { proxy.scrollTo("bottom", anchor: .bottom) } }
+                FeedLog.say("last changed, near \(stand.near) ends \(stand.ends) left \(stand.left)")
+                if stand.near { withAnimation(stand.ends ? nil : .settle) { proxy.scrollTo("bottom", anchor: .bottom) } }
             }
             .onChange(of: sent) { _, now in if !now.isEmpty, !stand.near { toBottom(proxy) } }
             .modifier(
@@ -171,6 +169,7 @@ struct FeedScroll<Content: View>: View {
                 return
             }
         #endif
+        FeedLog.say("follows by \(now.left)")
         withAnimation(.keyboard) { proxy.scrollTo("bottom", anchor: .bottom) }
     }
 
@@ -178,12 +177,12 @@ struct FeedScroll<Content: View>: View {
         stand.stands(left: now.left, rose: rose)
         stand.returns { if reveal == nil { proxy.scrollTo("bottom", anchor: .bottom) } }
         if stand.near, fresh { withAnimation(.settle) { fresh = false } }
-        let away = !stand.near && (fresh || FeedLaying.far(left: now.left, room: now.room))
-        if away != far { withAnimation(.settle) { far = away } }
+        let away = !stand.near && (fresh || FeedLaying.far(left: stand.left, room: now.room))
+        if away != far { FeedLog.say("arrow \(away)"); withAnimation(.settle) { far = away } }
     }
 
     private func toBottom(_ proxy: ScrollViewProxy) {
-        stand.ends()
+        stand.goesToItsEnd()
         opening += 1
         withAnimation(.settle) {
             far = false

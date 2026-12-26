@@ -3,13 +3,17 @@ import DesignSystem
 import Mochi
 import SwiftUI
 
+/// The mascot's line at the end of a feed. It takes its room in the same step as the message it begins for, and comes in
+/// with it as the last of the rows.
 struct Tail<Aside: View>: View {
+    private static var id: String { "tail" }
     private static var least: Double { 0.9 }
     private static var fade: Double { 0.18 }
 
     @Environment(\.connecting) private var connecting
     let now: Now
     let look: Look
+    let arrivals: Arrivals
     var open = false
     var onOpen: (() -> Void)?
     @ViewBuilder let aside: Aside
@@ -19,7 +23,7 @@ struct Tail<Aside: View>: View {
 
     var body: some View {
         let now = connecting && now.works ? Now() : now
-        let shown = stands ?? now
+        let shown = stands.map { $0.isEmpty ? now : $0 } ?? now
         VStack(spacing: 0) {
             if !shown.isEmpty {
                 HStack(spacing: 12) {
@@ -30,16 +34,15 @@ struct Tail<Aside: View>: View {
                 .opacity(clear ? 0 : 1)
                 .animation(.fade, value: clear)
                 .padding(.top, FeedStand.gap)
-                .onAppear { clear = false }
+                .modifier(Rides(id: Self.id, arrivals: arrivals))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .onChange(of: now) { _, now in
-            FeedLog.say("tail wants \(now.words), stands \(stands?.words ?? "nil")")
-            if FeedLog.tries("c"), stands?.isEmpty == true, !now.isEmpty { (since, clear, stands) = (Date(), true, now) }
-        }
         .task(id: now) { await turns(to: now) }
-        .onDisappear { stands = nil }
+        .onDisappear {
+            arrivals.leaves(Self.id)
+            stands = nil
+        }
     }
 
     private func turns(to now: Now) async {
@@ -55,10 +58,11 @@ struct Tail<Aside: View>: View {
             guard await waits(was.works ? now.lingers : 0) else { return }
             clear = true
             guard await waits(Self.fade) else { return }
+            arrivals.leaves(Self.id)
         }
         FeedLog.say("tail turns to \(now.words)")
         since = Date()
-        clear = was.isEmpty
+        clear = false
         stands = now
     }
 

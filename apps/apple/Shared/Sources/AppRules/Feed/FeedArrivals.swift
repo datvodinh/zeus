@@ -1,13 +1,18 @@
 /// When the rows of a feed go. For what comes they wait, each where it stands, until it is laid out: a lazy stack makes
 /// room for a row a few frames before it draws it. Then all of them go at once. What only grows or leaves they go for
-/// right away, and a row the stack draws a moment later joins them where they are on their way.
+/// right away. What is drawn while the others are on their way joins them where they are.
 public struct FeedArrivals: Sendable {
     /// What a row does that has another place than it had.
     public enum Answer: Equatable, Sendable {
-        /// It goes, as if it had been on its way for so long.
-        case goes(FeedRide, seconds: Double)
+        case goes(FeedRide)
         /// It waits for the others. When all are there they go in the next turn, or else `patience` later at the latest.
         case waits(all: Bool)
+    }
+
+    /// What the rows are on their way for, and for how long.
+    public struct Going: Equatable, Sendable {
+        public let ride: FeedRide
+        public let seconds: Double
     }
 
     private struct Row {
@@ -15,16 +20,18 @@ public struct FeedArrivals: Sendable {
         let now: FeedRide.Place
     }
 
-    private struct Going {
-        let ride: FeedRide
-        let began: Double
-        let top: Double
+    private struct Began {
+        var ride: FeedRide
+        let at: Double
+        /// The rows that went each for itself, none when they went together. The uppermost says what for.
+        var rows: Set<String> = []
+        var top = 0.0
     }
 
     /// How long the rows wait for one that is not laid out, in seconds.
     public static let patience = 0.12
-    /// How long after the others a row may still join them. A lazy stack takes a few frames.
-    private static let joins = 0.25
+    /// After this long the rows have arrived, whatever they went for.
+    private static let arrives = 0.6
     private static let turn = 0.008
 
     private var seen: Set<String>?
@@ -33,7 +40,7 @@ public struct FeedArrivals: Sendable {
     /// What the others went without.
     private var late: Set<String> = []
     private var held: [String: Row] = [:]
-    private var going: Going?
+    private var going: [Began] = []
     private let gap: Double
 
     /// `gap` is what lies between two rows.
@@ -49,15 +56,17 @@ public struct FeedArrivals: Sendable {
         awaited = ids.reversed().prefix { isNew($0) || held[$0] != nil && awaited.contains($0) }.filter { !late.contains($0) }
     }
 
+    /// A row is gone, and new when it comes back.
+    public mutating func leaves(_ id: String) { seen?.remove(id) }
+
     /// A row that came shows at its place, and nothing goes for it.
     public mutating func shows(_ id: String) {
         seen?.insert(id)
         awaited.removeAll { $0 == id }
     }
 
-    /// What the rows are on their way for, and since when.
-    public func joined(at time: Double) -> (ride: FeedRide, seconds: Double)? {
-        going.flatMap { time - $0.began < Self.joins ? ($0.ride, time - $0.began) : nil }
+    public func joined(at time: Double) -> [Going] {
+        going.filter { time - $0.at < Self.arrives }.map { Going(ride: $0.ride, seconds: time - $0.at) }
     }
 
     /// A row has another place than it had, or its first one as it comes.
@@ -67,10 +76,9 @@ public struct FeedArrivals: Sendable {
         if was == nil { seen?.insert(id) }
         if awaited.isEmpty, let was {
             let ride = FeedRide(stood: [(was: was, now: now)], gap: gap, page: page)
-            if going.map({ now.below >= $0.top || time - $0.began > Self.turn }) ?? true { going = Going(ride: ride, began: time, top: now.below) }
-            return .goes(ride, seconds: 0)
+            goes(id, ride, top: now.below, at: time)
+            return .goes(ride)
         }
-        if awaited.isEmpty, let (ride, seconds) = joined(at: time) { return .goes(ride, seconds: seconds) }
         held[id] = Row(was: held[id]?.was ?? was, now: now)
         return .waits(all: was == nil && isWhole(page))
     }
@@ -84,15 +92,29 @@ public struct FeedArrivals: Sendable {
         return true
     }
 
-    /// Those that waited go now, all the same way.
+    /// Those that waited go now, all the same way. Nil when the others went without them: they only join.
     public mutating func go(page: Double, at time: Double) -> FeedRide? {
-        guard !held.isEmpty else { return nil }
         let rows = held.values
+        let stood = rows.compactMap { row in row.was.map { (was: $0, now: row.now) } }
+        let alone = awaited.isEmpty && stood.isEmpty
         late.formUnion(awaited.filter { held[$0] == nil })
         (held, awaited) = ([:], [])
-        let stood = rows.compactMap { row in row.was.map { (was: $0, now: row.now) } }
+        guard !alone || joined(at: time).isEmpty else { return nil }
         let ride = FeedRide(stood: stood, came: rows.filter { $0.was == nil }.map(\.now), gap: gap, page: page)
-        going = Going(ride: ride, began: time, top: rows.map(\.now.below).max() ?? 0)
+        begins(Began(ride: ride, at: time))
         return ride
+    }
+
+    private mutating func goes(_ id: String, _ ride: FeedRide, top: Double, at time: Double) {
+        guard let last = going.last, !last.rows.isEmpty, !last.rows.contains(id), time - last.at <= Self.turn else {
+            begins(Began(ride: ride, at: time, rows: [id], top: top))
+            return
+        }
+        going[going.count - 1].rows.insert(id)
+        if top > last.top { (going[going.count - 1].ride, going[going.count - 1].top) = (ride, top) }
+    }
+
+    private mutating func begins(_ one: Began) {
+        going = one.ride.leaps ? [] : going.filter { one.at - $0.at < Self.arrives } + [one]
     }
 }

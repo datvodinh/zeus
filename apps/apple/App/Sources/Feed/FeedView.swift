@@ -50,8 +50,7 @@ struct FeedView<End: View, Aside: View>: View {
                 if let thread { ChangeRows(t: thread).modifier(StaysPut()) }
                 if endId.isEmpty { end.modifier(StaysPut()) } else { end.modifier(Rides(id: endId, arrivals: arrivals, most: most)).id(endId) }
             }
-            Tail(now: now, look: look, open: hand.map(opened.has) ?? false, onOpen: hand.map { id in { toggle(id) } }) { aside }
-                .modifier(StaysPut())
+            Tail(now: now, look: look, arrivals: arrivals, open: hand.map(opened.has) ?? false, onOpen: hand.map { id in { toggle(id) } }) { aside }
         }
         .environment(opened)
         .environment(\.reading, slim ? .pane : .chat)

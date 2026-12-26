@@ -1,17 +1,56 @@
 import Foundation
 
+#if os(iOS)
+    import UIKit
+#else
+    import AppKit
+#endif
+
 @MainActor
 enum FeedLog {
-    private static let env = ProcessInfo.processInfo.environment
-    static let on = env["FEED_LOG"] != nil
-    private static let tried = env["FEED_TRY"] ?? ""
     private static let began = ContinuousClock.now
 
-    static func tries(_ letter: String) -> Bool { tried.contains(letter) }
-
     static func say(_ words: @autoclosure () -> String) {
-        guard on else { return }
         let ms = Int((ContinuousClock.now - began) / .milliseconds(1))
         FileHandle.standardError.write(Data("[feed \(ms)] \(words())\n".utf8))
     }
+
+    #if os(iOS)
+        private static var watches: [NSKeyValueObservation] = []
+
+        static func watch(_ scroll: UIScrollView) {
+            let says: @MainActor @Sendable (String) -> Void = { [weak scroll] what in
+                guard let scroll else { return }
+                let low = scroll.adjustedContentInset.bottom
+                FeedLog.say("\(what) y \(scroll.contentOffset.y) of \(scroll.contentSize.height) low \(low) high \(scroll.bounds.height)")
+            }
+            watches = [
+                scroll.observe(\.contentOffset) { _, _ in MainActor.assumeIsolated { says("clip") } },
+                scroll.observe(\.contentSize) { _, _ in MainActor.assumeIsolated { says("doc") } },
+            ]
+        }
+    #else
+        static func watch(_ scroll: NSScrollView) {
+            scroll.contentView.postsBoundsChangedNotifications = true
+            scroll.documentView?.postsFrameChangedNotifications = true
+            let says: @MainActor @Sendable (String) -> Void = { [weak scroll] what in
+                guard let scroll else { return }
+                FeedLog.say("\(what) y \(scroll.contentView.bounds.minY) of \(scroll.documentView?.frame.height ?? 0)")
+            }
+            NotificationCenter.default.addObserver(forName: NSView.boundsDidChangeNotification, object: scroll.contentView, queue: nil) { _ in
+                MainActor.assumeIsolated { says("clip") }
+            }
+            NotificationCenter.default.addObserver(forName: NSView.frameDidChangeNotification, object: scroll.documentView, queue: nil) { _ in
+                MainActor.assumeIsolated { says("doc") }
+            }
+            guard ProcessInfo.processInfo.environment["FEED_PAGEUP"] != nil else { return }
+            Task { @MainActor [weak scroll] in
+                for turn in 1...4 {
+                    try? await Task.sleep(for: .seconds(2))
+                    FeedLog.say("page up \(turn)")
+                    scroll?.pageUp(nil)
+                }
+            }
+        }
+    #endif
 }

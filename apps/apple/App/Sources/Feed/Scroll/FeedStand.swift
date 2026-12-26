@@ -12,7 +12,8 @@ final class FeedStand {
     static var gap: CGFloat { Kit.pick(12, pad: 14, mac: 14) }
 
     var near = true
-    var atEnd = true
+    /// At its very end, not only near it.
+    private(set) var ends = true
     var holds = false
     var touched = false
     var settled = 0
@@ -22,12 +23,13 @@ final class FeedStand {
     /// The rows that show only their end until they stand, and how each shows all of itself.
     var whole: [String: () -> Void] = [:]
     var left: CGFloat = 0
-    /// How much of the feed the page shows, down to the message box and up to the top of the screen.
     var page: CGFloat = 0
     var last: String?
     /// Something long takes the rest of its room, above the page where nobody sees it.
     private(set) var fills = false
     private(set) var moving = false
+    /// The page is on a way of its own.
+    private var going = false
     private(set) var sinceOpenMs = 0
     private var laidMs = 0
     private var folds = 0 { didSet { onFold?(folds) } }
@@ -47,9 +49,12 @@ final class FeedStand {
 
     var rests: Bool { FeedLaying.rests(sinceOpenMs: sinceOpenMs, sinceLaidMs: sinceOpenMs - laidMs) }
 
-    var rides: Bool { (!FeedLog.tries("n") || atEnd) && FeedLaying.rides(near: near, moving: moving, still: still, rests: rests) }
+    var rides: Bool { FeedLaying.rides(ends: ends, moving: moving, still: still, rests: rests) }
 
     var follows: Bool { FeedLaying.follows(near: near, moving: moving, still: still, sinceOpenMs: sinceOpenMs) }
+
+    /// The app has just brought a row on screen that you asked for.
+    private var asked: Bool { Date().timeIntervalSince(led) * 1000 < Double(FeedLaying.strayMs) }
 
     private var strays: Bool { FeedLaying.strays(near: near, moving: moving, still: still, touched: touched, left: left) }
 
@@ -100,6 +105,7 @@ final class FeedStand {
     /// Whether something that has just come in shows all of itself only now, because you are about to scroll to it.
     func moves(_ phase: ScrollPhase) -> Bool {
         moving = phase == .tracking || phase == .interacting || phase == .decelerating
+        going = phase == .animating
         if phase == .interacting { touched = true }
         guard moving, !whole.isEmpty else { return false }
         fill()
@@ -115,21 +121,23 @@ final class FeedStand {
     }
 
     /// You go to its end: it opens there once more.
-    func ends() {
-        near = true
+    func goesToItsEnd() {
+        (near, ends) = (true, true)
         touched = false
         led = .distantPast
         opens()
     }
 
     func stands(left: CGFloat, rose: Bool) {
-        self.left = left
-        let rose = rose && sinceOpenMs >= FeedLaying.settleMs
-        if rose { touched = true }
-        let asked = Date().timeIntervalSince(led) * 1000 < Double(FeedLaying.strayMs)
-        near = FeedLaying.stays(near: near, left: left, taken: moving || unfolding || rose || asked)
-        atEnd = left <= 2 || atEnd && !(moving || unfolding || rose || asked)
+        let mistaken = rose && !asked && isAtItsEnd
+        self.left = mistaken ? 0 : left
+        let rose = rose && !mistaken && sinceOpenMs >= FeedLaying.settleMs
+        if mistaken { FeedLog.say("SwiftUI is mistaken: \(left)") }
         if rose { FeedLog.say("rose to \(left)") }
+        if rose { touched = true }
+        let taken = moving || unfolding || rose || asked
+        near = FeedLaying.stays(near: near, left: self.left, taken: taken)
+        ends = FeedLaying.ends(ends, left: self.left, taken: taken)
     }
 
     func returns(_ back: @escaping @MainActor () -> Void) {
@@ -140,6 +148,29 @@ final class FeedStand {
             if !Task.isCancelled, self?.strays == true { FeedLog.say("strays, back"); back() }
         }
     }
+
+    #if os(iOS)
+        private var isAtItsEnd: Bool { false }
+    #else
+        /// Where the page really is. A Mac's SwiftUI is wrong about that for a while when a feed grew twice in two frames.
+        private var isAtItsEnd: Bool { scroll.map { abs(Glide.left(in: $0)) <= 2 } ?? false }
+
+        /// You took it away from its end.
+        func leaves() {
+            FeedLog.say("leaves, rests \(rests)")
+            if rests { ends = false }
+        }
+
+        /// Holds the page at its end once its views are laid out. SwiftUI does so for the first of two changes in two
+        /// frames, and not for the second.
+        func keeps() {
+            guard let scroll, ends, !moving, !going, !still, !asked, !isAtItsEnd else { return }
+            let clip = scroll.contentView
+            FeedLog.say("keeps by \(Glide.left(in: scroll))")
+            clip.scroll(to: NSPoint(x: clip.bounds.minX, y: clip.bounds.minY + Glide.left(in: scroll)))
+            scroll.reflectScrolledClipView(clip)
+        }
+    #endif
 }
 
 extension EnvironmentValues {
@@ -152,6 +183,8 @@ struct FeedGeometry: Equatable {
     let room: CGFloat
     let low: CGFloat
     let left: CGFloat
+    /// What shows of the feed, down to the message box and up to the top of the screen.
+    let page: CGFloat
 
     init(_ g: ScrollGeometry) {
         high = g.contentSize.height.rounded()
@@ -159,6 +192,7 @@ struct FeedGeometry: Equatable {
         low = g.contentInsets.bottom.rounded()
         room = g.containerSize.height.rounded()
         left = (g.contentSize.height + g.contentInsets.bottom - g.visibleRect.maxY).rounded()
+        page = max(0, g.visibleRect.height - g.contentInsets.bottom).rounded()
     }
 
     func rose(from was: Self) -> Bool {

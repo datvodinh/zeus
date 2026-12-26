@@ -85,6 +85,10 @@ struct FeedLayingTests {
         #expect(!FeedLaying.stays(near: true, left: 900, taken: true))
         #expect(!FeedLaying.stays(near: false, left: 900, taken: false))
         #expect(FeedLaying.stays(near: false, left: 80, taken: true))
+        #expect(FeedLaying.ends(true, left: 101, taken: false))
+        #expect(!FeedLaying.ends(true, left: 3, taken: true))
+        #expect(!FeedLaying.ends(false, left: 3, taken: false))
+        #expect(FeedLaying.ends(false, left: 2, taken: true))
     }
 
     @Test func theArrowWantsMostOfAScreenAndNeverLessThan240() {
@@ -115,11 +119,11 @@ struct FeedLayingTests {
     }
 
     @Test func rowsSlideOnlyInAFeedAtRestOnItsEnd() {
-        #expect(FeedLaying.rides(near: true, moving: false, still: false, rests: true))
-        #expect(!FeedLaying.rides(near: false, moving: false, still: false, rests: true))
-        #expect(!FeedLaying.rides(near: true, moving: true, still: false, rests: true))
-        #expect(!FeedLaying.rides(near: true, moving: false, still: true, rests: true))
-        #expect(!FeedLaying.rides(near: true, moving: false, still: false, rests: false))
+        #expect(FeedLaying.rides(ends: true, moving: false, still: false, rests: true))
+        #expect(!FeedLaying.rides(ends: false, moving: false, still: false, rests: true))
+        #expect(!FeedLaying.rides(ends: true, moving: true, still: false, rests: true))
+        #expect(!FeedLaying.rides(ends: true, moving: false, still: true, rests: true))
+        #expect(!FeedLaying.rides(ends: true, moving: false, still: false, rests: false))
     }
 
     @Test func theKeyboardTakesAFeedAlongOnlyFromItsEnd() {

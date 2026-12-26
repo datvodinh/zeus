@@ -56,6 +56,11 @@ public enum FeedLaying {
         Self.near(left: left) || near && !taken
     }
 
+    /// The same for its very end: a feed that got there is there to a point or two.
+    public static func ends(_ was: Bool, left: Double, taken: Bool) -> Bool {
+        left <= 2 || was && !taken
+    }
+
     /// How long a feed rests away from its end before it goes back there by itself: longer than any movement of ours.
     public static let strayMs = 600
 
@@ -88,10 +93,10 @@ public enum FeedLaying {
         sinceOpenMs >= settleMs || sinceOpenMs >= restsMs && sinceLaidMs >= laidMs
     }
 
-    /// Whether rows slide to their new place when something is added at the end: only while the feed stands there at
-    /// rest, and not while it unfolds a row or changes its width.
-    public static func rides(near: Bool, moving: Bool, still: Bool, rests: Bool) -> Bool {
-        near && !moving && !still && rests
+    /// Whether rows slide to their new place when something is added at the end: only while the feed `ends` there, at
+    /// rest, and not while it unfolds a row or changes its width. A little above its end the page itself goes there.
+    public static func rides(ends: Bool, moving: Bool, still: Bool, rests: Bool) -> Bool {
+        ends && !moving && !still && rests
     }
 
     /// Whether the feed goes along with the box and the keyboard under it. As it opens they only find their places.

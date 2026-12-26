@@ -5,14 +5,22 @@ import SwiftUI
 /// The rows of a feed that go together (`FeedArrivals`), and how each of them starts.
 @MainActor
 final class Arrivals {
-    typealias Goes = (FeedRide, Animation) -> Void
+    struct Start {
+        let ride: FeedRide
+        let animation: Animation
+    }
+
+    typealias Goes = ([Start]) -> Void
 
     private var rule = FeedArrivals(gap: FeedStand.gap)
-    private var held: [String: Goes] = [:]
+    private var held: [String: (new: Bool, goes: Goes)] = [:]
     private var waits: Task<Void, Never>?
     private let began = ContinuousClock.now
 
     private var time: Double { (ContinuousClock.now - began) / .seconds(1) }
+
+    /// All that the rows are on their way for. What is drawn only now goes for that too, from where it would be by now.
+    var joined: [Start] { rule.joined(at: time).map { Start(ride: $0.ride, animation: animation($0.ride, for: $0.seconds)) } }
 
     func open(_ ids: [String]) { rule.open(ids) }
 
@@ -20,21 +28,19 @@ final class Arrivals {
 
     func draws(_ ids: [String]) { rule.draws(ids) }
 
-    func shows(_ id: String) { rule.shows(id) }
+    func leaves(_ id: String) { rule.leaves(id) }
 
-    /// The way of a row that a lazy stack draws while the others are on theirs.
-    var joined: (FeedRide, Animation)? { rule.joined(at: time).map { ($0.ride, animation($0.ride, for: $0.seconds)) } }
+    func shows(_ id: String) { rule.shows(id) }
 
     func moves(_ id: String, _ was: FeedRide.Place?, _ now: FeedRide.Place, page: Double, goes: @escaping Goes) {
         switch rule.moves(id, was, now, page: page, at: time) {
-        case .goes(let ride, let seconds): goes(ride, animation(ride, for: seconds))
+        case .goes(let ride): goes([Start(ride: ride, animation: animation(ride))])
         case .waits(let all):
-            held[id] = goes
+            held[id] = (was == nil, goes)
             guard all || waits == nil else { return }
             waits?.cancel()
             waits = Task {
                 if !all { try? await Task.sleep(for: .seconds(FeedArrivals.patience)) }
-                if all, FeedLog.tries("d") { try? await Task.sleep(for: .milliseconds(4)) }
                 if !Task.isCancelled { go(page) }
             }
         }
@@ -42,10 +48,10 @@ final class Arrivals {
 
     private func go(_ page: Double) {
         FeedLog.say("go, \(held.count) rows, page \(page)")
-        let rows = held.values
+        let (rows, before) = (held.values, joined)
         (held, waits) = ([:], nil)
-        guard let ride = rule.go(page: page, at: time) else { return }
-        for goes in rows { goes(ride, animation(ride)) }
+        let start = rule.go(page: page, at: time).map { [Start(ride: $0, animation: animation($0))] } ?? []
+        for row in rows { row.goes(row.new ? before + start : start) }
     }
 
     private func animation(_ ride: FeedRide, for seconds: Double = 0) -> Animation { .going(ride.long ? .page : .settle, for: seconds) }
