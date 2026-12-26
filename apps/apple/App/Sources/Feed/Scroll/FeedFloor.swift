@@ -41,6 +41,5 @@ struct FeedFloor: View {
     private func turns(_ page: CGFloat, rests: Bool) {
         let now = FeedLaying.least(was: least, page: page, keyboard: Keyboard.high, rests: rests)
         if now != least { least = now }
-        stand.least = now
     }
 }

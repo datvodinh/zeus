@@ -40,7 +40,7 @@ func (s *Service) dismissQuestion(ctx context.Context, who who.Identity, q *pb.Q
 			return err
 		}
 	}
-	over, err := s.settle(ctx, who, q, hears, step)
+	over, err := s.settle(ctx, who, q, hears, step, nil)
 	if err != nil {
 		return err
 	}

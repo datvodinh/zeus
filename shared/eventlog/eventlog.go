@@ -18,6 +18,7 @@ import (
 	"example.com/app/shared/common/ids"
 	"example.com/app/shared/common/text"
 	"example.com/app/shared/db/gen/store"
+	"example.com/app/shared/db/patient"
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
@@ -35,7 +36,7 @@ const (
 
 // Log is the event log.
 type Log struct {
-	pool  *pgxpool.Pool
+	pool  patient.Reads
 	mu    sync.Mutex
 	locks map[string]*sync.Mutex
 	smu   sync.RWMutex
@@ -60,7 +61,7 @@ func NewSub(n int) *Sub {
 
 // New returns a log over the pool.
 func New(pool *pgxpool.Pool) *Log {
-	return &Log{pool: pool, locks: map[string]*sync.Mutex{}, subs: map[string]map[*Sub]struct{}{}}
+	return &Log{pool: patient.New(pool), locks: map[string]*sync.Mutex{}, subs: map[string]map[*Sub]struct{}{}}
 }
 
 func (l *Log) lock(stream string) *sync.Mutex {

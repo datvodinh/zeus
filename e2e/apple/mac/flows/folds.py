@@ -24,6 +24,9 @@ def steps(count):
 WORKER = {"rules": [
     {"match": ["start: short"], "steps": [*steps(3), {"text": "Read all three."}]},
     {"match": ["start: tall"], "steps": [{"text": "\n\n".join(PART.format(i) for i in range(1, 15))}, *steps(7), {"text": "That is all of it."}]},
+    {"match": ["start: many"], "steps": [
+        *(one for i in range(1, 16) for one in ({"text": f"I am done with part {i} and go on."}, *steps(1))),
+        {"text": "Now the whole of it."}, *steps(5), {"tool": "Bash", "input": {"command": "sleep 900", "description": "Run every test"}}]},
     {"match": ["start: run"], "steps": [
         {"text": "I look at the export first."}, *steps(5), {"tool": "Bash", "input": {"command": "sleep 900", "description": "Run every test"}}]}]}
 
@@ -34,74 +37,69 @@ def folds(_):
     if not HOSTED:
         note("no film is taken on a Mac that belongs to someone")
         return
-    return answers()
+    asks()
+    return
     broker = Broker()
     try:
         broker.onboarded()
         project = broker.project("Billing web", "cap.sky")
         broker.coordinator(json.dumps(COORDINATOR))
         broker.machine("linux-02", json.dumps(WORKER))
-        for name in ("short", "tall", "run"):
+        for name in ("short", "tall", "run", "many"):
             broker.say(project, f"start: {name}")
-        until("the threads", 60, lambda: len(broker.threads(project)) == 3)
+        until("the threads", 60, lambda: len(broker.threads(project)) == 4)
         time.sleep(20)
-        for more, extra in (("", {}), ("lands", {"FILM_LANDS": "1"})):
-            with App(broker, **extra) as app:
-                app.click("project-row", "Billing web", 60)
-                line, down = ("calls-line", ""), lambda: wheel(app, 10, -900, 0.85)
-                for name, presses in (("short", [line] * 3), ("tall", [line, line, line, down, line]), ("run", [("tail", "")] * 2)):
-                    board(f"folds {name}", lambda name=name, presses=presses: opens(app, name, presses, more))
+        with App(broker) as app:
+            app.click("project-row", "Billing web", 60)
+            line, down = ("calls-line", ""), lambda: wheel(app, 10, -900, 0.85)
+            for name, presses in (("many", [("tail", "")] * 4), ("tall", [line] * 2), ("run", [("tail", "")] * 2)):
+                board(f"folds {name}", lambda name=name, presses=presses: opens(app, name, presses))
     finally:
         broker.stop()
+    asks()
 
 
-def opens(app, name, presses, more):
+def opens(app, name, presses):
     if not app.matches("thread-card"):
         app.click("pane-back" if app.matches("pane-back") else "open-threads")
     app.click("thread-card", f"start: {name}")
     app.see(presses[0][0], 20)
     time.sleep(2)
-    film(app, f"folds-{name}{more}", 4 + 2 * len(presses), *presses)
+    film(app, f"folds-{name}", 4 + 2 * len(presses), *presses)
 
 
-def lines(count):
-    return "\n\n".join(f"Line {i} of the answer: it says what was found and where." for i in range(1, count + 1))
-
-
-ANSWERS = {"rules": [
-    *({"match": [ask], "steps": [{"sleep_ms": 1500}, {"text": lines(count)}, {"sleep_ms": 2500}]}
-      for ask, count in (("nine lines", 6), ("a whole page", 20), ("many pages", 60))),
-    {"match": ["Note"], "steps": [{"sleep_ms": 1}]},
+ASKS = {"rules": [
+    {"match": ["chat.message", "which"],
+     "steps": [{"mcp": "request_decision", "args": {"question": "Which Stripe account is canonical for refunds?",
+                                                    "options": ["acct_1Nx", "acct_9Qa"], "recommended": 0}}]},
+    {"match": ["decision.answered"], "steps": [{"mcp": "post_message", "args": {"text": "Using {{env.text}}."}}]},
     {"match": ["New event"], "steps": [{"sleep_ms": 1}]}]}
 
 
-def answers():
+def asks():
     broker = Broker()
     try:
         broker.onboarded()
-        broker.coordinator(json.dumps(ANSWERS))
+        broker.coordinator(json.dumps(ASKS))
         chats = {}
-        for way in ("cap", "full", "page"):
-            for name, count in ((f"Few notes {way}", 5), (f"Many notes {way}", 28)):
-                chats[name] = broker.project(name, "cap.sky")
-                for i in range(1, count + 1):
-                    broker.say(chats[name], f"Note {i}: the refund export needs the charge id, the credit note and the amount.")
+        for name, count in (("Few notes", 5), ("Many notes", 30)):
+            chats[name] = broker.project(name, "cap.sky")
+            for i in range(1, count + 1):
+                broker.say(chats[name], f"Note {i}: the refund export needs the charge id, the credit note and the amount.")
         time.sleep(5)
-        for way in ("cap", "full", "page"):
-            with App(broker, FILM_RIDES=way) as app:
-                for name in (f"Few notes {way}", f"Many notes {way}"):
-                    board(f"answers {name}", lambda name=name: comes(app, broker, chats[name], name))
+        with App(broker) as app:
+            for name in ("Many notes", "Few notes"):
+                board(f"asks {name}", lambda name=name: answers(app, broker, chats[name], name))
     finally:
         broker.stop()
 
 
-def comes(app, broker, chat, name):
+def answers(app, broker, chat, name):
     app.click("project-row", name, 60)
     app.see("composer", 20)
     time.sleep(3)
-
-    def asks(words):
-        broker.say(chat, f"Tell me in {words}.")
-        time.sleep(5.5)
-
-    film(app, "answers-" + name.replace(" ", ""), 22, *(lambda words=words: asks(words) for words in ("nine lines", "a whole page", "many pages")))
+    broker.say(chat, "Tell me which account is the one for refunds.")
+    app.see("question-option", 30)
+    time.sleep(2)
+    pick, undo = ("question-option", "acct_9Qa"), ("question-undo", "")
+    film(app, "ask" + name.replace(" ", ""), 16, pick, lambda: time.sleep(1.5), undo, lambda: time.sleep(1.5), pick, lambda: time.sleep(3))

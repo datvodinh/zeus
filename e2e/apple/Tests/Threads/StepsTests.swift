@@ -12,6 +12,13 @@ final class StepsTests: AppCase {
           {"text":"Read both."}]}]}
         """#
 
+    private static let many: String = {
+        let read = #"{"tool":"Read","input":{"file_path":"README.md"}}"#
+        let parts = (1...14).map { #"{"text":"I am done with part \#($0) and go on."},"# + read }.joined(separator: ",")
+        let runs = #"{"tool":"Bash","input":{"command":"sleep 900","description":"Run every test"}}"#
+        return #"{"rules":[{"match":["start:"],"steps":[\#(parts),{"text":"Now all of it."},\#(read),\#(read),\#(runs)]}]}"#
+    }()
+
     func testStepsOfOneKindAreOneRowThatOpensOntoThem() async throws {
         try XCTSkipIf(wide)
         _ = try await broker.project("Billing web")
@@ -38,18 +45,52 @@ final class StepsTests: AppCase {
     /// A thread that fits on the page stands at its end, so what is above the steps makes room for them. The app's probe
     /// (DEBUG) counts the places it stands in on the way: a thread that jumps there has none.
     private func opensByGliding() async throws {
-        let (end, last) = (said("Read both."), noted("fold").count)
+        let end = said("Read both.")
         let stood = end.frame.maxY
-        for (turn, what) in ["the steps open", "the steps close", "the steps open again"].enumerated() {
-            tap("calls-line")
-            try await eventually("the app's probe noted how \(what)", 10) { self.noted("fold").count > last + turn }
-            let at = (noted("fold").last ?? "").split(separator: " ").compactMap { Int($0) }
-            XCTAssertEqual(at.count, 4, "the probe said \(noted("fold"))")
-            guard at.count == 4 else { return }
-            XCTAssertGreaterThan(abs(at[2] - at[1]), 40, "\(what), and what is above did not move")
-            XCTAssertGreaterThanOrEqual(at[3], 2, "\(what), and what is above jumped from \(at[1]) to \(at[2])")
+        for what in ["the steps open", "the steps close", "the steps open again"] {
+            guard let way = try await folds("calls-line", what) else { return }
+            XCTAssertGreaterThan(abs(way.to - way.from), 40, "\(what), and what is above did not move")
+            XCTAssertGreaterThanOrEqual(way.between, 2, "\(what), and what is above jumped from \(way.from) to \(way.to)")
             XCTAssertEqual(end.frame.maxY, stood, accuracy: 2, "\(what), and what is under it moved")
         }
+    }
+
+    /// Presses a line that opens steps. From where to where the top of the feed goes, and in how many places between.
+    private func folds(_ id: String, _ what: String) async throws -> (from: Int, to: Int, between: Int)? {
+        let last = noted("fold").count
+        tap(id)
+        try await eventually("the app's probe noted how \(what)", 10) { self.noted("fold").count > last }
+        let at = (noted("fold").last ?? "").split(separator: " ").compactMap { Int($0) }
+        XCTAssertEqual(at.count, 4, "the probe said \(noted("fold"))")
+        return at.count == 4 ? (at[1], at[2], at[3]) : nil
+    }
+
+    /// In a thread longer than the page Mochi's line opens the steps above it and stays where it is: the page has its new
+    /// height at once and only its rows move. They do from the first time on, though a thread as long as this one lays out
+    /// its rows as you scroll.
+    func testMochisLineOpensTheStepsOfALongThread() async throws {
+        try XCTSkipIf(wide)
+        _ = try await broker.project("Billing web")
+        try await broker.coordinator(Scenarios.coordinator)
+        try await broker.machine("linux-02", scenario: Self.many)
+        try await launch()
+        openChat("Billing web")
+        send("start: read them")
+        openThread(el("thread-chip"))
+        see(said("Now all of it."), 90)
+        leave()
+        openThread(el("thread-chip"))
+        let line = el("tail")
+        settled(line)
+        try await Task.sleep(for: .seconds(2))
+        let (stood, leapt) = (line.frame.maxY, noted("leapt").count)
+        for what in ["the steps open", "the steps close"] {
+            guard let way = try await folds("tail", what) else { return }
+            XCTAssertGreaterThan(abs(way.to - way.from), 40, "\(what), and the page did not make room")
+            XCTAssertEqual(way.between, 0, "\(what), and the page went from \(way.from) to \(way.to) beside its rows")
+            XCTAssertEqual(line.frame.maxY, stood, accuracy: 2, "\(what), and the line moved")
+        }
+        XCTAssertEqual(noted("leapt").count, leapt, "rows jumped to their place: \(noted("leapt"))")
     }
 
     func testTappingAStepOpensTheScreenAsItWasInItsRow() async throws {

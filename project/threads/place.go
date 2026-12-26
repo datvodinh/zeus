@@ -2,10 +2,12 @@ package threads
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"example.com/app/project/agents"
@@ -29,15 +31,19 @@ func (s *Hub) Place(ctx context.Context, t store.Thread, avoid []string) {
 
 // place is Place for who has the thread alone.
 func (s *Hub) place(ctx context.Context, t store.Thread, avoid []string) {
-	if _, err := s.q.ActiveRunForThread(ctx, t.ID); err == nil {
+	_, err := s.q.ActiveRunForThread(ctx, t.ID)
+	if err == nil {
+		return
+	}
+	var cands []placement.Machine
+	if errors.Is(err, pgx.ErrNoRows) {
+		cands, err = s.Candidates(ctx)
+	}
+	if err != nil {
+		s.logger.Error("place a thread", "thread", t.ID, "err", err)
 		return
 	}
 	needs := NeedsFromJSON(t.Needs)
-	cands, err := s.Candidates(ctx)
-	if err != nil {
-		s.logger.Error("candidates", "err", err)
-		return
-	}
 	prefer := needs.Prefer
 	// Resuming on the same machine keeps the harness session.
 	if prev, err := s.q.LastRunForThread(ctx, t.ID); err == nil && prev.MachineID.Valid {
@@ -60,7 +66,11 @@ func (s *Hub) place(ctx context.Context, t store.Thread, avoid []string) {
 	if t.Harness == "script" {
 		req.Available = append(req.Available, "script")
 	}
-	d, state := s.placeAllowed(ctx, t, needs, req, cands)
+	d, state, err := s.placeAllowed(ctx, t, req, cands)
+	if err != nil {
+		s.logger.Error("place a thread on what its project may use", "thread", t.ID, "err", err)
+		return
+	}
 	if d.Paused {
 		if t.State == state && t.Reason == d.Reason && t.Fix == d.Fix {
 			return
@@ -107,12 +117,20 @@ const WaitsForMachine = "Waiting for you to allow "
 // placeAllowed places a thread on the machines its project may use (docs/product/infrastructure/placement.md).
 // When none fits and another machine would, it asks you for that one and the thread waits (needs_you). A schedule's
 // thread never asks and a machine you refused is not asked for again: both pause with the reason.
-func (s *Hub) placeAllowed(ctx context.Context, t store.Thread, needs *pb.Needs, req placement.Request, cands []placement.Machine) (placement.Decision, string) {
-	pr, err := s.q.GetProject(ctx, t.ProjectID)
+func (s *Hub) placeAllowed(ctx context.Context, t store.Thread, req placement.Request, cands []placement.Machine) (placement.Decision, string, error) {
+	// What you allow is stored with your answer, so that who sees the answer first finds it with the thread or the project.
+	asks, err := s.Inbox.MachineAsks(ctx, t.ProjectID)
 	if err != nil {
-		return placement.Place(req, nil), "paused"
+		return placement.Decision{}, "", err
 	}
-	allowed := slices.Concat(pr.Machines, needs.Granted, []string{pr.CoordinatorMachine})
+	pr, err := s.q.GetProject(ctx, t.ProjectID)
+	if err == nil {
+		t, err = s.q.GetThread(ctx, t.ID)
+	}
+	if err != nil {
+		return placement.Decision{}, "", err
+	}
+	allowed := slices.Concat(pr.Machines, NeedsFromJSON(t.Needs).Granted, []string{pr.CoordinatorMachine})
 	var in, out []placement.Machine
 	for _, m := range cands {
 		if m.Role == "capability" || slices.Contains(allowed, m.ID) {
@@ -122,83 +140,72 @@ func (s *Hub) placeAllowed(ctx context.Context, t store.Thread, needs *pb.Needs,
 		}
 	}
 	if d := placement.Place(req, in); !d.Paused {
-		return d, ""
+		return d, "", nil
 	}
 	// An Allow Once given before any thread was named goes to the first thread it fits.
-	if once := s.Inbox.OnceUnused(ctx, pr.ID); len(once) > 0 {
+	if once := asks.Once(); len(once) > 0 {
 		free := slices.DeleteFunc(slices.Clone(out), func(m placement.Machine) bool { return !slices.Contains(once, m.ID) })
-		if d := placement.Place(req, free); !d.Paused && s.Inbox.UseOnce(ctx, pr.ID, d.Machine, t.ID) {
-			s.AllowOnce(ctx, t.ID, d.Machine)
-			return d, ""
+		if d := placement.Place(req, free); !d.Paused {
+			if has, err := s.Inbox.UseOnce(ctx, pr.ID, d.Machine, t.ID); has || err != nil {
+				return d, "", err
+			}
 		}
 	}
 	ask := slices.DeleteFunc(slices.Clone(out), func(m placement.Machine) bool {
-		no, _ := s.Inbox.MachineRefused(ctx, pr.ID, m.ID)
+		no, _ := asks.Refused(m.ID)
 		return no
 	})
 	name := func(d placement.Decision) string {
 		i := slices.IndexFunc(out, func(m placement.Machine) bool { return m.ID == d.Machine })
 		return out[i].Name
 	}
-	refused := func(machine string) (placement.Decision, string) {
-		return placement.Decision{Paused: true, Reason: "You did not allow " + machine + " for this project", Fix: "Allow it in the project's settings"}, "paused"
+	pause := func(reason string) (placement.Decision, string, error) {
+		return placement.Decision{Paused: true, Reason: reason, Fix: "Allow it in the project's settings"}, "paused", nil
 	}
-	d, mine := placement.Place(req, ask), s.Inbox.RefusedTo(ctx, pr.ID, t.ID)
+	d, mine := placement.Place(req, ask), asks.RefusedTo(t.ID)
 	switch no := placement.Place(req, out); {
 	case no.Paused:
-		return placement.Place(req, cands), "paused"
+		return placement.Place(req, cands), "paused", nil
 	case mine != "":
-		return refused(mine)
+		return pause("You did not allow " + mine + " for this project")
 	case d.Paused:
-		return refused(name(no))
+		return pause("You did not allow " + name(no) + " for this project")
 	}
-	if _, err := s.q.ScheduleRunByThread(ctx, pgval.PText(t.ID)); err == nil || t.Harness == "script" {
-		return placement.Decision{Paused: true, Reason: name(d) + " is not allowed for this project", Fix: "Allow it in the project's settings"}, "paused"
+	_, err = s.q.ScheduleRunByThread(ctx, pgval.PText(t.ID))
+	switch {
+	case err == nil, t.Harness == "script":
+		return pause(name(d) + " is not allowed for this project")
+	case !errors.Is(err, pgx.ErrNoRows):
+		return placement.Decision{}, "", err
 	}
-	if !s.Inbox.MachineAsked(ctx, pr.ID, d.Machine) {
-		m, _ := s.q.GetMachine(ctx, d.Machine)
-		if _, err := s.Inbox.AskMachines(ctx, pr.ID, t.ID, "policy", []store.Machine{m}); err != nil {
-			s.logger.Error("ask for a machine", "thread", t.ID, "machine", m.ID, "err", err)
+	if !asks.Open(d.Machine) {
+		m, err := s.q.GetMachine(ctx, d.Machine)
+		if err == nil {
+			_, err = s.Inbox.AskMachines(ctx, pr.ID, t.ID, "policy", []store.Machine{m})
+		}
+		if err != nil {
+			return placement.Decision{}, "", err
 		}
 	}
-	return placement.Decision{Paused: true, Reason: WaitsForMachine + name(d), Fix: "Answer in the Inbox"}, "needs_you"
+	return placement.Decision{Paused: true, Reason: WaitsForMachine + name(d), Fix: "Answer in the Inbox"}, "needs_you", nil
 }
 
-// AllowOnce lets a thread use a machine until it is resolved.
-func (s *Hub) AllowOnce(ctx context.Context, thread, machine string) {
-	t, err := s.q.GetThread(ctx, thread)
-	if err != nil {
-		return
-	}
-	if n := NeedsFromJSON(t.Needs); !slices.Contains(n.Granted, machine) {
-		n.Granted = append(n.Granted, machine)
-		s.setNeeds(ctx, t.ID, n)
-	}
-}
-
-func (s *Hub) setNeeds(ctx context.Context, thread string, n *pb.Needs) {
-	b, _ := jsonOut.Marshal(n)
-	if _, err := s.pool.Exec(ctx, `UPDATE threads SET needs = $2 WHERE id = $1`, thread, b); err != nil {
-		s.logger.Error("thread needs", "thread", thread, "err", err)
-	}
-}
-
-// EndAccess takes machines back from a project: always left its list, once lose every Allow Once. A thread running
-// on a machine it may no longer use stops there and moves to one it may use, or waits for one.
-func (s *Hub) EndAccess(ctx context.Context, project string, always, once []string) {
-	s.Inbox.DropOnce(ctx, project, once)
+// EndAccess takes machines back from a project, and every Allow Once of them. A thread running on a machine it may no
+// longer use stops there and moves to one it may use, or waits for one.
+func (s *Hub) EndAccess(ctx context.Context, project string, machines []string) {
+	s.Inbox.DropOnce(ctx, project, machines)
 	ts, _ := s.q.ListThreadsByState(ctx, []string{"working", "needs_you", "review_ready", "paused", "failed"})
 	for _, t := range ts {
 		if t.ProjectID == project {
-			s.endAccess(ctx, t.ID, always, once)
+			s.endAccess(ctx, t.ID, machines)
 		}
 	}
 }
 
-func (s *Hub) endAccess(ctx context.Context, thread string, always, once []string) {
+func (s *Hub) endAccess(ctx context.Context, thread string, machines []string) {
 	free := s.alone(thread)
 	defer free()
-	t, err := s.q.GetThread(ctx, thread)
+	t, err := s.q.EndThreadMachines(ctx, store.EndThreadMachinesParams{ID: thread, Machines: machines})
 	if err != nil {
 		return
 	}
@@ -206,14 +213,9 @@ func (s *Hub) endAccess(ctx context.Context, thread string, always, once []strin
 	if err != nil {
 		return
 	}
-	n := NeedsFromJSON(t.Needs)
-	if kept := slices.DeleteFunc(slices.Clone(n.Granted), func(m string) bool { return slices.Contains(once, m) }); len(kept) != len(n.Granted) {
-		n.Granted = kept
-		s.setNeeds(ctx, t.ID, n)
-	}
 	r, err := s.q.ActiveRunForThread(ctx, t.ID)
 	on := pgval.Text(r.MachineID)
-	if err != nil || !slices.Contains(slices.Concat(always, once), on) || slices.Contains(slices.Concat(pr.Machines, n.Granted, []string{pr.CoordinatorMachine}), on) {
+	if err != nil || !slices.Contains(machines, on) || slices.Contains(append(pr.Machines, pr.CoordinatorMachine), on) {
 		return
 	}
 	s.move(ctx, r.ID, "you ended its access to "+s.MachineName(ctx, on))
@@ -225,42 +227,19 @@ func (s *Hub) assign(ctx context.Context, run store.Run, t store.Thread) {
 	if d == nil {
 		return
 	}
-	j, err := s.give(ctx, t, run)
+	ra, err := s.assignment(ctx, run, t)
 	if err != nil {
 		s.logger.Error("give a run its agent", "run", run.ID, "err", err)
 	}
-	if j == nil {
+	if err != nil || ra == nil {
 		return // it stays queued
 	}
-	stay := &pb.AgentStay{Lines: j.N, Items: j.Mail}
-	if j.N == 0 {
-		stay.Session = s.session(ctx, run)
-	}
-	pr, _ := s.q.GetProject(ctx, t.ProjectID)
 	if _, err := s.SetRunState(ctx, run.ID, "starting"); err != nil {
 		return
 	}
-	ra := &pb.RunAssigned{
-		Run: RunPB(run, d.Name()), Thread: PB(t), Agent: stay,
-		ProjectInstructions: s.State.Instructions(ctx, pr), Checkpoint: s.Checkpoints.For(ctx, t, run),
-	}
-	// A thread in the project's own repository starts from its integration branch.
-	if repo := strings.ToLower(strings.TrimSuffix(NeedsFromJSON(t.Needs).GetRepo(), ".git")); pr.Repository != "" && repo == pr.Repository {
-		ra.BaseBranch = stategit.IntegrationBranch
-	}
+	ra.Run = RunPB(run, d.Name())
 	if run.Harness != "script" && NeedsFromJSON(t.Needs).GetKind() == "computer" {
 		ra.Desktop = s.Desktops.LendHost(ctx, pgval.Text(run.MachineID), run.ID)
-	}
-	if run.Harness == "script" {
-		sc := s.Schedules.OfThread(ctx, t.ID)
-		ra.TimeoutS = sc.TimeoutS
-		if m, err := s.q.GetMachine(ctx, pgval.Text(run.MachineID)); err == nil {
-			f := computers.FactsOf(m)
-			ra.Sandbox = sc.Runtime == "sandbox" || (sc.Runtime == "" && f.Sandbox)
-			if !ra.Sandbox && !f.HostScripts {
-				ra.Sandbox = true
-			}
-		}
 	}
 	ev := &pb.Event{Kind: &pb.Event_RunAssigned{RunAssigned: ra}}
 	if err := d.Conn.Push(ctx, ev); err != nil {
@@ -268,14 +247,54 @@ func (s *Hub) assign(ctx context.Context, run store.Run, t store.Thread) {
 	}
 }
 
+// assignment is all that a run begins with. There is none while another computer may still bring what its agent did last.
+func (s *Hub) assignment(ctx context.Context, run store.Run, t store.Thread) (*pb.RunAssigned, error) {
+	pr, err := s.q.GetProject(ctx, t.ProjectID)
+	if err != nil {
+		return nil, err
+	}
+	j, err := s.give(ctx, t, run)
+	if err != nil || j == nil {
+		return nil, err
+	}
+	ra := &pb.RunAssigned{Thread: PB(t), Agent: &pb.AgentStay{Lines: j.N, Items: j.Mail}, ProjectInstructions: s.State.Instructions(ctx, pr)}
+	if j.N == 0 {
+		if ra.Agent.Session, err = s.session(ctx, run); err != nil {
+			return nil, err
+		}
+	}
+	// A thread in the project's own repository starts from its integration branch.
+	if repo := strings.ToLower(strings.TrimSuffix(NeedsFromJSON(t.Needs).GetRepo(), ".git")); pr.Repository != "" && repo == pr.Repository {
+		ra.BaseBranch = stategit.IntegrationBranch
+	}
+	if run.Harness == "script" {
+		if ra.TimeoutS, ra.Sandbox, err = s.script(ctx, run); err != nil {
+			return nil, err
+		}
+	}
+	ra.Checkpoint, err = s.Checkpoints.For(ctx, t, run)
+	return ra, err
+}
+
+// script is how long a script may take, and whether it is kept in the sandbox. It is, unless the machine lets it out.
+func (s *Hub) script(ctx context.Context, run store.Run) (timeout int32, sandbox bool, err error) {
+	sc, err := s.Schedules.OfThread(ctx, run.ThreadID)
+	if err != nil {
+		return 0, true, err
+	}
+	m, err := s.q.GetMachine(ctx, pgval.Text(run.MachineID))
+	f := computers.FactsOf(m)
+	return sc.TimeoutS, sc.Runtime == "sandbox" || sc.Runtime == "" && f.Sandbox || !f.HostScripts, err
+}
+
 // session is the one that knows all that was done in a thread before its agent had a journal. Only the same agent on the
 // same computer can open it.
-func (s *Hub) session(ctx context.Context, run store.Run) string {
+func (s *Hub) session(ctx context.Context, run store.Run) (string, error) {
 	was, err := s.q.LastRunWithSession(ctx, run.ThreadID)
-	if err != nil || was.MachineID != run.MachineID || was.Harness != run.Harness {
-		return ""
+	if errors.Is(err, pgx.ErrNoRows) || err == nil && (was.MachineID != run.MachineID || was.Harness != run.Harness) {
+		return "", nil
 	}
-	return was.NativeSession
+	return was.NativeSession, err
 }
 
 // Candidates are the machines as placement sees them.

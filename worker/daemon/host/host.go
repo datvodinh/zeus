@@ -20,6 +20,7 @@ import (
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db"
 	"example.com/app/shared/db/gen/store"
+	"example.com/app/shared/db/patient"
 	"example.com/app/shared/eventlog"
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/shared/seam/remote"
@@ -45,6 +46,7 @@ type Service struct {
 	side   *side.Side
 	events *eventlog.Log
 	pool   *pgxpool.Pool
+	q      *store.Queries
 	url    string
 	schema int64
 	stop   context.CancelFunc
@@ -113,8 +115,9 @@ func (s *Service) Open(ctx context.Context, url string) (schema int64, err error
 		default:
 		}
 	})
+	q := store.New(patient.New(pool))
 	sd := side.New(side.Config{}.WithDefaults(), side.Deps{
-		Pool: pool, Q: store.New(pool), Log: elog, Blobs: blobs, Assets: s.assets(ctx, c), Online: s.online, Logger: s.log,
+		Pool: pool, Q: q, Log: elog, Blobs: blobs, Assets: s.assets(ctx, c), Online: s.online, Logger: s.log,
 		Leases: c, Logins: c, Credentials: c, Models: c, StepUp: c, GitHub: c, Control: c,
 	})
 	run, stop := context.WithCancel(context.WithoutCancel(ctx))
@@ -123,7 +126,7 @@ func (s *Service) Open(ctx context.Context, url string) (schema int64, err error
 	sd.Start(run)
 	go tick(run, sd)
 	go s.forward(run)
-	s.side, s.pool, s.url, s.events, s.schema, s.stop, s.blobs = sd, pool, url, elog, schema, stop, blobs
+	s.side, s.pool, s.q, s.url, s.events, s.schema, s.stop, s.blobs = sd, pool, q, url, elog, schema, stop, blobs
 	s.log.Info("project side running", "schema", schema)
 	go s.Hello(run)
 	return schema, nil
@@ -184,5 +187,5 @@ func (s *Service) Close() {
 	}
 	s.stop()
 	s.pool.Close()
-	s.side, s.pool = nil, nil
+	s.side, s.pool, s.q = nil, nil, nil
 }

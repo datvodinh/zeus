@@ -17,6 +17,7 @@
 .feed.end {
   min-height: 100%;
   justify-content: flex-end;
+  overflow-y: clip;
 }
 .feed > * {
   flex: none;

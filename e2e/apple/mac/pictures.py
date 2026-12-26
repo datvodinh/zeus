@@ -73,7 +73,7 @@ def main():
         if "first" in asked:
             for look[0] in ("dark", "light"):
                 board(f"first ({look[0]})", first)
-        return 0 if any(OUT.glob("M*.png")) else 1
+        return 0 if any(OUT.glob("M*.png")) or any(OUT.glob("F*.mov")) else 1
     finally:
         (OUT / "notes.txt").write_text("\n".join(notes) + "\n")
 

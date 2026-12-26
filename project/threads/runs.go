@@ -273,6 +273,10 @@ func (s *Hub) finished(ctx context.Context, d *computers.Machine, f *pb.RunFinis
 	if err != nil {
 		return tell, err
 	}
+	waits, err := s.waits(ctx, r)
+	if err != nil {
+		return tell, err
+	}
 	end, failed := runEnd{state: "finished", summary: s.LastAgentText(ctx, r.ThreadID, r.ID)}, f.State == "failed"
 	if failed {
 		end.state = "failed"
@@ -283,7 +287,7 @@ func (s *Hub) finished(ctx context.Context, d *computers.Machine, f *pb.RunFinis
 	s.mu.Unlock()
 	// What the agent has not heard yet starts its next stay. One that failed before it could hear anything is not
 	// tried again by itself.
-	goesOn := again || !rests(t.State) && (!failed || s.Journals.Began(ctx, t.ID, r.ID)) && s.waits(ctx, r)
+	goesOn := again || !rests(t.State) && (!failed || s.Journals.Began(ctx, t.ID, r.ID)) && waits
 	fails := failed && !rests(t.State)
 	ends := !failed && !goesOn && t.InTurn && (t.State == "working" || t.State == "needs_you")
 	var n news

@@ -28,7 +28,8 @@ The buttons in the bars stay where they are in every state.
 
 ## Sending
 
-- While offline your message waits in its bubble, dimmed, and goes out in order when the connection is back.
+- Your message has its full color from its first picture, while it is still on its way.
+- While offline it waits in its bubble, dimmed, and goes out in order when the connection is back.
 - After three refused tries it stays with "Not sent" and Retry; holding it offers Edit and Delete.
 
 ## Undo
@@ -71,7 +72,7 @@ On the Mac and the wide web a pointer gets an answer before it clicks. An iPad h
 | Under the pointer | What shows |
 | --- | --- |
 | A row | It fills with `hover`. The open row is `lens` |
-| A message | React, Reply, Copy and More at its corner once the pointer rests on it, never while the conversation moves under it; they take no room. From then on its words can be selected |
+| A message | React, Reply, Copy and More once the pointer rests on it, never while the conversation moves under it: beside it, or over the upper corner of what can fill the width: an agent's plain words, and an answer in the pane. They take no room. From then on its words can be selected |
 | A button with only an icon | Its name, and its key if it has one, after the system's pause |
 | The edge of the sidebar or the pane | The resize pointer. A double click sets the width back (on the Mac the pane's only) |
 | Right-click | The menu of a hold, at the pointer, while what it is about stays lit |
@@ -145,9 +146,11 @@ A pointer gets each spring a quarter faster.
   box grows to two rows and the end of the conversation rises with it, in one movement. The words keep their distance to
   the box in every frame, in a chat of one line as in one of many screens (`FeedLaying.least`). What has to make room,
   as Mochi over a new chat, gets smaller with the keyboard and is never cut away (`Yields`).
-- **A conversation moves as one page.** A new message slides in from under the box while the others rise to make room
-  (`Rides`), and what is above a message you delete comes down into its place. The button to the end glides there in one
-  movement of 0.46 s, from however far up (`Glide`).
+- **A conversation moves as one page.** A new message slides in from under the box, and the line of what runs with it,
+  while the others rise to make room. What is above a message you delete comes down into its place. An answer comes out
+  from behind the line of what runs, which stands still, and a long one comes in as its last page. All of it starts where
+  it stood and goes the same way at the same time, so no gap opens and nothing lies over anything (`Rides`,
+  `lib/window/rows.ts`). The button to the end glides there in one movement of 0.46 s, from however far up (`Glide`).
 - **Every frame counts.** The iPhone app asks for 120 frames a second where the display has them. Pictures are decoded
   away from the main thread, and Mochi's movement is played by the system from pictures drawn once
   ([mascot.md](../mascot.md)).

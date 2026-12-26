@@ -12,15 +12,14 @@ import (
 const recoveryCount = 8
 
 // issueRecoveryCodes makes the owner's recovery codes, stored hashed; the plain codes are shown once.
-func (a *Auth) issueRecoveryCodes(ctx context.Context, userID string) []string {
-	codes := make([]string, 0, recoveryCount)
-	for range recoveryCount {
+func (a *Auth) issueRecoveryCodes(ctx context.Context, userID string) ([]string, error) {
+	codes, hashes := make([]string, recoveryCount), make([][]byte, recoveryCount)
+	for i := range codes {
 		code := ids.Token(10)
-		code = code[:4] + "-" + code[4:8] + "-" + code[8:12]
-		codes = append(codes, code)
-		_ = a.q.AddRecoveryCode(ctx, store.AddRecoveryCodeParams{UserID: userID, CodeHash: hashToken(code)})
+		codes[i] = code[:4] + "-" + code[4:8] + "-" + code[8:12]
+		hashes[i] = hashToken(codes[i])
 	}
-	return codes
+	return codes, a.q.AddRecoveryCodes(ctx, store.AddRecoveryCodesParams{UserID: userID, CodeHashes: hashes})
 }
 
 // unusedRecoveryCodes is how many of the owner's recovery codes are still unused.
@@ -51,7 +50,12 @@ func (a *Auth) recoveryNew(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "you have recovery codes already", http.StatusConflict)
 		return
 	}
-	writeJSON(w, map[string]any{"ok": true, "recoveryCodes": a.issueRecoveryCodes(ctx, id.UserID)})
+	codes, err := a.issueRecoveryCodes(ctx, id.UserID)
+	if err != nil {
+		httpErr(w, err)
+		return
+	}
+	writeJSON(w, map[string]any{"ok": true, "recoveryCodes": codes})
 }
 
 // ownerLinkRefused is the answer to an owner-link token that is wrong, used, replaced or past its ten minutes.

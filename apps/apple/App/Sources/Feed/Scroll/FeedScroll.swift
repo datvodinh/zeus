@@ -23,6 +23,7 @@ struct FeedScroll<Content: View>: View {
     @State private var room: CGFloat = 0
     @State private var held: Date?
     @State private var opening = 0
+    @State private var looks = 0
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -33,7 +34,6 @@ struct FeedScroll<Content: View>: View {
                 Kit.pointer ? $0.size.height : 0
             } action: {
                 room = $0
-                if Kit.pointer { stand.least = $0 }
             }
             .modifier(TouchClosesKeyboard(alone: false))
             .screen()
@@ -43,12 +43,15 @@ struct FeedScroll<Content: View>: View {
             .defaultScrollAnchor(.bottom, for: .alignment)
             .scrollDismissesKeyboard(.immediately)
             .onScrollPhaseChange { _, now in
-                stand.moves(now)
+                FeedLog.say("phase \(now)")
+                if stand.moves(now), stand.left > 1 { proxy.scrollTo("bottom", anchor: .bottom) }
                 if now == .interacting { held = nil }
             }
             .onScrollGeometryChange(for: FeedGeometry.self) {
                 FeedGeometry($0)
             } action: { was, now in
+                FeedLog.say("geo high \(was.high)>\(now.high) left \(was.left)>\(now.left) low \(was.low)>\(now.low) page \(now.page) near \(stand.near) ends \(stand.ends) touched \(stand.touched) rides \(stand.rides)")
+                stand.page = now.page
                 settle(proxy)
                 if was.wide > 0, was.wide != now.wide { hold() }
                 if held.map({ $0 > Date() }) ?? false {
@@ -70,6 +73,7 @@ struct FeedScroll<Content: View>: View {
             .onScrollGeometryChange(for: Bool.self) { g in
                 FeedLaying.adrift(content: g.contentSize.height, top: g.visibleRect.minY, bottom: g.visibleRect.maxY)
             } action: { _, lost in
+                FeedLog.say("adrift \(lost)")
                 if lost, !stand.moving { proxy.scrollTo("bottom", anchor: .bottom) }
             }
             .onAppear {
@@ -82,17 +86,22 @@ struct FeedScroll<Content: View>: View {
                 settle(proxy)
             }
             .task(id: opening) {
+                var rested = false
                 while stand.sinceOpenMs < FeedLaying.settleMs {
                     try? await Task.sleep(for: .milliseconds(FeedLaying.tickMs))
                     if Task.isCancelled { return }
                     stand.ticks()
                     if FeedLaying.looksMs.contains(stand.sinceOpenMs) { settle(proxy, look: true) }
+                    if stand.rests, !rested, !FeedLog.old {
+                        FeedLog.say("rests, looks once more")
+                        looks += 1
+                    }
+                    rested = stand.rests
                 }
             }
             .onChange(of: last) { _, _ in
-                if FeedStand.film == "page", stand.rides, let news = Glide(stand, over: ground.back, before: true) {
-                    comes(news, proxy)
-                } else if stand.near { withAnimation(stand.left > 2 ? .settle : nil) { proxy.scrollTo("bottom", anchor: .bottom) } }
+                FeedLog.say("last changed, near \(stand.near) ends \(stand.ends) left \(stand.left)")
+                if stand.near { withAnimation(stand.ends ? nil : .settle) { proxy.scrollTo("bottom", anchor: .bottom) } }
             }
             .onChange(of: sent) { _, now in if !now.isEmpty, !stand.near { toBottom(proxy) } }
             .modifier(
@@ -103,7 +112,13 @@ struct FeedScroll<Content: View>: View {
             )
             .environment(\.foundRow, marked)
             .environment(\.feedStand, stand)
-            .transaction { if !stand.rests { $0.animation = nil } }
+            .environment(\.feedLooks, looks)
+            .transaction {
+                if $0.unfolds { stand.goesAlone() }
+                let rides = $0.feeds && stand.rides && !FeedLog.old
+                if rides { $0.kept = $0.animation }
+                if rides || !stand.rests { $0.animation = nil }
+            }
             .modifier(TopDim())
             .overlay(alignment: .top) { FindBar(stream: stream, items: items, proxy: proxy, stand: stand).padding(.top, 8) }
             .overlay(alignment: .bottom) {
@@ -117,7 +132,7 @@ struct FeedScroll<Content: View>: View {
     }
 
     @ViewBuilder private var page: some View {
-        let column = column.pinned { !$0.unfolds }.modifier(Lands(stand: stand))
+        let column = column.unpinned().coordinateSpace(.named(FeedStand.column)).pins { !$0.unfolds }
         #if os(iOS)
             ZStack(alignment: .bottom) {
                 FeedFloor(stand: stand)
@@ -137,7 +152,6 @@ struct FeedScroll<Content: View>: View {
                 .padding(.bottom, pane ? 16 : Kit.pick(4, pad: 12, mac: 12))
             Color.clear.frame(height: 1).id("bottom")
         }
-        .coordinateSpace(.named(FeedStand.column))
         .background(ScrollHook(stand: stand).frame(width: 0, height: 0).accessibilityHidden(true))
         .frame(maxWidth: Kit.wide && !slim ? 776 : .infinity)
         .frame(maxWidth: .infinity)
@@ -165,6 +179,7 @@ struct FeedScroll<Content: View>: View {
                 return
             }
         #endif
+        FeedLog.say("follows by \(now.left)")
         withAnimation(.keyboard) { proxy.scrollTo("bottom", anchor: .bottom) }
     }
 
@@ -172,33 +187,17 @@ struct FeedScroll<Content: View>: View {
         stand.stands(left: now.left, rose: rose)
         stand.returns { if reveal == nil { proxy.scrollTo("bottom", anchor: .bottom) } }
         if stand.near, fresh { withAnimation(.settle) { fresh = false } }
-        let away = !stand.near && (fresh || FeedLaying.far(left: now.left, room: now.room))
-        if away != far { withAnimation(.settle) { far = away } }
-    }
-
-    private func comes(_ news: Glide, _ proxy: ScrollViewProxy) {
-        stand.news = news
-        stand.came = 0
-        Task { @MainActor in
-            for _ in 0..<3 {
-                try? await Task.sleep(for: .milliseconds(16))
-                proxy.scrollTo("bottom", anchor: .bottom)
-            }
-            news.runs(stand, by: stand.came, seconds: 0.36)
-            stand.news = nil
-        }
+        let away = !stand.near && (fresh || FeedLaying.far(left: stand.left, room: now.room))
+        if away != far { FeedLog.say("arrow \(away)"); withAnimation(.settle) { far = away } }
     }
 
     private func toBottom(_ proxy: ScrollViewProxy) {
-        stand.ends()
+        stand.goesToItsEnd()
         opening += 1
         withAnimation(.settle) {
             far = false
             fresh = false
         }
-        #if DEBUG && os(iOS)
-            ChromeProbe.shared.arrow()
-        #endif
         let glide = Glide(stand, over: ground.back)
         if let last = stand.last { proxy.scrollTo(last, anchor: .bottom) }
         Task { @MainActor in

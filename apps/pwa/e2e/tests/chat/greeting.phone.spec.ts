@@ -1,5 +1,6 @@
 // An empty chat on a phone: the greeting and the first messages stand over the box, and over the keyboard under it.
-// Glass gives way when the room gets small and comes back with it, and nothing lies over anything on the way.
+// Glass gives way when the room gets small and comes back with it, and nothing lies over anything on the way. With the
+// first message the greeting fades where it stands.
 import type { Page } from "@playwright/test";
 import { worker } from "../../support/scenarios.ts";
 import { expect, test } from "../../support/stack.ts";
@@ -68,7 +69,11 @@ test("the greeting gives way to the keyboard and comes back, and never lies unde
   await expect(app.getByTestId("new-chat-line")).toBeVisible();
 
   await app.setViewportSize({ width: 393, height: 852 });
+  expect((await film(app, "0px")).at(-1)).toEqual(rests);
+  const leaves = film(app, "0px");
   await app.getByTestId("first-message").first().tap();
+  const tops = (await leaves).flatMap((at) => at.name?.top ?? []);
+  expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(1);
   await expect(app.getByTestId("chat-feed")).toContainText("Look around the code");
   await expect(app.locator(".center.first, .starts")).toHaveCount(0);
 });

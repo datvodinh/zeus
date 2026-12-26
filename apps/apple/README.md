@@ -124,12 +124,22 @@ and a screen is built from the parts below.
 - A question (`Question/`) is one view for the chat, the thread, the Inbox and the menu bar; an answer waits in
   `Answers` for its five seconds of Undo.
 - **Moves** are in `Scroll/`. `FeedStand` knows whether you are at the end. The page keeps it, so it may hold bindings
-  of the page and never its view, or each page you left would stay in memory. `Rides` moves the rows up as one page when
-  something comes in at the end or the box grows, in place of a scroll that jumps. While they ride, the page and each
-  row take their new places at once (`pinned`), or a change you make with an animation would move them twice. A fold is
-  the exception: it carries `Transaction.unfolds`, and the page makes room for it in the same movement. `Glide` is the
-  round button's way to the end: the page looks for its end behind a picture of where you were, then the picture and the
-  end pass by together, played by Core Animation, so the way is as smooth from a thousand messages up as from one.
+  of the page and never its view, or each page you left would stay in memory. `Rides` moves the rows as one page when
+  something comes, goes or grows, in place of a scroll that jumps. `Arrivals` starts them together, once what came is
+  laid out; how far and how long they go is `FeedRide` and `FeedArrivals` in `AppRules`. A row that came is drawn
+  through a window (`Slot`), so it never shows over what stands under it, and one longer than the page is laid out as
+  its last page first (`Ending`). While they ride, the page and each row take their new places at once (`pinned`), or a
+  change you make with an animation would move them twice. The rows read their places in the column's own coordinate
+  space, and that has to be inside the part that is pinned: SwiftUI animates its size too. A scroll view animates the
+  height of what it holds as well, and nothing in there can stop it. So what you change in a feed yourself (the steps
+  behind Mochi's line, a message you delete, an answer, Undo) goes through `withTransaction(.feed)`: the scroll view
+  drops the animation and its rows keep it. A fold is the exception: it carries `Transaction.unfolds`, and the page makes
+  room for it in the same movement. While a feed opens, SwiftUI tells a row of a lazy stack only some of the places it
+  goes through and can leave out the last, so each looks once more as the feed comes to rest (`feedLooks`). On a Mac
+  SwiftUI can be wrong for a moment about how far the page is from its end, so `FeedStand` asks the scroll view itself.
+  `Glide` is the round button's way to the end: the page looks for its end behind a picture of where you were, then the
+  picture and the end pass by together, played by Core Animation, so the way is as smooth from a thousand messages up as
+  from one.
 - The box (`Box/`) is one view for a chat, a thread, a file and an artifact. It rides the keyboard with the keyboard's
   own spring. On a phone `BarLayout` puts its parts in one row at rest and in two while you write.
 - **System callbacks**: a closure made in a `@MainActor` type is on the main actor, and Swift ends the app when the

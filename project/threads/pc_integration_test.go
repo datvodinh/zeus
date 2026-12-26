@@ -228,7 +228,13 @@ func (c *pc) assigned(a *pb.RunAssigned) {
 
 func (c *pc) fetch(run string, after int) (lines []*pb.AgentLine, here bool) {
 	for more := true; more; {
-		page, err := c.w.side.Hub.JournalGet(c.w.ctx, c.d, &pb.JournalGet{Run: run, After: uint64(after + len(lines))})
+		get := func() (*pb.AgentLines, error) {
+			return c.w.side.Hub.JournalGet(c.w.ctx, c.d, &pb.JournalGet{Run: run, After: uint64(after + len(lines))})
+		}
+		page, err := get()
+		if err != nil {
+			page, err = get() // a daemon asks again
+		}
 		if isCode(err, "conflict") || c.w.wrong(err, c.fail) {
 			return nil, false
 		}

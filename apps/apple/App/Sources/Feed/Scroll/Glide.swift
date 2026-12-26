@@ -29,6 +29,7 @@ import SwiftUI
                     if let scroll = outer as? UIScrollView {
                         stand.scroll = scroll
                         stand.content = inner
+                        FeedLog.watch(scroll)
                         return
                     }
                     inner = outer
@@ -41,7 +42,7 @@ import SwiftUI
     /// way there, so a second change on the way adds its own movement and the first keeps its pace.
     @MainActor
     final class Glide {
-        private var travel: CGFloat
+        private let travel: CGFloat
         private let cover = UIView()
         private var above: CGFloat = 0
         private var watch: NSKeyValueObservation?
@@ -60,14 +61,14 @@ import SwiftUI
         }
 
         /// Holds a picture of the feed over it while it looks for its end. Nil when it stands there already.
-        init?(_ stand: FeedStand, over ground: Color, before news: Bool = false) {
+        init?(_ stand: FeedStand, over ground: Color) {
             guard let scroll = stand.scroll, let content = stand.content, scroll.window != nil else { return nil }
             let seen = scroll.bounds
             let far = Self.end(of: scroll) - seen.minY
             let shown = scroll.convert(seen, to: content).intersection(content.bounds)
-            guard news || far > 1, !shown.isNull, let picture = content.resizableSnapshotView(from: shown, afterScreenUpdates: false, withCapInsets: .zero)
+            guard far > 1, !shown.isNull, let picture = content.resizableSnapshotView(from: shown, afterScreenUpdates: false, withCapInsets: .zero)
             else { return nil }
-            travel = news ? seen.height : min(far, seen.height)
+            travel = min(far, seen.height)
             stand.glide?.lands()
             stand.glide = self
             picture.frame = content.convert(shown, to: scroll).offsetBy(dx: -seen.minX, dy: -seen.minY)
@@ -81,8 +82,7 @@ import SwiftUI
         }
 
         /// The feed stands at its end: the picture leaves upward and the end comes in under it.
-        func runs(_ stand: FeedStand, by: CGFloat? = nil, seconds: Double = 0.46) {
-            if let by { travel = min(travel, by) }
+        func runs(_ stand: FeedStand) {
             guard cover.superview != nil, let scroll = stand.scroll, let content = stand.content else { return }
             CATransaction.begin()
             CATransaction.setCompletionBlock { [self] in MainActor.assumeIsolated { lands() } }
@@ -97,7 +97,7 @@ import SwiftUI
                 above = travel
                 cover.frame.size.height = travel
                 keeps(scroll)
-                let move = Self.way(travel, seconds: seconds)
+                let move = Self.way(travel, seconds: 0.46)
                 content.layer.add(move, forKey: "glide")
                 cover.layer.add(move, forKey: "glide")
             }
@@ -150,7 +150,10 @@ import SwiftUI
 
             override func viewDidMoveToWindow() {
                 super.viewDidMoveToWindow()
-                if let scroll = enclosingScrollView { stand.scroll = scroll }
+                if let scroll = enclosingScrollView {
+                    stand.scroll = scroll
+                    FeedLog.watch(scroll)
+                }
             }
         }
     }
@@ -163,24 +166,24 @@ import SwiftUI
             override func hitTest(_ point: NSPoint) -> NSView? { nil }
         }
 
-        private var travel: CGFloat
+        private let travel: CGFloat
         private let room = Flipped(frame: .zero)
         private let cover = Flipped(frame: .zero)
 
         /// Holds a picture of the feed over it while it looks for its end. Nil when it stands there already.
-        init?(_ stand: FeedStand, over ground: Color, before news: Bool = false) {
+        init?(_ stand: FeedStand, over ground: Color) {
             guard let scroll = stand.scroll, scroll.window != nil, let content = scroll.documentView else { return nil }
             let clip = scroll.contentView
             let seen = clip.bounds
-            let far = clip.constrainBoundsRect(seen.offsetBy(dx: 0, dy: content.frame.maxY)).minY - seen.minY
+            let far = Self.left(in: scroll)
             let shown = content.convert(seen, from: clip).intersection(content.bounds)
-            guard clip.isFlipped, news || far > 1, !shown.isEmpty, let drawn = content.bitmapImageRepForCachingDisplay(in: shown) else { return nil }
+            guard clip.isFlipped, far > 1, !shown.isEmpty, let drawn = content.bitmapImageRepForCachingDisplay(in: shown) else { return nil }
             content.cacheDisplay(in: shown, to: drawn)
             let picture = NSImage(size: shown.size)
             picture.addRepresentation(drawn)
             let old = NSImageView(image: picture)
             old.frame = content.convert(shown, to: clip).offsetBy(dx: -seen.minX, dy: -seen.minY)
-            travel = news ? seen.height : min(far, seen.height)
+            travel = min(far, seen.height)
             stand.glide?.lands()
             stand.glide = self
             room.frame = clip.frame
@@ -195,8 +198,7 @@ import SwiftUI
         }
 
         /// The feed stands at its end: the picture leaves upward and the end comes in under it.
-        func runs(_ stand: FeedStand, by: CGFloat? = nil, seconds: Double = 0.46) {
-            if let by { travel = min(travel, by) }
+        func runs(_ stand: FeedStand) {
             guard room.superview != nil, let content = stand.scroll?.documentView?.layer else { return }
             CATransaction.begin()
             CATransaction.setCompletionBlock { [self] in MainActor.assumeIsolated { lands() } }
@@ -209,7 +211,7 @@ import SwiftUI
                 cover.layer?.add(fade, forKey: "glide")
             } else {
                 cover.frame = NSRect(x: 0, y: -travel, width: room.frame.width, height: travel)
-                let move = CASpringAnimation(perceptualDuration: seconds, bounce: 0)
+                let move = CASpringAnimation(perceptualDuration: 0.46, bounce: 0)
                 move.keyPath = "position.y"
                 move.isAdditive = true
                 move.fromValue = travel
@@ -222,5 +224,12 @@ import SwiftUI
         }
 
         private func lands() { room.removeFromSuperview() }
+
+        /// How far a feed can still scroll down.
+        static func left(in scroll: NSScrollView) -> CGFloat {
+            let clip = scroll.contentView
+            let end = clip.constrainBoundsRect(clip.bounds.offsetBy(dx: 0, dy: scroll.documentView?.frame.maxY ?? 0))
+            return end.minY - clip.bounds.minY
+        }
     }
 #endif

@@ -85,7 +85,7 @@ struct ChatScreen: View {
 
     private func now(_ chat: ChatView, _ facts: ChatFacts, _ posts: [Outbox.Item]) -> Now {
         if let trouble = facts.trouble, online { return Now(words: trouble.words) }
-        let sends = online && posts.contains { $0.state == .sent || $0.state == .sending && $0.files.isEmpty }
+        let sends = online && posts.contains { $0.state == .sent || $0.state != .failed && $0.files.isEmpty }
         return .chat(chat, sends: sends, listens: listens)
     }
 

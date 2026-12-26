@@ -49,6 +49,16 @@ func TestTheProjectsSideIsStoppedInTheMiddle(t *testing.T) {
 			if slices.Contains(apart, name) {
 				continue
 			}
+			more[name+", a query fails"] = func() {
+				do := step()
+				s.w.hook.Break(1+s.one("query", 30), do)
+				s.cut = true
+				s.w.side.Hub.ShowThreads(s.w.ctx)
+				s.w.side.Hub.PlaceStrays(s.w.ctx)
+				for _, c := range s.cs {
+					s.beat(c)
+				}
+			}
 			more[name+", stopped"] = func() {
 				do := step()
 				s.w.stopped(1+s.one("query", 30), do)

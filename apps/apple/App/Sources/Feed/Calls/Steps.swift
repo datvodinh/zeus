@@ -44,6 +44,7 @@ struct Steps: View {
                     StepsBody(entries: entries.filter { CallWords.shown($0.words, inTurn: live.inTurn) }, live: live, alone: line != nil)
                 }
             }
+            .animation(open ? .settle : nil, value: entries.count)
         }
     }
 }

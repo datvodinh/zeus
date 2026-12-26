@@ -3,6 +3,7 @@
 package server
 
 import (
+	"context"
 	"crypto/ecdh"
 	"crypto/rand"
 	"encoding/base64"
@@ -168,6 +169,17 @@ func TestSetBackupKeyAuditsTheKeysIDAndNeverTheKey(t *testing.T) {
 	if got := audits(t, pool, "backup.restore"); len(got) != 0 {
 		t.Fatalf("a refused restore was audited: %v", got)
 	}
+}
+
+// A computer that could not be looked up is not one whose scripts may leave the sandbox already.
+func TestOnlyAMachineThatIsKnownToAllowItNeedsNoPasskeyForItsScripts(t *testing.T) {
+	t.Parallel()
+	s, pool := open(t, opts{})
+	addMachine(t, pool, "m1", "worker", "approved")
+	away, cancel := context.WithCancel(t.Context())
+	cancel()
+	on := true
+	wantCode(t, gatewayHost{controlHost{s}}.ScopeMachine(away, auth.Identity{UserID: "u1"}, "m1", nil, &on), "forbidden")
 }
 
 func TestEditorOpenRefusesAComputerThatIsNotApproved(t *testing.T) {

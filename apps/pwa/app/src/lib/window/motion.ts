@@ -17,4 +17,7 @@ export function settles(): KeyframeAnimationOptions {
   return { duration: seconds * pace() * 1000, easing: known ? curve : "cubic-bezier(0.2, 0.9, 0.3, 1)" };
 }
 
+/** A whole page that leaves, or one that comes in. */
+export const pages = (): KeyframeAnimationOptions => ({ ...settles(), duration: 0.46 * WHOLE * 1000 });
+
 export const fades = (): KeyframeAnimationOptions => ({ duration: 160, easing: "ease-out" });

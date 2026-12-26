@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"example.com/app/shared/common/ids"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/db/gen/store"
@@ -182,14 +184,17 @@ func notice(sc *pb.Schedule, r store.ScheduleRun) *pb.StreamEvent {
 }
 
 // OfThread is the schedule a script thread runs for (empty when none).
-func (s *Service) OfThread(ctx context.Context, thread string) *pb.Schedule {
+func (s *Service) OfThread(ctx context.Context, thread string) (*pb.Schedule, error) {
 	sr, err := s.q.ScheduleRunByThread(ctx, pgval.PText(thread))
-	if err != nil {
-		return &pb.Schedule{}
+	var row store.Schedule
+	if err == nil {
+		row, err = s.q.GetSchedule(ctx, sr.ScheduleID)
 	}
-	row, err := s.q.GetSchedule(ctx, sr.ScheduleID)
-	if err != nil {
-		return &pb.Schedule{}
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		return &pb.Schedule{}, nil
+	case err != nil:
+		return nil, err
 	}
-	return Of(row)
+	return Of(row), nil
 }

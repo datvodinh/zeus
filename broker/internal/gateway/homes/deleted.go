@@ -130,7 +130,7 @@ func (s *Service) drops(ctx context.Context, h *home) {
 // TellForgets has a computer that connected remove the folders and copies of each project deleted while it was
 // away.
 func (s *Service) TellForgets(ctx context.Context, d *computers.Machine) {
-	if s.pool == nil {
+	if s.pool.Pool == nil {
 		return
 	}
 	rows, err := s.pool.Query(ctx, `SELECT project_id FROM project_drops WHERE machine_id = $1 AND what = 'files'`, d.ID)

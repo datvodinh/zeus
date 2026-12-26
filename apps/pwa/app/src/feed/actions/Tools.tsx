@@ -1,9 +1,8 @@
 import type { MarksVm } from "@app/client";
-import { Icon, type IconName } from "@app/ui";
+import { Icon, type IconName, useDesk } from "@app/ui";
 import { type MouseEvent, useContext } from "react";
 import { useCopy } from "../../components/form/CopyButton.tsx";
 import { openMenu, toggles } from "../../components/menu/menu.ts";
-import { useWide } from "../../hooks/page/useWide.ts";
 import { ClientContext } from "../../hooks/useClient.ts";
 import { actions, type MessageRef } from "./actions.ts";
 import { messageMenu } from "./menu.ts";
@@ -12,7 +11,7 @@ type Press = (e: MouseEvent<HTMLElement>) => void;
 
 export function Tools({ m, marks }: { m: MessageRef; marks?: MarksVm }) {
   const c = useContext(ClientContext);
-  const desk = useWide();
+  const desk = useDesk();
   const { done, copy } = useCopy(m.text);
   if (!desk || !c || !m.text) return null;
   const all = () => messageMenu(c, m, marks);

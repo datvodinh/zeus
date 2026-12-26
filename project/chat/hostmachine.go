@@ -2,8 +2,11 @@ package chat
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 
 	"example.com/app/project/threads"
 	"example.com/app/shared/common/wire"
@@ -65,12 +68,19 @@ func (s *Coordinator) hostMachine(ctx context.Context, project string) *computer
 		return nil
 	}
 	if pr.CoordinatorMachine != "" {
-		if m, err := s.q.GetMachine(ctx, pr.CoordinatorMachine); err == nil && m.Status == "approved" {
+		m, err := s.q.GetMachine(ctx, pr.CoordinatorMachine)
+		switch {
+		case err == nil && m.Status == "approved":
 			return s.takes(&m)
+		case err != nil && !errors.Is(err, pgx.ErrNoRows):
+			return nil // it may still have it: the next look says so
 		}
 	}
 	harness := "claude-code"
-	cs, _ := s.q.GetCoordinatorState(ctx, project)
+	cs, err := s.stateOf(ctx, project)
+	if err != nil {
+		return nil
+	}
 	if hosts := s.host.Settings(ctx).CoordinatorHosts; len(hosts) > 0 {
 		harness = hosts[min(int(cs.HostIndex), len(hosts)-1)].Harness
 	}
@@ -100,10 +110,7 @@ func (s *Coordinator) hostMachine(ctx context.Context, project string) *computer
 	if err := s.q.SetProjectCoordinatorMachine(ctx, store.SetProjectCoordinatorMachineParams{ID: project, CoordinatorMachine: best.ID}); err != nil {
 		return nil
 	}
-	// The host's session lives on the computer that ran it: a new computer starts a new one, with the context pack.
-	if cs.HostSession != "" {
-		_ = s.q.UpsertCoordinatorState(ctx, store.UpsertCoordinatorStateParams{ProjectID: project, HostIndex: cs.HostIndex, HostSession: "", SwitchedUntil: cs.SwitchedUntil})
-	}
+	s.leaveSession(ctx, project)
 	s.logger.Info("coordinator machine", "project", project, "machine", best.ID)
 	s.host.HostChanged(ctx, project, pr.CoordinatorMachine, best.ID)
 	return best
@@ -159,13 +166,18 @@ func (s *Coordinator) hostedChanged(ctx context.Context, machine string) {
 	}
 }
 
-// HostMoved: you moved a project to another computer. Its host session stayed behind, so the next turn starts a new
-// one there with the context pack.
+// HostMoved: you moved a project to another computer.
 func (s *Coordinator) HostMoved(ctx context.Context, project string) {
-	if cs, err := s.q.GetCoordinatorState(ctx, project); err == nil && cs.HostSession != "" {
-		_ = s.q.UpsertCoordinatorState(ctx, store.UpsertCoordinatorStateParams{ProjectID: project, HostIndex: cs.HostIndex, HostSession: "", SwitchedUntil: cs.SwitchedUntil})
-	}
+	s.leaveSession(ctx, project)
 	s.KickWakes()
+}
+
+// leaveSession: the host's session lives on the computer that ran it, so on a new one the next turn starts another, with
+// the context pack.
+func (s *Coordinator) leaveSession(ctx context.Context, project string) {
+	if err := s.q.SetHostSession(ctx, store.SetHostSessionParams{ProjectID: project}); err != nil {
+		s.logger.Error("leave a coordinator's session behind", "project", project, "err", err)
+	}
 }
 
 // MachineGone: the coordinators on a computer wait for it.

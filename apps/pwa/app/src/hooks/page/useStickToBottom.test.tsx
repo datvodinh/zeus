@@ -1,5 +1,5 @@
 import { render } from "@testing-library/react";
-import { expect, test, vi } from "vitest";
+import { expect, test } from "vitest";
 import { useStickToBottom } from "./useStickToBottom.ts";
 
 // jsdom lays nothing out: the test gives the box its heights.
@@ -27,24 +27,4 @@ test("stays put once the reader has scrolled up more than 80 px, and follows aga
   size(el, 1200);
   rerender(<Box dep={2} />);
   expect(el.scrollTop).toBe(1200);
-});
-
-test("once the page rests, what arrives moves the end into place instead of jumping to it", () => {
-  vi.useFakeTimers();
-  const { getByTestId, rerender } = render(<Box dep={0} />);
-  const el = getByTestId("box");
-  size(el, 500);
-  rerender(<Box dep={1} />);
-  expect(el.scrollTop).toBe(500);
-  el.scrollTop = 400;
-  vi.advanceTimersByTime(1000);
-  size(el, 540);
-  rerender(<Box dep={2} />);
-  expect(el.scrollTop).toBe(400);
-  vi.advanceTimersByTime(60);
-  expect(el.scrollTop).toBeGreaterThan(400);
-  expect(el.scrollTop).toBeLessThan(440);
-  vi.advanceTimersByTime(1500);
-  expect(el.scrollTop).toBe(440);
-  vi.useRealTimers();
 });

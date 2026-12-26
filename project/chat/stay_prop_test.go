@@ -44,6 +44,7 @@ type tale struct {
 	rt      *rapid.T
 	project string
 	os      []*office
+	home    string    // the computer that you gave the project to
 	was     []wakeRow // the wakes after the last step
 	words   int
 }
@@ -53,6 +54,7 @@ func (s *tale) one(of string, n int) int { return rapid.IntRange(0, n-1).Draw(s.
 func (s *tale) begin() {
 	set(s.t, s.w, `DELETE FROM projects`)
 	hosted(s.t, s.w, s.project)
+	s.home = "m1"
 	for _, id := range []string{"m1", "m2"} {
 		if d := s.w.Online.Get(id); d != nil {
 			s.w.Online.Remove(d)
@@ -111,6 +113,7 @@ func (s *tale) steps() map[string]func() func() {
 			to := s.os[s.one("to", len(s.os))].id
 			return func() {
 				set(s.t, s.w, `UPDATE projects SET coordinator_machine = $2 WHERE id = $1`, s.project, to)
+				s.home = to
 				side().Side.Coordinator.HostMoved(ctx, s.project)
 			}
 		},
@@ -135,20 +138,22 @@ func (s *tale) steps() map[string]func() func() {
 			*o = office{w: o.w, id: o.id, l: o.l, fail: o.fail}
 			o.back()
 		}),
-		"cannot begin": each(func(o *office) func() {
+		"cannot go on": each(func(o *office) func() {
 			noLogin := s.one("no sign-in", 2) == 0
 			return func() {
-				if m := o.mind(); o.stay != nil && !o.left && m.some() && !m.turn {
+				if o.stay != nil && !o.left && o.mind().some() {
 					o.leave("no program starts")
 					o.noLogin = noLogin
 				}
 			}
 		}),
-		"by itself": now(func(o *office) {
-			// Something that a program began in the background comes to its end.
-			if m := o.mind(); o.stay != nil && !o.left && !m.some() && len(m.open) == 0 {
-				s.say(o)
-				o.end("completed")
+		"by itself": each(func(o *office) func() {
+			do := s.turn()
+			return func() {
+				if m := o.mind(); o.stay != nil && !o.left && !m.turn && !m.some() && len(m.open) == 0 {
+					o.begin()
+					do(o)
+				}
 			}
 		}),
 		"idle": now(func(o *office) {
@@ -165,6 +170,11 @@ func (s *tale) steps() map[string]func() func() {
 		return func() { s.w.Hook.Stop(n, do); s.again() }
 	}
 	steps["stopped again"] = steps["stopped"]
+	steps["a query fails"] = func() func() {
+		do, n := steps[parts[s.one("in", len(parts))]](), 1+s.one("query", 30)
+		return func() { s.w.Hook.Break(n, do) }
+	}
+	steps["another query fails"] = steps["a query fails"]
 	return steps
 }
 
@@ -176,19 +186,20 @@ func (s *tale) write() {
 
 // work is the next thing that a coordinator does, once it heard what there is.
 func (s *tale) work(o *office) func() {
-	what := s.one("what", 8)
+	do := s.turn()
 	return func() {
-		if o.hearAll(); o.stay == nil || o.left || !o.mind().some() {
-			return
+		if o.hearAll(); o.stay != nil && !o.left && o.mind().some() {
+			do(o)
 		}
-		s.say(o)
-		switch what {
-		case 0:
-			o.end("error")
-		case 1:
-			o.end("limited")
-		case 2, 3:
-			o.end("completed")
+	}
+}
+
+// turn is a word, and what may follow it: the turn's end, of any kind.
+func (s *tale) turn() func(o *office) {
+	how := map[int]string{0: "error", 1: "limited", 2: "completed", 3: "completed"}[s.one("what", 8)]
+	return func(o *office) {
+		if s.say(o); how != "" {
+			o.end(how)
 		}
 	}
 }
@@ -234,6 +245,9 @@ func (s *tale) check() {
 		s.rt.Fatalf("%d at once: %v", running, now)
 	}
 	s.was = now
+	if pr, err := s.w.Q.GetProject(context.Background(), s.project); err != nil || pr.CoordinatorMachine != s.home {
+		s.rt.Fatalf("the project is on %q and not on %q: %v", pr.CoordinatorMachine, s.home, err)
+	}
 }
 
 // calm lets everything come to its end: every computer is there, hears all, does its work and says so. One that the project
@@ -313,7 +327,7 @@ func (s *tale) over() {
 	for _, w := range wakesOf(s.t, s.w, s.project) {
 		h := had[w.ID]
 		once := w.State == "failed" && ends[w.ID] == 0 ||
-			w.State == "done" && ends[w.ID] == 1 && h != nil && h.done == 1 && int(w.Attempts) <= h.turns+h.broken
+			w.State == "done" && ends[w.ID] == 1 && h != nil && h.done && int(w.Attempts) <= h.most
 		if !once || marks[w.ID] == "running" {
 			s.rt.Fatalf("%v is %+v, it ended %d times, and the chat says %q\n%s", w, h, ends[w.ID], marks[w.ID], in(log))
 		}

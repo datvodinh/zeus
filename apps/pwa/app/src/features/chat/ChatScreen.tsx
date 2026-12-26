@@ -48,7 +48,7 @@ export function ChatScreen({ project, inbox }: { project: string; inbox?: InInbo
   const feed = useStickToBottom(`${chat.items.length} ${last?.tsMs ?? 0} ${posts.length}`, chat.loaded);
   const scroll = useScrollDown(
     feed,
-    useMemo(() => sizeOf(chat.items, false), [chat.items]),
+    useMemo(() => sizeOf(chat.items, false), [chat.items]) + outbox.late(chat.items, posts).length,
   );
   const giveBack = useRef<(text: string) => void>(() => {});
   const look = lookOf(project, p?.avatar ?? "");

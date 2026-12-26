@@ -26,6 +26,7 @@ import (
 	"example.com/app/broker/internal/metrics"
 	"example.com/app/shared/common/tunnel"
 	"example.com/app/shared/common/wire"
+	"example.com/app/shared/db/patient"
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
@@ -34,7 +35,7 @@ const keySetting = "backup.key"
 
 // Service makes and keeps the backups, one project at a time.
 type Service struct {
-	pool  *pgxpool.Pool
+	pool  patient.Reads
 	homes *homes.Service
 	blobs Store
 	// max is the largest backup kept, 0 for no limit: a bigger one is refused and the one before stays.
@@ -55,7 +56,7 @@ type Service struct {
 
 func New(pool *pgxpool.Pool, h *homes.Service, blobs Store, every time.Duration, maxBytes int64, hooks Hooks, logger *slog.Logger) *Service {
 	return &Service{
-		hooks: hooks, pool: pool, homes: h, blobs: blobs, max: maxBytes, every: every, logger: logger,
+		hooks: hooks, pool: patient.New(pool), homes: h, blobs: blobs, max: maxBytes, every: every, logger: logger,
 		going: make(chan struct{}, 1), later: map[string]time.Time{}, heads: map[string][]byte{}, goneFor: goneFor,
 	}
 }

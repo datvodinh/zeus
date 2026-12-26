@@ -133,7 +133,7 @@ func (s *Coordinator) lines(ctx context.Context, d *computers.Machine, p *pb.Run
 			return nil, err
 		}
 		// They are stored: what follows from them does not end with the one who sent them.
-		s.follow(context.WithoutCancel(ctx), r.ProjectID)
+		s.follow(context.WithoutCancel(ctx), r.ProjectID, nil)
 	}
 	ack := &pb.RunLinesAck{Upto: j.N}
 	if now, j, err := s.agentOf(ctx, r.ProjectID); err == nil && now.Stay == p.Run {
@@ -176,19 +176,14 @@ func (s *Coordinator) finished(ctx context.Context, d *computers.Machine, f *pb.
 	if err != nil {
 		return err
 	}
-	ctx = context.WithoutCancel(ctx)
-	if f.State != "failed" {
-		s.follow(ctx, r.ProjectID)
-		return nil
+	var broke *ending
+	if f.State == "failed" {
+		s.logger.Warn("a coordinator's stay failed", "stay", f.Run, "err", f.Error)
+		if broke = (&ending{outcome: "error", last: true}); f.NoLogin {
+			broke.outcome = "no_login"
+		}
 	}
-	s.logger.Warn("a coordinator's stay failed", "stay", f.Run, "err", f.Error)
-	e := &ending{outcome: "error", last: true}
-	if f.NoLogin {
-		e.outcome = "no_login"
-	}
-	if r, w, j, err := s.works(ctx, r.ProjectID); err == nil && w.State == "running" {
-		s.over(ctx, &r, &w, j, e)
-	}
+	s.follow(context.WithoutCancel(ctx), r.ProjectID, broke)
 	return nil
 }
 
@@ -201,9 +196,10 @@ func (s *Coordinator) works(ctx context.Context, project string) (r store.Coordi
 	return r, w, j, err
 }
 
-// follow has a coordinator go on with its wake, or be done with it, as its journal says. Whatever a caller missed the
-// next one catches up with, and Loop is one every few seconds. The caller has the coordinator alone.
-func (s *Coordinator) follow(ctx context.Context, project string) {
+// follow has a coordinator go on with its wake, or be done with it, as its journal says. broke is how its last stay ended,
+// if that broke. Whatever a caller missed the next one catches up with, and Loop is one every few seconds. The caller has
+// the coordinator alone.
+func (s *Coordinator) follow(ctx context.Context, project string, broke *ending) {
 	r, w, j, err := s.works(ctx, project)
 	if err != nil || w.State != "running" {
 		return
@@ -218,26 +214,62 @@ func (s *Coordinator) follow(ctx context.Context, project string) {
 			return
 		}
 	}
+	how, err := s.outcome(ctx, &r, &w, j)
+	if err != nil {
+		return
+	}
+	e := broke
+	switch how {
+	case "":
+	case "limited":
+		s.mu.Lock()
+		e = &ending{outcome: "limit", resets: s.resets[project]}
+		delete(s.resets, project)
+		s.mu.Unlock()
+	case "error":
+		e = &ending{outcome: how}
+	default:
+		e = &ending{outcome: "ok"}
+	}
 	switch {
-	case !j.Wants() && j.Idle && j.Ended > uint64(r.Since):
-		how, err := s.Journals.Reason(ctx, j)
-		if err != nil {
-			return
-		}
-		e := &ending{outcome: "ok"}
-		switch how {
-		case "limited":
-			s.mu.Lock()
-			e.outcome, e.resets = "limit", s.resets[project]
-			delete(s.resets, project)
-			s.mu.Unlock()
-		case "error":
-			e.outcome = how
-		}
+	case e != nil:
 		s.over(ctx, &r, &w, j, e)
 	case r.Stay == "" && d != nil:
 		s.goOn(ctx, r, d)
 	}
+}
+
+// outcome is how a coordinator's turn on a wake ended (TurnEnd.reason), or "" while it did not. It is done with the wake at
+// the first turn that came to its end and left nothing to do: what it begins by itself after that is no part of it.
+func (s *Coordinator) outcome(ctx context.Context, r *store.CoordinatorAgent, w *store.Wake, j *journals.Journal) (string, error) {
+	if j.Wants() || j.Ended <= uint64(r.Since) {
+		return "", nil
+	}
+	how, done := "", false
+	for n, more := uint64(r.Since), true; more; {
+		page, err := s.Journals.Page(ctx, r.Agent, n)
+		if err != nil {
+			return "", err
+		}
+		for _, l := range page.Lines {
+			n = l.N
+			if strings.Contains(l.Got, w.ID) {
+				done = false // that was something before the wake
+			}
+			if l.Over != nil {
+				how = l.Event.GetTurnEnd().GetReason()
+				done = done || !l.More && how != "error" && how != "limited"
+			}
+		}
+		more = page.More
+	}
+	switch {
+	case done:
+		return "completed", nil
+	case !j.Idle:
+		return "", nil
+	}
+	return how, nil
 }
 
 // over takes how a turn on a wake ended. What follows from it is stored at once, so it counts once.
@@ -246,8 +278,8 @@ func (s *Coordinator) over(ctx context.Context, r *store.CoordinatorAgent, w *st
 	if e.outcome != "ok" {
 		s.logger.Warn("coordinator wake ended without a reply", "wake", w.ID, "project", w.ProjectID, "outcome", e.outcome)
 	}
-	cs, err := s.q.GetCoordinatorState(ctx, w.ProjectID)
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+	cs, err := s.stateOf(ctx, w.ProjectID)
+	if err != nil {
 		return
 	}
 	v := judge(w, &cs, s.host.Settings(ctx).CoordinatorHosts, e, time.Now())
@@ -326,7 +358,7 @@ func (s *Coordinator) look(ctx context.Context, project string, passed time.Dura
 		s.over(ctx, &r, &w, j, &ending{outcome: "timed_out"})
 		return
 	}
-	s.follow(ctx, project)
+	s.follow(ctx, project, nil)
 }
 
 // stayTool carries out a call of a coordinator's tool, once, however often it is sent.

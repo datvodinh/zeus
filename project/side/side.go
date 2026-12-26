@@ -199,7 +199,7 @@ func New(cfg Config, d Deps) *Side {
 	s.Inbox.UsePolicyFiles(s.State)
 	s.keepers()
 	s.Projects = projects.New(q, d.Log, projectsHost{s})
-	s.Agents = agents.New(q, agentsHost{s})
+	s.Agents = agents.New(pool, q, agentsHost{s})
 	s.Covers = threads.NewCovers(q, d.Blobs, d.Logger)
 	s.Steps = steps.New(q, d.Log, d.Blobs, d.Logger)
 	s.Checkpoints = threads.NewCheckpoints(threads.CheckpointConfig{MaxBytes: cfg.CheckpointMaxBytes, Keep: cfg.CheckpointKeep}, q, d.Log, d.Blobs, d.Control, online, d.Logger, threadsHost{s})

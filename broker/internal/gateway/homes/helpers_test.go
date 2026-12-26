@@ -25,15 +25,15 @@ const (
 	projectsStream = "projects"
 )
 
-// noDatabase is a pool whose every query fails at once: nothing listens on the port. A unit test uses it for the
-// paths that must hold without the broker's records.
+// noDatabase is a pool whose every query fails at once: it is closed. A unit test uses it for the paths that must hold
+// without the broker's records.
 func noDatabase(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	pool, err := pgxpool.New(t.Context(), "postgres://nobody@127.0.0.1:1/none?sslmode=disable&connect_timeout=1")
+	pool, err := pgxpool.New(t.Context(), "postgres://nobody@127.0.0.1:1/none")
 	if err != nil {
 		t.Fatalf("pool: %v", err)
 	}
-	t.Cleanup(pool.Close)
+	pool.Close()
 	return pool
 }
 

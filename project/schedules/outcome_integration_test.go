@@ -69,11 +69,11 @@ func TestOfThreadIsTheScheduleAThreadRunsFor(t *testing.T) {
 	w := newWorld(t)
 	sc := w.set(script("Report"))
 	th := w.fire(sc, time.Now())
-	if got := w.s.OfThread(context.Background(), th.ID); got.Id != sc.Id || got.Name != "Report" {
-		t.Errorf("OfThread = %v", got)
+	if got, err := w.s.OfThread(context.Background(), th.ID); err != nil || got.Id != sc.Id || got.Name != "Report" {
+		t.Errorf("OfThread = %v: %v", got, err)
 	}
-	if got := w.s.OfThread(context.Background(), "thr_other"); got == nil || got.Id != "" {
-		t.Errorf("OfThread of a thread no schedule started = %v, want an empty schedule", got)
+	if got, err := w.s.OfThread(context.Background(), "thr_other"); err != nil || got.Id != "" {
+		t.Errorf("OfThread of a thread no schedule started = %v, want an empty schedule: %v", got, err)
 	}
 }
 
