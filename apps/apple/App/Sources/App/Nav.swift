@@ -286,6 +286,9 @@ extension Nav {
 
     func chat(of projects: [Project]) -> String? { Desk.chat(tab: tab, last: lastProject, projects: projects.map(\.id)) }
 
+    /// The project marked in the sidebar.
+    func opened(of projects: [Project]) -> String? { archived ? nil : chat(of: projects) }
+
     func turn(_ to: MachinesPart) {
         if !desk { part = to } else if part != to { move { part = to } }
     }

@@ -12,21 +12,35 @@ struct OverviewScreen: View {
     var body: some View {
         @Bindable var nav = nav
         if let p = model.project(project) {
-            Turning(key: nav.overviewTab, keys: OverviewTab.allCases) { tab in
-                switch tab {
-                case .threads: ThreadsList(project: project)
-                case .files: FolderList(project: project, folder: "")
-                case .schedules: ScheduleList(project: project)
-                }
-            }
-            .screen()
-            .modifier(OverviewBar(project: p, tab: $nav.overviewTab))
-            .region("overview")
-            .loads(FileQuery(project: project), and: .newest(project))
-            .task(id: project) { await client.watching([Streams.chat(project), Streams.fleet]) }
+            Stays(key: project) { OverviewLists(project: $0) }
+                .screen()
+                .modifier(OverviewBar(project: p, tab: $nav.overviewTab))
+                .region("overview")
+                .loads(FileQuery(project: project), and: .newest(project))
+                .task(id: project) { await client.watching([Streams.chat(project), Streams.fleet]) }
         } else if model.projectsLoaded {
             Gone(what: .project)
         }
+    }
+}
+
+/// Out of sight it keeps the list you left it with.
+private struct OverviewLists: View {
+    @Environment(\.covered) private var covered
+    @Environment(Nav.self) private var nav
+    let project: String
+    @State private var left: OverviewTab?
+
+    var body: some View {
+        let shown = covered ? left ?? nav.overviewTab : nav.overviewTab
+        Turning(key: shown, keys: OverviewTab.allCases) { tab in
+            switch tab {
+            case .threads: ThreadsList(project: project)
+            case .files: FolderList(project: project, folder: "")
+            case .schedules: ScheduleList(project: project)
+            }
+        }
+        .onChange(of: shown, initial: true) { _, now in left = now }
     }
 }
 

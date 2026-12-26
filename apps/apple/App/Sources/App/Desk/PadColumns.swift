@@ -5,7 +5,6 @@
 
     struct PadColumns: View {
         @Environment(Nav.self) private var nav
-        let chat: String?
         let width: CGFloat
 
         var body: some View {
@@ -36,7 +35,7 @@
                 if over {
                     Color.clear.contentShape(Rectangle()).onTapGesture { nav.showSide(false) }.accessibilityHidden(true)
                 }
-                DeskSidebar(project: nav.archived ? nil : chat)
+                DeskSidebar()
                     .frame(width: side)
                     .offset(x: nav.sideShown ? 0 : -side - 40)
                     .accessibilityHidden(true, isEnabled: !nav.sideShown)

@@ -9,7 +9,6 @@ struct DeskSidebar: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
-    let project: String?
 
     static var edge: CGFloat { Kit.pick(8, pad: 12, mac: 8) }
 
@@ -52,7 +51,7 @@ struct DeskSidebar: View {
                 }
             }
         #endif
-        .modifier(DeskSidebarKeys(project: project))
+        .modifier(DeskSidebarKeys())
         .region("sidebar")
         .task(id: "side") { await client.watching([Streams.inbox, Streams.fleet]) }
         .task(id: model.projects.map(\.id)) { await client.watching(model.projects.map { Streams.chat($0.id) }) }
@@ -106,7 +105,7 @@ struct DeskSidebar: View {
     private var list: some View {
         ScrollView {
             LazyVStack(spacing: 0) {
-                ForEach(model.projects, id: \.id) { SideProject(project: $0, on: project == $0.id) }
+                ForEach(model.projects, id: \.id) { SideProject(project: $0) }
                 if !model.archived.isEmpty {
                     SideRow("archivebox", "Archived", on: nav.archived) {
                         nav.select(.archived)
@@ -208,8 +207,19 @@ private struct SideRow<Aside: View>: View {
                 }
             }
         }
-        .buttonStyle(.row(Kit.now.radius.row, on: on))
+        .buttonStyle(SidePress(on: on, opens: action))
         .accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+/// With a pointer a place opens as you press its row, like in every sidebar on a Mac. A finger there may want to scroll.
+private struct SidePress: ButtonStyle {
+    let on: Bool
+    let opens: () -> Void
+
+    func makeBody(configuration: Configuration) -> some View {
+        RowPress(radius: Kit.now.radius.row, on: on).makeBody(configuration: configuration)
+            .onChange(of: configuration.isPressed) { _, down in if down, Kit.pointer { opens() } }
     }
 }
 
@@ -217,12 +227,18 @@ private struct SideProject: View {
     @Environment(AppModel.self) private var model
     @Environment(Nav.self) private var nav
     let project: Project
+
+    var body: some View { SideProjectRow(project: project, on: nav.opened(of: model.projects) == project.id) }
+}
+
+private struct SideProjectRow: View {
+    @Environment(AppModel.self) private var model
+    @Environment(Nav.self) private var nav
+    let project: Project
     let on: Bool
 
     var body: some View {
-        Button {
-            nav.select(.chat(project.id))
-        } label: {
+        Button(action: open) {
             SideLine {
                 Face(project.look, mood: project.mood, size: Kit.pick(32, pad: 32, mac: 24)).offset(y: -1.5).opacity(project.muted ? 0.55 : 1)
                     .readiesPages(of: project)
@@ -232,13 +248,15 @@ private struct SideProject: View {
                     .foregroundStyle(project.muted ? Theme.text3 : Theme.text)
             }
         }
-        .buttonStyle(.row(Kit.now.radius.row, on: on))
+        .buttonStyle(SidePress(on: on, opens: open))
         .animation(.fade, value: project.muted)
         .contextMenu { ProjectMenu(model: model, nav: nav, project: project) }
         .accessibilityLabel(said)
         .accessibilityAddTraits(on ? .isSelected : [])
         .accessibilityIdentifier("project-row")
     }
+
+    private func open() { nav.select(.chat(project.id)) }
 
     private var said: String {
         let state = project.mood == .ask ? ", needs you" : project.mood == .work ? ", at work" : ""

@@ -5,14 +5,13 @@
 
     struct MacColumns: View {
         @Environment(Nav.self) private var nav
-        let chat: String?
         let width: CGFloat
         @State private var side = CGFloat(DeskColumns.mac.sidebar)
         @State private var arrived = true
 
         var body: some View {
             NavigationSplitView(columnVisibility: Binding(get: { nav.sideShown ? .all : .detailOnly }, set: { nav.showSide($0 != .detailOnly) })) {
-                DeskSidebar(project: nav.archived ? nil : chat)
+                DeskSidebar()
                     .steady()
                     .onGeometryChange(for: CGFloat.self) {
                         $0.size.width
