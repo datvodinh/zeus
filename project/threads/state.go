@@ -161,6 +161,10 @@ func (s *Hub) done(ctx context.Context, id string) (t store.Thread, was bool, er
 		if err := settle(ctx, q, t); err != nil {
 			return t, err
 		}
+		// An Allow Once ends with the thread: reopened, it asks again.
+		if _, err := q.EndThreadMachines(ctx, store.EndThreadMachinesParams{ID: t.ID}); err != nil {
+			return t, err
+		}
 		return rest(ctx, q, t.ID, "done", "")
 	})
 	if err != nil {
@@ -168,11 +172,6 @@ func (s *Hub) done(ctx context.Context, id string) (t store.Thread, was bool, er
 	}
 	s.EmitState(ctx, t)
 	s.Inbox.CloseQuestions(ctx, t.ID)
-	// An Allow Once ends with the thread: reopened, it asks again.
-	if n := NeedsFromJSON(t.Needs); len(n.Granted) > 0 {
-		n.Granted = nil
-		s.setNeeds(ctx, t.ID, n)
-	}
 	return t, false, nil
 }
 

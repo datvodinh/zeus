@@ -173,8 +173,10 @@ run commands and change files there. A capability node is not a place for a run 
 | Don't Allow | Nothing changes. A thread that asked is `paused`, "You did not allow linux-02 for this project", fix "Allow it in the project's settings", and does not ask for the next machine. The coordinator is told not to ask again, and `request_machine` skips the machine until you have written in the chat since | `project.machine.deny` |
 
 - **Deleting the ask** in the Inbox is a Don't Allow. Resolving the thread closes its ask and decides nothing.
-- **One ask a machine.** A machine with an ask still open in the project is not asked for again; `request_machine`
-  answers which names it skipped and why (already allowed, already asked, refused).
+- **One ask a machine.** A machine with an ask still open in the project is not asked for again, and threads that need
+  it in the same moment share one; `request_machine` answers which names it skipped and why (already allowed, already
+  asked, refused). What an answer allows is stored together with the answer, so that a place that is looked for in that
+  very moment counts it too.
 - **Several machines** in one `request_machine` are one question with an item a machine; every item needs an
   answer, and the apps step through them one at a time.
 - **A schedule's thread never asks.** It pauses with "\<machine\> is not allowed for this project".
