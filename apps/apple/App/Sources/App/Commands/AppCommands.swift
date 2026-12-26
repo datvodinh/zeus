@@ -31,7 +31,7 @@ struct AppCommands: Commands {
         }
     }
 
-    private var open: String? { nav.archived ? nil : nav.chat(of: model.projects) }
+    private var open: String? { nav.opened(of: model.projects) }
 }
 
 private struct FileCommands: View {

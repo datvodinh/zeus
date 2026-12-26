@@ -1,4 +1,5 @@
 #if os(macOS)
+    import AppRules
     import ClientKit
     import DesignSystem
     import QuartzCore
@@ -93,10 +94,9 @@
     }
 
     /// The chats you were in last, each in a view of its own. Only the one you are in is in the window. The others keep all
-    /// they drew and take no work, and a chat you go back to is there in the next picture. It takes memory, and may.
+    /// they drew and take no work, and a chat you go back to is there in the next picture.
     @MainActor
     final class KeptChats {
-        private static let most = 9
         private static let leaves = "leaves"
 
         @MainActor
@@ -120,20 +120,19 @@
             }
         }
 
-        /// The one you are in is the last.
-        private var all: [One] = []
+        private var last = LastPages<String>()
+        private var all: [String: One] = [:]
 
         func shows(_ next: MacChat, in room: Room, from: CGFloat) {
             let (old, today) = (room.front, Calendar.current.startOfDay(for: Date()))
-            all.removeAll { $0.chat.client !== next.client || $0.day != today && $0.host !== old }
-            guard let at = all.firstIndex(where: { $0.chat.project == next.project }) else {
+            last.forgets { all[$0]?.chat.client !== next.client || all[$0]?.day != today }
+            last.goes(to: next.project)
+            guard let one = all[next.project], one.chat.client === next.client, one.day == today || one.host === old else {
                 let new = One(next, on: today)
-                all.append(new)
+                all[next.project] = new
                 opens(new.host, under: old, in: room, from: from)
                 return
             }
-            let one = all.remove(at: at)
-            all.append(one)
             if one.host !== old {
                 one.takes(next)
                 returns(one.host, in: room)
@@ -175,7 +174,8 @@
             Task {
                 try? await Task.sleep(for: .milliseconds(50))
                 room.clears()
-                all.removeFirst(max(0, all.count - Self.most))
+                let stay = Set(last.keys)
+                all = all.filter { stay.contains($0.key) }
             }
         }
 

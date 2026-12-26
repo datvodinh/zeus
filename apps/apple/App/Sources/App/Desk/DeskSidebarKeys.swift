@@ -6,7 +6,6 @@ import SwiftUI
 struct DeskSidebarKeys: ViewModifier {
     @Environment(AppModel.self) private var model
     @Environment(Nav.self) private var nav
-    let project: String?
     @FocusState private var focused: Bool
 
     private static let places: [(key: String, route: Route)] = [("#inbox", .inbox), ("#agenda", .agenda), ("#machines", .machines)]
@@ -30,7 +29,7 @@ struct DeskSidebarKeys: ViewModifier {
         case .inbox, .search: Self.places[0].key
         case .agenda: Self.places[1].key
         case .machines: Self.places[2].key
-        case .projects: project
+        case .projects: nav.opened(of: model.projects)
         }
     }
 
