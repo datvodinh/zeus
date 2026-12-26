@@ -17,6 +17,7 @@ enum FeedLog {
     }
 
     static let old = UserDefaults.standard.bool(forKey: "feedOld")
+    static let asks = UserDefaults.standard.bool(forKey: "feedAsk")
 
     static func set(_ name: String) -> Bool { ProcessInfo.processInfo.environment[name] != nil }
 

@@ -72,8 +72,16 @@ ASKS = {"rules": [
     {"match": ["chat.message", "which"],
      "steps": [{"mcp": "request_decision", "args": {"question": "Which Stripe account is canonical for refunds?",
                                                     "options": ["acct_1Nx", "acct_9Qa"], "recommended": 0}}]},
+    {"match": ["chat.message", "start:"],
+     "steps": [{"mcp": "start_thread", "args": {"title": "{{env.text}}", "goal": "{{env.text}}", "needs": {"kind": "code"}}}]},
     {"match": ["decision.answered"], "steps": [{"mcp": "post_message", "args": {"text": "Using {{env.text}}."}}]},
     {"match": ["New event"], "steps": [{"sleep_ms": 1}]}]}
+ASKER = {"rules": [
+    {"match": ["start: asks"], "steps": [
+        *({"text": f"Part {i}: one of the two accounts holds refunds from before October, the other one those after it."} for i in range(1, 9)),
+        *steps(3), {"tool": "Bash", "input": {"command": "sleep 45", "description": "Compare both accounts"}},
+        {"mcp": "ask_user", "args": {"questions": [{"question": "Which Stripe account is canonical for refunds?", "options": ["acct_1Nx", "acct_9Qa"]}]}},
+        {"text": "Refunds go through that account now."}]}]}
 
 
 def asks():
@@ -81,8 +89,9 @@ def asks():
     try:
         broker.onboarded()
         broker.coordinator(json.dumps(ASKS))
+        broker.machine("linux-02", json.dumps(ASKER))
         chats = {}
-        for name, count in (("Few notes", 5), ("Many notes", 30)):
+        for name, count in (("Few notes", 5), ("Many notes", 30), ("Asking thread", 1)):
             chats[name] = broker.project(name, "cap.sky")
             for i in range(1, count + 1):
                 broker.say(chats[name], f"Note {i}: the refund export needs the charge id, the credit note and the amount.")
@@ -90,16 +99,31 @@ def asks():
         with App(broker) as app:
             for name in ("Many notes", "Few notes"):
                 board(f"asks {name}", lambda name=name: answers(app, broker, chats[name], name))
+            board("asks beside", lambda: beside(app, broker, chats["Asking thread"]))
     finally:
         broker.stop()
+
+
+PICK, UNDO = ("question-option", "acct_9Qa"), ("question-undo", "")
 
 
 def answers(app, broker, chat, name):
     app.click("project-row", name, 60)
     app.see("composer", 20)
     time.sleep(3)
-    broker.say(chat, "Tell me which account is the one for refunds.")
-    app.see("question-option", 30)
-    time.sleep(2)
-    pick, undo = ("question-option", "acct_9Qa"), ("question-undo", "")
-    film(app, "ask" + name.replace(" ", ""), 16, pick, lambda: time.sleep(1.5), undo, lambda: time.sleep(1.5), pick, lambda: time.sleep(3))
+    film(app, "comes" + name.replace(" ", ""), 20, lambda: broker.say(chat, "Tell me which account is the one for refunds."),
+         lambda: app.see("question-option", 30), lambda: time.sleep(1), PICK, lambda: time.sleep(1), UNDO, lambda: time.sleep(1), PICK)
+
+
+def beside(app, broker, chat):
+    app.click("project-row", "Asking thread", 60)
+    app.see("composer", 20)
+    broker.say(chat, "start: asks")
+    at = time.time()
+    time.sleep(6)
+    app.click("open-threads")
+    app.click("thread-card", "start: asks", 20)
+    app.see("tail", 20)
+    time.sleep(max(0, 42 - (time.time() - at)))
+    film(app, "comesBeside", 24, lambda: app.see("question-option", 30), lambda: time.sleep(1), PICK, lambda: time.sleep(1), UNDO,
+         lambda: time.sleep(1), PICK)

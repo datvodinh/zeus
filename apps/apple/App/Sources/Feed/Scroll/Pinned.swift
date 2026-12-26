@@ -22,6 +22,14 @@ extension Transaction {
 }
 
 extension View {
+    /// The page moves as a whole when this changes: what stands under it changes in the same step.
+    func pages(with what: some Equatable) -> some View {
+        transaction(value: what) {
+            $0.animation = .settle
+            $0.unfolds = true
+        }
+    }
+
     /// Stands at its new place at once when `on` says so, whatever moves the page around it. What is inside keeps its own
     /// animations.
     func pinned(_ on: @escaping (Transaction) -> Bool) -> some View { unpinned().pins(on) }

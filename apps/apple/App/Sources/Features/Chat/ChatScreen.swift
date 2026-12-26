@@ -57,6 +57,7 @@ struct ChatScreen: View {
                 ChatDock(project: project, p: p, chat: chat, listens: $listens, send: send)
             }
         }
+        .pages(with: chat.items.openQuestions.first?.id)
         .modifier(ForwardHost())
         .fileDrop(project: project, on: inbox == nil && p?.lostWith.isEmpty != false)
         .screen()
