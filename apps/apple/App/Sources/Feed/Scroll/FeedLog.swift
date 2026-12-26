@@ -16,6 +16,8 @@ enum FeedLog {
         FileHandle.standardError.write(Data("[feed \(ms)] \(words())\n".utf8))
     }
 
+    static let old = UserDefaults.standard.bool(forKey: "feedOld")
+
     static func set(_ name: String) -> Bool { ProcessInfo.processInfo.environment[name] != nil }
 
     #if os(iOS)

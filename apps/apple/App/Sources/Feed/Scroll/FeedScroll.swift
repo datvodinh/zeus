@@ -23,6 +23,7 @@ struct FeedScroll<Content: View>: View {
     @State private var room: CGFloat = 0
     @State private var held: Date?
     @State private var opening = 0
+    @State private var looks = 0
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -85,11 +86,17 @@ struct FeedScroll<Content: View>: View {
                 settle(proxy)
             }
             .task(id: opening) {
+                var rested = false
                 while stand.sinceOpenMs < FeedLaying.settleMs {
                     try? await Task.sleep(for: .milliseconds(FeedLaying.tickMs))
                     if Task.isCancelled { return }
                     stand.ticks()
                     if FeedLaying.looksMs.contains(stand.sinceOpenMs) { settle(proxy, look: true) }
+                    if stand.rests, !rested, !FeedLog.old {
+                        FeedLog.say("rests, looks once more")
+                        looks += 1
+                    }
+                    rested = stand.rests
                 }
             }
             .onChange(of: last) { _, _ in
@@ -105,7 +112,12 @@ struct FeedScroll<Content: View>: View {
             )
             .environment(\.foundRow, marked)
             .environment(\.feedStand, stand)
-            .transaction { if !stand.rests { $0.animation = nil } }
+            .environment(\.feedLooks, looks)
+            .transaction {
+                let rides = $0.feeds && stand.rides && !FeedLog.old
+                if rides { $0.kept = $0.animation }
+                if rides || !stand.rests { $0.animation = nil }
+            }
             .modifier(TopDim())
             .overlay(alignment: .top) { FindBar(stream: stream, items: items, proxy: proxy, stand: stand).padding(.top, 8) }
             .overlay(alignment: .bottom) {

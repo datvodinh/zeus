@@ -5,7 +5,7 @@
 
     /// E2E only, on every frame: when the bars show or hide, next to the navigation changes; how long a feed that opens
     /// stands away from its end, and how many are in memory; from where to where it goes with the keyboard, and how far on
-    /// the way; and in how many places it stands on the way when something in it unfolds.
+    /// the way; in how many places it stands on the way when something in it unfolds; and rows that leap to their place.
     @MainActor @Observable
     final class ChromeProbe {
         static let shared = ChromeProbe()

@@ -3,7 +3,13 @@ import DesignSystem
 import SwiftUI
 
 struct Rides: ViewModifier {
+    private struct Seen: Equatable {
+        let looks: Int
+        let place: FeedRide.Place
+    }
+
     @Environment(\.feedStand) private var stand
+    @Environment(\.feedLooks) private var looks
     let id: String
     let arrivals: Arrivals
     private let cuts: Bool
@@ -37,10 +43,16 @@ struct Rides: ViewModifier {
                 content.modifier(StaysPut()).modifier(Behind(to: to, at: at))
             }
         }
-        .onGeometryChange(for: FeedRide.Place.self) {
-            FeedRide.Place(below: ($0.bounds(of: .named(FeedStand.column))?.maxY ?? 0).rounded(), high: $0.size.height.rounded())
-        } action: {
-            moved($0)
+        .onGeometryChange(for: Seen.self) { [looks] in
+            let below = ($0.bounds(of: .named(FeedStand.column))?.maxY ?? 0).rounded()
+            return Seen(looks: looks, place: FeedRide.Place(below: below, high: $0.size.height.rounded()))
+        } action: { was, now in
+            if place == nil || was.looks == now.looks {
+                moved(now.place)
+            } else {
+                if place != now.place { FeedLog.say("row \(id.suffix(5)) stood at \(place?.below ?? 0), is at \(now.place.below)") }
+                place = now.place
+            }
         }
     }
 
@@ -84,15 +96,13 @@ struct Rides: ViewModifier {
 
     private func goes(_ start: Arrivals.Start) {
         FeedLog.say("  goes \(id.suffix(5)) way \(start.ride.way) to \(to) at \(at)")
+        #if DEBUG && os(iOS)
+            notes(start.ride)
+        #endif
         guard let stand, stand.rides, !start.ride.leaps else {
             stands()
             return
         }
-        #if DEBUG && os(iOS)
-            if stand.sinceOpenMs < FeedLaying.settleMs, abs(start.ride.way) > 8 {
-                ChromeProbe.shared.note("slid \(Int(start.ride.way)) at \(stand.sinceOpenMs)")
-            }
-        #endif
         stand.goes()
         starts += 1
         let mine = starts
@@ -102,6 +112,17 @@ struct Rides: ViewModifier {
             if starts == mine { lands() }
         }
     }
+
+    #if DEBUG && os(iOS)
+        private func notes(_ ride: FeedRide) {
+            guard let stand, stand.rides else { return }
+            if ride.leaps {
+                ChromeProbe.shared.note("leapt \(Int(ride.way))")
+            } else if stand.sinceOpenMs < FeedLaying.settleMs, abs(ride.way) > 8 {
+                ChromeProbe.shared.note("slid \(Int(ride.way)) at \(stand.sinceOpenMs)")
+            }
+        }
+    #endif
 
     private func stands() {
         stand?.lays()
