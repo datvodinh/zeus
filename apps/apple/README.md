@@ -77,8 +77,9 @@ and a screen is built from the parts below.
   are pushed. `TransitionTests` walks these
   moves with the DEBUG chrome probe (`Services/ChromeProbe.swift`), which notes for each frame which bars are on
   screen, and fails on one that ends wrong, blinks or comes late. `KeyboardRideTests` reads from it how a chat moves
-  with the keyboard, `ChatGestureTests` how long one stood away from its end as it opened, and `ThreadOpenTests` how
-  many are in memory.
+  with the keyboard, `ChatGestureTests` how long one stood away from its end as it opened, `StepsTests` and
+  `QuestionTests` how one makes room for steps you open and for a question's card, and `ThreadOpenTests` how many are
+  in memory.
 - **The desk** (`DeskRoot`): a sidebar, a main column and a pane, with their widths in `DeskColumns`. In a tight window
   the sidebar tucks away instead of squeezing the page (`Nav.tight`). Asking for it there brings it over the page on
   an iPad and closes the pane on the Mac. An iPad that changes width keeps its place (`Nav.lay`). The pane keeps its
@@ -128,18 +129,19 @@ and a screen is built from the parts below.
   something comes, goes or grows, in place of a scroll that jumps. `Arrivals` starts them together, once what came is
   laid out; how far and how long they go is `FeedRide` and `FeedArrivals` in `AppRules`. A row that came is drawn
   through a window (`Slot`), so it never shows over what stands under it, and one longer than the page is laid out as
-  its last page first (`Ending`). While they ride, the page and each row take their new places at once (`pinned`), or a
-  change you make with an animation would move them twice. The rows read their places in the column's own coordinate
+  its last page first (`Ending`). While they ride, the page and each row take their new places at once (`pinned`), or
+  a change you make with an animation would move them twice. The rows read their places in the column's own coordinate
   space, and that has to be inside the part that is pinned: SwiftUI animates its size too. A scroll view animates the
   height of what it holds as well, and nothing in there can stop it. So what you change in a feed yourself (the steps
-  behind Mochi's line, a message you delete, its Undo) goes through `withTransaction(.feed)`: the scroll view drops the
-  animation and its rows keep it. In `withTransaction(.page)` it is the other way round: no row rides, and the page makes
-  room in one movement. That is for a fold, and for an answer, which takes its card from under the page in the same step.
-  While a feed opens, SwiftUI tells a row of a lazy stack only some of the places it goes through and can leave out the
-  last, so each looks once more as the feed comes to rest (`feedLooks`). On a Mac SwiftUI can be wrong for a moment about
-  how far the page is from its end, so `FeedStand` asks the scroll view itself. `Glide` is the round button's way to the
-  end: the page looks for its end behind a picture of where you were, then the picture and the end pass by together,
-  played by Core Animation, so the way is as smooth from a thousand messages up as from one.
+  behind Mochi's line, a message you delete, its Undo) goes through `withTransaction(.feed)`: the scroll view drops
+  the animation and its rows keep it. In `withTransaction(.page)` it is the other way round: no row rides, and the
+  page makes room in one movement. That is for a fold, and for a question that comes or is answered: its card stands
+  under the page and changes in the same step (`pages(with:)`). While a feed opens, SwiftUI tells a row of a lazy
+  stack only some of the places it goes through and can leave out the last, so each looks once more as the feed comes
+  to rest (`feedLooks`). On a Mac SwiftUI can be wrong for a moment about how far the page is from its end, so
+  `FeedStand` asks the scroll view itself. `Glide` is the round button's way to the end: the page looks for its end
+  behind a picture of where you were, then the picture and the end pass by together, played by Core Animation, so the
+  way is as smooth from a thousand messages up as from one.
 - The box (`Box/`) is one view for a chat, a thread, a file and an artifact. It rides the keyboard with the keyboard's
   own spring. On a phone `BarLayout` puts its parts in one row at rest and in two while you write.
 - **System callbacks**: a closure made in a `@MainActor` type is on the main actor, and Swift ends the app when the

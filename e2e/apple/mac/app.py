@@ -79,8 +79,6 @@ class App:
         if not self.alive():
             self.ended()
             return
-        if self.words.exists():
-            shutil.copy(self.words, OUT / f"log-{self.words.stem}.txt")
         self.words.unlink(missing_ok=True)
         os.kill(self.pid, signal.SIGTERM)
         try:

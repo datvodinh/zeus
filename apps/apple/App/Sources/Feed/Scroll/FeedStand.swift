@@ -76,9 +76,6 @@ final class FeedStand {
     /// One of its rows starts to unfold or to fold, or is done with it.
     func unfolds(_ on: Bool) {
         touched = true
-        #if DEBUG && os(iOS)
-            if on { ChromeProbe.shared.folds() }
-        #endif
         if on {
             folds += 1
         } else {
@@ -121,7 +118,12 @@ final class FeedStand {
     func goes() { went = Date() }
 
     /// The page itself moves for what changes in it, and none of its rows.
-    func goesAlone() { alone = Date() }
+    func goesAlone() {
+        alone = Date()
+        #if DEBUG && os(iOS)
+            ChromeProbe.shared.folds()
+        #endif
+    }
 
     /// The app is about to bring a row on screen that you asked for.
     func leads() {
@@ -141,8 +143,6 @@ final class FeedStand {
         let mistaken = rose && !asked && isAtItsEnd
         self.left = mistaken ? 0 : left
         let rose = rose && !mistaken && sinceOpenMs >= FeedLaying.settleMs
-        if mistaken { FeedLog.say("SwiftUI is mistaken: \(left)") }
-        if rose { FeedLog.say("rose to \(left)") }
         if rose { touched = true }
         let taken = moving || unfolding || rose || asked
         near = FeedLaying.stays(near: near, left: self.left, taken: taken)
@@ -154,7 +154,7 @@ final class FeedStand {
         guard strays else { return }
         stray = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(FeedLaying.strayMs))
-            if !Task.isCancelled, self?.strays == true { FeedLog.say("strays, back"); back() }
+            if !Task.isCancelled, self?.strays == true { back() }
         }
     }
 

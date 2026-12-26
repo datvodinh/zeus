@@ -169,7 +169,8 @@ keeps its name for VoiceOver and the tests.
   `TransitionTests` walks these moves with a probe that notes in every frame which bars are on screen
   (`Services/ChromeProbe.swift`), and fails on a bar that blinks, ends wrong or comes late. The probe also follows the
   chat: how long it stood away from its end as it opened (`ChatGestureTests`), its way with the keyboard
-  (`KeyboardRideTests`), and whether the ones you left are gone from memory (`ThreadOpenTests`).
+  (`KeyboardRideTests`), how it makes room for steps you open and for a question's card (`StepsTests`,
+  `QuestionTests`), and whether the ones you left are gone from memory (`ThreadOpenTests`).
 - **Web** (`app/PhoneTabs.tsx`, `app/phoneRoutes.tsx`): the same tabs and pages, drawn by the web. Pages move with
   view transitions (`lib/router.ts`), and a swipe from the edge goes back (`useEdgeBack`).
 
@@ -277,7 +278,8 @@ the rows wait until what came is laid out, 0.12 s at most (`FeedArrivals`), sinc
 frames before it draws it.
 
 In Swift the rows move only while the page stands at its very end. Up to 80 points above it, what comes takes the page
-itself to its end instead.
+itself to its end instead. So does a question that comes or is answered: its card takes the place of the box under the
+feed, and the page makes room in the same movement (`pages(with:)`).
 
 On an iPhone and an iPad the system takes a feed along with the keyboard, in step with the box, as long as nothing else
 about the feed changes in that step. So a feed is at least as high as the page over the box, and keeps that height while

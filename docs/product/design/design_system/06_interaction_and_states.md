@@ -139,7 +139,8 @@ A pointer gets each spring a quarter faster.
   darker (`Takeover`, `useLeaves`), and the page that comes is whole from its first frame. The pane's pages change with
   it. In the pane a level deeper comes 24 from the right, a tab 28 from its side.
 - **The box and the question** are one shape: it grows from its old height with its bottom in place while the words
-  change by a fade.
+  change by a fade. The conversation over it makes room in the same movement, also when you answer and it is the box
+  again.
 - **What unfolds** opens under your finger: its first line stays where it is, and what is under it makes room. A
   conversation that fits on the page stands at its end, so there the lines above make room, in the same movement.
 - **The keyboard leads.** What moves because of it uses its curve (`Animation.keyboard`, `lib/window/keyboard.ts`): the

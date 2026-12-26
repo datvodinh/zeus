@@ -43,14 +43,12 @@ struct FeedScroll<Content: View>: View {
             .defaultScrollAnchor(.bottom, for: .alignment)
             .scrollDismissesKeyboard(.immediately)
             .onScrollPhaseChange { _, now in
-                FeedLog.say("phase \(now)")
                 if stand.moves(now), stand.left > 1 { proxy.scrollTo("bottom", anchor: .bottom) }
                 if now == .interacting { held = nil }
             }
             .onScrollGeometryChange(for: FeedGeometry.self) {
                 FeedGeometry($0)
             } action: { was, now in
-                FeedLog.say("geo high \(was.high)>\(now.high) left \(was.left)>\(now.left) low \(was.low)>\(now.low) page \(now.page) near \(stand.near) ends \(stand.ends) touched \(stand.touched) rides \(stand.rides)")
                 stand.page = now.page
                 settle(proxy)
                 if was.wide > 0, was.wide != now.wide { hold() }
@@ -73,7 +71,6 @@ struct FeedScroll<Content: View>: View {
             .onScrollGeometryChange(for: Bool.self) { g in
                 FeedLaying.adrift(content: g.contentSize.height, top: g.visibleRect.minY, bottom: g.visibleRect.maxY)
             } action: { _, lost in
-                FeedLog.say("adrift \(lost)")
                 if lost, !stand.moving { proxy.scrollTo("bottom", anchor: .bottom) }
             }
             .onAppear {
@@ -92,15 +89,11 @@ struct FeedScroll<Content: View>: View {
                     if Task.isCancelled { return }
                     stand.ticks()
                     if FeedLaying.looksMs.contains(stand.sinceOpenMs) { settle(proxy, look: true) }
-                    if stand.rests, !rested, !FeedLog.old {
-                        FeedLog.say("rests, looks once more")
-                        looks += 1
-                    }
+                    if stand.rests, !rested { looks += 1 }
                     rested = stand.rests
                 }
             }
             .onChange(of: last) { _, _ in
-                FeedLog.say("last changed, near \(stand.near) ends \(stand.ends) left \(stand.left)")
                 if stand.near { withAnimation(stand.ends ? nil : .settle) { proxy.scrollTo("bottom", anchor: .bottom) } }
             }
             .onChange(of: sent) { _, now in if !now.isEmpty, !stand.near { toBottom(proxy) } }
@@ -115,7 +108,7 @@ struct FeedScroll<Content: View>: View {
             .environment(\.feedLooks, looks)
             .transaction {
                 if $0.unfolds { stand.goesAlone() }
-                let rides = $0.feeds && stand.rides && !FeedLog.old
+                let rides = $0.feeds && stand.rides
                 if rides { $0.kept = $0.animation }
                 if rides || !stand.rests { $0.animation = nil }
             }
@@ -179,7 +172,6 @@ struct FeedScroll<Content: View>: View {
                 return
             }
         #endif
-        FeedLog.say("follows by \(now.left)")
         withAnimation(.keyboard) { proxy.scrollTo("bottom", anchor: .bottom) }
     }
 
@@ -188,7 +180,7 @@ struct FeedScroll<Content: View>: View {
         stand.returns { if reveal == nil { proxy.scrollTo("bottom", anchor: .bottom) } }
         if stand.near, fresh { withAnimation(.settle) { fresh = false } }
         let away = !stand.near && (fresh || FeedLaying.far(left: stand.left, room: now.room))
-        if away != far { FeedLog.say("arrow \(away)"); withAnimation(.settle) { far = away } }
+        if away != far { withAnimation(.settle) { far = away } }
     }
 
     private func toBottom(_ proxy: ScrollViewProxy) {

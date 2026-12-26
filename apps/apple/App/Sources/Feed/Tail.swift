@@ -60,7 +60,6 @@ struct Tail<Aside: View>: View {
             guard await waits(Self.fade) else { return }
             arrivals.leaves(Self.id)
         }
-        FeedLog.say("tail turns to \(now.words)")
         since = Date()
         clear = false
         stands = now

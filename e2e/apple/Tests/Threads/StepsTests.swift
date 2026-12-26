@@ -48,21 +48,11 @@ final class StepsTests: AppCase {
         let end = said("Read both.")
         let stood = end.frame.maxY
         for what in ["the steps open", "the steps close", "the steps open again"] {
-            guard let way = try await folds("calls-line", what) else { return }
+            guard let way = try await room(what, { tap("calls-line") }) else { return }
             XCTAssertGreaterThan(abs(way.to - way.from), 40, "\(what), and what is above did not move")
-            XCTAssertGreaterThanOrEqual(way.between, 2, "\(what), and what is above jumped from \(way.from) to \(way.to)")
+            XCTAssertGreaterThanOrEqual(way.places, 2, "\(what), and what is above jumped from \(way.from) to \(way.to)")
             XCTAssertEqual(end.frame.maxY, stood, accuracy: 2, "\(what), and what is under it moved")
         }
-    }
-
-    /// Presses a line that opens steps. From where to where the top of the feed goes, and in how many places between.
-    private func folds(_ id: String, _ what: String) async throws -> (from: Int, to: Int, between: Int)? {
-        let last = noted("fold").count
-        tap(id)
-        try await eventually("the app's probe noted how \(what)", 10) { self.noted("fold").count > last }
-        let at = (noted("fold").last ?? "").split(separator: " ").compactMap { Int($0) }
-        XCTAssertEqual(at.count, 4, "the probe said \(noted("fold"))")
-        return at.count == 4 ? (at[1], at[2], at[3]) : nil
     }
 
     /// In a thread longer than the page Mochi's line opens the steps above it and stays where it is: the page has its new
@@ -85,9 +75,9 @@ final class StepsTests: AppCase {
         try await Task.sleep(for: .seconds(2))
         let (stood, leapt) = (line.frame.maxY, noted("leapt").count)
         for what in ["the steps open", "the steps close"] {
-            guard let way = try await folds("tail", what) else { return }
+            guard let way = try await room(what, { tap("tail") }) else { return }
             XCTAssertGreaterThan(abs(way.to - way.from), 40, "\(what), and the page did not make room")
-            XCTAssertEqual(way.between, 0, "\(what), and the page went from \(way.from) to \(way.to) beside its rows")
+            XCTAssertEqual(way.heights, 0, "\(what), and the page moved beside its rows")
             XCTAssertEqual(line.frame.maxY, stood, accuracy: 2, "\(what), and the line moved")
         }
         XCTAssertEqual(noted("leapt").count, leapt, "rows jumped to their place: \(noted("leapt"))")

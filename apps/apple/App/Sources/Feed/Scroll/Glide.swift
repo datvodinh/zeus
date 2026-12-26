@@ -29,7 +29,6 @@ import SwiftUI
                     if let scroll = outer as? UIScrollView {
                         stand.scroll = scroll
                         stand.content = inner
-                        FeedLog.watch(scroll)
                         return
                     }
                     inner = outer
@@ -150,10 +149,7 @@ import SwiftUI
 
             override func viewDidMoveToWindow() {
                 super.viewDidMoveToWindow()
-                if let scroll = enclosingScrollView {
-                    stand.scroll = scroll
-                    FeedLog.watch(scroll)
-                }
+                if let scroll = enclosingScrollView { stand.scroll = scroll }
             }
         }
     }

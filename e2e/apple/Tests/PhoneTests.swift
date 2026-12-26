@@ -185,6 +185,29 @@ final class QuestionTests: AppCase {
         see(text("acct_9Qa"))
     }
 
+    /// A question's card stands under the chat. The messages make room for it in one move, and take it back in one.
+    func testTheChatMakesRoomForAQuestion() async throws {
+        try XCTSkipIf(wide)
+        let project = try await broker.project("Billing web")
+        try await broker.coordinator(Scenarios.coordinator)
+        try await launch()
+        openChat("Billing web")
+        try await broker.chat(project, "Check the checkout tests")
+        see(said("Noted."), 60)
+        gone(el("tail"), 30)
+        try await Task.sleep(for: .seconds(2))
+        try await glides("a question comes") { try await broker.chat(project, "which account for refunds?") }
+        see(asking())
+        try await glides("it is answered") { option("acct_9Qa").tap() }
+        see(el("question-answered"))
+    }
+
+    private func glides(_ what: String, _ does: () async throws -> Void) async throws {
+        guard let way = try await room(what, within: 60, does) else { return }
+        XCTAssertGreaterThan(abs(way.to - way.from), 40, "\(what), and the messages did not move")
+        XCTAssertGreaterThanOrEqual(way.places, 2, "\(what), and the messages jumped from \(way.from) to \(way.to)")
+    }
+
     func testAThreadTagOpensTheThread() async throws {
         try XCTSkipIf(wide)
         _ = try await broker.project("Billing web")

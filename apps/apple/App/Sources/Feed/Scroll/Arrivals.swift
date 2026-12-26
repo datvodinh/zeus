@@ -47,7 +47,6 @@ final class Arrivals {
     }
 
     private func go(_ page: Double) {
-        FeedLog.say("go, \(held.count) rows, page \(page)")
         let (rows, before) = (held.values, joined)
         (held, waits) = ([:], nil)
         let start = rule.go(page: page, at: time).map { [Start(ride: $0, animation: animation($0))] } ?? []

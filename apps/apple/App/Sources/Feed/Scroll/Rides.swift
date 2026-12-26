@@ -47,19 +47,13 @@ struct Rides: ViewModifier {
             let below = ($0.bounds(of: .named(FeedStand.column))?.maxY ?? 0).rounded()
             return Seen(looks: looks, place: FeedRide.Place(below: below, high: $0.size.height.rounded()))
         } action: { was, now in
-            if place == nil || was.looks == now.looks {
-                moved(now.place)
-            } else {
-                if place != now.place { FeedLog.say("row \(id.suffix(5)) stood at \(place?.below ?? 0), is at \(now.place.below)") }
-                place = now.place
-            }
+            if place == nil || was.looks == now.looks { moved(now.place) } else { place = now.place }
         }
     }
 
     private func moved(_ now: FeedRide.Place) {
         let was = place
         place = now
-        FeedLog.say("row \(id.suffix(5)) \(was.map { "\($0.below)/\($0.high)" } ?? "new")>\(now.below)/\(now.high) here \(here) rides \(stand?.rides == true) fills \(stand?.fills == true) most \(most)")
         guard let stand, !stand.fills, was?.below != now.below else { return }
         if was == nil, here {
             if stand.rides { joins(arrivals.joined) }
@@ -76,7 +70,6 @@ struct Rides: ViewModifier {
     }
 
     private func comes(_ all: [Arrivals.Start]) {
-        FeedLog.say("  comes \(id.suffix(5)) ways \(all.map { Int($0.ride.way) }) leaps \(all.last?.ride.leaps ?? true)")
         guard let ride = all.last?.ride, !ride.leaps else {
             here = true
             stands()
@@ -95,7 +88,6 @@ struct Rides: ViewModifier {
     }
 
     private func goes(_ start: Arrivals.Start) {
-        FeedLog.say("  goes \(id.suffix(5)) way \(start.ride.way) to \(to) at \(at)")
         #if DEBUG && os(iOS)
             notes(start.ride)
         #endif
