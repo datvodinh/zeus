@@ -85,7 +85,7 @@ func Tools() []m.Tool {
 			Schema: m.Obj(map[string]any{"question": m.Str("question"), "options": m.Arr(m.Str("option"), "2-4 options"), "recommended": m.Num("index of the recommended option")}, "question", "options"),
 		},
 		{
-			Name: "set_thread_model", Description: "Change a thread's model to one its agent's CLI lists; a model it does not list is refused.",
+			Name: "set_thread_model", Description: "Change a thread's model to one its agent's CLI lists; a model it does not list is refused. The thread keeps its agent: only the person moves it to another, by the model in its message box.",
 			Schema: m.Obj(map[string]any{"thread": m.Str("thread id"), "model": m.Str("model")}, "thread", "model"),
 		},
 		{

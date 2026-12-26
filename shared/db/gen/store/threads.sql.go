@@ -320,7 +320,7 @@ func (q *Queries) EndThreadMachines(ctx context.Context, arg EndThreadMachinesPa
 }
 
 const endTurn = `-- name: EndTurn :one
-UPDATE threads SET state = $2, in_turn = false, reason = '', fix = '', updated_at = now()
+UPDATE threads SET state = $2, in_turn = false, reason = '', fix = '', updated_at = greatest(clock_timestamp(), updated_at + interval '1 ms')
 WHERE id = $1 AND state IN ('working', 'needs_you', 'review_ready') RETURNING id, project_id, parent_id, title, goal, state, reason, fix, latest, needs, harness, provider, model, schedule_label, created_at, updated_at, inbound, in_turn, sign_in, plan_now, plan_total, plan_step, changes
 `
 
@@ -721,7 +721,7 @@ func (q *Queries) ListThreadsByState(ctx context.Context, dollar_1 []string) ([]
 }
 
 const moveThread = `-- name: MoveThread :one
-UPDATE threads SET state = $2, reason = $3, fix = $4, sign_in = '', in_turn = coalesce($5, in_turn), updated_at = now()
+UPDATE threads SET state = $2, reason = $3, fix = $4, sign_in = '', in_turn = coalesce($5, in_turn), updated_at = greatest(clock_timestamp(), updated_at + interval '1 ms')
 WHERE id = $1 AND state NOT IN ('paused', 'done') RETURNING id, project_id, parent_id, title, goal, state, reason, fix, latest, needs, harness, provider, model, schedule_label, created_at, updated_at, inbound, in_turn, sign_in, plan_now, plan_total, plan_step, changes
 `
 
@@ -833,7 +833,7 @@ func (q *Queries) SetRunSummary(ctx context.Context, arg SetRunSummaryParams) er
 }
 
 const setThreadAgent = `-- name: SetThreadAgent :one
-UPDATE threads SET harness = $2, provider = $3, model = $4, sign_in = '', in_turn = $5, updated_at = now(),
+UPDATE threads SET harness = $2, provider = $3, model = $4, sign_in = '', in_turn = $5, updated_at = greatest(clock_timestamp(), updated_at + interval '1 ms'),
   state = CASE WHEN $5 AND state = 'paused' THEN 'working' ELSE state END,
   reason = CASE WHEN $5 THEN '' ELSE reason END, fix = CASE WHEN $5 THEN '' ELSE fix END
 WHERE id = $1 RETURNING id, project_id, parent_id, title, goal, state, reason, fix, latest, needs, harness, provider, model, schedule_label, created_at, updated_at, inbound, in_turn, sign_in, plan_now, plan_total, plan_step, changes
@@ -887,7 +887,7 @@ func (q *Queries) SetThreadAgent(ctx context.Context, arg SetThreadAgentParams) 
 }
 
 const setThreadLatest = `-- name: SetThreadLatest :exec
-UPDATE threads SET latest = $2, updated_at = now() WHERE id = $1
+UPDATE threads SET latest = $2, updated_at = greatest(clock_timestamp(), updated_at + interval '1 ms') WHERE id = $1
 `
 
 type SetThreadLatestParams struct {
@@ -901,7 +901,7 @@ func (q *Queries) SetThreadLatest(ctx context.Context, arg SetThreadLatestParams
 }
 
 const setThreadModel = `-- name: SetThreadModel :one
-UPDATE threads SET model = $2, updated_at = now() WHERE id = $1 RETURNING id, project_id, parent_id, title, goal, state, reason, fix, latest, needs, harness, provider, model, schedule_label, created_at, updated_at, inbound, in_turn, sign_in, plan_now, plan_total, plan_step, changes
+UPDATE threads SET model = $2, updated_at = greatest(clock_timestamp(), updated_at + interval '1 ms') WHERE id = $1 RETURNING id, project_id, parent_id, title, goal, state, reason, fix, latest, needs, harness, provider, model, schedule_label, created_at, updated_at, inbound, in_turn, sign_in, plan_now, plan_total, plan_step, changes
 `
 
 type SetThreadModelParams struct {
@@ -988,7 +988,7 @@ func (q *Queries) SetThreadPlan(ctx context.Context, arg SetThreadPlanParams) (T
 }
 
 const setThreadSignIn = `-- name: SetThreadSignIn :one
-UPDATE threads SET sign_in = $2, updated_at = now() WHERE id = $1 RETURNING id, project_id, parent_id, title, goal, state, reason, fix, latest, needs, harness, provider, model, schedule_label, created_at, updated_at, inbound, in_turn, sign_in, plan_now, plan_total, plan_step, changes
+UPDATE threads SET sign_in = $2, updated_at = greatest(clock_timestamp(), updated_at + interval '1 ms') WHERE id = $1 RETURNING id, project_id, parent_id, title, goal, state, reason, fix, latest, needs, harness, provider, model, schedule_label, created_at, updated_at, inbound, in_turn, sign_in, plan_now, plan_total, plan_step, changes
 `
 
 type SetThreadSignInParams struct {
@@ -1028,7 +1028,7 @@ func (q *Queries) SetThreadSignIn(ctx context.Context, arg SetThreadSignInParams
 }
 
 const setThreadState = `-- name: SetThreadState :one
-UPDATE threads SET state = $2, reason = $3, fix = $4, sign_in = '', in_turn = coalesce($5, in_turn), updated_at = now()
+UPDATE threads SET state = $2, reason = $3, fix = $4, sign_in = '', in_turn = coalesce($5, in_turn), updated_at = greatest(clock_timestamp(), updated_at + interval '1 ms')
 WHERE id = $1 RETURNING id, project_id, parent_id, title, goal, state, reason, fix, latest, needs, harness, provider, model, schedule_label, created_at, updated_at, inbound, in_turn, sign_in, plan_now, plan_total, plan_step, changes
 `
 
@@ -1040,6 +1040,8 @@ type SetThreadStateParams struct {
 	InTurn pgtype.Bool
 }
 
+// An app keeps the record of a thread with the latest time, so each change of one is later than the last: now() would be
+// when its transaction began.
 func (q *Queries) SetThreadState(ctx context.Context, arg SetThreadStateParams) (Thread, error) {
 	row := q.db.QueryRow(ctx, setThreadState,
 		arg.ID,

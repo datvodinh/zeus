@@ -242,7 +242,7 @@ func (s *story) work(c *pc) func() {
 		case 6:
 			c.step()
 		default:
-			c.say("I am at it.")
+			c.say(fmt.Sprintf("This is line %d.", len(c.log)+1))
 		}
 	}
 }
@@ -277,6 +277,7 @@ func (s *story) check() {
 	case !th.InTurn && !still && (!idle && n > s.opened || len(waits) > 0):
 		s.fail("the thread is between turns, and its agent has something to do: idle %v, %v waits", idle, waits)
 	}
+	s.apps()
 }
 
 // last is the run that had the thread's agent last, and its computer.
@@ -397,6 +398,7 @@ func (s *story) over() {
 		}
 	}
 	s.shown(log)
+	s.apps()
 }
 
 // shown: the apps have every event of the journal once, in its order, and see each run that is over as that, unless the
@@ -434,20 +436,43 @@ func (s *story) shown(log []*pb.AgentLine) {
 			s.fail("the apps see run %s as %q", run, sees[run])
 		}
 	}
+}
+
+// apps: the apps are shown the thread as it is, on its page and on its card. An app has both, and keeps the newest of all.
+func (s *story) apps() {
 	th := s.w.thread(s.thread)
-	for stream, id := range map[string]string{eventlog.ThreadStream(s.thread): "thread", eventlog.ChatStream("p1"): "card:" + s.thread} {
-		rows, err := s.w.q.EventsByID(s.w.ctx, store.EventsByIDParams{Stream: stream, ID: id})
-		if err != nil {
-			s.rt.Fatal(err)
-		}
+	cards, err := s.w.q.EventsByID(s.w.ctx, store.EventsByIDParams{Stream: eventlog.ChatStream("p1"), ID: "card:" + s.thread})
+	if err != nil {
+		s.rt.Fatal(err)
+	}
+	var card []*pb.StreamEvent
+	for _, r := range cards {
 		ev := &pb.StreamEvent{}
-		if err := protojson.Unmarshal(rows[len(rows)-1].Body, ev); err != nil {
+		if err := protojson.Unmarshal(r.Body, ev); err != nil {
 			s.rt.Fatal(err)
 		}
-		last := cmp.Or(ev.GetThreadState().GetThread(), ev.GetThreadStarted().GetThread())
-		if last.GetState() != th.State || last.GetActive() != th.InTurn || last.GetReason() != th.Reason {
-			s.fail("the apps are shown in %s: %v", stream, last)
+		card = append(card, ev)
+	}
+	stands := func(at *pb.Thread) bool {
+		return at.GetState() == th.State && at.GetActive() == th.InTurn && at.GetReason() == th.Reason
+	}
+	var keeps *pb.Thread
+	for _, evs := range [][]*pb.StreamEvent{s.w.events(eventlog.ThreadStream(s.thread)), card} {
+		var last *pb.Thread
+		for _, ev := range evs {
+			if at := cmp.Or(ev.GetThreadState().GetThread(), ev.GetThreadStarted().GetThread(), ev.GetThreadFinished().GetThread()); at != nil {
+				last = at
+				if at.UpdatedMs >= keeps.GetUpdatedMs() {
+					keeps = at
+				}
+			}
 		}
+		if !stands(last) {
+			s.fail("the apps are shown %v", last)
+		}
+	}
+	if !stands(keeps) {
+		s.fail("the apps keep %v", keeps)
 	}
 }
 

@@ -39,6 +39,23 @@ func TestAPersonAndAComputerAtOnce(t *testing.T) {
 	})
 }
 
+// Bug: a thread that was resolved while its agent wrote a line stayed "At work" in the apps' lists: the line had the
+// later time.
+// Property: whatever you do with a thread in the moment its agent brings a line, the apps have it as it is then.
+func TestALineInTheMomentOfAnAct(t *testing.T) {
+	begin := storyWorld(t)
+	rapid.Check(t, func(rt *rapid.T) {
+		s := begin(rt)
+		defer s.resolve()
+		s.stands()["works"]()
+		c := s.at(s.w.activeRun(s.thread).MachineID.String)
+		c.say("One more.")
+		act := s.steps()[aPersons[s.one("act", len(aPersons))]]()
+		s.w.hook.Before(1+s.one("query", 25), func() { c.post(1000, true) }, act)
+		s.apps()
+	})
+}
+
 // Bug: when the project's side was stopped in the middle of a move, or of a message, the thread stayed "working" with
 // nobody at work, or the message waited for the next one.
 // Property: whenever in a step the project's side is stopped, once there is another one everything goes on.

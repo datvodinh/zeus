@@ -62,6 +62,9 @@ in every list and beside its Mochi on the Lock Screen (contract 19). A thread's 
 event; client-core stamps each step with the time of the first plan event that showed it done (`StepVm.done_ms`,
 cleared if it goes back), for when each step was done.
 
+A thread is on two streams, its own and the chat's, and an app keeps the record with the latest `updated_ms`. So each
+change of a thread has a later time than the change before it, also when the two came in one moment.
+
 ## Messages: reactions, replies, forwards, edits, deletes
 
 Every message in the project chat or a thread (`chat.message`, `user.message`, `agent_message`) can be changed after

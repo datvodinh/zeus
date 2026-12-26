@@ -137,7 +137,7 @@ func (s *Service) send(ctx context.Context, from store.Thread, args map[string]a
 	case rep := <-wait:
 		return out(map[string]any{"msg_id": m.ID, "status": "replied", "reply": map[string]string{"msg_id": rep.ID, "from": rep.FromThread, "text": rep.Text}})
 	case <-time.After(waitS):
-		return out(map[string]any{"msg_id": m.ID, "status": "pending", "reason": "no reply yet; it will arrive as a message with reply_to " + m.ID})
+		return out(map[string]any{"msg_id": m.ID, "status": "pending", "reason": "no reply yet; it will arrive as a message with reply_to " + m.ID + ", at the latest when your turn has ended"})
 	case <-ctx.Done():
 		return "", ctx.Err()
 	}

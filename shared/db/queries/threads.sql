@@ -47,19 +47,21 @@ SELECT t.* FROM threads t WHERE t.project_id = sqlc.arg(project)
 ORDER BY t.created_at, t.id;
 
 -- name: SetThreadState :one
-UPDATE threads SET state = $2, reason = $3, fix = $4, sign_in = '', in_turn = coalesce(sqlc.narg(in_turn), in_turn), updated_at = now()
+-- An app keeps the record of a thread with the latest time, so each change of one is later than the last: now() would be
+-- when its transaction began.
+UPDATE threads SET state = $2, reason = $3, fix = $4, sign_in = '', in_turn = coalesce(sqlc.narg(in_turn), in_turn), updated_at = greatest(clock_timestamp(), updated_at + interval '1 ms')
 WHERE id = $1 RETURNING *;
 
 -- name: MoveThread :one
 -- What comes of a thread's agent. No row comes back for a thread that was paused or resolved meanwhile: it stays so.
-UPDATE threads SET state = $2, reason = $3, fix = $4, sign_in = '', in_turn = coalesce(sqlc.narg(in_turn), in_turn), updated_at = now()
+UPDATE threads SET state = $2, reason = $3, fix = $4, sign_in = '', in_turn = coalesce(sqlc.narg(in_turn), in_turn), updated_at = greatest(clock_timestamp(), updated_at + interval '1 ms')
 WHERE id = $1 AND state NOT IN ('paused', 'done') RETURNING *;
 
 -- name: SetThreadSignIn :one
-UPDATE threads SET sign_in = $2, updated_at = now() WHERE id = $1 RETURNING *;
+UPDATE threads SET sign_in = $2, updated_at = greatest(clock_timestamp(), updated_at + interval '1 ms') WHERE id = $1 RETURNING *;
 
 -- name: SetThreadLatest :exec
-UPDATE threads SET latest = $2, updated_at = now() WHERE id = $1;
+UPDATE threads SET latest = $2, updated_at = greatest(clock_timestamp(), updated_at + interval '1 ms') WHERE id = $1;
 
 -- name: AllowThreadMachine :exec
 -- You allowed a thread a machine once: it may use that until it is resolved (Needs.granted).
@@ -73,12 +75,12 @@ UPDATE threads SET needs = jsonb_set(needs, '{granted}', coalesce((
 WHERE id = sqlc.arg(id) RETURNING *;
 
 -- name: SetThreadModel :one
-UPDATE threads SET model = $2, updated_at = now() WHERE id = $1 RETURNING *;
+UPDATE threads SET model = $2, updated_at = greatest(clock_timestamp(), updated_at + interval '1 ms') WHERE id = $1 RETURNING *;
 
 -- name: SetThreadAgent :one
 -- Another agent has the thread, and goes on with it now or with the next message. How the last one was signed in, and
 -- what it waited for, is nothing to it.
-UPDATE threads SET harness = $2, provider = $3, model = $4, sign_in = '', in_turn = sqlc.arg(goes_on), updated_at = now(),
+UPDATE threads SET harness = $2, provider = $3, model = $4, sign_in = '', in_turn = sqlc.arg(goes_on), updated_at = greatest(clock_timestamp(), updated_at + interval '1 ms'),
   state = CASE WHEN sqlc.arg(goes_on) AND state = 'paused' THEN 'working' ELSE state END,
   reason = CASE WHEN sqlc.arg(goes_on) THEN '' ELSE reason END, fix = CASE WHEN sqlc.arg(goes_on) THEN '' ELSE fix END
 WHERE id = $1 RETURNING *;
@@ -144,7 +146,7 @@ UPDATE threads SET plan_now = $2, plan_total = $3, plan_step = $4 WHERE id = $1 
 
 -- name: EndTurn :one
 -- Between turns, unless the thread was paused, resolved or failed meanwhile.
-UPDATE threads SET state = $2, in_turn = false, reason = '', fix = '', updated_at = now()
+UPDATE threads SET state = $2, in_turn = false, reason = '', fix = '', updated_at = greatest(clock_timestamp(), updated_at + interval '1 ms')
 WHERE id = $1 AND state IN ('working', 'needs_you', 'review_ready') RETURNING *;
 
 -- name: CountOpenStarted :one

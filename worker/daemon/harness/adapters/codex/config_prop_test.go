@@ -32,3 +32,17 @@ func TestConfigHasNoNull(t *testing.T) {
 		}
 	})
 }
+
+// Bug: an agent that had asked something and got no answer in time slept for 12 hours in the same turn, and the answer
+// waited for the end of it.
+// Property: whatever a session is allowed, it has no tool of Codex's own that sleeps, and none that asks the person.
+func TestASessionNeitherSleepsNorAsksByItself(t *testing.T) {
+	rapid.Check(t, func(t *rapid.T) {
+		cfg := config(proptest.Spec(t))
+		sleeps := cfg["features"].(map[string]any)["sleep_tool"]
+		asks := cfg["tools"].(map[string]any)["experimental_request_user_input"].(map[string]any)["enabled"]
+		if sleeps != false || asks != false {
+			t.Fatalf("it sleeps: %v, it asks: %v", sleeps, asks)
+		}
+	})
+}

@@ -67,7 +67,9 @@ OpenCode, Gemini CLI and Grok Build share one ACP adapter (`adapters/acp`) with 
   connectors never load);
 - leaves off the CLI's own tools that would go around Zeus: Claude Code runs get `--disallowedTools` with
   `AskUserQuestion` and its artifact tools (`Artifact`, `ArtifactComments`, `ArtifactData`, `ArtifactCheck`), so a
-  question is `ask_user` and a page is `artifact_publish` ([artifacts.md](../artifacts.md));
+  question is `ask_user` and a page is `artifact_publish` ([artifacts.md](../artifacts.md)). Codex is started with
+  `tools.experimental_request_user_input.enabled = false` for the same reason, and with `features.sleep_tool = false`:
+  its sleep takes up to 12 hours, in a turn that no message reaches (seen with Codex 0.180.0);
 - keeps the harness's state in its own home under the daemon's state folder, apart from the person's config, except
   Claude Code, and Codex where it runs on the machine's own sign-in (below);
 - keeps provider keys out of the process environment where the CLI allows: the ACP adapters drop every provider key

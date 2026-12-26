@@ -106,6 +106,7 @@ func (m *Mount) once(ctx context.Context, fresh bool) error {
 			return err
 		}
 	}
+	drop(ctx, goos(), m.Dir)
 	if err := os.MkdirAll(m.Dir, 0o700); err != nil {
 		return err
 	}
@@ -125,6 +126,23 @@ func (m *Mount) once(ctx context.Context, fresh bool) error {
 		return errors.New(strings.TrimSpace(out.String()))
 	}
 	return err
+}
+
+// drop takes away what an rclone that was killed left mounted at dir: nobody answers there any more, so the folder can
+// neither be read nor mounted over. It comes before any look at the folder, which can hang, and on Windows a mount ends
+// with its rclone. Mostly nothing is mounted, and then it fails, which is as good.
+func drop(ctx context.Context, goos, dir string) {
+	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+	switch goos {
+	case "windows":
+	case "darwin":
+		_ = exec.CommandContext(ctx, "umount", "-f", dir).Run()
+	default:
+		if exec.CommandContext(ctx, "fusermount3", "-uz", dir).Run() != nil {
+			_ = exec.CommandContext(ctx, "fusermount", "-uz", dir).Run()
+		}
+	}
 }
 
 // access is the keys kept in Keys, or new ones from the broker when there are none or fresh asks for them.

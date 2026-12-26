@@ -474,7 +474,7 @@ func (s *Service) AskUser(ctx context.Context, r store.Run, t store.Thread, call
 	}
 	return out(map[string]any{
 		"pending": true, "question": q.Id,
-		"note": "No answer yet. Go on with what does not depend on it; the answer arrives later as a message from the person.",
+		"note": "No answer yet. Go on with what does not depend on it, then end your turn: the answer arrives later as a message from the person. Never sleep or poll for it.",
 	})
 }
 
