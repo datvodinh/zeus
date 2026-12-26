@@ -14,7 +14,7 @@ struct Dock<Inside: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .clipShape(shape)
             .background { if asks || !Kit.wide || Kit.pointer && ground == .pane { shape.fill(under) } }
-            .glassEffect(.regular, in: shape)
+            .modifier(DockGlass(shape: shape))
             .frame(maxWidth: Kit.wide && !slim ? 720 : .infinity)
             .padding(.horizontal, slim ? 8 : Kit.pick(16, pad: 28, mac: 28))
             .padding(.top, 8)
@@ -23,6 +23,18 @@ struct Dock<Inside: View>: View {
     }
 
     private var under: AnyShapeStyle { asks ? AnyShapeStyle(Theme.glassAsk) : Kit.wide ? AnyShapeStyle(Theme.glass) : AnyShapeStyle(Theme.glassLow) }
+}
+
+private struct DockGlass<S: Shape>: ViewModifier {
+    let shape: S
+
+    func body(content: Content) -> some View {
+        #if os(macOS)
+            if MacTrial.words.contains("no-glass") { content.background(Theme.bg2, in: shape) } else { content.glassEffect(.regular, in: shape) }
+        #else
+            content.glassEffect(.regular, in: shape)
+        #endif
+    }
 }
 
 private struct DockLow: ViewModifier {

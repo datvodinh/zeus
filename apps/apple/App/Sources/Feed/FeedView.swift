@@ -101,6 +101,20 @@ private struct FeedTurn: View {
     let asking: Set<String>
 
     var body: some View {
+        #if os(macOS)
+            // swiftlint:disable:next redundant_discardable_let - a view builder takes no other statement
+            let _ = MacTrial.note("row:\(turn.trialName)")
+            if MacTrial.words.contains("plain") {
+                Text(verbatim: turn.trialWords).frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                whole
+            }
+        #else
+            whole
+        #endif
+    }
+
+    private var whole: some View {
         VStack(alignment: .leading, spacing: 0) {
             if MessageActions.shared.waits(turn.id) {
                 DeletedLine(id: turn.id, theirs: !turn.isYours).transition(.swap)
@@ -113,6 +127,20 @@ private struct FeedTurn: View {
 }
 
 extension Turn {
+    fileprivate var trialWords: String {
+        switch self {
+        case .item(.message(_, _, _, _, let text, _, _, _, _, _, _, _, _)), .item(.you(_, _, let text, _, _, _, _)), .item(.agent(_, _, let text, _)): text
+        case .time: "Today"
+        default: "Something else that is one line long"
+        }
+    }
+
+    fileprivate var trialName: String {
+        let name = String(describing: self).prefix { $0 != "(" }
+        guard case .item(let it) = self else { return String(name) }
+        return "\(String(describing: it).prefix { $0 != "(" }):\(trialWords.count)"
+    }
+
     fileprivate func asked(_ asking: Set<String>) -> Set<String> {
         if case .threads(_, let threads) = self { asking.intersection(threads.map(\.id)) } else { [] }
     }

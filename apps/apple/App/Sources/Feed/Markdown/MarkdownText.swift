@@ -14,6 +14,10 @@ struct MarkdownText: View {
     }
 
     var body: some View {
+        #if os(macOS)
+            // swiftlint:disable:next redundant_discardable_let - a view builder takes no other statement
+            let _ = MacTrial.note("words:\(text.count)")
+        #endif
         let blocks = MarkdownBlocks.parse(text, images: pictures != nil)
         Group {
             if blocks.count == 1, case .para(let words) = blocks[0] {
