@@ -123,9 +123,13 @@ func (s *Service) once(ctx context.Context, agent, run, id string, line uint64, 
 	if err != nil {
 		return nil, err
 	}
-	// Not stored, it would count as one that nobody knows the end of.
+	// Not stored, it would count as one that nobody knows the end of. No row: its turn is over.
 	for wait := time.Second; ; wait *= 2 {
-		if err = s.q.AnswerCall(ctx, store.AnswerCallParams{Agent: agent, ID: id, Answer: b}); err == nil || wait > time.Minute {
+		first, err := s.q.AnswerCall(ctx, store.AnswerCallParams{Agent: agent, ID: id, Answer: b})
+		switch {
+		case err == nil:
+			return was, jsonIn.Unmarshal(first, was)
+		case errors.Is(err, pgx.ErrNoRows) || wait > time.Minute:
 			return was, nil
 		}
 		time.Sleep(wait)

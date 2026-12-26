@@ -66,8 +66,10 @@ FOR SHARE ON CONFLICT DO NOTHING;
 -- name: GetCall :one
 SELECT * FROM agent_calls WHERE agent = $1 AND id = $2;
 
--- name: AnswerCall :exec
-UPDATE agent_calls SET answer = $3 WHERE agent = $1 AND id = $2;
+-- name: AnswerCall :one
+-- The first answer counts, and comes back: another one, of a project's side that was killed, may have been on its way.
+UPDATE agent_calls SET answer = coalesce(answer, sqlc.arg(answer)::jsonb)
+WHERE agent = sqlc.arg(agent) AND id = sqlc.arg(id) RETURNING answer;
 
 -- name: GotAnswers :exec
 UPDATE agent_calls SET got = true WHERE agent = sqlc.arg(agent) AND id = ANY(sqlc.arg(ids)::text[]);
