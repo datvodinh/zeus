@@ -72,7 +72,8 @@ func TestALimitThatEndedNoWakeKeepsNobodyWaiting(t *testing.T) {
 			w, o := atWork(t)
 			o.end("completed")
 			o.post(100, true)
-			o.say("What I began in the background is over.")
+			o.begin()
+			o.say("What I began is over.")
 			o.end("limited")
 			if known {
 				o.post(100, true)
@@ -101,12 +102,39 @@ func TestAnAnswerCountsWhateverFailsAfterIt(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			w, o := atWork(t)
 			o.end("completed")
-			o.say("What I began in the background is over.")
+			o.begin()
+			o.say("What I began is over.")
 			fail(o)
 			o.post(100, true)
 			w.Side.Coordinator.Pass(context.Background(), 0)
 			if got := states(t, w); got != "done" {
 				t.Fatalf("the wake is %s, and the coordinator has\n%s", got, in(o.log))
+			}
+		})
+	}
+}
+
+// What a coordinator was at by itself when your message came is not the answer to it, whether that ended before or after.
+func TestATurnOfItsOwnAnswersNothing(t *testing.T) {
+	for name, before := range map[string]bool{"it ended before your message came": true, "and after": false} {
+		t.Run(name, func(t *testing.T) {
+			w, o := atWork(t)
+			o.end("completed")
+			o.post(100, true)
+			o.begin()
+			o.say("What I began is over.")
+			if before {
+				o.end("completed")
+			}
+			say(t, w, "Or a shorter one")
+			w.Side.Coordinator.Pass(context.Background(), 0)
+			o.hearAll()
+			if !before {
+				o.end("completed")
+			}
+			o.post(100, true)
+			if got := states(t, w); got != "done running" || !o.mind().some() {
+				t.Fatalf("the wakes are %s, and the coordinator has\n%s", got, in(o.log))
 			}
 		})
 	}

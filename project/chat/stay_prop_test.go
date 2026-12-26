@@ -148,11 +148,10 @@ func (s *tale) steps() map[string]func() func() {
 			}
 		}),
 		"by itself": each(func(o *office) func() {
-			// Something that a program began in the background comes to its end.
 			do := s.turn()
 			return func() {
 				if m := o.mind(); o.stay != nil && !o.left && !m.turn && !m.some() && len(m.open) == 0 {
-					o.write(&pb.AgentLine{Body: []byte("own")})
+					o.begin()
 					do(o)
 				}
 			}

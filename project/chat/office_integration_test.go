@@ -60,7 +60,7 @@ func (o *office) mind() *mind {
 			}
 		case "turn":
 			m.turn, m.rest, m.open, m.wait = true, false, append(m.open, m.wait...), nil
-		case "own": // a turn that it began by itself, which takes nothing
+		case "own":
 			m.turn, m.rest = true, false
 		case "end":
 			m.turn, m.rest, m.limited = false, how == "error", how == "limited"
@@ -94,6 +94,11 @@ func (o *office) say(text string) {
 		o.write(&pb.AgentLine{Body: []byte("turn")})
 	}
 	o.write(&pb.AgentLine{Body: []byte("said"), Event: &pb.StreamEvent{Body: &pb.StreamEvent_AgentMessage{AgentMessage: &pb.AgentMessage{Text: text}}}})
+}
+
+// begin is a turn that it begins by itself, as something in its background is over. That takes nothing of what waits.
+func (o *office) begin() {
+	o.write(&pb.AgentLine{Body: []byte("own")})
 }
 
 // end ends the turn that runs, or drops what the next one was about to do.
