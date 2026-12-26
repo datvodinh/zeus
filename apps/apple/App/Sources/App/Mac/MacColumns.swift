@@ -87,6 +87,7 @@
         @AppStorage("paneWideWidth") private var wide = DeskColumns.mac.paneWide
         @State private var began: Double?
         @State private var leaves = false
+        @State private var threads = KeptPages<MacThread>()
         let most: Double
 
         var body: some View {
@@ -96,6 +97,7 @@
                 if shown || leaves {
                     PaneColumn()
                         .environment(\.paneRoom, width - 20)
+                        .environment(\.threads, threads)
                         .overlay(alignment: .leading) { edge(Double(width)) }
                         .transition(.move(edge: .trailing))
                 }

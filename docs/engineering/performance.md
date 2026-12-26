@@ -259,7 +259,7 @@ What had cost the frames, the largest first:
 What had cost the time to a chat:
 
 - **All of it was built again.** The last nine chats stay as they were, each in a view of its own that leaves the window
-  (`KeptChats`). It takes memory, which was the choice: speed first.
+  (`KeptPages`), and so do the last nine threads in the pane. It takes memory, which was the choice: speed first.
 - **What a page reads** was thrown away when anything changed anywhere, also what had not changed (`Reads`).
 - **The whole window was drawn again**, because its root read which project is open. Only the parts that show it do now.
 - **The row waited for the button to come up.** It opens as you press.
