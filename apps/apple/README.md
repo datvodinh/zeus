@@ -108,7 +108,8 @@ and a screen is built from the parts below.
     the bar. So going to another project or thread may not start what only a change within one should, like an animation
     or a face that changes its hat.
   - A view of the window that reads what changes with the open project is drawn again on every switch, with all it
-    holds. So `DeskRoot` and its columns read none of it, and each part that does is a small view of its own.
+    holds. So `DeskRoot`, its columns and what a row draws (`ThreadRow`) read none of it, and each part that does is a
+    small view of its own.
   - No column on the Mac says how large its content is (`.steady()`): a size that follows an animation makes AppKit
     measure the window again without end, and then it ends the app.
 - **Windows** (`Mac/MacScenes.swift`): a file, an artifact, a change and a live screen open alone in a `page` window,
