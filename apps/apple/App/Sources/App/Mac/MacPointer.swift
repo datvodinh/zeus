@@ -14,7 +14,7 @@
             guard let set = class_getInstanceMethod(NSCursor.self, #selector(NSCursor.set)),
                 let ours = class_getInstanceMethod(NSCursor.self, #selector(NSCursor.setIfNew))
             else { return }
-            method_exchangeImplementations(set, ours)
+            if !MacTrial.words.contains("pointer-rects") { method_exchangeImplementations(set, ours) }
             let center = NotificationCenter.default
             center.addObserver(forName: NSScrollView.didLiveScrollNotification, object: nil, queue: nil) { _ in
                 MainActor.assumeIsolated { moved() }
@@ -29,9 +29,12 @@
         private static func moved() {
             rest.moved(now: now)
             guard waits == nil else { return }
+            let rects = MacTrial.words.contains("pointer-rects") || MacTrial.words.contains("pointer-both") ? NSApp.keyWindow : nil
+            rects?.disableCursorRects()
             waits = Task {
                 while rest.left(now: now) > 0 { try? await Task.sleep(for: .seconds(rest.left(now: now))) }
                 waits = nil
+                rects?.enableCursorRects()
                 rest.rested()?.set()
             }
         }

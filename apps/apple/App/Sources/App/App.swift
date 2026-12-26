@@ -19,7 +19,8 @@ struct MainApp: App {
         TestHooks.apply()
         #if os(macOS)
             MacScrollBars.stayAway()
-            MacPointer.rests()
+            if !MacTrial.words.contains("pointer-off") { MacPointer.rests() }
+            MacTrial.shared.starts()
         #endif
         #if os(iOS)
             _ = KeyboardWatch.shared
