@@ -44,6 +44,7 @@
         private var all: [String: One] = [:]
 
         func shows(_ next: Page, in room: Room, from: CGFloat) {
+            noted("kept-shows")
             let (old, today) = (room.front, Calendar.current.startOfDay(for: Date()))
             last.forgets { all[$0]?.page.around.client !== next.around.client || all[$0]?.day != today }
             last.goes(to: next.id)
@@ -68,6 +69,7 @@
 
         /// It is all you see at once. The others leave the window when it has been drawn, which takes them a while.
         private func returns(_ host: NSView, in room: Room) {
+            noted("kept-returns")
             host.layer?.removeAnimation(forKey: Self.leaves)
             room.stands(host, .above)
             tidies(room)

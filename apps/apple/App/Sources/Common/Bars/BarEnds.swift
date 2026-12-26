@@ -33,7 +33,7 @@ extension EnvironmentValues {
         var body: some ToolbarContent {
             if pane {
                 ToolbarSpacer(.fixed, placement: .primaryAction)
-                ToolbarItem(placement: .primaryAction) { PaneToggle().modifier(Dims()) }
+                ToolbarItem(placement: .primaryAction) { PaneToggle().modifier(Dims()) }.sharedBackgroundVisibility(without("bars") ? .hidden : .automatic)
             }
         }
     }

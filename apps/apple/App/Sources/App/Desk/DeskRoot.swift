@@ -9,6 +9,7 @@ struct DeskRoot: View {
     @State private var width: CGFloat = 1440
 
     var body: some View {
+        let _ = noted("desk")
         columns
             .background(Theme.bg.ignoresSafeArea())
             .modifier(UnderPalette())

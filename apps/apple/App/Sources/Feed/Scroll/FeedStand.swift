@@ -200,12 +200,13 @@ struct FeedGeometry: Equatable {
     /// What shows of the feed, down to the message box and up to the top of the screen.
     let page: CGFloat
 
-    init(_ g: ScrollGeometry) {
+    init(_ g: ScrollGeometry, rough: Bool = false) {
         high = g.contentSize.height.rounded()
         wide = g.containerSize.width.rounded()
         low = g.contentInsets.bottom.rounded()
         room = g.containerSize.height.rounded()
-        left = (g.contentSize.height + g.contentInsets.bottom - g.visibleRect.maxY).rounded()
+        let away = (g.contentSize.height + g.contentInsets.bottom - g.visibleRect.maxY).rounded()
+        left = rough && away > g.containerSize.height * 2 ? (away / 240).rounded(.up) * 240 : away
         page = max(0, g.visibleRect.height - g.contentInsets.bottom).rounded()
     }
 

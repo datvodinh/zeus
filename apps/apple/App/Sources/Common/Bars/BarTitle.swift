@@ -94,7 +94,7 @@ private struct TitlePress: ButtonStyle {
         var body: some View {
             let down = configuration.isPressed
             if glass {
-                configuration.label.scaleEffect(down ? 0.98 : 1).glassEffect(.regular.interactive(), in: .capsule)
+                configuration.label.scaleEffect(down ? 0.98 : 1).glassEffect(without("bars") ? .identity : .regular.interactive(), in: .capsule)
             } else {
                 configuration.label
                     .background(down ? Theme.down : over ? Theme.hover : .clear, in: .capsule)
