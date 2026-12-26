@@ -187,7 +187,8 @@ menu's choices can be picked, the other that the app outlives a browser sign-in 
 real keys, so a message too is typed only there. `flows/runner.py` also notes what
 an open chat costs the processor, with Mochi in motion and with Mochi still. Motion is judged from films
 (`flows/films.py`, `F<name>.mov`): another project, another place, a thread that opens, a tab, a message you send, and
-the way down after a real wheel went up. They are of the whole screen, so they too are taken only there. `flows/chats.py`
+the way down after a real wheel went up. `flows/folds.py` films a thread's steps as they unfold and fold in the pane. The
+films are of the whole screen, so they too are taken only there. `flows/chats.py`
 checks where a chat stands: two long ones, opened in turn twelve times, each at its end by the value of its scroll bar,
 and after the round button led there from many screens up, past a message that came meanwhile (`Ffar.mov`).
 The boards are in `e2e/apple/mac/flows/`, one file an area, and `-f only="desk settings"` takes only those. The `mac-pictures` artifact

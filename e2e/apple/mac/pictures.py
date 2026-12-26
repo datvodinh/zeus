@@ -23,6 +23,7 @@ from broker import Broker, world
 from flows.chats import chats
 from flows.desk import desk
 from flows.films import films
+from flows.folds import folds
 from flows.first import first
 from flows.machines import machines
 from flows.menubar import menubar
@@ -34,7 +35,7 @@ from screen import screen
 from tool import APP, OUT, STACK, board, look, note, notes, permitted
 
 FLOWS = {"desk": desk, "places": places, "machines": machines, "windows": windows, "settings": settings, "menubar": menubar,
-         "runner": runner, "films": films, "chats": chats}
+         "runner": runner, "films": films, "folds": folds, "chats": chats}
 
 
 def walk(asked):

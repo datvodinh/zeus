@@ -65,9 +65,9 @@ def film(app, name, seconds, *presses):
     path.unlink(missing_ok=True)
     camera = subprocess.Popen(["screencapture", "-v", f"-V{seconds}", str(path)], stdin=subprocess.PIPE)
     try:
-        for id, words in presses:
+        for press in presses:
             time.sleep(1)
-            app.click(id, words, 5)
+            press() if callable(press) else app.click(*press, 5)
         camera.wait(timeout=seconds + 30)
     except subprocess.TimeoutExpired:
         raise Skip(f"the film {path.name} did not end") from None
@@ -84,15 +84,15 @@ class Point(ctypes.Structure):
     _fields_ = (("x", ctypes.c_double), ("y", ctypes.c_double))
 
 
-def wheel(app, turns, pixels):
-    """Turns the wheel over the conversation, up by this many pixels in all."""
+def wheel(app, turns, pixels, across=0.5):
+    """Turns the wheel over the conversation, up by this many pixels in all, this far across the window."""
     at = app.windows()[0]["bounds"]
     cg = ctypes.CDLL(ctypes.util.find_library("CoreGraphics"))
     cg.CGWarpMouseCursorPosition.argtypes = [Point]
     cg.CGEventCreateScrollWheelEvent2.restype = ctypes.c_void_p
     cg.CGEventCreateScrollWheelEvent2.argtypes = [ctypes.c_void_p, ctypes.c_uint32, ctypes.c_uint32] + [ctypes.c_int32] * 3
     cg.CGEventPost.argtypes = [ctypes.c_uint32, ctypes.c_void_p]
-    cg.CGWarpMouseCursorPosition(Point(at["x"] + at["width"] / 2, at["y"] + at["height"] / 2))
+    cg.CGWarpMouseCursorPosition(Point(at["x"] + at["width"] * across, at["y"] + at["height"] / 2))
     time.sleep(0.5)
     for _ in range(turns):
         cg.CGEventPost(0, cg.CGEventCreateScrollWheelEvent2(None, 0, 1, pixels // turns, 0, 0))
