@@ -53,22 +53,36 @@ export async function pictures(app: Page, act: () => Promise<unknown>, ms = 1500
       });
       return { at: Number(document.timeline.currentTime), top, box: low, rows };
     };
+    // What a script reads between two frames may never be on the screen: the app moves its rows in ResizeObservers, which
+    // the next frame calls before its paint, shallow elements first, until nothing changes any more. So a picture is taken
+    // in one as well, of an element deeper than any of the app's, and once more after each further round.
+    const nest = document.body.appendChild(document.createElement("div"));
+    nest.style.cssText = "position: absolute; top: 0; width: 1px";
+    nest.innerHTML = "<div>".repeat(60);
+    const deep = Array.from(nest.querySelectorAll("div")).slice(-10);
+    const film = [picture()];
+    let round = 0;
+    const next = () => {
+      paints.disconnect();
+      const el = deep[round];
+      if (el) paints.observe(el);
+    };
+    const paints = new ResizeObserver(() => {
+      if (round) film.pop();
+      film.push(picture());
+      round += 1;
+      next();
+    });
     w.film = (async () => {
-      const film = [picture()];
       const from = performance.now();
       while (performance.now() - from < ms) {
         await new Promise(requestAnimationFrame);
-        await new Promise<void>((painted) => {
-          const { port1, port2 } = new MessageChannel();
-          port1.addEventListener("message", () => {
-            port1.close();
-            painted();
-          });
-          port1.start();
-          port2.postMessage(0);
-        });
-        film.push(picture());
+        round = 0;
+        next();
       }
+      await new Promise(requestAnimationFrame);
+      paints.disconnect();
+      nest.remove();
       return film;
     })();
   }, ms);
@@ -80,7 +94,7 @@ const FASTEST = 0.0125;
 const ROOM = 24;
 
 // What is wrong in them: a hole between two rows that nothing left behind, a row that shows over the next one, and one that
-// did not go to its new place but stood there from one picture to the next.
+// did not go to its new place, in sight or not, but stood there from one picture to the next.
 export function faults(film: Picture[]): string[] {
   const found: string[] = [];
   const highs = new Map<number, number>();
@@ -89,6 +103,7 @@ export function faults(film: Picture[]): string[] {
   const way = (id: number) => Math.max(...(seen.get(id) ?? [0])) - Math.min(...(seen.get(id) ?? [0]));
   for (const [i, { at, top, box, rows }] of film.entries()) {
     const show = (from: number, to: number) => Math.min(to, box) - Math.max(from, top);
+    const hidden = ({ shows, showsTo }: Row) => show(shows, showsTo) <= 0;
     const high = new Map(rows.map((row) => [row.id, row.bottom - row.top]));
     for (const [id, now] of high) highs.set(id, Math.max(now, highs.get(id) ?? 0));
     const left = Array.from(highs, ([id, most]) => (high.has(id) ? most - (high.get(id) ?? 0) : most + ROOM));
@@ -105,7 +120,7 @@ export function faults(film: Picture[]): string[] {
       }
       const last = film[i - 1];
       const was = last?.rows.find(({ id }) => id === row.id);
-      if (!last || !was || show(was.shows, was.showsTo) <= 0 || show(row.shows, row.showsTo) <= 0) continue;
+      if (!last || !was || (hidden(was) && hidden(row))) continue;
       const by = Math.abs(row.top - was.top);
       if (by > 6 + way(row.id) * Math.min(1, (at - last.at) * FASTEST)) say("jumps by", by, k);
     }
