@@ -53,8 +53,7 @@ export function Feed(props: FeedProps) {
   const steps = useSteps(inThread ? stream.slice("thread:".length) : "");
   const found = outbox.pair(items, posts);
   useLayoutEffect(() => outbox.arrived(found));
-  const landed = new Set(found.values());
-  const late = new Map(posts.filter((p) => !landed.has(p.id)).map((p) => [p.id, p]));
+  const late = new Map(outbox.late(items, posts).map((p) => [p.id, p]));
   const kept = saidOnce(items, thread).filter(
     (it) => !marksOf(it)?.deleted && !out.get(removal(it.id))?.sent,
   );

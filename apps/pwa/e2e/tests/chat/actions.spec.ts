@@ -79,11 +79,18 @@ test("the button that goes down: centered over the box once you are well up, one
 }) => {
   const p = await broker.project("Billing web");
   await broker.coordinator(coordinator);
+  let late = 0;
+  await app.routeWebSocket(/\/v1\//, (page) => {
+    page.connectToServer().onMessage((m) => {
+      setTimeout(() => page.send(m), late);
+    });
+  });
   await app.goto(`${broker.url}/p/${p}`);
   for (let i = 1; i <= 22; i++) await say(app, `Note ${i}\nwith a second line`);
+  await expect(app.getByTestId("coordinator-message").filter({ hasText: "Noted." })).toHaveCount(22);
   const button = app.getByTestId("scroll-to-bottom");
   await expect(button).not.toHaveClass(/\bon\b/);
-  // The answers still land, and each takes the list down until the wheel has it: the button counts once it stays.
+  // What you have just sent still takes the list down until the wheel has it: the button counts once it stays.
   await app.getByTestId("chat-feed").hover();
   const up = () =>
     expect(async () => {
@@ -102,6 +109,8 @@ test("the button that goes down: centered over the box once you are well up, one
   await expect(app.getByTestId("you-message").filter({ hasText: "Note 22" })).toBeInViewport();
   await expect(button).not.toHaveClass(/\bon\b/);
 
+  // On a slow connection your message lands only after you have scrolled up, and it is nothing new to you.
+  late = 1500;
   await say(app, "Read it and say nothing");
   const works = app.locator("[data-testid=tail][data-mood]");
   await expect(works).toHaveCount(1);

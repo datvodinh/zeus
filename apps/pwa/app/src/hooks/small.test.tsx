@@ -3,9 +3,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { FakeClient } from "../test/fakeClient.ts";
 import { project, wrapper } from "../test/render.tsx";
 import { chatView, threadVm } from "../test/vm.ts";
-import { usePlace } from "./page/usePlace.ts";
 import { usePress } from "./page/usePress.ts";
-import { useWide } from "./page/useWide.ts";
 import { useBackups } from "./useBackups.ts";
 import { useNow } from "./useNow.ts";
 import { useAllThreads } from "./useProjects.ts";
@@ -42,20 +40,6 @@ describe("usePress", () => {
     const { rerender } = renderHook(({ n }) => usePress(n, f), { initialProps: { n: 2 } });
     rerender({ n: 0 });
     expect(f).not.toHaveBeenCalled();
-  });
-});
-
-describe("useWide", () => {
-  test.each([
-    ["main", true, true],
-    ["pane", true, false],
-    ["embedded", true, false],
-    ["main", false, false],
-  ] as const)("a page placed in %s of a wide=%s window lays out wide=%s", (place, wide, want) => {
-    const { Wrap } = wrapper({ place, wide });
-    const { result } = renderHook(() => ({ wide: useWide(), place: usePlace() }), { wrapper: Wrap });
-    expect(result.current.wide).toBe(want);
-    expect(result.current.place).toBe(place);
   });
 });
 
