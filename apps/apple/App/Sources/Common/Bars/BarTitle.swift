@@ -50,7 +50,8 @@ struct BarTitle<Line: View>: View {
     private var row: some View {
         HStack(spacing: 10) {
             if let look = title.look {
-                Face(look, mood: title.mood, size: place == .page ? BarName.face : Kit.pick(32, pad: 32, mac: 28))
+                // Each project has a face of its own. One for all would change its clothes on the way to the next.
+                Face(look, mood: title.mood, size: place == .page ? BarName.face : Kit.pick(32, pad: 32, mac: 28)).id(title.project)
             }
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
