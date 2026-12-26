@@ -4,10 +4,11 @@
     import SwiftUI
 
     /// A page that is kept (`KeptPages`), at its place in the window. It goes on under the bars.
-    struct Kept<Page: KeptPage>: View {
+    struct KeptPlace<Page: KeptPage>: View {
         @Environment(AppModel.self) private var model
         @Environment(Client.self) private var client
         @Environment(Nav.self) private var nav
+        @Environment(\.scenePhase) private var phase
         @Environment(\.online) private var online
         @Environment(\.connecting) private var connecting
         @Environment(\.covered) private var covered
@@ -19,7 +20,8 @@
         var body: some View {
             GeometryReader { room in
                 let (top, bottom) = (room.safeAreaInsets.top, room.safeAreaInsets.bottom)
-                let around = Around(top: top, bottom: bottom, online: online, connecting: connecting, model: model, client: client, nav: nav)
+                let around = Around(
+                    top: top, bottom: bottom, phase: phase, online: online, connecting: connecting, model: model, client: client, nav: nav)
                 KeptRoom(page: covered ? nil : page(around), pages: pages, from: from).padding(.top, -top).padding(.bottom, -bottom)
             }
         }
@@ -30,6 +32,7 @@
         /// How far the window's bars reach over it.
         let top: CGFloat
         let bottom: CGFloat
+        let phase: ScenePhase
         let online: Bool
         let connecting: Bool
         let model: AppModel
@@ -43,6 +46,8 @@
                 .safeAreaPadding(.top, top)
                 .safeAreaPadding(.bottom, bottom)
                 .modifier(ComesAsOne(since: since))
+                .onExitCommand { nav.escape() }
+                .environment(\.scenePhase, phase)
                 .environment(\.online, online)
                 .environment(\.connecting, connecting)
                 .environment(model)
@@ -52,7 +57,7 @@
         }
 
         func looks(like other: Self) -> Bool {
-            top == other.top && bottom == other.bottom && online == other.online && connecting == other.connecting
+            top == other.top && bottom == other.bottom && phase == other.phase && online == other.online && connecting == other.connecting
         }
     }
 
@@ -85,6 +90,7 @@
 
         var body: some View {
             ThreadPage(id: id)
+                .scrollEdgeEffectHidden(true, for: .all)
                 .environment(\.barPlace, .pane)
                 .environment(\.ground, .pane)
                 .environment(\.slim, true)
