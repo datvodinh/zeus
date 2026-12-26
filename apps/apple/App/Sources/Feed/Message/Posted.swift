@@ -35,6 +35,7 @@ extension SentFile {
 }
 
 private struct Sent: View {
+    @Environment(\.online) private var online
     let m: MessageRef
     var files: [SentFile] = []
     var marks: MarksVm?
@@ -44,10 +45,13 @@ private struct Sent: View {
 
     var body: some View {
         if !files.isEmpty { SentFiles(project: m.project, files: files, waits: post != nil) }
-        if !m.text.isEmpty || files.isEmpty { Mine(m: m, marks: marks, quote: quote, waits: waits, post: post) }
+        if !m.text.isEmpty || files.isEmpty { Mine(m: m, marks: marks, quote: quote, waits: waits || isHeld, post: post) }
         if let post { PostLine(post: post) }
         if waits { Under { Text("Sends after this step") }.accessibilityIdentifier("sends-after-step") }
     }
+
+    /// Words on their way look as they will once they are there, unless they have to wait for the connection.
+    private var isHeld: Bool { !online && post.map { $0.state != .failed } ?? false }
 }
 
 private struct PostLine: View {

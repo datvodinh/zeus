@@ -28,12 +28,11 @@ final class FeedStand {
     /// Something long takes the rest of its room, above the page where nobody sees it.
     private(set) var fills = false
     private(set) var moving = false
-    /// The page is on a way of its own.
-    private var going = false
     private(set) var sinceOpenMs = 0
     private var laidMs = 0
     private var folds = 0 { didSet { onFold?(folds) } }
     private var led = Date.distantPast
+    private var went = Date.distantPast
     private var stray: Task<Void, Never>?
     weak var glide: Glide?
     #if os(iOS)
@@ -50,6 +49,9 @@ final class FeedStand {
     var rests: Bool { FeedLaying.rests(sinceOpenMs: sinceOpenMs, sinceLaidMs: sinceOpenMs - laidMs) }
 
     var rides: Bool { FeedLaying.rides(ends: ends, moving: moving, still: still, rests: rests) }
+
+    /// It opens, you scroll, or its rows are on their way: what lies under the pointer is only passing by.
+    var flows: Bool { moving || !rests || Date().timeIntervalSince(went) < FeedArrivals.arrives }
 
     var follows: Bool { FeedLaying.follows(near: near, moving: moving, still: still, sinceOpenMs: sinceOpenMs) }
 
@@ -105,14 +107,17 @@ final class FeedStand {
     /// Whether something that has just come in shows all of itself only now, because you are about to scroll to it.
     func moves(_ phase: ScrollPhase) -> Bool {
         moving = phase == .tracking || phase == .interacting || phase == .decelerating
-        going = phase == .animating
         if phase == .interacting { touched = true }
+        if phase == .animating { goes() }
         guard moving, !whole.isEmpty else { return false }
         fill()
         for shows in whole.values { shows() }
         whole = [:]
         return true
     }
+
+    /// Its rows, or all of it, start on a way.
+    func goes() { went = Date() }
 
     /// The app is about to bring a row on screen that you asked for.
     func leads() {
@@ -152,36 +157,15 @@ final class FeedStand {
     #if os(iOS)
         private var isAtItsEnd: Bool { false }
     #else
-        /// Where the page stood when it was last at its end.
-        private var end: CGFloat?
-
         /// Where the page really is. A Mac's SwiftUI is wrong about that for a while when a feed grew twice in two frames.
         private var isAtItsEnd: Bool { scroll.map { abs(Glide.left(in: $0)) <= 2 } ?? false }
-
-        /// The page or its end moved.
-        func looks() {
-            if isAtItsEnd { end = scroll?.contentView.bounds.minY }
-        }
-
-        /// Holds a page at its end when that went on without it. SwiftUI does so for the first of two changes in two
-        /// frames, and not for the second.
-        func keeps(arrives: Bool = false) {
-            guard let scroll, ends, !moving, !going, !still, !asked, !isAtItsEnd else { return }
-            let clip = scroll.contentView
-            guard arrives || clip.bounds.minY == end else {
-                FeedLog.say("keeps not, at \(clip.bounds.minY), the end was \(end ?? -1), left \(Glide.left(in: scroll))")
-                return
-            }
-            FeedLog.say("keeps by \(Glide.left(in: scroll)) arrives \(arrives)")
-            if FeedLog.set("FEED_NOKEEPS") { return }
-            clip.scroll(to: NSPoint(x: clip.bounds.minX, y: clip.bounds.minY + Glide.left(in: scroll)))
-            scroll.reflectScrolledClipView(clip)
-        }
     #endif
 }
 
 extension EnvironmentValues {
     @Entry var feedStand: FeedStand?
+    /// How often the feed has come to rest after it opened. Its rows look then where they are.
+    @Entry var feedLooks = 0
 }
 
 struct FeedGeometry: Equatable {

@@ -27,7 +27,7 @@ struct Mine: View {
             InlineText(text: m.text, typed: true).reads()
         }
         .modifier(Acts(m: m, marks: marks, post: post, at: .mine))
-        .waiting(waits || post != nil)
+        .waiting(waits)
         .region(post == nil ? "you-message" : "pending-message")
         if let marks, marks.hasLine { MarkLine(marks: marks) }
     }
