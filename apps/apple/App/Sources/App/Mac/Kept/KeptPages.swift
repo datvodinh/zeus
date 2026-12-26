@@ -61,6 +61,9 @@
             }
         }
 
+        /// A covered room goes on showing its page, which another one may still move over, but never the page of before.
+        func clears(_ room: Room, unless id: String) { if let front = room.front, all[id]?.host !== front { room.empties() } }
+
         /// It lies over the others at once. They leave the window when it has been drawn.
         private func returns(_ host: NSView, in room: Room) {
             host.layer?.removeAnimation(forKey: Self.leaves)
@@ -120,15 +123,23 @@
 
         override func accessibilityChildren() -> [Any]? { front.map { NSAccessibility.unignoredChildren(from: [$0]) } }
 
+        override func setFrameSize(_ size: NSSize) {
+            super.setFrameSize(size)
+            for view in subviews { view.frame = bounds }
+        }
+
+        /// A new room has no size yet. A page that comes back keeps its own until then, or it would be laid out twice.
         func stands(_ view: NSView, _ place: NSWindow.OrderingMode) {
             front = view
-            view.frame = bounds
-            view.autoresizingMask = [.width, .height]
+            if !bounds.isEmpty { view.frame = bounds }
             addSubview(view, positioned: place, relativeTo: nil)
         }
 
         func clears() { for view in subviews where view !== front { view.removeFromSuperview() } }
 
-        func empties() { for view in subviews { view.removeFromSuperview() } }
+        func empties() {
+            front = nil
+            clears()
+        }
     }
 #endif

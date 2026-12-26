@@ -22,7 +22,7 @@
                 let (top, bottom) = (room.safeAreaInsets.top, room.safeAreaInsets.bottom)
                 let around = Around(
                     top: top, bottom: bottom, phase: phase, online: online, connecting: connecting, model: model, client: client, nav: nav)
-                KeptRoom(page: covered ? nil : page(around), pages: pages, from: from).padding(.top, -top).padding(.bottom, -bottom)
+                KeptRoom(page: page(around), covered: covered, pages: pages, from: from).padding(.top, -top).padding(.bottom, -bottom)
             }
         }
     }
@@ -62,14 +62,17 @@
     }
 
     private struct KeptRoom<Page: KeptPage>: NSViewRepresentable {
-        /// None while it is covered: the same page can stand twice in the pane, and only what shows has it.
-        let page: Page?
+        let page: Page
+        /// The same page can stand twice in the pane, and only what shows has it.
+        let covered: Bool
         let pages: KeptPages<Page>
         let from: CGFloat
 
         func makeNSView(context: Context) -> Room { Room() }
 
-        func updateNSView(_ room: Room, context: Context) { if let page { pages.shows(page, in: room, from: from) } }
+        func updateNSView(_ room: Room, context: Context) {
+            if covered { pages.clears(room, unless: page.id) } else { pages.shows(page, in: room, from: from) }
+        }
 
         func sizeThatFits(_ proposal: ProposedViewSize, nsView: Room, context: Context) -> CGSize? { proposal.replacingUnspecifiedDimensions() }
 

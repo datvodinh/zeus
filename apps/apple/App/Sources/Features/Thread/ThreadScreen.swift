@@ -33,6 +33,7 @@ struct ThreadScreen: View {
                         Page { DetailRows(tv: tv) }.transition(.offset(x: 24).combined(with: .opacity)).region("details")
                     }
                 }
+                .transaction(value: id) { $0.animation = nil }
                 .animation(.settle, value: details)
                 .onGeometryChange(for: CGFloat.self) {
                     $0.size.width
@@ -89,7 +90,7 @@ struct ThreadScreen: View {
         } else if details, Kit.wide {
             Text(tv.thread?.title ?? "")
         } else if tv.thread != nil {
-            ThreadStatus(tv: tv, asks: tv.items.openQuestions.first != nil)
+            ThreadStatus(tv: tv, asks: tv.items.openQuestions.first != nil).id(id)
         }
     }
 
@@ -193,13 +194,20 @@ private struct ThreadTicks: ViewModifier {
     let active: Bool?
     let loaded: Bool
 
+    private struct Stand: Equatable {
+        let id: String
+        let state: String?
+        let active: Bool?
+    }
+
     func body(content: Content) -> some View {
-        content
-            .onChange(of: state) { was, now in
-                guard was != nil, loaded else { return }
-                if now == "needs_you" { model.haptic(.warning) } else if now == "failed" { model.haptic(.error) }
+        content.onChange(of: Stand(id: id, state: state, active: active)) { was, now in
+            guard was.id == now.id else { return }
+            if was.state != now.state, was.state != nil, loaded {
+                if now.state == "needs_you" { model.haptic(.warning) } else if now.state == "failed" { model.haptic(.error) }
             }
-            .onChange(of: active) { was, now in if was == true, now == false, state != "failed" { model.haptic(.turnDone) } }
+            if was.active == true, now.active == false, now.state != "failed" { model.haptic(.turnDone) }
+        }
     }
 }
 
