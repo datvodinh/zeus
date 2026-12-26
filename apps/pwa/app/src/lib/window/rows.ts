@@ -95,7 +95,7 @@ export class Rows {
   private lay(column: HTMLElement, end: number, far: number) {
     const now = new Map<HTMLElement, Place>();
     for (let row = column.lastElementChild; row; row = row.previousElementSibling) {
-      if (!(row instanceof HTMLElement) || !row.offsetHeight) continue;
+      if (!(row instanceof HTMLElement) || !row.offsetHeight || floats(row)) continue;
       now.set(row, { below: end - row.offsetTop, high: row.offsetHeight });
       if (row.offsetTop + row.offsetHeight < far && !this.places.has(row)) break;
     }
@@ -107,6 +107,9 @@ export class Rows {
     return seen.findLast(([row]) => row.isConnected)?.[0];
   }
 }
+
+/** Whether it stands over the page and not in its column, as the greeting does, also while it fades. */
+const floats = (el: HTMLElement) => getComputedStyle(el).position === "absolute";
 
 const running = (row: HTMLElement) => row.getAnimations().filter(({ id }) => id === RIDE);
 

@@ -32,8 +32,9 @@ test("the messages of a chat move as one page", async ({ app, broker }) => {
     await rests();
     const film = await pictures(app, act, ms);
     expect(faults(film)).toEqual([]);
-    const places = new Set(film.map(({ rows }) => Math.round(rows[0]?.top ?? 0)));
-    expect(places.size).toBeGreaterThan(4);
+    const places = (of: number) =>
+      film.map(({ rows }) => Math.round(rows.find(({ id }) => id === of)?.top ?? 0));
+    expect(Math.max(...(film[0]?.rows ?? []).map(({ id }) => new Set(places(id)).size))).toBeGreaterThan(4);
   };
 
   await moves(() => says("Second note"), 900);
@@ -45,4 +46,11 @@ test("the messages of a chat move as one page", async ({ app, broker }) => {
   await moves(() => app.getByTestId("undo-delete").click(), 900);
   await moves(() => says("Tell me in a few lines."), 2400);
   await moves(() => says("Tell me in many pages."), 2400);
+
+  // One that stands a little above its end goes there with what comes.
+  const page = app.getByTestId("chat-feed").locator("..");
+  await rests();
+  await page.evaluate((el) => el.scrollBy(0, -40));
+  await moves(() => says("Fourth note"), 900);
+  expect(await page.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop)).toBeLessThan(2);
 });
