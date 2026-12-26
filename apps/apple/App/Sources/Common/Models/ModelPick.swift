@@ -25,8 +25,9 @@ final class ModelLists {
     func load(_ harness: String, _ client: Client, refresh: Bool = false) async {
         guard !harness.isEmpty else { return }
         do {
-            lists[harness] = try await client.models(harness, refresh: refresh)
-            failed[harness] = nil
+            let got = try await client.models(harness, refresh: refresh)
+            if lists[harness] != got { lists[harness] = got }
+            if failed[harness] != nil { failed[harness] = nil }
         } catch is CancellationError {
             return
         } catch {

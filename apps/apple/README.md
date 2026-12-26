@@ -149,7 +149,7 @@ and a screen is built from the parts below.
   page makes room in one movement. That is for a fold, and for a question that comes or is answered: its card stands
   under the page and changes in the same step (`pages(with:)`). While a feed opens, SwiftUI tells a row of a lazy
   stack only some of the places it goes through and can leave out the last, so each looks once more as the feed comes
-  to rest (`feedLooks`). On a Mac SwiftUI can be wrong for a moment about how far the page is from its end, so
+  to rest (`Looks`). On a Mac SwiftUI can be wrong for a moment about how far the page is from its end, so
   `FeedStand` asks the scroll view itself. `Glide` is the round button's way to the end: the page looks for its end
   behind a picture of where you were, then the picture and the end pass by together, played by Core Animation, so the
   way is as smooth from a thousand messages up as from one.
@@ -162,7 +162,8 @@ and a screen is built from the parts below.
   frame, half a second before it rests, and `MacPageRate` keeps all of them. A card is two shapes and no mask, and one
   that holds words is not cut round (`Card`). A button in a message or a step is a light one, `.lightPress` or
   `.lightRow`: SwiftUI's own has the window go through its toolbar, its menus and the menu bar's item each time one comes
-  into view (`Light`).
+  into view (`Light`). What changes about a feed as a whole (`Quiet`, `Looks`) is an object that only its readers watch
+  and no value of the environment: one that changes is looked through by every view under it, 10 ms for a page.
 - The box (`Box/`) is one view for a chat, a thread, a file and an artifact. It rides the keyboard with the keyboard's
   own spring. On a phone `BarLayout` puts its parts in one row at rest and in two while you write.
 - **System callbacks**: a closure made in a `@MainActor` type is on the main actor, and Swift ends the app when the

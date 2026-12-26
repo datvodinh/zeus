@@ -9,7 +9,6 @@ struct Rides: ViewModifier {
     }
 
     @Environment(\.feedStand) private var stand
-    @Environment(\.feedLooks) private var looks
     let id: String
     let arrivals: Arrivals
     private let cuts: Bool
@@ -35,6 +34,7 @@ struct Rides: ViewModifier {
     }
 
     func body(content: Content) -> some View {
+        let looks = stand?.looks.times ?? 0
         Ending(most: most) {
             if came {
                 content.modifier(StaysPut()).opacity(here ? 1 : 0)
