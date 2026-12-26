@@ -19,8 +19,8 @@ struct MainApp: App {
         TestHooks.apply()
         #if os(macOS)
             MacScrollBars.stayAway()
-            MacPointer.rests()
-            MacPageRate.stays()
+            if !MacTrial.words.contains("pointer") { MacPointer.rests() }
+            if !MacTrial.words.contains("rate") { MacPageRate.stays() }
             MacTrial.starts()
         #endif
         #if os(iOS)

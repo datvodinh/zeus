@@ -17,6 +17,7 @@ final class Quiet {
         #if os(macOS)
             if MacTrial.words.contains("still") { page?.window?.isMovable = !moving }
             MacBeat.goes(moving, beside: page)
+            if moving { page?.verticalScroller?.alphaValue = 1 }
             MacPointer.said(moving ? "covers" : "uncovers")
         #endif
         on = moving

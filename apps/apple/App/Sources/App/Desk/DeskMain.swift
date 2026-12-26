@@ -38,7 +38,7 @@ struct DeskMain: View {
     /// On a Mac all chats are one page, which keeps those you were in.
     private var key: String {
         guard nav.tab == .projects else { return "\(nav.tab)" }
-        return nav.archived ? "archived" : Kit.pointer && chat != nil ? "chats" : "chat:\(chat ?? "")"
+        return nav.archived ? "archived" : Kit.pointer && chat != nil && !without("kept") ? "chats" : "chat:\(chat ?? "")"
     }
 
     @ViewBuilder private func page(from: CGFloat) -> some View {
@@ -47,7 +47,11 @@ struct DeskMain: View {
         case .projects:
             if let chat {
                 #if os(macOS)
-                    KeptPlace(pages: chats, from: from) { MacChat(id: chat, around: $0) }.modifier(ChatAround(project: chat))
+                    if without("kept") {
+                        ChatScreen(project: chat).modifier(TopFade())
+                    } else {
+                        KeptPlace(pages: chats, from: from) { MacChat(id: chat, around: $0) }.modifier(ChatAround(project: chat))
+                    }
                 #else
                     ChatScreen(project: chat).modifier(TopFade())
                 #endif

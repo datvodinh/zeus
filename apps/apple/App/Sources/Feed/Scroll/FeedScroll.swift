@@ -176,6 +176,10 @@ struct FeedScroll<Content: View>: View {
         let done = look ? 0 : stand.settled
         guard FeedLaying.settle(touched: stand.touched, revealing: reveal != nil, sinceOpenMs: stand.sinceOpenMs, done: done) else { return }
         if !look { stand.settled += 1 }
+        #if os(macOS)
+            MacLaunch.says("settles\(look ? " and looks" : ""), \(stand.sinceOpenMs) ms open, there \(stand.isThere)")
+            if without("end"), stand.isThere { return }
+        #endif
         proxy.scrollTo("bottom", anchor: .bottom)
     }
 

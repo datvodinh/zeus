@@ -43,6 +43,7 @@ struct Rides: ViewModifier {
                 content.modifier(StaysPut()).modifier(Behind(to: to, at: at))
             }
         }
+        .modifier(Heals(looks: looks))
         .onGeometryChange(for: Seen.self) { [looks] in
             let below = ($0.bounds(of: .named(FeedStand.column))?.maxY ?? 0).rounded()
             return Seen(looks: looks, place: FeedRide.Place(below: below, high: $0.size.height.rounded()))
@@ -131,6 +132,15 @@ struct Rides: ViewModifier {
         guard most < .infinity else { return }
         if let place, place.high > most - 1 { stand?.fill() }
         most = .infinity
+    }
+}
+
+/// Trial only: says once more what a row is, for whoever reads it.
+private struct Heals: ViewModifier {
+    let looks: Int
+
+    @ViewBuilder func body(content: Content) -> some View {
+        if without("heals") { content.accessibilityHidden(false, isEnabled: !looks.isMultiple(of: 2)) } else { content }
     }
 }
 

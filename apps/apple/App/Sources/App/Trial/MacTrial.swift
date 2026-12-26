@@ -55,6 +55,7 @@
                 print("ZEUS_TRIAL log: \(file("zeus-trial.log").path)")
                 try? "".write(to: file("zeus-trial.log"), atomically: true, encoding: .utf8)
                 TrialEars.shared.listens()
+                MacLaunch.watches()
             }
             let after = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.afterWaiting.rawValue, true, -2_000_001) { _, _ in
                 MainActor.assumeIsolated { (began, notes) = (now, [:]) }

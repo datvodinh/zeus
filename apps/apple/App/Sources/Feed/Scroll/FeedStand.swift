@@ -9,6 +9,11 @@ import SwiftUI
 @MainActor
 final class FeedStand {
     nonisolated static let column = "feed-column"
+    /// Trial only: all feeds there are, for the first one who reads them.
+    private static let all = NSHashTable<FeedStand>.weakObjects()
+    static func reads() { for one in all.allObjects { one.looks.again() } }
+
+    init() { Self.all.add(self) }
     static var gap: CGFloat { Kit.pick(12, pad: 14, mac: 14) }
 
     var near = true
@@ -174,6 +179,9 @@ final class FeedStand {
     #else
         /// Where the page really is. A Mac's SwiftUI is wrong about that for a while when a feed grew twice in two frames.
         private var isAtItsEnd: Bool { scroll.map { abs(Glide.left(in: $0)) <= 2 } ?? false }
+
+        /// Trial only.
+        var isThere: Bool { scroll.map { abs(Glide.left(in: $0)) < 0.5 } ?? false }
     #endif
 }
 

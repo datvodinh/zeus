@@ -45,6 +45,7 @@
 
         func shows(_ next: Page, in room: Room, from: CGFloat) {
             noted("kept-shows")
+            MacLaunch.says("shows \(next.id), room \(room.bounds.size), top \(next.around.top) bottom \(next.around.bottom), \(next.around.phase)")
             let (old, today) = (room.front, Calendar.current.startOfDay(for: Date()))
             last.forgets { all[$0]?.page.around.client !== next.around.client || all[$0]?.day != today }
             last.goes(to: next.id)
@@ -99,6 +100,7 @@
             Task {
                 try? await Task.sleep(for: .milliseconds(50))
                 room.clears()
+                if without("asks") { room.asks() }
                 let stay = Set(last.keys)
                 all = all.filter { stay.contains($0.key) }
             }
@@ -125,11 +127,40 @@
             return front?.hitTest(convert(point, from: superview))
         }
 
-        override func accessibilityChildren() -> [Any]? { front.map { NSAccessibility.unignoredChildren(from: [$0]) } }
+        /// The page that keeps its tree for whoever reads it.
+        private weak var read: NSView?
+
+        override func accessibilityChildren() -> [Any]? {
+            MacLaunch.asked("the room")
+            if without("plain") { return super.accessibilityChildren() }
+            if without("heals") { heals() }
+            return children()
+        }
+
+        private func children() -> [Any]? { front.map { NSAccessibility.unignoredChildren(from: [$0]) } }
+
+        /// Trial only: the page is asked as it opens, and keeps its tree from then on.
+        func asks() {
+            let began = MacTrial.now
+            let found = children()?.count ?? 0
+            MacLaunch.says(String(format: "asked at the opening, %d, took %.1f ms", found, MacTrial.now - began))
+        }
+
+        /// Trial only: whoever reads a page for the first time makes all of its rows say anew what they are.
+        private func heals() {
+            guard let front, front !== read else { return }
+            read = front
+            let began = MacTrial.now
+            _ = children()
+            FeedStand.reads()
+            front.layoutSubtreeIfNeeded()
+            MacLaunch.says(String(format: "healed, took %.1f ms", MacTrial.now - began))
+        }
 
         override func setFrameSize(_ size: NSSize) {
             super.setFrameSize(size)
-            for view in subviews { view.frame = bounds }
+            MacLaunch.says("room \(size)")
+            if !without("born") || !bounds.isEmpty { for view in subviews { view.frame = bounds } }
         }
 
         /// A new room has no size yet. A page that comes back keeps its own until then, or it would be laid out twice.

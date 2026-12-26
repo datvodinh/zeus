@@ -20,9 +20,10 @@
         var body: some View {
             GeometryReader { room in
                 let (top, bottom) = (room.safeAreaInsets.top, room.safeAreaInsets.bottom)
+                let size = CGSize(width: room.size.width, height: top + room.size.height + bottom)
                 let around = Around(
                     top: top, bottom: bottom, phase: phase, online: online, connecting: connecting, model: model, client: client, nav: nav)
-                KeptRoom(page: page(around), covered: covered, pages: pages, from: from).padding(.top, -top).padding(.bottom, -bottom)
+                KeptRoom(page: page(around), size: without("born") ? size : .zero, covered: covered, pages: pages, from: from).padding(.top, -top).padding(.bottom, -bottom)
             }
         }
     }
@@ -63,12 +64,13 @@
 
     private struct KeptRoom<Page: KeptPage>: NSViewRepresentable {
         let page: Page
+        let size: CGSize
         /// The same page can stand twice in the pane, and only what shows has it.
         let covered: Bool
         let pages: KeptPages<Page>
         let from: CGFloat
 
-        func makeNSView(context: Context) -> Room { Room() }
+        func makeNSView(context: Context) -> Room { Room(frame: CGRect(origin: .zero, size: size)) }
 
         func updateNSView(_ room: Room, context: Context) {
             if covered { pages.clears(room, unless: page.id) } else { pages.shows(page, in: room, from: from) }
