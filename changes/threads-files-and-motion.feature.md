@@ -3,6 +3,7 @@
 - The message box on the iPhone has two rows while you type, as before 1.30: your words, and under them the plus, the
   model by its name, and Send. It is one row again once you are done.
 - The last message moves up with the keyboard, and a new one slides in. The page stood still behind the keyboard.
+- A message you send has its full color from the start. It came in pale and changed in one step once it was sent.
 - The messages of a chat move as one page. An answer comes out from under the line that says what the agent does and
   takes the others up with it; one of more than a few lines pushed them away in a jump and lay over that line. A message
   you delete, Undo and a line you unfold move the rest in one go.
@@ -55,6 +56,7 @@
   box lay over the project's name.
 - The messages of a chat move as one page: a new one takes the others up with it, one you delete lets them come down, and
   an answer comes out from under the line that says what the agent does. In a short chat all of that jumped.
+- A message you send has its full color from the start. It came in pale until it was sent.
 - In a phone's browser the messages keep their distance to the message box while the keyboard comes and goes.
 - The button to the newest message takes you there in one smooth move, and tabs, lists and folds move from one state to
   the next. Many of them jumped.

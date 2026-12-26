@@ -28,7 +28,8 @@ The buttons in the bars stay where they are in every state.
 
 ## Sending
 
-- While offline your message waits in its bubble, dimmed, and goes out in order when the connection is back.
+- Your message has its full color from its first picture, while it is still on its way.
+- While offline it waits in its bubble, dimmed, and goes out in order when the connection is back.
 - After three refused tries it stays with "Not sent" and Retry; holding it offers Edit and Delete.
 
 ## Undo
@@ -71,7 +72,7 @@ On the Mac and the wide web a pointer gets an answer before it clicks. An iPad h
 | Under the pointer | What shows |
 | --- | --- |
 | A row | It fills with `hover`. The open row is `lens` |
-| A message | React, Reply, Copy and More once the pointer rests on it, never while the conversation moves under it: beside it in the chat, and over its upper corner in the pane and on an agent's plain words. They take no room. From then on its words can be selected |
+| A message | React, Reply, Copy and More once the pointer rests on it, never while the conversation moves under it: beside it, or over the upper corner of what can fill the width: an agent's plain words, and an answer in the pane. They take no room. From then on its words can be selected |
 | A button with only an icon | Its name, and its key if it has one, after the system's pause |
 | The edge of the sidebar or the pane | The resize pointer. A double click sets the width back (on the Mac the pane's only) |
 | Right-click | The menu of a hold, at the pointer, while what it is about stays lit |
