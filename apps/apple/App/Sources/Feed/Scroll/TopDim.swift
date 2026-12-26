@@ -29,7 +29,9 @@ struct TopDim: ViewModifier {
     }
 
     private var shade: some View {
-        let stops = Self.marks.map { Gradient.Stop(color: Theme.bg.mix(with: Theme.accent, by: $0.left).opacity($0.covers), location: $0.at) }
+        let stops = Self.marks.map {
+            Gradient.Stop(color: Theme.bg.mix(with: Theme.accent, by: $0.left, in: .device).opacity($0.covers), location: $0.at)
+        }
         return Color.clear
             .frame(height: Self.past)
             .background { LinearGradient(stops: stops, startPoint: .top, endPoint: .bottom).ignoresSafeArea(edges: .top) }
