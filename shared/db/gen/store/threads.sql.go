@@ -71,6 +71,22 @@ func (q *Queries) ActiveRunsOnMachine(ctx context.Context, machineID pgtype.Text
 	return items, nil
 }
 
+const allowThreadMachine = `-- name: AllowThreadMachine :exec
+UPDATE threads SET needs = jsonb_set(needs, '{granted}', coalesce(needs->'granted', '[]') || to_jsonb($1::text))
+WHERE id = $2 AND state <> 'done' AND NOT coalesce(needs->'granted', '[]') @> to_jsonb($1::text)
+`
+
+type AllowThreadMachineParams struct {
+	Machine string
+	ID      string
+}
+
+// You allowed a thread a machine once: it may use that until it is resolved (Needs.granted).
+func (q *Queries) AllowThreadMachine(ctx context.Context, arg AllowThreadMachineParams) error {
+	_, err := q.db.Exec(ctx, allowThreadMachine, arg.Machine, arg.ID)
+	return err
+}
+
 const countActiveRunsByHarness = `-- name: CountActiveRunsByHarness :one
 SELECT count(*) FROM runs r JOIN threads t ON t.id = r.thread_id
 WHERE r.harness = $1 AND r.state IN ('starting', 'running') AND t.in_turn AND t.sign_in = ''
@@ -258,6 +274,49 @@ func (q *Queries) DoneThreadsAsked(ctx context.Context) ([]Thread, error) {
 		return nil, err
 	}
 	return items, nil
+}
+
+const endThreadMachines = `-- name: EndThreadMachines :one
+UPDATE threads SET needs = jsonb_set(needs, '{granted}', coalesce((
+  SELECT jsonb_agg(m) FROM jsonb_array_elements_text(coalesce(needs->'granted', '[]')) m WHERE m <> ALL ($1::text[])), '[]'))
+WHERE id = $2 RETURNING id, project_id, parent_id, title, goal, state, reason, fix, latest, needs, harness, provider, model, schedule_label, created_at, updated_at, inbound, in_turn, sign_in, plan_now, plan_total, plan_step, changes
+`
+
+type EndThreadMachinesParams struct {
+	Machines []string
+	ID       string
+}
+
+// These machines, or all of them (null), are no longer allowed to a thread.
+func (q *Queries) EndThreadMachines(ctx context.Context, arg EndThreadMachinesParams) (Thread, error) {
+	row := q.db.QueryRow(ctx, endThreadMachines, arg.Machines, arg.ID)
+	var i Thread
+	err := row.Scan(
+		&i.ID,
+		&i.ProjectID,
+		&i.ParentID,
+		&i.Title,
+		&i.Goal,
+		&i.State,
+		&i.Reason,
+		&i.Fix,
+		&i.Latest,
+		&i.Needs,
+		&i.Harness,
+		&i.Provider,
+		&i.Model,
+		&i.ScheduleLabel,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Inbound,
+		&i.InTurn,
+		&i.SignIn,
+		&i.PlanNow,
+		&i.PlanTotal,
+		&i.PlanStep,
+		&i.Changes,
+	)
+	return i, err
 }
 
 const endTurn = `-- name: EndTurn :one

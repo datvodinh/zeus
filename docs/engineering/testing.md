@@ -99,7 +99,8 @@ and drops its own database. `mise run //<lane>:check` runs the lane's unit tests
 
 `dbtest.New(t)` (`shared/db/dbtest`) makes a database with a random name on the Postgres at `E2E_DATABASE_URL`
 (default: the one `e2e/compose.yaml` publishes on 127.0.0.1:54329), applies every migration and drops it when the
-test ends. A test never shares a database with another, so they are safe side by side and beside an end-to-end run.
+test ends. Its commits do not wait for the disk. A test never shares a database with another, so they are safe side by
+side and beside an end-to-end run.
 OpenBao and SeaweedFS are not started for these tests: a package that talks to one fakes it at its own
 boundary, and the real ones are driven by `e2e/go`.
 

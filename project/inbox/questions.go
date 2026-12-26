@@ -139,7 +139,7 @@ func (s *Service) AnswerQuestion(ctx context.Context, who who.Identity, ans *pb.
 	default:
 		hears = "The person answered your question:\n" + AnswerWords(q)
 	}
-	over, err := s.settle(ctx, who, q, hears, step)
+	over, err := s.settle(ctx, who, q, hears, step, nil)
 	if err != nil {
 		return err
 	}
@@ -149,9 +149,10 @@ func (s *Service) AnswerQuestion(ctx context.Context, who who.Identity, ans *pb.
 	return nil
 }
 
-// settle stores what became of a question with the step that waits for it, and whoever asked hears it: all of it is so, or
-// nothing. An ask_user call that still waits has it with over, once the apps were shown it, and nobody hears it otherwise.
-func (s *Service) settle(ctx context.Context, who who.Identity, q *pb.Question, hears string, step *choice) (over func(), err error) {
+// settle stores what became of a question with the step that waits for it and what also writes, and whoever asked hears it:
+// all of it is so, or nothing. An ask_user call that still waits has it with over, once the apps were shown it, and nobody
+// hears it otherwise.
+func (s *Service) settle(ctx context.Context, who who.Identity, q *pb.Question, hears string, step *choice, also func(*store.Queries) error) (over func(), err error) {
 	b, _ := jsonOut.Marshal(q)
 	set := func(tx *store.Queries) error {
 		_, err := tx.SetQuestion(ctx, store.SetQuestionParams{ID: q.Id, State: q.State, Body: b})
@@ -160,6 +161,9 @@ func (s *Service) settle(ctx context.Context, who who.Identity, q *pb.Question, 
 		}
 		if err == nil && step != nil {
 			err = step.store(ctx, tx)
+		}
+		if err == nil && also != nil {
+			err = also(tx)
 		}
 		return err
 	}

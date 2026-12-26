@@ -284,7 +284,7 @@ func TestWhoMayHaveAThreadNoMoreBringsItsWork(t *testing.T) {
 		t.Fatal(err)
 	}
 	c.say("One more word.")
-	w.side.Hub.EndAccess(w.ctx, "p1", []string{"m1"}, nil)
+	w.side.Hub.EndAccess(w.ctx, "p1", []string{"m1"})
 	for c.hear() {
 	}
 	if !c.left {

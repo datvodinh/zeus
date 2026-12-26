@@ -64,6 +64,10 @@ func Empty(t testing.TB) string {
 		t.Fatalf("dbtest: create database: %v", err)
 	}
 	t.Cleanup(func() { drop(admin, name) })
+	// Only a crash of Postgres itself could show it, and a test makes thousands of commits.
+	if _, err := c.Exec(ctx, "ALTER DATABASE "+name+" SET synchronous_commit = off"); err != nil {
+		t.Fatalf("dbtest: no wait for the disk: %v", err)
+	}
 
 	u.Path = "/" + name
 	return u.String()

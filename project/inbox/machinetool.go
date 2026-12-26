@@ -22,8 +22,15 @@ func (s *Service) MachineAccess(ctx context.Context, project string) (map[string
 	if err != nil {
 		return nil, err
 	}
-	once, _ := s.q.MachinesOnceIn(ctx, project)
-	once = append(once, s.OnceUnused(ctx, project)...)
+	once, err := s.q.MachinesOnceIn(ctx, project)
+	if err != nil {
+		return nil, err
+	}
+	asks, err := s.MachineAsks(ctx, project)
+	if err != nil {
+		return nil, err
+	}
+	once = append(once, asks.Once()...)
 	out := map[string]string{}
 	for _, m := range rows {
 		switch {
@@ -45,7 +52,11 @@ func (s *Service) RequestMachines(ctx context.Context, project string, names []s
 	if len(names) == 0 || len(names) > 4 {
 		return nil, bad("machines is a list of 1 to 4 machine names")
 	}
-	access, err := s.MachineAccess(ctx, project)
+	asks, err := s.MachineAsks(ctx, project)
+	if err != nil {
+		return nil, err
+	}
+	access, err := s.MachineAccess(ctx, project) // after the asks: what an answer allows is stored with it
 	if err != nil {
 		return nil, err
 	}
@@ -64,11 +75,11 @@ func (s *Service) RequestMachines(ctx context.Context, project string, names []s
 			return nil, bad("no machine named %s: fleet lists them", name)
 		}
 		m := rows[i]
-		no, at := s.MachineRefused(ctx, project, m.ID)
+		no, at := asks.Refused(m.ID)
 		switch {
 		case access[m.ID] != "ask":
 			skipped[m.Name] = "already allowed (" + access[m.ID] + ")"
-		case s.MachineAsked(ctx, project, m.ID):
+		case asks.Open(m.ID):
 			skipped[m.Name] = "already asked: the person has not answered yet"
 		case no && !s.spokeSince(ctx, project, at):
 			skipped[m.Name] = "the person said no: ask again only when they bring it up"

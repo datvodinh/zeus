@@ -125,16 +125,6 @@ func (h inboxHost) OwnRun(ctx context.Context, d *computers.Machine, run string)
 	return h.s.OwnRun(ctx, d, run)
 }
 
-// AllowMachine records an answered ask: always on the project's list, once with the thread it was for.
-func (h inboxHost) AllowMachine(ctx context.Context, project, thread, machine string) {
-	if thread == "" {
-		h.s.Projects.AllowAlways(ctx, project, machine)
-		return
-	}
-	h.s.Hub.AllowOnce(ctx, thread, machine)
-	h.s.Projects.Changed(ctx, project, true)
-}
-
 // MachinesChanged places the threads that waited for a machine again, away from the request that answered the ask.
 func (h inboxHost) MachinesChanged(ctx context.Context, project string) {
 	h.s.Projects.Changed(ctx, project, true)
