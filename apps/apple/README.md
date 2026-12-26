@@ -98,6 +98,13 @@ and a screen is built from the parts below.
     iPadOS puts the bars of a split view and an inspector into one. A bar in the pane is made anew when its page is
     covered and when it comes back: a button that VoiceOver could not reach for a while otherwise has its picture lying
     over it as something of its own.
+  - On the Mac a chat is the root of an `NSHostingView` of its own (`MacChats`), and the last nine are kept (`KeptChats`,
+    `LastPages`). One that is not open is out of the window, where SwiftUI does no work for it. Nothing is handed down to
+    it there, so `MacChat` says itself what it needs from the environment, and its bar stands outside it (`ChatAround`):
+    a toolbar works only from the window's own root. `onDisappear` and `onAppear` run as it leaves and comes back, and
+    its tasks end and start anew.
+  - A view of the window that reads what changes with the open project is drawn again on every switch, with all it
+    holds. So `DeskRoot` and its columns read none of it, and each part that does is a small view of its own.
   - No column on the Mac says how large its content is (`.steady()`): a size that follows an animation makes AppKit
     measure the window again without end, and then it ends the app.
 - **Windows** (`Mac/MacScenes.swift`): a file, an artifact, a change and a live screen open alone in a `page` window,
@@ -142,6 +149,11 @@ and a screen is built from the parts below.
   `FeedStand` asks the scroll view itself. `Glide` is the round button's way to the end: the page looks for its end
   behind a picture of where you were, then the picture and the end pass by together, played by Core Animation, so the
   way is as smooth from a thousand messages up as from one.
+- **A step of the page has 8 ms** on a display with 120 frames a second, and a message that comes into view is built in
+  one of them. So on a Mac nothing is looked up under the pointer while a feed moves (`Quiet`): AppKit and SwiftUI did
+  it three times for each step. A press or a new swipe ends that before it is delivered (`MacPointer`). The pointer
+  itself is drawn only when it changes: with pointer colors of your own macOS 27 draws it anew each time it is set. A
+  card is two shapes and no mask, and one that holds words is not cut round (`Card`).
 - The box (`Box/`) is one view for a chat, a thread, a file and an artifact. It rides the keyboard with the keyboard's
   own spring. On a phone `BarLayout` puts its parts in one row at rest and in two while you write.
 - **System callbacks**: a closure made in a `@MainActor` type is on the main actor, and Swift ends the app when the
