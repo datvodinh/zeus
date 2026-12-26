@@ -7,10 +7,11 @@ struct Tools: ViewModifier {
     @Environment(AppModel.self) private var model
     @Environment(Nav.self) private var nav: Nav?
     @Environment(\.feedStand) private var stand
+    @Environment(\.slim) private var slim
     let m: MessageRef
     let marks: MarksVm?
     let on: Bool
-    let mine: Bool
+    let at: Hangs.Corner
     @State private var pointed = Pointed()
     @State private var copied = false
 
@@ -19,16 +20,24 @@ struct Tools: ViewModifier {
             content
                 .environment(\.selects, pointed.met)
                 .onHover { pointed.row($0, in: stand) }
-                .overlay(alignment: mine ? .topLeading : .topTrailing) {
-                    if on, pointed.shown {
-                        bar
-                            .onHover { pointed.tools($0, in: stand) }
-                            .alignmentGuide(mine ? .leading : .trailing) { mine ? $0[.trailing] + 6 : $0[.leading] - 6 }
-                            .transition(.opacity)
-                    }
+                .overlay(alignment: at == .card && !slim ? .topTrailing : .topLeading) {
+                    if on, pointed.shown { stands.transition(.opacity) }
                 }
         } else {
             content
+        }
+    }
+
+    /// Beside the message, or over the corner of one that can fill the page.
+    @ViewBuilder private var stands: some View {
+        let bar = bar.onHover { pointed.tools($0, in: stand) }
+        switch at {
+        case .mine: bar.padding(.trailing, 6).frame(width: 0, alignment: .trailing).offset(y: 4)
+        case .card where !slim: bar.padding(.leading, 6).frame(width: 0, alignment: .leading).offset(y: 4)
+        default:
+            bar.padding(.trailing, 8)
+                .frame(minWidth: 116, maxWidth: .infinity, alignment: .trailing)
+                .offset(y: at == .plain ? -28 : -24)
         }
     }
 
@@ -49,7 +58,6 @@ struct Tools: ViewModifier {
         .padding(2)
         .glassEffect(.regular, in: .capsule)
         .fixedSize()
-        .padding(.top, 4)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("message-actions")
     }

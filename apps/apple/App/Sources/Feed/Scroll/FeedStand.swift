@@ -152,21 +152,28 @@ final class FeedStand {
     #if os(iOS)
         private var isAtItsEnd: Bool { false }
     #else
+        /// Where the page stood when it was last at its end.
+        private var end: CGFloat?
+
         /// Where the page really is. A Mac's SwiftUI is wrong about that for a while when a feed grew twice in two frames.
         private var isAtItsEnd: Bool { scroll.map { abs(Glide.left(in: $0)) <= 2 } ?? false }
 
-        /// You took it away from its end.
-        func leaves() {
-            FeedLog.say("leaves, rests \(rests)")
-            if rests { ends = false }
+        /// The page or its end moved.
+        func looks() {
+            if isAtItsEnd { end = scroll?.contentView.bounds.minY }
         }
 
-        /// Holds the page at its end once its views are laid out. SwiftUI does so for the first of two changes in two
+        /// Holds a page at its end when that went on without it. SwiftUI does so for the first of two changes in two
         /// frames, and not for the second.
-        func keeps() {
+        func keeps(arrives: Bool = false) {
             guard let scroll, ends, !moving, !going, !still, !asked, !isAtItsEnd else { return }
             let clip = scroll.contentView
-            FeedLog.say("keeps by \(Glide.left(in: scroll))")
+            guard arrives || clip.bounds.minY == end else {
+                FeedLog.say("keeps not, at \(clip.bounds.minY), the end was \(end ?? -1), left \(Glide.left(in: scroll))")
+                return
+            }
+            FeedLog.say("keeps by \(Glide.left(in: scroll)) arrives \(arrives)")
+            if FeedLog.set("FEED_NOKEEPS") { return }
             clip.scroll(to: NSPoint(x: clip.bounds.minX, y: clip.bounds.minY + Glide.left(in: scroll)))
             scroll.reflectScrolledClipView(clip)
         }

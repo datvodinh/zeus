@@ -139,7 +139,6 @@ import SwiftUI
         final class Hook: NSView {
             private let stand: FeedStand
             private weak var feed: NSView?
-            private var was = (at: CGFloat.zero, high: CGFloat.zero)
 
             init(_ stand: FeedStand) {
                 self.stand = stand
@@ -159,8 +158,9 @@ import SwiftUI
                 FeedLog.watch(scroll)
                 now.postsFrameChangedNotifications = true
                 scroll.contentView.postsBoundsChangedNotifications = true
-                NotificationCenter.default.addObserver(self, selector: #selector(grew), name: NSView.frameDidChangeNotification, object: now)
-                NotificationCenter.default.addObserver(self, selector: #selector(moved), name: NSView.boundsDidChangeNotification, object: scroll.contentView)
+                let center = NotificationCenter.default
+                center.addObserver(self, selector: #selector(grew), name: NSView.frameDidChangeNotification, object: now)
+                center.addObserver(self, selector: #selector(moved), name: NSView.boundsDidChangeNotification, object: scroll.contentView)
             }
 
             override func layout() {
@@ -168,15 +168,12 @@ import SwiftUI
                 stand.keeps()
             }
 
-            @objc private func grew() { needsLayout = true }
-
-            /// The page went up though the feed kept its height: that was you. SwiftUI says so only after a layout.
-            @objc private func moved() {
-                guard let scroll = stand.scroll, let feed else { return }
-                let now = (at: scroll.contentView.bounds.minY, high: feed.frame.height)
-                if now.high == was.high, now.at < was.at - 1, Glide.left(in: scroll) > 2 { stand.leaves() }
-                was = now
+            @objc private func grew() {
+                stand.looks()
+                needsLayout = true
             }
+
+            @objc private func moved() { stand.looks() }
         }
     }
 
