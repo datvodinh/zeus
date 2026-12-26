@@ -33,6 +33,9 @@ final class Pointed {
 
     private func rests(_ here: Bool, in stand: FeedStand?) {
         if here {
+            #if os(macOS)
+                if !met { MacPointer.looksSoon() }
+            #endif
             met = true
             stand?.pointed = self
         }
