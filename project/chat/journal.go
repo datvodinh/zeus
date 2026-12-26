@@ -246,8 +246,8 @@ func (s *Coordinator) over(ctx context.Context, r *store.CoordinatorAgent, w *st
 	if e.outcome != "ok" {
 		s.logger.Warn("coordinator wake ended without a reply", "wake", w.ID, "project", w.ProjectID, "outcome", e.outcome)
 	}
-	cs, err := s.q.GetCoordinatorState(ctx, w.ProjectID)
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+	cs, err := s.stateOf(ctx, w.ProjectID)
+	if err != nil {
 		return
 	}
 	v := judge(w, &cs, s.host.Settings(ctx).CoordinatorHosts, e, time.Now())

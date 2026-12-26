@@ -16,8 +16,8 @@ import (
 )
 
 // Bug: a scheduled run, its next attempt or its end was forgotten when the project's side stopped at the wrong moment.
-// Property: wherever it stops, each time of a schedule comes to one end, each attempt has one thread and never two are at
-// work at once, the chat is told once, and the apps are shown what the records say.
+// Property: wherever it stops, and whichever query fails, each time of a schedule comes to one end, each attempt has one
+// thread and never two are at work at once, the chat is told once, and the apps are shown what the records say.
 func TestEachTimeOfAScheduleComesToOneEnd(t *testing.T) {
 	w := projectWorld(t)
 	w.inBetween()
@@ -34,9 +34,12 @@ func TestEachTimeOfAScheduleComesToOneEnd(t *testing.T) {
 		names := []string{"it is time", "a second", "run now", "a minute", "hear", "post", "beat", "it begins", "it is done", "it fails", "no shell"}
 		for range rapid.IntRange(1, 25).Draw(rt, "steps") {
 			do := steps[rapid.SampledFrom(names).Draw(rt, "step")]
-			if n := rapid.IntRange(-20, 25).Draw(rt, "stopped before"); n < 1 {
+			switch n := rapid.IntRange(-20, 25).Draw(rt, "before query"); {
+			case n < 1:
 				do()
-			} else {
+			case rapid.Bool().Draw(rt, "only that fails"):
+				w.hook.Break(n, do)
+			default:
 				w.stopped(n, do)
 				c.away()
 				c.back()

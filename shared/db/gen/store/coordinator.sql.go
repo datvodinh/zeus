@@ -271,6 +271,18 @@ func (q *Queries) GiveCoordinatorWake(ctx context.Context, arg GiveCoordinatorWa
 	return err
 }
 
+const holdSetting = `-- name: HoldSetting :one
+INSERT INTO settings (key, value) VALUES ($1, 'null') ON CONFLICT (key) DO UPDATE SET value = settings.value RETURNING value
+`
+
+// A key's value, null when it has none. Nobody else changes it before this transaction is over.
+func (q *Queries) HoldSetting(ctx context.Context, key string) ([]byte, error) {
+	row := q.db.QueryRow(ctx, holdSetting, key)
+	var value []byte
+	err := row.Scan(&value)
+	return value, err
+}
+
 const moveCoordinator = `-- name: MoveCoordinator :exec
 UPDATE coordinator_agents SET stay = $2, machine_id = $3, harness = $4, model = $5 WHERE project_id = $1
 `

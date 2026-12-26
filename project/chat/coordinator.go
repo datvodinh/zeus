@@ -2,6 +2,7 @@ package chat
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -10,7 +11,7 @@ import (
 
 	"example.com/app/shared/seam"
 
-	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/jackc/pgx/v5"
 	"golang.org/x/sync/singleflight"
 	"google.golang.org/protobuf/encoding/protojson"
 
@@ -175,20 +176,36 @@ func (s *Coordinator) QueueWake(ctx context.Context, q *store.Queries, project, 
 
 // hostOf is the host that runs a project's coordinator now: the first one again, once the limit that had it passed over
 // has reset.
-func (s *Coordinator) hostOf(ctx context.Context, project string) (*pb.CoordinatorHost, store.CoordinatorState) {
+func (s *Coordinator) hostOf(ctx context.Context, project string) (*pb.CoordinatorHost, store.CoordinatorState, error) {
 	hosts := s.host.Settings(ctx).CoordinatorHosts
-	cs, _ := s.q.GetCoordinatorState(ctx, project)
+	cs, err := s.stateOf(ctx, project)
+	if err != nil {
+		return nil, cs, err
+	}
 	if cs.HostIndex > 0 && cs.SwitchedUntil.Valid && time.Now().After(cs.SwitchedUntil.Time) {
-		cs.HostIndex, cs.HostSession, cs.SwitchedUntil = 0, "", pgtype.Timestamptz{}
-		_ = s.q.UpsertCoordinatorState(ctx, store.UpsertCoordinatorStateParams{ProjectID: project})
-		s.host.Emit(ctx, eventlog.ChatStream(project), &pb.StreamEvent{Body: &pb.StreamEvent_HostChanged{HostChanged: &pb.HostChanged{
+		cs = store.CoordinatorState{ProjectID: project}
+		back := &pb.StreamEvent{Body: &pb.StreamEvent_HostChanged{HostChanged: &pb.HostChanged{
 			Harness: hosts[0].Harness, Model: hosts[0].Model, Reason: "limit reset",
-		}}})
+		}}}
+		if err := s.host.EmitAll(ctx, eventlog.ChatStream(project), []*pb.StreamEvent{back}, func(q *store.Queries) error {
+			return q.UpsertCoordinatorState(ctx, store.UpsertCoordinatorStateParams{ProjectID: project})
+		}); err != nil {
+			return nil, cs, err
+		}
 	}
 	if int(cs.HostIndex) >= len(hosts) {
-		return hosts[0], cs
+		return hosts[0], cs, nil
 	}
-	return hosts[cs.HostIndex], cs
+	return hosts[cs.HostIndex], cs, nil
+}
+
+// stateOf is which host a project's coordinator has, and its session. One that has never worked has the first.
+func (s *Coordinator) stateOf(ctx context.Context, project string) (store.CoordinatorState, error) {
+	cs, err := s.q.GetCoordinatorState(ctx, project)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return store.CoordinatorState{ProjectID: project}, nil
+	}
+	return cs, err
 }
 
 // contextPack: project instructions, memory, files threads proposed, how its machines and threads stand, items waiting on

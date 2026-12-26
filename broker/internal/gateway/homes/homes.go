@@ -17,6 +17,7 @@ import (
 	"example.com/app/shared/common/tunnel"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/computers"
+	"example.com/app/shared/db/patient"
 	"example.com/app/shared/eventlog"
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/shared/seam/remote"
@@ -24,7 +25,7 @@ import (
 
 // Service keeps the tunnels.
 type Service struct {
-	pool   *pgxpool.Pool
+	pool   patient.Reads
 	online *computers.Online
 	logger *slog.Logger
 
@@ -105,7 +106,7 @@ type home struct {
 // answers the questions a computer's project side asks.
 func New(pool *pgxpool.Pool, online *computers.Online, log *eventlog.Log, inbox, projects string, control *remote.Server, logger *slog.Logger) *Service {
 	s := &Service{
-		pool: pool, online: online, log: log, sharedStreams: map[string]bool{}, control: control, logger: logger,
+		pool: patient.New(pool), online: online, log: log, sharedStreams: map[string]bool{}, control: control, logger: logger,
 		shared: kept.New(kept.Postgres{Pool: pool}),
 		homes:  map[string]*home{}, readied: make(chan struct{}), owners: map[string]string{}, rows: map[string]*pb.Project{}, subs: map[string]map[*eventlog.Sub]struct{}{}, moving: map[string]bool{}, shown: map[string]bool{}, gone: map[string]bool{}, giving: map[string]bool{},
 	}

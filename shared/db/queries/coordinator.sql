@@ -86,6 +86,10 @@ INSERT INTO coordinator_state (project_id, host_session) VALUES ($1, $2) ON CONF
 -- name: GetSetting :one
 SELECT value FROM settings WHERE key = $1;
 
+-- name: HoldSetting :one
+-- A key's value, null when it has none. Nobody else changes it before this transaction is over.
+INSERT INTO settings (key, value) VALUES ($1, 'null') ON CONFLICT (key) DO UPDATE SET value = settings.value RETURNING value;
+
 -- name: PutSetting :exec
 INSERT INTO settings (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = $2;
 

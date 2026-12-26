@@ -2,7 +2,6 @@ package inbox
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"sync/atomic"
 	"time"
@@ -69,15 +68,10 @@ func (s *Service) PolicyLoop(ctx context.Context, every time.Duration) {
 func (s *Service) fromSettings(ctx context.Context, project string) policy.File {
 	st := s.host.Settings(ctx)
 	f := policy.File{Mode: st.GetAgentMode(), Network: networkOf(st)}
-	if b, err := s.q.GetSetting(ctx, "policy.saved"); err == nil {
-		var saved []policy.Rule
-		if json.Unmarshal(b, &saved) == nil {
-			for _, r := range saved {
-				if r.Project == "" || r.Project == project {
-					r.Project = ""
-					f.Rules = append(f.Rules, r)
-				}
-			}
+	for _, r := range s.savedRules(ctx) {
+		if r.Project == "" || r.Project == project {
+			r.Project = ""
+			f.Rules = append(f.Rules, r)
 		}
 	}
 	return f
@@ -119,15 +113,8 @@ func (s *Service) projectRules(ctx context.Context, project string) ([]policy.Ru
 
 // settingsRules is the policy Settings say: the mode, Network and every saved "always allow" rule.
 func (s *Service) settingsRules(ctx context.Context, st *pb.Settings) []policy.Rule {
-	rules := policy.ForMode(st.GetAgentMode(), networkOf(st))
-	if b, err := s.q.GetSetting(ctx, "policy.saved"); err == nil {
-		var saved []policy.Rule
-		if json.Unmarshal(b, &saved) == nil {
-			// Saved allow rules sit with the allow rules; deny rules still win.
-			rules = append(rules, saved...)
-		}
-	}
-	return rules
+	// Saved allow rules sit with the allow rules; deny rules still win.
+	return append(policy.ForMode(st.GetAgentMode(), networkOf(st)), s.savedRules(ctx)...)
 }
 
 // PolicyKept trusts the policy file a person kept on the branch; a removal they kept leaves Settings to decide.

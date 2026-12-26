@@ -21,12 +21,12 @@ import (
 // hello, and the late records' wake with a line.
 func lateScenario(name string) string {
 	return `{"rules":[
+	 {"match":["late.records"],"steps":[{"text":"Reviewed on ` + name + `."}]},
 	 {"match":["chat.message","harbor word"],"steps":[
 	   {"mcp":"memory_write","args":{"kind":"fact","subject":"harbor word","text":"The harbor word is marzipan"}},
 	   {"mcp":"files_write","args":{"path":"notes/late.md","text":"written late"}},
 	   {"mcp":"start_thread","args":{"title":"Check the harbor","goal":"Check the harbor","needs":{"kind":"code"}}},
 	   {"text":"Noted."}]},
-	 {"match":["late.records"],"steps":[{"text":"Reviewed on ` + name + `."}]},
 	 {"match":["chat.message"],"steps":[{"text":"Hello from ` + name + `."}]}
 	]}`
 }

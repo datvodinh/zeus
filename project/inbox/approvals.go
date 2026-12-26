@@ -41,7 +41,9 @@ func (s *Service) Rules(ctx context.Context, project string) []policy.Rule {
 
 func (s *Service) saveRule(ctx context.Context, r policy.Rule) {
 	b, _ := json.Marshal(r)
-	_ = s.host.SaveRule(ctx, b)
+	if err := s.host.SaveRule(ctx, b); err != nil {
+		s.logger.Error("what is always allowed is not kept", "rule", r.ID, "err", err)
+	}
 }
 
 // askApproval: policy first (milliseconds); anything left waits in the Inbox until you decide or it expires (deny).

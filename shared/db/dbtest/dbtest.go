@@ -69,8 +69,9 @@ func Empty(t testing.TB) string {
 	return u.String()
 }
 
+// drop has a minute: it waits for a checkpoint, and a drop that is cut off leaves a database that only fills the disk.
 func drop(admin, name string) {
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
 	c, err := pgx.Connect(ctx, admin)
 	if err != nil {

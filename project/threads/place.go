@@ -2,10 +2,12 @@ package threads
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"example.com/app/project/agents"
@@ -29,15 +31,23 @@ func (s *Hub) Place(ctx context.Context, t store.Thread, avoid []string) {
 
 // place is Place for who has the thread alone.
 func (s *Hub) place(ctx context.Context, t store.Thread, avoid []string) {
-	if _, err := s.q.ActiveRunForThread(ctx, t.ID); err == nil {
+	_, err := s.q.ActiveRunForThread(ctx, t.ID)
+	if err == nil {
+		return
+	}
+	var pr store.Project
+	var cands []placement.Machine
+	if errors.Is(err, pgx.ErrNoRows) {
+		pr, err = s.q.GetProject(ctx, t.ProjectID)
+	}
+	if err == nil {
+		cands, err = s.Candidates(ctx)
+	}
+	if err != nil {
+		s.logger.Error("place a thread", "thread", t.ID, "err", err)
 		return
 	}
 	needs := NeedsFromJSON(t.Needs)
-	cands, err := s.Candidates(ctx)
-	if err != nil {
-		s.logger.Error("candidates", "err", err)
-		return
-	}
 	prefer := needs.Prefer
 	// Resuming on the same machine keeps the harness session.
 	if prev, err := s.q.LastRunForThread(ctx, t.ID); err == nil && prev.MachineID.Valid {
@@ -60,7 +70,7 @@ func (s *Hub) place(ctx context.Context, t store.Thread, avoid []string) {
 	if t.Harness == "script" {
 		req.Available = append(req.Available, "script")
 	}
-	d, state := s.placeAllowed(ctx, t, needs, req, cands)
+	d, state := s.placeAllowed(ctx, t, pr, needs, req, cands)
 	if d.Paused {
 		if t.State == state && t.Reason == d.Reason && t.Fix == d.Fix {
 			return
@@ -107,11 +117,7 @@ const WaitsForMachine = "Waiting for you to allow "
 // placeAllowed places a thread on the machines its project may use (docs/product/infrastructure/placement.md).
 // When none fits and another machine would, it asks you for that one and the thread waits (needs_you). A schedule's
 // thread never asks and a machine you refused is not asked for again: both pause with the reason.
-func (s *Hub) placeAllowed(ctx context.Context, t store.Thread, needs *pb.Needs, req placement.Request, cands []placement.Machine) (placement.Decision, string) {
-	pr, err := s.q.GetProject(ctx, t.ProjectID)
-	if err != nil {
-		return placement.Place(req, nil), "paused"
-	}
+func (s *Hub) placeAllowed(ctx context.Context, t store.Thread, pr store.Project, needs *pb.Needs, req placement.Request, cands []placement.Machine) (placement.Decision, string) {
 	allowed := slices.Concat(pr.Machines, needs.Granted, []string{pr.CoordinatorMachine})
 	var in, out []placement.Machine
 	for _, m := range cands {
@@ -225,42 +231,19 @@ func (s *Hub) assign(ctx context.Context, run store.Run, t store.Thread) {
 	if d == nil {
 		return
 	}
-	j, err := s.give(ctx, t, run)
+	ra, err := s.assignment(ctx, run, t)
 	if err != nil {
 		s.logger.Error("give a run its agent", "run", run.ID, "err", err)
 	}
-	if j == nil {
+	if err != nil || ra == nil {
 		return // it stays queued
 	}
-	stay := &pb.AgentStay{Lines: j.N, Items: j.Mail}
-	if j.N == 0 {
-		stay.Session = s.session(ctx, run)
-	}
-	pr, _ := s.q.GetProject(ctx, t.ProjectID)
 	if _, err := s.SetRunState(ctx, run.ID, "starting"); err != nil {
 		return
 	}
-	ra := &pb.RunAssigned{
-		Run: RunPB(run, d.Name()), Thread: PB(t), Agent: stay,
-		ProjectInstructions: s.State.Instructions(ctx, pr), Checkpoint: s.Checkpoints.For(ctx, t, run),
-	}
-	// A thread in the project's own repository starts from its integration branch.
-	if repo := strings.ToLower(strings.TrimSuffix(NeedsFromJSON(t.Needs).GetRepo(), ".git")); pr.Repository != "" && repo == pr.Repository {
-		ra.BaseBranch = stategit.IntegrationBranch
-	}
+	ra.Run = RunPB(run, d.Name())
 	if run.Harness != "script" && NeedsFromJSON(t.Needs).GetKind() == "computer" {
 		ra.Desktop = s.Desktops.LendHost(ctx, pgval.Text(run.MachineID), run.ID)
-	}
-	if run.Harness == "script" {
-		sc := s.Schedules.OfThread(ctx, t.ID)
-		ra.TimeoutS = sc.TimeoutS
-		if m, err := s.q.GetMachine(ctx, pgval.Text(run.MachineID)); err == nil {
-			f := computers.FactsOf(m)
-			ra.Sandbox = sc.Runtime == "sandbox" || (sc.Runtime == "" && f.Sandbox)
-			if !ra.Sandbox && !f.HostScripts {
-				ra.Sandbox = true
-			}
-		}
 	}
 	ev := &pb.Event{Kind: &pb.Event_RunAssigned{RunAssigned: ra}}
 	if err := d.Conn.Push(ctx, ev); err != nil {
@@ -268,14 +251,54 @@ func (s *Hub) assign(ctx context.Context, run store.Run, t store.Thread) {
 	}
 }
 
+// assignment is all that a run begins with. There is none while another computer may still bring what its agent did last.
+func (s *Hub) assignment(ctx context.Context, run store.Run, t store.Thread) (*pb.RunAssigned, error) {
+	pr, err := s.q.GetProject(ctx, t.ProjectID)
+	if err != nil {
+		return nil, err
+	}
+	j, err := s.give(ctx, t, run)
+	if err != nil || j == nil {
+		return nil, err
+	}
+	ra := &pb.RunAssigned{Thread: PB(t), Agent: &pb.AgentStay{Lines: j.N, Items: j.Mail}, ProjectInstructions: s.State.Instructions(ctx, pr)}
+	if j.N == 0 {
+		if ra.Agent.Session, err = s.session(ctx, run); err != nil {
+			return nil, err
+		}
+	}
+	// A thread in the project's own repository starts from its integration branch.
+	if repo := strings.ToLower(strings.TrimSuffix(NeedsFromJSON(t.Needs).GetRepo(), ".git")); pr.Repository != "" && repo == pr.Repository {
+		ra.BaseBranch = stategit.IntegrationBranch
+	}
+	if run.Harness == "script" {
+		if ra.TimeoutS, ra.Sandbox, err = s.script(ctx, run); err != nil {
+			return nil, err
+		}
+	}
+	ra.Checkpoint, err = s.Checkpoints.For(ctx, t, run)
+	return ra, err
+}
+
+// script is how long a script may take, and whether it is kept in the sandbox. It is, unless the machine lets it out.
+func (s *Hub) script(ctx context.Context, run store.Run) (timeout int32, sandbox bool, err error) {
+	sc, err := s.Schedules.OfThread(ctx, run.ThreadID)
+	if err != nil {
+		return 0, true, err
+	}
+	m, err := s.q.GetMachine(ctx, pgval.Text(run.MachineID))
+	f := computers.FactsOf(m)
+	return sc.TimeoutS, sc.Runtime == "sandbox" || sc.Runtime == "" && f.Sandbox || !f.HostScripts, err
+}
+
 // session is the one that knows all that was done in a thread before its agent had a journal. Only the same agent on the
 // same computer can open it.
-func (s *Hub) session(ctx context.Context, run store.Run) string {
+func (s *Hub) session(ctx context.Context, run store.Run) (string, error) {
 	was, err := s.q.LastRunWithSession(ctx, run.ThreadID)
-	if err != nil || was.MachineID != run.MachineID || was.Harness != run.Harness {
-		return ""
+	if errors.Is(err, pgx.ErrNoRows) || err == nil && (was.MachineID != run.MachineID || was.Harness != run.Harness) {
+		return "", nil
 	}
-	return was.NativeSession
+	return was.NativeSession, err
 }
 
 // Candidates are the machines as placement sees them.
