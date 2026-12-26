@@ -17,9 +17,9 @@ def run(broker, steps, **extra):
 
 
 def desk(broker):
-    run(broker, (("chat", chat), ("threads", threads), ("thread", thread), ("plan", plan), ("threadScreen", screen), ("threadFailed", failed),
-                 ("files", files), ("folder", folder), ("file", file), ("projectSchedules", schedules), ("change", change), ("artifact", artifact),
-                 ("newThread", new_thread)))
+    run(broker, (("chat", chat), ("threads", threads), ("thread", thread), ("threadKept", kept), ("plan", plan), ("threadScreen", screen),
+                 ("threadFailed", failed), ("files", files), ("folder", folder), ("file", file), ("projectSchedules", schedules), ("change", change),
+                 ("artifact", artifact), ("newThread", new_thread)))
     run(broker, (("palette", palette),))
     run(broker, (("projectSettings", project_settings),))
     run(broker, (("model", model),))
@@ -57,6 +57,15 @@ def thread(app):
     app.see("thread-feed")
     app.shot("thread", 3)
     app.tree("thread")
+
+
+def kept(app):
+    """The thread beside a chat is there again after another project."""
+    app.click("project-row", "Docs site")
+    app.until("the other project's pane", 10, lambda: not app.matches("thread-feed"))
+    app.click("project-row", "Billing web")
+    app.see("thread-feed", 5)
+    app.shot("threadKept", 1)
 
 
 def plan(app):
