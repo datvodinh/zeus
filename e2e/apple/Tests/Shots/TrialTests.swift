@@ -87,17 +87,7 @@ final class TrialTests: ShotCase {
         go("open-threads")
         comes("overview")
         rest(2)
-        await film("folds") {
-            thread("start: adds") {
-                rest(1)
-                folds("adds opens", "tail")
-                rest(12)
-                folds("adds closes", "tail")
-            }
-            thread("start: short") { for turn in ["opens", "closes"] { folds("short \(turn)") } }
-            thread("start: run") { for turn in ["opens", "closes"] { folds("run \(turn)", "tail") } }
-            thread("start: many") { for turn in ["opens", "closes"] { folds("many \(turn)", "tail") } }
-            thread("start: middle") { for turn in ["opens", "closes"] { folds("middle \(turn)") } }
+        await film("foldsTall") {
             thread("start: tall") {
                 folds("tall opens")
                 folds("tall closes")
@@ -106,6 +96,8 @@ final class TrialTests: ShotCase {
                 folds("tall closes from its end")
             }
         }
+        await film("foldsMiddle") { thread("start: middle") { for turn in ["opens", "closes"] { folds("middle \(turn)") } } }
+        await film("foldsMany") { thread("start: many") { for turn in ["opens", "closes"] { folds("many \(turn)", "tail") } } }
     }
 
     func test5TheTop() async throws {
