@@ -114,6 +114,7 @@ struct FeedScroll<Content: View>: View {
             .environment(\.feedStand, stand)
             .environment(\.feedLooks, looks)
             .transaction {
+                if $0.unfolds { stand.goesAlone() }
                 let rides = $0.feeds && stand.rides && !FeedLog.old
                 if rides { $0.kept = $0.animation }
                 if rides || !stand.rests { $0.animation = nil }

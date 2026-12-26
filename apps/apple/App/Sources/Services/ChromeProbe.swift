@@ -4,8 +4,8 @@
     import UIKit
 
     /// E2E only, on every frame: when the bars show or hide, next to the navigation changes; how long a feed that opens
-    /// stands away from its end, and how many are in memory; from where to where it goes with the keyboard, and how far on
-    /// the way; in how many places it stands on the way when something in it unfolds; and rows that leap to their place.
+    /// stands away from its end, and how many are in memory; how far it goes with the keyboard; in how many places and
+    /// heights it stands on its way as the page makes room; and rows that leap to their place.
     @MainActor @Observable
     final class ChromeProbe {
         static let shared = ChromeProbe()
@@ -22,6 +22,7 @@
         @ObservationIgnored private var ride: [CGFloat] = []
         @ObservationIgnored private var rideUntil = 0.0
         @ObservationIgnored private var fold: [CGFloat] = []
+        @ObservationIgnored private var tall: [CGFloat] = []
         @ObservationIgnored private var foldUntil = 0.0
         @ObservationIgnored private weak var feed: UIView?
         @ObservationIgnored private var opened = 0.0
@@ -72,7 +73,7 @@
             if let hook = views.first(where: { $0 is ScrollHook.Hook }) {
                 opens(hook)
                 rides(Self.top(hook, in: w))
-                folded(feedAt)
+                folded(hook)
             }
             guard CACurrentMediaTime() < watchUntil else { return }
             let now = TabBarLook.now()
@@ -115,21 +116,32 @@
         /// Something in the feed on screen starts to unfold or to fold.
         func folds() {
             fold = [feedAt]
+            tall = feed.flatMap { Self.scroll($0) }.map { [$0.contentSize.height] } ?? []
             foldUntil = CACurrentMediaTime() + 1
         }
 
-        private func folded(_ now: CGFloat) {
+        private func folded(_ hook: UIView) {
             guard foldUntil > 0 else { return }
-            if now != fold.last { fold.append(now) }
+            if feedAt != fold.last { fold.append(feedAt) }
+            if let now = Self.scroll(hook)?.contentSize.height, now != tall.last { tall.append(now) }
             guard CACurrentMediaTime() > foldUntil, let from = fold.first else { return }
             foldUntil = 0
-            append("fold \(Int(from)) \(Int(now)) \(fold.count { abs($0 - from) > 2 && abs($0 - now) > 2 })")
+            append("fold \(Int(from)) \(Int(feedAt)) \(Self.between(fold)) \(Self.between(tall))")
+        }
+
+        private static func between(_ way: [CGFloat]) -> Int {
+            guard let from = way.first, let to = way.last else { return 0 }
+            return way.count { abs($0 - from) > 2 && abs($0 - to) > 2 }
+        }
+
+        private static func scroll(_ hook: UIView) -> UIScrollView? {
+            var v = hook.superview
+            while let x = v, !(x is UIScrollView) { v = x.superview }
+            return v as? UIScrollView
         }
 
         private static func left(_ hook: UIView) -> CGFloat {
-            var v = hook.superview
-            while let x = v, !(x is UIScrollView) { v = x.superview }
-            guard let s = v as? UIScrollView else { return 0 }
+            guard let s = scroll(hook) else { return 0 }
             return s.contentSize.height + s.adjustedContentInset.bottom - s.bounds.maxY
         }
 

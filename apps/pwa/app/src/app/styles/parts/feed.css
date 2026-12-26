@@ -72,6 +72,15 @@ button.quietline {
 .says > .mtools {
   left: calc(100% + 6px);
 }
+.plainsay > .mtools,
+.slim .says > .mtools {
+  top: -24px;
+  left: max(100% - 116px, 0px);
+  box-shadow: var(--lit);
+}
+.plainsay > .mtools {
+  top: -28px;
+}
 .mtools > button {
   display: grid;
   place-items: center;
@@ -83,13 +92,13 @@ button.quietline {
   background: var(--lens);
   color: var(--t1);
 }
-:is(.me, .says):hover > .mtools,
+:is(.me, .says, .plainsay):hover > .mtools,
 .mtools:focus-within {
   opacity: 1;
   visibility: visible;
   transition: opacity 0.12s ease-out;
 }
-:is(.me, .says)[data-lit] > .mtools {
+:is(.me, .says, .plainsay)[data-lit] > .mtools {
   visibility: hidden;
   transition: none;
 }

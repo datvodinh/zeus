@@ -4,7 +4,7 @@ import { SentFiles } from "../components/files/SentFiles.tsx";
 import { QuoteChip } from "../components/git/index.ts";
 import { ThreadRow } from "../components/thread/ThreadRow.tsx";
 import type { Post } from "../components/upload/outbox.ts";
-import { useClient } from "../hooks/useClient.ts";
+import { useClient, useConnection } from "../hooks/useClient.ts";
 import { dayTime } from "../lib/format.ts";
 import { navigate } from "../lib/router.ts";
 import type { MessageRef } from "./actions/actions.ts";
@@ -150,6 +150,7 @@ type Said = Extract<Item, { type: "message" }>;
 
 function Yours({ r, at, post }: { r: Said; at: At; post?: Post }) {
   const menu = usePostMenu(post, at.onEdit);
+  const offline = useConnection() !== "open";
   return (
     <>
       <SentFiles project={at.project} files={r.files} dim={!!post} />
@@ -158,7 +159,7 @@ function Yours({ r, at, post }: { r: Said; at: At; post?: Post }) {
           m={ref(at, r.id, r.text, true, "You")}
           marks={r.marks}
           text={tagged(r.text, at)}
-          waiting={!!post}
+          waiting={offline && !!post && post.state !== "failed"}
           menu={menu}
         />
       )}

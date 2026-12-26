@@ -54,6 +54,23 @@ test("a thread set to Ask holds messages from other threads in the Inbox", async
   const feed = app.getByTestId("thread-feed");
   await expect(feed).toContainText("From start: notes", { timeout: 30_000 });
   await expect(feed).toContainText("Can you re-run the export?");
+
+  // What fills the pane has its tools over its corner: inside the pane, and not over its words.
+  const pane = await app.getByTestId("pane").boundingBox();
+  for (const [kind, said] of [
+    ["coordinator-message", "Can you re-run the export?"],
+    ["agent-text", "Exporting."],
+  ] as const) {
+    const message = feed.getByTestId(kind).filter({ hasText: said });
+    await message.hover();
+    const tools = message.getByTestId("message-actions");
+    await expect(tools).toBeVisible();
+    const at = await tools.boundingBox();
+    const words = await message.getByText(said).boundingBox();
+    expect(at?.x ?? 0).toBeGreaterThan(pane?.x ?? 0);
+    expect((at?.x ?? 0) + (at?.width ?? 0)).toBeLessThan((pane?.x ?? 0) + (pane?.width ?? 0));
+    expect((at?.y ?? 0) + (at?.height ?? 0)).toBeLessThanOrEqual((words?.y ?? 0) + 5);
+  }
 });
 
 test("Settings: messages from threads, accepted by default", async ({ app, broker }) => {

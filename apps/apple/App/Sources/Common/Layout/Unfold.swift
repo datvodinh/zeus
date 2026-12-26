@@ -35,8 +35,7 @@ struct FoldButton<Label: View>: View {
             stand?.unfolds(true)
             Task {
                 try? await Task.sleep(for: .milliseconds(20))
-                var fold = Transaction(animation: .settle)
-                fold.unfolds = true
+                var fold = Transaction.page
                 fold.addAnimationCompletion(criteria: .removed) { stand?.unfolds(false) }
                 withTransaction(fold) { open.toggle() }
             }
