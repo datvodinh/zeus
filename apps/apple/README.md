@@ -103,7 +103,9 @@ and a screen is built from the parts below.
     no work for it. Nothing is handed down to it there, so what the window sets for its pages is said again in `Around`:
     a new value of the environment that a chat or a thread reads belongs there too. Its bar stands outside it
     (`ChatAround`, `ThreadScreen`), because a toolbar works only from the window's own root. `onDisappear` and `onAppear`
-    run as it leaves and comes back, and its tasks end and start anew.
+    run as it leaves and comes back, and its tasks end and start anew. What stands around it is one view for all chats,
+    and one for the threads of all projects (`PanePages`): made anew it costs as much as the page itself, most of it for
+    the bar. So a change of thread may not start what only a change within a thread should, like an animation.
   - A view of the window that reads what changes with the open project is drawn again on every switch, with all it
     holds. So `DeskRoot` and its columns read none of it, and each part that does is a small view of its own.
   - No column on the Mac says how large its content is (`.steady()`): a size that follows an animation makes AppKit

@@ -65,6 +65,7 @@ struct BarTitle<Line: View>: View {
                             .transition(.opacity)
                     }
                 }
+                .transaction(value: title.name) { $0.animation = nil }
                 .animation(.settle, value: title.extra)
                 Group { if connecting, place == .page { Text("Connecting") } else { line } }
                     .font(.role(.small))
