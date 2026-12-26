@@ -19,6 +19,7 @@ struct MainApp: App {
         TestHooks.apply()
         #if os(macOS)
             MacScrollBars.stayAway()
+            MacPointer.rests()
         #endif
         #if os(iOS)
             _ = KeyboardWatch.shared
