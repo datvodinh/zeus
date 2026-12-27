@@ -3,6 +3,7 @@ package homes
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"time"
 
@@ -35,7 +36,7 @@ func (s *Service) Pass(w http.ResponseWriter, r *http.Request, home, machine str
 	// Also when whoever asked goes away meanwhile: the computer keeps the request until it is told by name to drop it.
 	name, err := h.tun.Call(context.WithoutCancel(ctx), &pb.HostFrame{Kind: tunnel.KindHTTPOpen, Body: body})
 	if err != nil {
-		http.Error(w, "the project's machine did not answer", http.StatusServiceUnavailable)
+		http.Error(w, "the project's machine did not answer: "+err.Error(), http.StatusServiceUnavailable)
 		return
 	}
 	id := string(name)
@@ -47,14 +48,14 @@ func (s *Service) Pass(w http.ResponseWriter, r *http.Request, home, machine str
 		var n int
 		if n, over, err = pieces.Next(r.Body, piece); err != nil {
 			drop()
-			http.Error(w, "the request stopped", http.StatusBadRequest)
+			http.Error(w, "the request stopped: "+err.Error(), http.StatusBadRequest)
 			return
 		}
 		if n > 0 {
 			took, err := h.tun.Call(ctx, &pb.HostFrame{Kind: tunnel.KindHTTPWrite, Stream: id, Body: piece[:n]})
 			if err != nil {
 				drop()
-				http.Error(w, "the project's machine went away", http.StatusBadGateway)
+				http.Error(w, "the project's machine went away: "+err.Error(), http.StatusBadGateway)
 				return
 			}
 			wants = string(took) != "done"
@@ -62,9 +63,15 @@ func (s *Service) Pass(w http.ResponseWriter, r *http.Request, home, machine str
 	}
 	raw, err := h.tun.CallFor(ctx, &pb.HostFrame{Kind: tunnel.KindHTTPHead, Stream: id}, 2*time.Minute)
 	var head tunnel.HTTPHead
-	if err != nil || json.Unmarshal(raw, &head) != nil || head.Status == 0 {
+	if err == nil {
+		err = json.Unmarshal(raw, &head)
+	}
+	if err == nil && head.Status == 0 {
+		err = errors.New("its answer has no status")
+	}
+	if err != nil {
 		drop()
-		http.Error(w, "the project's machine did not answer", http.StatusBadGateway)
+		http.Error(w, "the project's machine did not answer: "+err.Error(), http.StatusBadGateway)
 		return
 	}
 	for k, v := range head.Header {

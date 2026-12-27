@@ -86,10 +86,10 @@ export function Main({
           />
         )}
         <Row
-          label="Threads see"
+          label="Threads can read"
           right={
             <Popup
-              label="Threads see"
+              label="Threads can read"
               value={edit.visibility}
               options={seen}
               onChange={(sessionVisibility) => edit.save({ sessionVisibility })}

@@ -395,7 +395,8 @@ public final class Client {
             Task { [weak self] in
                 try? await Task.sleep(for: .seconds(30))
                 guard let self, let c = pending.removeValue(forKey: id) else { return }
-                c.resume(throwing: BrokerError("The broker didn't answer", code: "unavailable"))
+                let why = connection == .open ? "The broker didn't answer in 30 seconds" : "Not connected to the broker"
+                c.resume(throwing: BrokerError(why, code: "unavailable"))
             }
         }
     }

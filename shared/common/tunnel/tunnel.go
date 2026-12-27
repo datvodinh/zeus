@@ -153,7 +153,7 @@ func (t *Tunnel) CallFor(ctx context.Context, f *pb.HostFrame, wait time.Duratio
 // answer is what a reply gives the call that waited for it.
 func answer(r *pb.HostFrame) ([]byte, error) {
 	if r.ErrorCode != "" {
-		return nil, &wire.Error{Code: r.ErrorCode, Message: r.ErrorMessage}
+		return nil, &wire.Error{Code: r.ErrorCode, Message: r.ErrorMessage, Reason: r.ErrorReason, Counts: r.ErrorCounts}
 	}
 	return r.Body, nil
 }
@@ -186,7 +186,7 @@ func (t *Tunnel) Got(ctx context.Context, f *pb.HostFrame) {
 		if err != nil {
 			r.Body, r.ErrorCode, r.ErrorMessage = nil, "internal", err.Error()
 			if we, ok := errors.AsType[*wire.Error](err); ok {
-				r.ErrorCode, r.ErrorMessage = we.Code, we.Message
+				r.ErrorCode, r.ErrorMessage, r.ErrorReason, r.ErrorCounts = we.Code, we.Message, we.Reason, we.Counts
 			}
 		}
 		_ = t.send(ctx, r)

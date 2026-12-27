@@ -106,7 +106,7 @@ func (s *Service) allEntries(ctx context.Context, project string) ([]*pb.FileEnt
 
 func (s *Service) AppList(ctx context.Context, req *pb.FilesList) (*pb.Files, error) {
 	if _, err := s.q.GetProject(ctx, req.Project); err != nil {
-		return nil, wire.Errf("not_found", "no such project")
+		return nil, wire.Missing(err, "no such project")
 	}
 	prefix := strings.TrimPrefix(req.Prefix, "/")
 	if prefix != "" && !strings.HasSuffix(prefix, "/") {

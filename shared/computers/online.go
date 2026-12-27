@@ -27,6 +27,8 @@ type Machine struct {
 	Connected time.Time
 	// Box is the key this computer takes sealed messages on, with its certificate; nil for a daemon too old to have one.
 	Box *pb.BoxKey
+	// Version is what its daemon said it runs; empty where only the broker knows.
+	Version string
 
 	mu       sync.Mutex
 	name     string

@@ -17,6 +17,7 @@ import { useAbout } from "../../hooks/chat/useAbout.ts";
 import { useScrollDown } from "../../hooks/chat/useScrollDown.ts";
 import { useStickToBottom } from "../../hooks/page/useStickToBottom.ts";
 import { useClient, useConnection, useView } from "../../hooks/useClient.ts";
+import { useNow } from "../../hooks/useNow.ts";
 import { useProjects } from "../../hooks/useProjects.ts";
 import { moodOf } from "../../lib/project.ts";
 import { openProjectSettings } from "../../lib/projectSettings.ts";
@@ -67,11 +68,13 @@ export function ChatScreen({ project, inbox }: { project: string; inbox?: InInbo
       return Promise.reject(e instanceof Error ? e : new Error(String(e)));
     }
   };
+  const time = useNow();
+  const ms = chat.workingSinceMs > 0 ? time - chat.workingSinceMs : 0;
   const sends = posts.some((x) => x.state === "sending" || x.state === "sent");
   const now =
     trouble && !offline
       ? says(trouble.words)
-      : chatNow({ items: chat.items, working: chat.working, sends, listens });
+      : chatNow({ items: chat.items, working: chat.working, sends, listens, ms });
   return (
     <Page
       kind="feed"

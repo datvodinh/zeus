@@ -197,6 +197,18 @@ func daemonWith(t testing.TB, out, version string, more ...string) string {
 	return out
 }
 
+// Upgrade is RestartWith on a broker of that version, as its next release is.
+func (b *Broker) Upgrade(version string, args ...string) {
+	b.t.Helper()
+	b.bin = "broker-" + version
+	cmd := exec.Command("go", "build", "-tags", "apicheck", "-ldflags", "-X example.com/app/shared/common.Version="+version, "-o", Bin(b.t, b.bin), "./cmd/broker")
+	cmd.Dir = filepath.Join(Root, "broker")
+	if out, err := cmd.CombinedOutput(); err != nil {
+		b.t.Fatalf("build a broker of version %s: %v\n%s", version, err, out)
+	}
+	b.RestartWith(args...)
+}
+
 // NextDaemonAt builds the daemon of a release to come into dir/name: its records have one migration more than today's.
 // Beside it today's daemon is the computer that has not updated yet. It returns the version its records go to.
 func NextDaemonAt(t testing.TB, version, dir, name string) (string, int64) {

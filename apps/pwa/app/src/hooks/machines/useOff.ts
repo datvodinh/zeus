@@ -13,7 +13,7 @@ export function useHostsOff(): string[] {
   return useView(["fleet"], (c) =>
     c.core
       .fleet()
-      .machines.filter((m) => !m.online && m.hostedProjects.length > 0)
+      .machines.filter((m) => m.status !== "revoked" && !m.online && m.hostedProjects.length > 0)
       .map((m) => m.name),
   );
 }

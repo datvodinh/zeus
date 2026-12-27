@@ -18,10 +18,10 @@ var errOldDaemon = &wire.Error{
 }
 
 // fromOldDaemon is a daemon's answer to a request it was built before: every daemon says "<method> is not about a
-// project" for one its project side does not know.
+// project" for one its project side does not know, and the relay may add both versions after it.
 func fromOldDaemon(err error) bool {
 	var we *wire.Error
-	return errors.As(err, &we) && we.Code == "bad_request" && strings.HasSuffix(we.Message, " is not about a project")
+	return errors.As(err, &we) && we.Code == "bad_request" && strings.Contains(we.Message, " is not about a project")
 }
 
 // projectTrees are the trees of the project an editor is asked for, from wherever the project's records are; nil

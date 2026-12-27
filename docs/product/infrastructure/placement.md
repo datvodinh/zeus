@@ -134,9 +134,11 @@ Details shows "Moved from linux-02 to mac-mini" (`run.moved`) and the chat gets 
 
 1. At every turn end the daemon archives the thread's folder: a git worktree becomes a work-in-progress commit of
    tracked and untracked, non-ignored files, carried as a git bundle against the base commit; a plain folder is a tar.
-   Secret files are left out ([security.md](security.md#checkpoints)); if the branch's own history holds a secret,
-   the work is flattened onto the base. A file of a plain folder that grows meanwhile, as a log does, is saved as long
-   as it was, and one that is gone by then is not in it.
+   Secret files are left out ([security.md](security.md#checkpoints)), and one that the branch has committed stands in
+   the commit as it is there (as the base has it when the work is flattened), so it neither reads as deleted nor is gone where the thread moves. Only files that differ
+   from the base are read for secrets. If the branch's own history holds a secret, the work is flattened onto the
+   base. A file of a plain folder that grows meanwhile, as a log does, is saved as long as it was, and one that is
+   gone by then is not in it.
 2. It uploads the archive (`PUT /v1/checkpoints/{run}` on the daemon listener). One that breaks off on its way is not
    kept. The project's computer seals it per project and keeps the latest 3 per thread. The latest is the one of the
    thread's last run, so a machine that sends its work late does not take the thread back to it. Over 200 MB
@@ -175,6 +177,13 @@ request it opens.
 
 Thread history and state live in the project's records ([hosts.md](hosts.md#a-project-on-its-computer)), never on
 the worker that runs the thread, so a move loses nothing but the process and, for computer threads, the desktop.
+
+### A worker that is too old
+
+A worker that is older than the signed release its broker has ([updates.md](updates.md#workers-follow-the-broker)) is given no
+agent and no scheduled script until it has updated itself. The broker writes the version it needs beside what it knows of the
+worker (`computers.Facts.UpdateTo`), and the mirror takes it to the computers that hold projects. A thread that fits only
+there waits with "Every machine that fits has an older version of the app", and starts when one has updated itself.
 
 ### What is from before the journals
 

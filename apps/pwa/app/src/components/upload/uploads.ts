@@ -1,6 +1,7 @@
 // Files on their way into a chat message (the Apple apps' Attachments): uploaded the moment you add them, or files
 // already in the project (Project Files, Ask in Chat). The composer shows the project's tray; Send takes the tray.
 import { useSyncExternalStore } from "react";
+import { refusedWith } from "../../lib/why.ts";
 
 type UpState = "uploading" | "ready" | "failed";
 
@@ -209,7 +210,8 @@ const xhrTransport: Transport = (project, body, name, mime, progress) =>
     });
     x.addEventListener("load", () => {
       if (x.status === 200) ok(JSON.parse(x.responseText) as Uploaded);
-      else fail(new Error(x.status === 413 ? tooBig : x.responseText.trim() || "Upload failed"));
+      else if (x.status === 413) fail(new Error(tooBig));
+      else fail(refusedWith(x.status, x.statusText, x.getResponseHeader("content-type"), x.responseText));
     });
     x.addEventListener("error", () => fail(new Error("Upload failed")));
     x.send(body);

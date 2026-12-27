@@ -41,7 +41,7 @@ func (s *Coordinator) post(ctx context.Context, who who.Identity, id string, cs 
 	}
 	pr, err := s.q.GetProject(ctx, cs.Project)
 	if err != nil {
-		return "", wire.Errf("not_found", "no such project")
+		return "", wire.Missing(err, "no such project")
 	}
 	refs, err := s.Files.Refs(ctx, pr.ID, cs.Attachments)
 	if err != nil {

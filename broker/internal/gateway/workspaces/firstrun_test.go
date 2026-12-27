@@ -47,7 +47,7 @@ func TestFirstRunRenderUnsignedDownloads(t *testing.T) {
 			t.Fatalf("downloads pairing refuses lack %q:\n%s", want, out)
 		}
 	}
-	out = (&firstRun{downloads: []string{"linux-amd64"}, release: fleet.DownloadsCheck{Signed: true, Served: true}}).render()
+	out = (&firstRun{downloads: []string{"linux-amd64"}, release: fleet.DownloadsCheck{Signed: true, Served: true, Names: []string{"linux-amd64"}}}).render()
 	if !strings.Contains(out, "✓ Daemon downloads: linux-amd64") || strings.Contains(out, "unsigned") {
 		t.Fatalf("signed downloads:\n%s", out)
 	}
@@ -72,6 +72,28 @@ func TestMailHost(t *testing.T) {
 	for in, want := range map[string]string{"": "", "smtp://u:p@smtp.acme.com:587": "smtp.acme.com", "nonsense": "set"} {
 		if got := mailHost(in); got != want {
 			t.Fatalf("mailHost(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+// Doctor says when the broker was upgraded and its workers cannot follow yet.
+func TestFirstRunRenderWorkersThatCannotFollow(t *testing.T) {
+	signed := func(v string) fleet.DownloadsCheck {
+		return fleet.DownloadsCheck{Signed: true, Served: true, Version: v}
+	}
+	for name, c := range map[string]struct {
+		r    firstRun
+		want string
+	}{
+		"the same version":  {firstRun{version: "1.5.0", release: signed("1.5.0")}, ""},
+		"a newer release":   {firstRun{version: "1.5.0", release: signed("1.6.0")}, ""},
+		"a build of a tree": {firstRun{version: "dev"}, ""},
+		"an older release":  {firstRun{version: "1.5.0", release: signed("1.4.0")}, "it is 1.5.0 and has the daemons of 1.4.0.\n      Put the signed release in the downloads folder"},
+		"none, and fetches": {firstRun{version: "1.5.0", fetches: true}, "it is 1.5.0 and has no signed daemons.\n      It fetches them once that release is signed"},
+	} {
+		out := c.r.render()
+		if c.want == "" && strings.Contains(out, "Workers are not updated") || !strings.Contains(out, c.want) {
+			t.Errorf("%s:\n%s", name, out)
 		}
 	}
 }

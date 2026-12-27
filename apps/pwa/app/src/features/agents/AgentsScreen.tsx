@@ -81,7 +81,7 @@ function Table({ list, on, modelOf }: { list: AgentVm[]; on?: string; modelOf: (
               <span className="btn s">Sign In</span>
             ) : (
               <>
-                <Used of={a.limits.session} />
+                <Used of={a.limits.session} none={unread(a) ? "No data yet" : ""} />
                 <Used of={a.limits.week} />
                 <span className="c2 one">{a.on.length > 0 && modelName(modelOf(a))}</span>
               </>
@@ -93,8 +93,10 @@ function Table({ list, on, modelOf }: { list: AgentVm[]; on?: string; modelOf: (
   );
 }
 
-function Used({ of }: { of: Limit | undefined }) {
-  if (!of) return <span className="c1" />;
+const unread = (a: AgentVm) => a.on.length > 0 && !a.limits.session && !a.limits.week && !a.limits.key;
+
+function Used({ of, none = "" }: { of: Limit | undefined; none?: string }) {
+  if (!of) return <span className="c1 t-small t3">{none}</span>;
   const pct = Math.round(of.used * 100);
   return (
     <span className="c1">

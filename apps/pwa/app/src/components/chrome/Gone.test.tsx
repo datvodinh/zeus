@@ -24,6 +24,7 @@ test.each([
     "This schedule can’t be read while box and mac are offline",
   ],
   ["Agent", [host("box", false)], "This agent is gone"],
+  ["Schedule", [{ ...host("box", false), status: "revoked" }], "This schedule is gone"],
 ])("what a machine that is off keeps is not called gone: %s, %#", (what, machines, says) => {
   renderScreen(<Gone what={what} home="/" />, { client: fleet(...machines) });
   expect(screen.getByTestId("gone").textContent).toContain(says);

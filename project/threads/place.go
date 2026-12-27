@@ -326,7 +326,7 @@ func (s *Hub) Candidates(ctx context.Context) ([]placement.Machine, error) {
 		out = append(out, placement.Machine{
 			ID: m.ID, Name: m.Name, Role: m.Role, OS: m.Os, Apps: f.Apps, Harnesses: has, Repos: f.Repos,
 			Secrets: f.Secrets, Online: online, Approved: m.Status == "approved", Running: int(busy), Capacity: capacity,
-			Sandbox: f.Sandbox, HostScripts: f.HostScripts, NoKey: noKey, Old: !f.AllAgents,
+			Sandbox: f.Sandbox, HostScripts: f.HostScripts, NoKey: noKey, Old: !f.AllAgents || f.UpdateTo != "",
 		})
 	}
 	return out, nil

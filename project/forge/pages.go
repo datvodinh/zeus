@@ -144,7 +144,7 @@ func (s *Service) Merge(ctx context.Context, id who.Identity, p *pb.PrMerge) (*p
 		return nil, err
 	}
 	if _, err := s.q.GetProject(ctx, k.project); err != nil {
-		return nil, wire.Errf("not_found", "no such project")
+		return nil, wire.Missing(err, "no such project")
 	}
 	now, err := s.now(ctx, k)
 	if err != nil {

@@ -10,7 +10,8 @@ What runs on a user's computer. Each folder is its own project.
 - `sandbox/`: uv project, `src/` layout. Stdio JSON-RPC that the daemon calls for sandbox actions. It never holds
   model keys or secrets. `mise run //worker/sandbox:check` (ruff, pytest).
 
-Daemon releases: `go run ./cmd/release keygen -out release.key` once (keep the key offline; it prints the public key).
+Daemon releases: `RELEASE_SIGNING_KEY=<key file> mise run release:sign` signs what `release.yml` built, and brokers of that
+version fetch it. By hand: `go run ./cmd/release keygen -out release.key` once (keep the key offline; it prints the public key).
 Build with `VERSION=1.2.0 RELEASE_KEY=<key> mise run //worker/daemon:dist` (or take the files from R2's `daemon/v1.2.0/` or
 the `v1.2.0` GitHub release, which `release.yml` builds, with the darwin binaries Developer ID signed and notarized from repository secrets, and `mise run //worker/daemon:publish` uploads), put the `daemon-<os>-<arch>[.exe]` files in the broker's downloads folder
 and run `release sign`. Daemons pin the key at

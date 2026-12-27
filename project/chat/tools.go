@@ -29,7 +29,7 @@ func (s *Coordinator) coordTool(ctx context.Context, w *store.Wake, tool, argsJS
 	// A coordinator works in its own project only: any other thread is unknown to it.
 	if id := str("thread"); id != "" {
 		if th, err := s.q.GetThread(ctx, id); err != nil || th.ProjectID != project {
-			return "", wire.Errf("not_found", "no such thread")
+			return "", wire.Missing(err, "no such thread")
 		}
 	}
 	if err := s.budget(ctx, w, tool); err != nil {
@@ -165,7 +165,7 @@ func (s *Coordinator) coordTool(ctx context.Context, w *store.Wake, tool, argsJS
 	case "resume_thread":
 		t, err := s.q.GetThread(ctx, str("thread"))
 		if err != nil {
-			return "", wire.Errf("not_found", "no such thread")
+			return "", wire.Missing(err, "no such thread")
 		}
 		s.Hub.Place(ctx, t, nil)
 		return out(map[string]bool{"ok": true})
@@ -235,7 +235,7 @@ func (s *Coordinator) coordTool(ctx context.Context, w *store.Wake, tool, argsJS
 func (s *Coordinator) readThread(ctx context.Context, thread string, since uint64) (string, error) {
 	t, err := s.q.GetThread(ctx, thread)
 	if err != nil {
-		return "", wire.Errf("not_found", "no such thread")
+		return "", wire.Missing(err, "no such thread")
 	}
 	evs, err := s.log.Since(ctx, eventlog.ThreadStream(thread), since, 2000)
 	if err != nil {

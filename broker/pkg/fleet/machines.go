@@ -129,6 +129,9 @@ func (s *Machines) View(ctx context.Context, m store.Machine) *pb.Machine {
 		if items := d.Setup(); len(items) > 0 {
 			v.Setup = s.installs.Setup(items, m.Os)
 		}
+		if to := computers.FactsOf(m).UpdateTo; to != "" {
+			v.Setup = append([]*pb.SetupItem{s.installs.updateItem(to, m.Os)}, v.Setup...)
+		}
 	}
 	v.Editor = v.Editor && s.host.EditorOn()
 	v.Settings = computers.SettingsView(m.Role, computers.FactsOf(m), s.host.EditorOn())
@@ -177,7 +180,7 @@ func (s *Machines) Decide(ctx context.Context, who string, id, decision string) 
 func (s *Machines) approve(ctx context.Context, id string) (store.Machine, error) {
 	cur, err := s.q.GetMachine(ctx, id)
 	if err != nil {
-		return cur, wire.Errf("not_found", "no such machine")
+		return cur, wire.Missing(err, "no such machine")
 	}
 	if !approvable(cur.Status) {
 		return cur, wire.Errf("conflict", "this machine is not waiting for approval; run a new setup command on it")
@@ -217,7 +220,7 @@ func (s *Machines) Repos(ctx context.Context) (*pb.Repos, error) {
 func (s *Machines) Scope(ctx context.Context, who string, id string, harnesses []string, hostScripts *bool) error {
 	m, err := s.q.GetMachine(ctx, id)
 	if err != nil {
-		return wire.Errf("not_found", "no such machine")
+		return wire.Missing(err, "no such machine")
 	}
 	allowed := m.Allowed
 	if harnesses != nil {

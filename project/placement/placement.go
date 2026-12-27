@@ -40,7 +40,7 @@ type Machine struct {
 	// NoKey are the harnesses the computer has but cannot run: they run on a provider key only, and its daemon says
 	// there is none in its environment. They are not in Harnesses.
 	NoKey []string
-	// Old: its daemon is of before agents had journals, and runs none until it has updated itself.
+	// Old: its daemon is older than the broker has it be, and gets no agent until it has updated itself.
 	Old bool
 }
 

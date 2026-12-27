@@ -117,8 +117,8 @@ func (s *Daemons) hello(ctx context.Context, d *computers.Machine, pub ed25519.P
 		Sandbox: f.Sandbox, Desktops: f.GetScreen().GetSandbox(), HostScripts: old.HostScripts, HostScreen: f.GetScreen().GetHost(), HostOn: old.HostOn,
 		AgentsOnHost: old.AgentsOnHost, Commands: computers.CheckedCommands(m.Role, f.Commands),
 		Hardware: computers.CheckedHardware(f.Hardware), Description: old.Description, Labels: old.Labels, Editor: f.Editor, AllAgents: f.AllAgents, SignIns: old.SignIns,
-		SettingsSaid: computers.CheckedSettings(f.Settings),
-		Remote:       f.GetScreen().GetRemote() != nil, RemoteCodecs: checkedCodecs(f.GetScreen().GetRemote().GetCodecs()), RemoteOn: old.RemoteOn,
+		SettingsSaid: computers.CheckedSettings(f.Settings), UpdateTo: s.installs.Behind(h.Version, f.Os, f.Arch),
+		Remote: f.GetScreen().GetRemote() != nil, RemoteCodecs: checkedCodecs(f.GetScreen().GetRemote().GetCodecs()), RemoteOn: old.RemoteOn,
 		Snapshots: f.GetScreen().GetSnapshots().GetState() == "off", SnapshotsWhy: snapshotsWhy(f.GetScreen().GetSnapshots()), SnapshotsOn: old.SnapshotsOn, SnapshotsStillMs: old.SnapshotsStillMs,
 	})
 	_ = s.q.TouchMachine(ctx, store.TouchMachineParams{ID: d.ID, Version: h.Version, Facts: facts, Os: f.Os, Arch: f.Arch})
@@ -130,6 +130,7 @@ func (s *Daemons) hello(ctx context.Context, d *computers.Machine, pub ed25519.P
 		d.Box = &pb.BoxKey{Machine: d.ID, Cert: blk.Bytes, Key: h.BoxKey, Sig: h.BoxSig}
 	}
 	d.SetSetup(checkedSetup(f.Setup))
+	d.Version = h.Version
 	if prev := s.online.Add(d); prev != nil {
 		// A line that died without a word takes many seconds to end.
 		go prev.Conn.Close("replaced")

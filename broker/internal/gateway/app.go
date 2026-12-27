@@ -4,6 +4,7 @@ package gateway
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
 	"strings"
 	"sync"
@@ -50,6 +51,8 @@ type Parts struct {
 	Homes       *homes.Service
 	Editor      *editor.Hub
 	Project     Project
+	// Logger notes each request that failed, with why; nil notes none.
+	Logger *slog.Logger
 }
 
 // Project is the project side as the sockets see it: it answers the requests that are about projects and their
@@ -128,7 +131,7 @@ func (s *App) Serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a := &session{id: ids.New("v"), s: s, conn: wire.New(ws), who: who, subs: map[string]*eventlog.Sub{}, stop: map[string]context.CancelFunc{}}
-	a.conn.OnRequest = a.handle
+	a.conn.OnRequest = a.answer
 	s.mu.Lock()
 	s.open[a] = struct{}{}
 	s.mu.Unlock()

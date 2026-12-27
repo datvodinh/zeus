@@ -46,8 +46,10 @@ func httpErr(w http.ResponseWriter, err error) {
 		http.Error(w, we.Message, http.StatusRequestEntityTooLarge)
 	case errors.As(err, &we) && we.Code == "bad_request":
 		http.Error(w, we.Message, http.StatusBadRequest)
+	case errors.As(err, &we):
+		http.Error(w, we.Message, http.StatusInternalServerError)
 	default:
-		http.Error(w, "could not do that", http.StatusInternalServerError)
+		http.Error(w, err.Error(), http.StatusInternalServerError)
 	}
 }
 

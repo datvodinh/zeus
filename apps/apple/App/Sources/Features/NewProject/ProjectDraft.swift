@@ -99,14 +99,14 @@ final class ProjectDraft {
     }
 
     private static func why(_ error: any Error, _ repository: String) -> String {
-        guard let e = error as? BrokerError else { return "Couldn\u{2019}t start the project" }
+        let whole = Fmt.because("Couldn\u{2019}t start the project", error.localizedDescription)
+        guard let e = error as? BrokerError else { return whole }
         if e.reason == "no_host" || e.reason == "away" { return Fmt.nice(e.message) }
         return switch e.code {
         case "repository_taken": "\(repository) belongs to another project"
         case "repository_exists": "\(repository) already exists. Pick it under Code, or use another name."
-        case "repository_unreachable": "The GitHub App can\u{2019}t push to \(repository)"
         case "no_github_app": "This broker has no GitHub App"
-        default: "Couldn\u{2019}t start the project"
+        default: whole
         }
     }
 }

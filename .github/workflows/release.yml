@@ -103,6 +103,8 @@ jobs:
     env:
       VERSION: ${{ needs.cut.outputs.version }}
       RELEASE_KEY: ${{ vars.DAEMON_RELEASE_KEY }}
+      # Where a broker of this version gets its daemons, once `mise run release:sign` has signed them.
+      RELEASE_URL: https://github.com/${{ github.repository }}/releases/download/v{version}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with: { ref: "${{ needs.cut.outputs.tag }}", persist-credentials: false }
@@ -115,7 +117,7 @@ jobs:
         run: IMAGE_REPO="ghcr.io/${GITHUB_REPOSITORY,,}" PUSH=1 mise run images | tee -a "$GITHUB_STEP_SUMMARY"
 
   # GoReleaser builds every daemon-<os>-<arch> with checksums.txt; they go to Cloudflare R2, on the version's
-  # GitHub release and in a workflow artifact. Signing for self-update stays offline: download, `release sign`, serve.
+  # GitHub release and in a workflow artifact. Signing for self-update stays offline: `mise run release:sign`, then every broker fetches it.
   daemon:
     needs: [cut, notes]
     if: needs.cut.outputs.version != ''

@@ -8,6 +8,8 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
+
 	"example.com/app/shared/common/who"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/computers"
@@ -69,7 +71,7 @@ func (h *fakeHost) Run(_ context.Context, id string) (store.Run, store.Thread, e
 	h.away, h.leaves = h.leaves, false
 	r, ok := h.runs[id]
 	if !ok {
-		return store.Run{}, store.Thread{}, errors.New("no rows")
+		return store.Run{}, store.Thread{}, pgx.ErrNoRows
 	}
 	return r.run, r.thread, nil
 }
@@ -182,7 +184,7 @@ type fakeMachines map[string]store.Machine
 func (f fakeMachines) GetMachine(_ context.Context, id string) (store.Machine, error) {
 	m, ok := f[id]
 	if !ok {
-		return store.Machine{}, errors.New("no rows")
+		return store.Machine{}, pgx.ErrNoRows
 	}
 	return m, nil
 }

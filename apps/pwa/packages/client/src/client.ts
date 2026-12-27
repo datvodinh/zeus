@@ -213,7 +213,13 @@ export class Client {
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         this.pending.delete(req.id);
-        reject(new RequestError("unavailable", "The broker didn't answer"));
+        const open = this.connection === "open";
+        reject(
+          new RequestError(
+            "unavailable",
+            open ? "The broker didn't answer in 30 seconds" : "Not connected to the broker",
+          ),
+        );
       }, 30000);
       this.pending.set(req.id, { resolve, reject, timer });
       if (this.ws && this.ws.readyState === WebSocket.OPEN) this.ws.send(text);

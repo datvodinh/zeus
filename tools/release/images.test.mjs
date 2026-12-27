@@ -26,7 +26,7 @@ function standIns({ cosign = 0, docker = 0 } = {}) {
   esac
   shift
 done
-echo "ko env VERSION=$VERSION RELEASE_KEY=$RELEASE_KEY config=$KO_CONFIG_PATH" >>"${log}"`,
+echo "ko env VERSION=$VERSION RELEASE_KEY=$RELEASE_KEY RELEASE_URL=$RELEASE_URL config=$KO_CONFIG_PATH" >>"${log}"`,
   );
   tool(
     "docker",
@@ -54,14 +54,14 @@ function images(env, options) {
 }
 
 test("without PUSH every image is built for this computer and loaded, and nothing is pushed or signed", () => {
-  const out = images({ VERSION: "1.2.0", RELEASE_KEY: "pub" });
+  const out = images({ VERSION: "1.2.0", RELEASE_KEY: "pub", RELEASE_URL: "https://x/v{version}" });
   assert.equal(out.code, 0, out.out);
   const ko = out.calls.find((c) => c.startsWith("ko build"));
   assert.match(ko, /--push=false --tarball /);
   assert.match(ko, /--platform=linux\/arm64 /);
   assert.ok(
     out.calls.includes(
-      `ko env VERSION=1.2.0 RELEASE_KEY=pub config=${join(dirname(TOOLS), "deploy/docker/broker.ko.yaml")}`,
+      `ko env VERSION=1.2.0 RELEASE_KEY=pub RELEASE_URL=https://x/v{version} config=${join(dirname(TOOLS), "deploy/docker/broker.ko.yaml")}`,
     ),
   );
   assert.ok(out.calls.some((c) => c.startsWith("docker load -i ")));

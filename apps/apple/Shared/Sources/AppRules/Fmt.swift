@@ -90,6 +90,9 @@ public enum Fmt {
         return when
     }
 
+    /// What could not be done, with why: "Couldn't start the project: Mini is offline".
+    public static func because(_ what: String, _ why: String) -> String { why.isEmpty ? what : "\(what): \(nice(why))" }
+
     public static func nice(_ words: String) -> String { words.replacingOccurrences(of: "'", with: "\u{2019}") }
 
     public static func system(_ os: String) -> String {

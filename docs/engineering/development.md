@@ -304,8 +304,9 @@ A job that fails is run again alone with Re-run failed jobs. A version that turn
 version.
 
 Releasing publishes, and installs nothing: a stack moves when its `.env` names the new `BROKER_VERSION`, and a
-daemon updates once the release is signed with the offline key and put in the broker's downloads
-([updates.md](../product/infrastructure/updates.md#self-update)).
+daemon updates once the release is signed with the offline key (`mise run release:sign`), which its broker then
+fetches ([updates.md](../product/infrastructure/updates.md#workers-follow-the-broker)). Sign each release soon after it is
+out: until then a broker that moved to it leaves its workers on the version before.
 
 ### TestFlight
 

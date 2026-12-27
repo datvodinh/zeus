@@ -59,7 +59,7 @@ func (s *Service) Restore(ctx context.Context, project, machine string, key []by
 	}
 	var made time.Time
 	if err := s.pool.QueryRow(ctx, `SELECT made_at FROM project_backups WHERE project_id = $1`, project).Scan(&made); err != nil {
-		return wire.Errf("not_found", "there is no backup of that project")
+		return wire.Missing(err, "there is no backup of that project")
 	}
 	// The apps show the project as restoring on that computer until it runs there or the restore failed.
 	s.homes.SetRestoring(ctx, project, machine)

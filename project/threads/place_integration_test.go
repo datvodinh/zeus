@@ -208,17 +208,27 @@ func TestAThreadThatNobodyWorksOnIsPlaced(t *testing.T) {
 	}
 }
 
-// A daemon of before agents had journals runs none, and its thread starts once that has updated itself.
+// A daemon of before agents had journals runs none, nor does one that the broker has a newer release for. Its thread
+// starts once that has updated itself.
 func TestAThreadWaitsForAnOlderDaemonToUpdateItself(t *testing.T) {
+	for name, facts := range map[string]computers.Facts{
+		"before journals":    {Harnesses: []string{"claude-code"}},
+		"behind the release": {Harnesses: []string{"claude-code"}, AllAgents: true, UpdateTo: "1.5.0"},
+	} {
+		t.Run(name, func(t *testing.T) { waitsForItsUpdate(t, facts) })
+	}
+}
+
+func waitsForItsUpdate(t *testing.T, facts computers.Facts) {
 	w := projectWorld(t)
-	w.machine("m1", computers.Facts{Harnesses: []string{"claude-code"}})
+	w.machine("m1", facts)
 	d, _ := w.connect("m1")
 	th := w.start("Make a page")
 	if row := w.thread(th); row.State != "paused" || row.Reason != "Every machine that fits has an older version of the app" || row.Fix != "It starts when one has updated itself" {
 		t.Errorf("the thread is %s (%s: %s)", row.State, row.Reason, row.Fix)
 	}
 	w.online.Remove(d)
-	if _, err := w.pool.Exec(w.ctx, `UPDATE machines SET facts = facts || '{"allAgents":true}'`); err != nil {
+	if _, err := w.pool.Exec(w.ctx, `UPDATE machines SET facts = facts || '{"allAgents":true,"updateTo":""}'`); err != nil {
 		t.Fatal(err)
 	}
 	d, l := w.connect("m1")

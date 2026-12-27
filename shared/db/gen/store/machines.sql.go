@@ -362,6 +362,26 @@ func (q *Queries) SetMachineStatus(ctx context.Context, arg SetMachineStatusPara
 	return i, err
 }
 
+const setMachineUpdateTo = `-- name: SetMachineUpdateTo :execrows
+UPDATE machines SET facts = facts || jsonb_build_object('updateTo', $1::text)
+WHERE id = $2 AND version = $3
+`
+
+type SetMachineUpdateToParams struct {
+	UpdateTo string
+	ID       string
+	Version  string
+}
+
+// Only while it runs the version that was looked at: its next hello writes this too.
+func (q *Queries) SetMachineUpdateTo(ctx context.Context, arg SetMachineUpdateToParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setMachineUpdateTo, arg.UpdateTo, arg.ID, arg.Version)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const touchMachine = `-- name: TouchMachine :exec
 UPDATE machines SET last_seen = now(), version = $1,
   facts = ($2::jsonb - 'settings')

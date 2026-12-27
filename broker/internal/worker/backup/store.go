@@ -197,7 +197,7 @@ func (s *Service) Download(w http.ResponseWriter, r *http.Request) {
 	}
 	if err != nil {
 		s.logger.Warn("backup not read", "project", project, "err", err)
-		http.Error(w, "the backup cannot be read now", http.StatusServiceUnavailable)
+		http.Error(w, "the backup cannot be read now: "+err.Error(), http.StatusServiceUnavailable)
 		return
 	}
 	defer func() { _ = br.Close() }()

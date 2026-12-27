@@ -79,17 +79,17 @@ test("a file nothing here can show says so and can be downloaded", async () => {
 });
 
 test("a file that can't be read says why, with Try Again; one that is gone says that", async () => {
-  vi.mocked(fetch).mockResolvedValueOnce(new Response("no", { status: 503 }));
+  vi.mocked(fetch).mockResolvedValueOnce(new Response("the project's machine is offline", { status: 503 }));
   show("a.md", "# Back");
   expect(await screen.findByText("Couldn’t open a.md")).toBeTruthy();
-  expect(screen.getByText("The server isn’t responding.")).toBeTruthy();
+  expect(screen.getByText("the project’s machine is offline")).toBeTruthy();
   await userEvent.click(screen.getByTestId("try-again"));
   expect((await screen.findByTestId("file-markdown")).textContent).toBe("Back");
 });
 
 test("a file someone took away while you read says it is gone", async () => {
   const c = show("gone.md", undefined);
-  expect(await screen.findByText("It’s no longer there.")).toBeTruthy();
+  expect(await screen.findByText(/^It’s no longer there/)).toBeTruthy();
   lists(c, () => []);
   act(() => c.emit("files:p1"));
   expect((await screen.findByTestId("gone")).textContent).toContain("This file is gone");

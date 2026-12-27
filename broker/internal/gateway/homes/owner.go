@@ -13,6 +13,7 @@ import (
 	"example.com/app/shared/common/tunnel"
 	"example.com/app/shared/common/wire"
 	pb "example.com/app/shared/gen/protocolv1"
+	"example.com/app/shared/seam"
 )
 
 // Running says whether the project side on a computer runs and has taken the mirror on its current connection.
@@ -75,15 +76,15 @@ func (s *Service) FromMachine(ctx context.Context, owner, machine string, req *p
 
 // Names are the projects your computers hold, by id: the ones heard of since the broker started, and the ones
 // whose computer is away.
-func (s *Service) Names(ctx context.Context) map[string]string {
-	out := map[string]string{}
+func (s *Service) Names(ctx context.Context) map[string]seam.ProjectName {
+	out := map[string]seam.ProjectName{}
 	for _, pr := range s.AwayProjects(ctx) {
-		out[pr.Id] = pr.Name
+		out[pr.Id] = seam.ProjectName{ID: pr.Id, Name: pr.Name, Repository: pr.Repository}
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for id, pr := range s.rows {
-		out[id] = pr.Name
+		out[id] = seam.ProjectName{ID: id, Name: pr.Name, Repository: pr.Repository}
 	}
 	return out
 }

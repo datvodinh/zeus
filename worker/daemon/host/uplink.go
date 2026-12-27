@@ -285,7 +285,7 @@ func (s *Service) runInfo(ctx context.Context, id string) ([]byte, error) {
 	}
 	r, err := q.GetRun(ctx, id)
 	if err != nil {
-		return nil, wire.Errf("not_found", "no such run")
+		return nil, wire.Missing(err, "no such run")
 	}
 	t, _ := q.GetThread(ctx, r.ThreadID)
 	return json.Marshal(tunnel.RunInfo{Run: r, Thread: t})

@@ -44,6 +44,9 @@ type Facts struct {
 	SettingsSaid *pb.MachineSettingsState `json:"settingsSaid,omitempty"`
 	// AllAgents: the daemon keeps a journal of every agent. An older one does not, and gets none until it has updated.
 	AllAgents bool `json:"allAgents,omitempty"`
+	// UpdateTo is the release its daemon is too old for, as the broker found; it gets no new agents until it has it. The
+	// broker writes it, never the daemon.
+	UpdateTo string `json:"updateTo,omitempty"`
 	// Commands a capability node answers.
 	Commands []*pb.CapabilityCommand `json:"commands,omitempty"`
 	// Hardware is what the computer has, as its daemon read it.

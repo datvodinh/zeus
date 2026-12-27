@@ -9,6 +9,8 @@ import "errors"
 type ProjectName struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
+	// Repository is its owner/name, "" for a project without one.
+	Repository string `json:"repository,omitempty"`
 }
 
 // ProjectMessage is a message from one project's coordinator to another's. The control side fills in FromName

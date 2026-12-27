@@ -8,7 +8,8 @@ Code: `worker/daemon/cmd/release`, `worker/daemon/update/`. Releases are signed 
 (`release keygen`, keep it off the server). The daemon pins the release public key at install and never replaces it.
 It accepts only a manifest signed by that key, only newer versions, checks each binary's SHA-256, swaps when no work
 runs that would end with it, keeps the previous binary as `daemon.old`, and rolls back if the new one has not connected
-within 45 seconds; a version that failed is never tried again on that machine. The broker never signs: it checks the manifest against its
+within 45 seconds; a version that failed is never tried again on that machine, unless the daemon was stopped or the broker was
+away during the trial, which says nothing of the version. The broker never signs: it checks the manifest against its
 own copy of the release key and each binary against the manifest, and serves and relays only a release that checks
 ([run-a-broker.md](run-a-broker.md#daemon-downloads)). The install scripts check the first download against the same
 SHA-256s.
@@ -27,8 +28,42 @@ Every release does the build on GitHub (`release.yml`, the `daemon` job, at the 
 `checksums.txt` go to the Cloudflare R2 bucket under `daemon/v1.2.0/` and `daemon/latest/`
 (`mise run //worker/daemon:publish`, with the `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID` and
 `R2_SECRET_ACCESS_KEY` repository secrets), on the `v1.2.0` GitHub release and in a workflow artifact, built
-with the public key in the repository variable `DAEMON_RELEASE_KEY`. GitHub never holds the private key, so to offer that release, download
-its files into the broker's downloads folder and run `release sign` there.
+with the public key in the repository variable `DAEMON_RELEASE_KEY`. GitHub never holds the private key, so the release waits
+for one step by hand, on the computer that has the key:
+
+```sh
+RELEASE_SIGNING_KEY=release.key mise run release:sign   # the newest version, or the one named
+```
+
+It downloads that version's binaries, checks them against `checksums.txt`, signs them and puts `release.json` and
+`release.json.sig` on the GitHub release (`tools/release/sign-daemons.sh`). The key is read there and sent nowhere. When the
+`daemon` job of a release is run again its binaries are new ones: sign them again. The checksums come from the same release, so
+they find a broken download and not a release that somebody changed as a whole ([gaps](../../engineering/gaps.md)).
+
+### Workers follow the broker
+
+A broker that is a release looks for the signed daemons of its own version when it starts, and every 5 minutes until they
+are there (`fleet.Fetch`). It takes them from the version's GitHub release (`-release-url`, built in by `release.yml`), checks
+the signature, that the version is its own, and each SHA-256, and only then keeps them, in `daemon-release/<version>/` in its data
+folder. A fetch that broke off goes on with the binaries it has, and a release whose binaries are not the signed ones is
+downloaded again only once it is signed again, or after an hour. The address built in has releases signed with the key built in,
+so a broker with a `-release-key` of its own fetches nothing until it has a `-release-url` too. So an upgraded broker brings its workers along with nothing put in its downloads folder. It has the newer of that release
+and a signed one in the downloads folder, for updates and for installs alike. A broker that is no release (`dev`), one with no release
+key and one with `-release-url off` fetch nothing: their workers follow the signed release in the downloads folder.
+
+A worker that is older than the signed release its broker has gets no new agents until it has updated itself:
+
+- What runs on it goes on. A new thread, and a scheduled script, goes to another worker, or waits and says so
+  ([placement.md](placement.md#a-worker-that-is-too-old)). A project whose coordinator is on it keeps answering.
+- It is offered the release again every 5 minutes while it stays behind, so a download that failed is made up for.
+- A worker of a system that the release has no daemon for is not held back.
+- When a release is taken back, the workers it held back get agents again, and threads that waited for one start.
+- Its page says "It needs version 1.32.0" under Finish setup, with the command that installs it by hand. That stays when
+  the update failed there, which is never tried again, and on a worker that updates never reach because it was installed
+  from unsigned downloads.
+- A worker that is newer than the release, as after a broker went back a version, is not held back: it takes no older one.
+- While the broker has no signed release for its own version no worker is held back, since there is nothing it could update
+  to. `mise run doctor` says so.
 
 ### Signed macOS binaries
 
@@ -47,7 +82,8 @@ release has run). Windows binaries are
 not signed (`Invoke-WebRequest` leaves no mark of the web, so SmartScreen should not ask; not yet seen on a real
 Windows computer), and Linux needs none beyond the signed release.
 
-The broker notices a new `release.json` within 30 s and offers it to every connected daemon on another version. Each
+The broker notices a new signed release, fetched or put in the downloads folder, within 30 s and offers it to every connected
+daemon on another version, and to each one that connects later. Each
 daemon checks the signature against the key it pinned at install, takes only newer versions, verifies the binary's
 SHA-256, swaps (keeping `daemon.old`), and rolls back if the new binary does not connect within 45 seconds. That is less than the minute after
 which the threads of a computer that is away go on somewhere else, so they are still its own when the last version is back.
@@ -67,10 +103,13 @@ runs: one that is in the way gets a name of its own (`daemon.exe.old.<number>`),
 ```mermaid
 sequenceDiagram
   participant R as Release signer (offline key)
-  participant B as Broker downloads folder
+  participant G as GitHub release
+  participant B as Broker
   participant D as Daemon
-  R->>B: the binaries, release.json and release.json.sig
-  Note over B: notices a new release.json within 30 s
+  R->>G: release.json and release.json.sig, beside the binaries
+  B->>G: fetches the release of its own version
+  B->>B: checks the signature, the version, each SHA-256
+  Note over B: older workers get no new agents from here on
   B->>D: DaemonUpdate with the signed manifest
   D->>D: checks the signature against the pinned key, a newer version, each SHA-256
   D->>D: swaps, keeps daemon.old

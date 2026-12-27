@@ -6,13 +6,18 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
+
+	"example.com/app/shared/common"
 )
 
 // NoSignedRelease is what the pairing screen and both install scripts say when the downloads cannot be served.
@@ -20,6 +25,8 @@ const NoSignedRelease = "This broker has no signed daemon release"
 
 // checked is the daemon release in the downloads folder as this broker checked it.
 type checked struct {
+	// dir is the folder it is in.
+	dir           string
 	version       string
 	manifest, sig []byte
 	// files are the daemon binaries that may be served, with the sha256 the scripts compare against.
@@ -40,30 +47,48 @@ type releaseCache struct {
 	last  checked
 }
 
-// release is the checked release, checked again only when the folder's files changed.
+// release is the checked release, checked again only when a file of it changed.
 func (s *Installs) release() checked {
-	dir := s.cfg.DownloadDir
-	if dir == "" {
-		return checked{why: "no downloads folder (-downloads)"}
-	}
-	stamp := folderStamp(dir)
+	stamp := folderStamp(s.cfg.DownloadDir) + folderStamp(s.cfg.FetchedDir)
 	s.cache.mu.Lock()
 	defer s.cache.mu.Unlock()
 	if stamp == s.cache.stamp && s.cache.stamp != "" {
 		return s.cache.last
 	}
-	c := checkRelease(dir, s.cfg.ReleaseKey, s.cfg.Unsigned)
-	if !c.usable() {
+	c := pick(&s.cfg)
+	switch {
+	case s.cfg.DownloadDir == "" && c.why != "": // it was started without one
+	case !c.usable():
 		s.logger.Warn("daemon downloads not served, so pairing refuses: sign them, or allow unsigned ones with -unsigned-downloads", "why", c.why)
-	} else if !c.signed {
+	case !c.signed:
 		s.logger.Warn("daemon downloads are not signed: served because of -unsigned-downloads, checked against this broker only")
 	}
 	s.cache.stamp, s.cache.last = stamp, c
 	return c
 }
 
+// pick is the newest signed release of the downloads folder and the one the broker fetched, or else what the downloads
+// folder has.
+func pick(cfg *InstallConfig) checked {
+	own := checked{why: "no downloads folder (-downloads)"}
+	if cfg.DownloadDir != "" {
+		own = checkRelease(cfg.DownloadDir, cfg.ReleaseKey, cfg.Unsigned)
+	}
+	if cfg.FetchedDir == "" {
+		return own
+	}
+	got := checkRelease(cfg.FetchedDir, cfg.ReleaseKey, false)
+	if got.signed && (!own.signed || common.NewerVersion(got.version, own.version)) {
+		return got
+	}
+	return own
+}
+
 // folderStamp names every file the check reads by size and time, so a change to any of them is seen.
 func folderStamp(dir string) string {
+	if dir == "" {
+		return ""
+	}
 	ents, err := os.ReadDir(dir)
 	if err != nil {
 		return ""
@@ -114,30 +139,39 @@ func checkRelease(dir string, key ed25519.PublicKey, unsigned bool) checked {
 	if len(files) == 0 {
 		return checked{why: "no daemon-<os>-<arch> binaries in the downloads folder"}
 	}
-	return checked{files: files}
+	return checked{dir: dir, files: files}
+}
+
+// release is what release.json says: its version and the sha256 of each binary.
+type release struct {
+	Version string            `json:"version"`
+	Files   map[string]string `json:"files"`
+}
+
+// readManifest reads a release.json that is signed by key and names only daemon binaries.
+func readManifest(key ed25519.PublicKey, manifest, sig []byte) (release, error) {
+	var r release
+	raw, err := base64.StdEncoding.DecodeString(strings.TrimSpace(string(sig)))
+	if err != nil || !ed25519.Verify(key, manifest, raw) {
+		return r, errors.New("release.json is not signed by the release key")
+	}
+	if err := json.Unmarshal(manifest, &r); err != nil || r.Version == "" || len(r.Files) == 0 {
+		return r, errors.New("release.json names no version or no files")
+	}
+	for _, n := range slices.Sorted(maps.Keys(r.Files)) {
+		if !downloadName.MatchString(n) {
+			return r, fmt.Errorf("release.json names %q, which is not a daemon binary", n)
+		}
+	}
+	return r, nil
 }
 
 func checkSigned(dir string, key ed25519.PublicKey, manifest, sig []byte) checked {
-	raw, err := base64.StdEncoding.DecodeString(strings.TrimSpace(string(sig)))
-	if err != nil || !ed25519.Verify(key, manifest, raw) {
-		return checked{why: "release.json is not signed by the release key"}
+	r, err := readManifest(key, manifest, sig)
+	if err != nil {
+		return checked{why: err.Error()}
 	}
-	var r struct {
-		Version string            `json:"version"`
-		Files   map[string]string `json:"files"`
-	}
-	if err := json.Unmarshal(manifest, &r); err != nil || r.Version == "" || len(r.Files) == 0 {
-		return checked{why: "release.json names no version or no files"}
-	}
-	names := make([]string, 0, len(r.Files))
-	for n := range r.Files {
-		names = append(names, n)
-	}
-	sort.Strings(names)
-	for _, n := range names {
-		if !downloadName.MatchString(n) {
-			return checked{why: fmt.Sprintf("release.json names %q, which is not a daemon binary", n)}
-		}
+	for _, n := range slices.Sorted(maps.Keys(r.Files)) {
 		got, err := fileSum(filepath.Join(dir, n))
 		if err != nil || !strings.EqualFold(got, r.Files[n]) {
 			return checked{why: n + " does not match the signed release"}
@@ -147,7 +181,7 @@ func checkSigned(dir string, key ed25519.PublicKey, manifest, sig []byte) checke
 	for n, sum := range r.Files {
 		files[n] = strings.ToLower(sum)
 	}
-	return checked{version: r.Version, manifest: manifest, sig: sig, files: files, signed: true}
+	return checked{dir: dir, version: r.Version, manifest: manifest, sig: sig, files: files, signed: true}
 }
 
 func fileSum(p string) (string, error) {
@@ -163,17 +197,22 @@ func fileSum(p string) (string, error) {
 	return hex.EncodeToString(h.Sum(nil)), nil
 }
 
-// DownloadsCheck is what a downloads folder offers, as the broker checks it (the operator's first-run list).
+// DownloadsCheck is what a broker has for its computers, as it checks it (the operator's first-run list).
 type DownloadsCheck struct {
 	Signed, Served bool
-	Why            string
+	// Version is the signed release's, and Names its builds, as os-arch.
+	Version string
+	Names   []string
+	Why     string
 }
 
-// CheckDownloads checks dir as a broker with this key and -unsigned-downloads setting would.
-func CheckDownloads(dir string, key ed25519.PublicKey, unsigned bool) DownloadsCheck {
-	if dir == "" {
-		return DownloadsCheck{Why: "no downloads folder (-downloads)"}
+// CheckDownloads checks what a broker with these settings would serve.
+func CheckDownloads(cfg *InstallConfig) DownloadsCheck {
+	c := pick(cfg)
+	out := DownloadsCheck{Signed: c.signed, Served: c.usable(), Version: c.version, Why: c.why}
+	for n := range c.files {
+		out.Names = append(out.Names, strings.TrimSuffix(strings.TrimPrefix(n, "daemon-"), ".exe"))
 	}
-	c := checkRelease(dir, key, unsigned)
-	return DownloadsCheck{Signed: c.signed, Served: c.usable(), Why: c.why}
+	sort.Strings(out.Names)
+	return out
 }
