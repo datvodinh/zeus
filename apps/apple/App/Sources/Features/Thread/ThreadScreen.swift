@@ -157,7 +157,7 @@ struct ThreadPage: View {
             ThreadBlocks()
         }
         .modifier(ThreadTop(id: id, tv: tv, asks: asks, on: inFeed))
-        .accessibilityHidden(nav.threadPlan == id && !tv.plan.isEmpty)
+        .accessibilityHidden(true, isEnabled: nav.threadPlan == id && !tv.plan.isEmpty)
         .overlay(alignment: .top) { PlanOver(id: id, tv: tv, asks: asks) }
         .lower {
             if let inbox {

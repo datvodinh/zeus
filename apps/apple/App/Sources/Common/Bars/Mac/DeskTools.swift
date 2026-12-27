@@ -73,7 +73,7 @@
                     .offset(x: edge.toggle - BarLine.gap - BarLine.side)
                     .opacity(edge.search)
                     .allowsHitTesting(nav.sideShown)
-                    .accessibilityHidden(!nav.sideShown)
+                    .accessibilityHidden(true, isEnabled: !nav.sideShown)
                 SideToggle(inside: nav.sideShown).offset(x: edge.toggle)
             }
         }

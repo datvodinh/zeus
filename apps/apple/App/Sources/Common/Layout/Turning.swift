@@ -35,7 +35,7 @@ struct Turning<Key: Hashable, Page: View>: View {
                         .offset(x: CGFloat((i - at).signum()) * by)
                         .opacity(i == at ? 1 : 0)
                         .allowsHitTesting(i == at)
-                        .accessibilityHidden(i != at)
+                        .accessibilityHidden(true, isEnabled: i != at)
                         .transition(.offset(x: way.sign * by).combined(with: .opacity))
                 }
             }
