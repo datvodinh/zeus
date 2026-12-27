@@ -3,10 +3,22 @@
 // of everything since the last one, looks for the Mac and Windows runs on GitHub, then dispatches release.yml.
 // start.mjs [--check] [--without-github]. --check starts nothing; --without-github releases without those runs.
 import { execFileSync } from "node:child_process";
+import { mkdirSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { state } from "../verify/github.mjs";
-import { git, lastTag, repoRoot, uncommitted } from "../verify/lanes.mjs";
+import { git, lastTag, repoRoot, stateDir, uncommitted } from "../verify/lanes.mjs";
 import { parseArgs, verify } from "../verify/verify.mjs";
+
+// Everything is tested from nothing once for each version: should a list of sources miss a file, it ends here. The
+// folder is the version's own, so a release that is tried again goes on where it stopped.
+function fresh(root, since) {
+  const state = stateDir(root);
+  const mine = `after-${since}`;
+  mkdirSync(join(state, mine), { recursive: true });
+  for (const old of readdirSync(state).filter((f) => f.startsWith("after-") && f !== mine))
+    rmSync(join(state, old), { recursive: true });
+  return join(state, mine);
+}
 
 function main(argv) {
   const unknown = argv.find((a) => a !== "--check" && a !== "--without-github");
@@ -26,7 +38,7 @@ function main(argv) {
   console.log(next);
   if (next.startsWith("Nothing to release")) return;
   const since = lastTag(root);
-  if (!verify(root, { ...parseArgs([]), since }, commit))
+  if (!verify(root, { ...parseArgs([]), since }, commit, fresh(root, since)))
     throw new Error("Not released: fix what failed first");
 
   const open = state(root, since, commit).filter((s) => !s.passed);

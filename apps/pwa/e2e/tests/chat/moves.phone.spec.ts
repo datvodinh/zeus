@@ -1,8 +1,10 @@
 // A chat that fits on the page goes along with the message box when the keyboard comes and goes. In 1.30.0 its messages
 // ran ahead of the box.
 import type { Page } from "@playwright/test";
-import { faults, pictures } from "../../support/pictures.ts";
+import { faults, MOVES, pictures } from "../../support/pictures.ts";
 import { expect, test } from "../../support/stack.ts";
+
+test.use(MOVES);
 
 const coordinator = JSON.stringify({ rules: [{ match: ["chat.message"], steps: [{ text: "Noted." }] }] });
 

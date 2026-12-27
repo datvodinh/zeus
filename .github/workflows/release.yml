@@ -84,7 +84,7 @@ jobs:
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "$VERSION" --notes-file "$RUNNER_TEMP/notes.md"
           else
-            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --title "$VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+            tools/release/again.sh gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --title "$VERSION" --notes-file "$RUNNER_TEMP/notes.md"
           fi
           cat "$RUNNER_TEMP/notes.md" >> "$GITHUB_STEP_SUMMARY"
 
@@ -133,17 +133,15 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with: { ref: "${{ needs.cut.outputs.tag }}", fetch-depth: 0, persist-credentials: false }
       - uses: ./.github/actions/tools
-      # Six binaries from a cold cache took four minutes. Each version saves its own and starts from the last one's;
-      # only a run on main can write a cache a release reads.
+      # Six binaries from a cold cache took four minutes, most of it the modules they use, so one cache lasts until
+      # those change. One for each version filled the repository's 10 GB, and every job's tools were dropped for it.
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: |
             ~/.cache/go-build
             ~/go/pkg/mod
-          key: release-daemon-go-${{ hashFiles('**/go.sum') }}-${{ env.VERSION }}
-          restore-keys: |
-            release-daemon-go-${{ hashFiles('**/go.sum') }}-
-            release-daemon-go-
+          key: release-daemon-go-${{ hashFiles('**/go.sum') }}
+          restore-keys: release-daemon-go-
       # The darwin binaries are signed with the Developer ID and notarized here (.goreleaser.yaml, notarize), so the
       # certificate and the App Store Connect key reach this step and no other. Without them GoReleaser skips it.
       - run: mise run //worker/daemon:dist
@@ -153,7 +151,7 @@ jobs:
           MACOS_NOTARY_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           MACOS_NOTARY_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           MACOS_NOTARY_KEY: ${{ secrets.ASC_KEY_P8_BASE64 }}
-      - run: mise run //worker/daemon:publish
+      - run: tools/release/again.sh mise run //worker/daemon:publish
         env:
           R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
           R2_BUCKET: ${{ secrets.R2_BUCKET }}
@@ -164,7 +162,7 @@ jobs:
           name: daemon-${{ env.VERSION }}
           path: worker/daemon/dist/downloads/
           if-no-files-found: error
-      - run: gh release upload "$TAG" worker/daemon/dist/downloads/* --clobber --repo "$GITHUB_REPOSITORY"
+      - run: tools/release/again.sh gh release upload "$TAG" worker/daemon/dist/downloads/* --clobber --repo "$GITHUB_REPOSITORY"
         env:
           GH_TOKEN: ${{ github.token }}
 
@@ -215,7 +213,7 @@ jobs:
       - name: Upload the DMG to the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$TAG" "$DMG" --clobber --repo "$GITHUB_REPOSITORY"
+        run: tools/release/again.sh gh release upload "$TAG" "$DMG" --clobber --repo "$GITHUB_REPOSITORY"
       - name: Remove the keychain and the signing files
         if: always()
         run: |

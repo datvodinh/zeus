@@ -3,14 +3,19 @@
 name: app-e2e
 
 services:
-  postgres:
+  # In memory, with no wait for a disk: a suite makes thousands of databases, and none outlives its test. On a port of
+  # its own, so it never takes the place of the `postgres` that checkouts from before it still start on 54329.
+  database:
     image: postgres:18
+    command: >-
+      postgres -c fsync=off -c synchronous_commit=off -c full_page_writes=off
+      -c wal_level=minimal -c max_wal_senders=0 -c max_wal_size=512MB -c max_connections=400
+    tmpfs: ["/var/lib/postgresql:size=8g"]
     environment:
       POSTGRES_USER: app
       POSTGRES_PASSWORD: app-dev
       POSTGRES_DB: app
-    ports: ["127.0.0.1:54329:5432"]
-    volumes: [pgdata:/var/lib/postgresql]
+    ports: ["127.0.0.1:54330:5432"]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U app"]
       interval: 2s
@@ -80,7 +85,6 @@ configs:
   bao-seal-key: { content: "dev-only-seal-key-0123456789abcd" }
 
 volumes:
-  pgdata:
   blobs:
   baodata:
   baoinit:

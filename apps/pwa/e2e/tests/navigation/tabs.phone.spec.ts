@@ -1,7 +1,10 @@
 // The phone's tab bar copies the iPhone's: Projects, Inbox, Agenda and Machines as icons with Search beside them;
 // a project's threads, files and schedules behind its chat; Connections behind Agents, on Machines.
+import { MOVES } from "../../support/pictures.ts";
 import { coordinator, worker } from "../../support/scenarios.ts";
 import { expect, startThread, test } from "../../support/stack.ts";
+
+test.use(MOVES);
 
 test("four tabs as icons with the Inbox's count, and Search beside them", async ({ app, broker }) => {
   const p = await broker.project("Billing web");

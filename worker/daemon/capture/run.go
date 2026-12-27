@@ -68,7 +68,18 @@ func Run(ctx context.Context, o Options, out io.Writer, in io.Reader) error {
 	controls := make(chan media.Control, ringSlots)
 	inputs := make(chan media.Input, inputQueue)
 	go readControls(in, controls, inputs, cancel)
-	go applyInput(o, inputs)
+	applied := make(chan struct{})
+	go func() {
+		defer close(applied)
+		applyInput(o, inputs)
+	}()
+	// What is held is let go before the process ends; the wait has an end for a daemon that keeps its side open.
+	defer func() {
+		select {
+		case <-applied:
+		case <-time.After(releaseWait):
+		}
+	}()
 	go takeStills(ctx, o, w, cancel)
 	seg := NewSegment(h.memory())
 	for ctx.Err() == nil {
@@ -184,6 +195,9 @@ func takeStills(ctx context.Context, o Options, w *lockedWriter, failed func()) 
 		}
 	}
 }
+
+// releaseWait is how long Run waits for the last input when it ends.
+const releaseWait = time.Second
 
 var errWrite = errors.New("capture: the daemon stopped reading")
 

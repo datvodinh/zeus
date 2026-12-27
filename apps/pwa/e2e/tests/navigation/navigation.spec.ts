@@ -1,5 +1,8 @@
+import { MOVES } from "../../support/pictures.ts";
 import { coordinator, worker } from "../../support/scenarios.ts";
 import { expect, startThread, test } from "../../support/stack.ts";
+
+test.use(MOVES);
 
 test("sidebar as on the Mac: Machines has its three tabs, Settings opens from the account, old addresses still work", async ({
   app,

@@ -95,14 +95,15 @@ inside calls to a database or another computer, the decisions move into small fu
 | `apps/landing/` | None: a static site with no logic | | `pnpm --filter landing build` |
 
 `mise run test` runs every unit and in-process integration test and needs no Docker. `mise run integration` runs the
-Go packages that have tests needing Postgres, side by side (`tools/affected/integration.sh`); it starts the Postgres of `e2e/compose.yaml`, and each test makes
-and drops its own database. `mise run //<lane>:check` runs the lane's unit tests after its lint and build.
+Go packages that have tests needing Postgres, side by side (`integration:*` in each module's `mise.toml`); it starts the Postgres of `e2e/compose.yaml`, and each test makes
+and drops its own database. A check that passed is skipped until a file it reads changes ([ci.md](ci.md#what-is-remembered)).
+A new package with such tests, or in `e2e/go`, gets a line there: `mise run verify` says so. `mise run //<lane>:check` runs the lane's unit tests after its lint and build.
 
 ## Integration tests on Postgres
 
 `dbtest.New(t)` (`shared/db/dbtest`) makes a database with a random name on the Postgres at `E2E_DATABASE_URL`
-(default: the one `e2e/compose.yaml` publishes on 127.0.0.1:54329), applies every migration and drops it when the
-test ends. Its commits do not wait for the disk. A test never shares a database with another, so they are safe side by
+(default: the one `e2e/compose.yaml` publishes on 127.0.0.1:54330), a copy of one with every migration applied, and
+drops it when the test ends. `dbtest.Empty(t)` has no migration applied. That Postgres is in memory, and nothing waits for a disk. A test never shares a database with another, so they are safe side by
 side and beside an end-to-end run.
 OpenBao and SeaweedFS are not started for these tests: a package that talks to one fakes it at its own
 boundary, and the real ones are driven by `e2e/go`.

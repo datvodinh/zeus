@@ -1,11 +1,61 @@
+# Each check is remembered while no file of its `sources` changes (docs/engineering/ci.md, What is remembered).
+[task_config.input_groups]
+core = ["../shared/**", "desktop/src-tauri/Cargo.toml", "packages/client/package.json", "../../proto/**", "!../shared/{target,**/target}/**", "!../../**/*.md"]
+app = [
+  "*.{json,yaml}", ".oxlintrc.json", "app/**", "packages/**", "desktop/package.json", "../../{product.json,.gitignore}",
+  "!packages/client/wasm/**", "!**/{node_modules,dist,.vite}/**", "!**/*.tsbuildinfo", "!../../**/*.md",
+]
+# What the end-to-end tests start, as in e2e/go/mise.toml.
+programs = [
+  "../../shared/**", "../../project/**", "../../broker/**", "../../worker/daemon/**", "../../worker/sandbox/**",
+  "../../proto/**", "../../deploy/**", "../../{compose.yaml,.env.example}", "../../e2e/compose.yaml", "../../e2e/go/**",
+  "../../tools/verify/group.mjs", "../../tools/verify/database.sh",
+  "!../../{shared,project,broker,worker,e2e}/**/*_test.go", "!../../**/*.md", "!../../**/mise.toml",
+  "!../../{shared,project,broker,worker}/**/{bin,dist,.venv,__pycache__,.pytest_cache,.ruff_cache}/**",
+]
+tests = ["../../e2e/go/webstack/**", "e2e/**", "!e2e/{node_modules,test-results,playwright-report}/**"]
+
+[task_templates.e2e]
+depends = ["build"]
+outputs = []
+cache = { enabled = true, env = ["SHOTS"] }
+sources = ["@group:core", "@group:app", "@group:programs", "@group:tests"]
+run = "node ../../tools/verify/group.mjs web"
+
 [tasks.install]
 run = "pnpm install --frozen-lockfile=false"
 
-[tasks.check]
+[tasks.wasm]
+description = "The client core as WebAssembly, into packages/client/wasm"
 depends = ["install"]
-run = ["pnpm --filter @app/client wasm", "pnpm exec oxlint", "pnpm exec biome check .", "pnpm typecheck", "pnpm -r --if-present test"]
+outputs = ["packages/client/wasm"]
+cache = { enabled = true }
+sources = ["@group:core"]
+run = "pnpm --filter @app/client wasm"
+
+[tasks.build]
+description = "The web app, into app/dist"
+depends = ["wasm"]
+outputs = ["app/dist"]
+cache = { enabled = true }
+sources = ["@group:core", "@group:app"]
+run = "pnpm --filter client build"
+
+[tasks.check]
+depends = ["wasm"]
+outputs = []
+cache = { enabled = true }
+sources = ["@group:core", "@group:app", "@group:tests", "desktop/**", "!desktop/node_modules/**", "!desktop/src-tauri/gen/schemas/linux-schema.json"]
+run = ["pnpm exec oxlint", "pnpm exec biome check .", "pnpm typecheck", "pnpm -r --if-present test"]
 
 [tasks.test]
 description = "Unit and integration tests of the web app and its packages, on Vitest (docs/engineering/testing.md)"
 depends = ["install"]
 run = "pnpm -r --if-present test"
+
+# The Playwright suite in parts of equal size, each with brokers of its own (docs/engineering/ci.md, The suites).
+[tasks]
+"e2e:web-1of4" = { extends = "e2e" }
+"e2e:web-2of4" = { extends = "e2e" }
+"e2e:web-3of4" = { extends = "e2e" }
+"e2e:web-4of4" = { extends = "e2e" }

@@ -51,7 +51,7 @@ func main() {
 	}
 	var cfg server.Config
 	flag.StringVar(&cfg.DataDir, "data", env("BROKER_DATA_DIR", "./data"), "directory for keys and tokens")
-	flag.StringVar(&cfg.DatabaseURL, "db", env("DATABASE_URL", "postgres://app:app-dev@127.0.0.1:54329/app?sslmode=disable"), "Postgres URL")
+	flag.StringVar(&cfg.DatabaseURL, "db", env("DATABASE_URL", "postgres://app:app-dev@127.0.0.1:54330/app?sslmode=disable"), "Postgres URL")
 	flag.StringVar(&cfg.HTTPAddr, "http", env("BROKER_HTTP_ADDR", "127.0.0.1:8080"), "app, auth and coordinator listener")
 	flag.StringVar(&cfg.DaemonAddr, "daemon", env("BROKER_DAEMON_ADDR", "127.0.0.1:8443"), "pairing and daemon TLS listener")
 	flag.StringVar(&cfg.MetricsAddr, "metrics", env("BROKER_METRICS_ADDR", ""), "Prometheus metrics listener (host:port, off unless set): keep it off the public address")

@@ -1,4 +1,7 @@
+import { MOVES } from "../../support/pictures.ts";
 import { expect, test } from "../../support/stack.ts";
+
+test.use(MOVES);
 
 type Req = Record<string, Record<string, unknown> | undefined>;
 

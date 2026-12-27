@@ -1,0 +1,65 @@
+# The Go end-to-end suite as groups that mise runs side by side and remembers (docs/engineering/ci.md, What is remembered).
+# `mise run e2e:go` runs them. A file that a group reads and `sources` does not name is a change that goes untested.
+[task_config.input_groups]
+programs = [
+  "../../shared/**", "../../project/**", "../../broker/**", "../../worker/daemon/**", "../../worker/sandbox/**",
+  "../../proto/**", "../../deploy/**", "../../{product.json,compose.yaml,.env.example}", "../compose.yaml",
+  "go.mod", "go.sum", "stack/**", "kit/**", "fakes/**", "codehost/**",
+  "../../tools/verify/group.mjs", "../../tools/verify/database.sh",
+  "!../../**/*_test.go", "!../../**/*.md", "!../../**/mise.toml", "!../../**/{bin,dist,.venv,__pycache__,.pytest_cache,.ruff_cache}/**",
+]
+
+[task_templates.group]
+outputs = []
+cache = { enabled = true }
+run = "node ../../tools/verify/group.mjs go"
+
+[tasks.sandbox]
+description = "The three tests that need bubblewrap, in a container where this computer refuses it"
+outputs = []
+cache = { enabled = true }
+sources = ["@group:programs", "desktops/**", "fleet/**", "../../tools/verify/{sandbox,container}.sh", "../../tools/verify/linux.Dockerfile"]
+run = "../../tools/verify/sandbox.sh"
+
+# One line a package with tests, or a few for one that takes minutes: tools/verify/groups.test.mjs holds the list to it.
+[tasks]
+"group:agents" = { extends = "group", sources = ["@group:programs", "agents/**"] }
+"group:artifacts" = { extends = "group", sources = ["@group:programs", "artifacts/**"] }
+"group:auth" = { extends = "group", sources = ["@group:programs", "auth/**"] }
+"group:chat-1of5" = { extends = "group", sources = ["@group:programs", "chat/**"] }
+"group:chat-2of5" = { extends = "group", sources = ["@group:programs", "chat/**"] }
+"group:chat-3of5" = { extends = "group", sources = ["@group:programs", "chat/**"] }
+"group:chat-4of5" = { extends = "group", sources = ["@group:programs", "chat/**"] }
+"group:chat-5of5" = { extends = "group", sources = ["@group:programs", "chat/**"] }
+"group:codehost" = { extends = "group", sources = ["@group:programs", "codehost/**"] }
+"group:connections" = { extends = "group", sources = ["@group:programs", "connections/**"] }
+"group:desktops-1of2" = { extends = "group", sources = ["@group:programs", "desktops/**"] }
+"group:desktops-2of2" = { extends = "group", sources = ["@group:programs", "desktops/**"] }
+"group:editor" = { extends = "group", sources = ["@group:programs", "editor/**"] }
+"group:files-1of2" = { extends = "group", sources = ["@group:programs", "files/**"] }
+"group:files-2of2" = { extends = "group", sources = ["@group:programs", "files/**"] }
+"group:fleet-1of3" = { extends = "group", sources = ["@group:programs", "fleet/**"] }
+"group:fleet-2of3" = { extends = "group", sources = ["@group:programs", "fleet/**"] }
+"group:fleet-3of3" = { extends = "group", sources = ["@group:programs", "fleet/**"] }
+"group:forge" = { extends = "group", sources = ["@group:programs", "forge/**"] }
+"group:https" = { extends = "group", sources = ["@group:programs", "https/**"] }
+"group:inbox" = { extends = "group", sources = ["@group:programs", "inbox/**"] }
+"group:logins-1of2" = { extends = "group", sources = ["@group:programs", "logins/**"] }
+"group:logins-2of2" = { extends = "group", sources = ["@group:programs", "logins/**"] }
+"group:onhost-1of3" = { extends = "group", sources = ["@group:programs", "onhost/**"] }
+"group:onhost-2of3" = { extends = "group", sources = ["@group:programs", "onhost/**"] }
+"group:onhost-3of3" = { extends = "group", sources = ["@group:programs", "onhost/**"] }
+"group:openapi" = { extends = "group", sources = ["@group:programs", "openapi/**"] }
+"group:perf" = { extends = "group", sources = ["@group:programs", "perf/**"] }
+"group:projects-1of2" = { extends = "group", sources = ["@group:programs", "projects/**"] }
+"group:projects-2of2" = { extends = "group", sources = ["@group:programs", "projects/**"] }
+"group:real" = { extends = "group", sources = ["@group:programs", "real/**"] }
+"group:schedules" = { extends = "group", sources = ["@group:programs", "schedules/**"] }
+"group:stack" = { extends = "group", sources = ["@group:programs", "stack/**"] }
+"group:threads-1of5" = { extends = "group", sources = ["@group:programs", "threads/**"] }
+"group:threads-2of5" = { extends = "group", sources = ["@group:programs", "threads/**"] }
+"group:threads-3of5" = { extends = "group", sources = ["@group:programs", "threads/**"] }
+"group:threads-4of5" = { extends = "group", sources = ["@group:programs", "threads/**"] }
+"group:threads-5of5" = { extends = "group", sources = ["@group:programs", "threads/**"] }
+"group:webapp" = { extends = "group", sources = ["@group:programs", "webapp/**"] }
+"group:webstack" = { extends = "group", sources = ["@group:programs", "webstack/**"] }

@@ -1,6 +1,8 @@
 # Pins every tool for every machine and GitHub runner. `mise install` once, then `mise run <task>`.
 # Folder tasks live in each top folder's mise.toml and run as `mise run //broker:check`.
 monorepo_root = true
+# The task cache of the test groups (docs/engineering/ci.md, What is remembered) is experimental, so it changes.
+min_version = "2026.11.12"
 
 [settings]
 experimental = true
@@ -35,7 +37,7 @@ cargo-deny = "0.22.0"
 gitleaks = "8.30.1"
 
 [monorepo]
-config_roots = ["shared", "project", "broker", "worker/daemon", "apps/shared", "apps/pwa", "apps/pwa/app", "apps/pwa/desktop", "apps/landing", "apps/apple", "tools", "worker/sandbox", "proto", "design"]
+config_roots = ["e2e/go", "shared", "project", "broker", "worker/daemon", "apps/shared", "apps/pwa", "apps/pwa/app", "apps/pwa/desktop", "apps/landing", "apps/apple", "tools", "worker/sandbox", "proto", "design"]
 
 # The broker stack (compose.yaml, docs/product/infrastructure/run-a-broker.md). `mise run configure` is all a new computer needs.
 [tasks.configure]
@@ -172,6 +174,14 @@ generated = "shared/gen apps/shared/protocol/src apps/pwa/packages/protocol/src 
 
 [tasks."gen:verify"]
 description = "Fail if generated code is out of date or was never committed"
+outputs = []
+cache = { enabled = true }
+sources = [
+  "{proto,design}/**", "apps/shared/**", "apps/apple/Shared/Sources/{Components,Mochi,Tokens,CoreFFI}/**", "shared/gen/**",
+  "apps/pwa/packages/{protocol,tokens,ui}/src/**", "apps/pwa/packages/tokens/*", "apps/pwa/app/src/components/glass/places.gen.ts",
+  "project/projects/icons.gen.go", "tools/gen-*/**", "tools/{package.json,pnpm-lock.yaml}", "apps/pwa/{package.json,pnpm-lock.yaml,pnpm-workspace.yaml}",
+  "product.json", ".gitignore", "shared/go.mod", "apps/pwa/desktop/src-tauri/Cargo.toml", "!apps/shared/{target,**/target}/**", "!**/node_modules/**", "!**/*.{md,tsbuildinfo}",
+]
 run = [
   "mise run gen",
   "git diff --exit-code -- {{vars.generated}}",
@@ -195,30 +205,20 @@ run = [
 ]
 
 [tasks.integration]
-description = "The Go packages with tests that need the Postgres of e2e/compose.yaml"
-run = [
-  "mise run //shared:integration",
-  "mise run //project:integration",
-  "mise run //broker:integration",
-  "mise run //worker/daemon:integration",
-]
+description = "The Go packages with tests that need the Postgres of e2e/compose.yaml, those that did not pass for these files yet"
+run = "node tools/verify/suites.mjs database"
 
 [tasks.e2e]
 description = "Every end-to-end lane that runs on Linux (docs/engineering/testing.md)"
-run = ["mise run e2e:go", "mise run e2e:web"]
+run = "node tools/verify/suites.mjs go web"
 
 [tasks."e2e:go"]
-description = "End-to-end: real broker, coordinator and daemons with the fake harness (starts the dev Postgres)"
-run = "node tools/verify/e2e-go.mjs"
+description = "End-to-end: real broker, coordinator and daemons with the fake harness (starts the tests' Postgres), the groups that did not pass for these files yet"
+run = "node tools/verify/suites.mjs go"
 
 [tasks."e2e:openapi"]
-description = "End-to-end under the OpenAPI check, then fail if any operation in proto/openapi went undriven (docs/engineering/openapi.md)"
-run = [
-  "rm -rf \"${TMPDIR:-/tmp}/e2e-openapi\"",
-  "E2E_OPENAPI_COVER=\"${TMPDIR:-/tmp}/e2e-openapi\" mise run e2e:go",
-  "E2E_OPENAPI_COVER=\"${TMPDIR:-/tmp}/e2e-openapi\" mise run e2e:web",
-  "cd e2e/go && E2E_OPENAPI_COVER=\"${TMPDIR:-/tmp}/e2e-openapi\" E2E_OPENAPI_CHECK=1 go test -count=1 -run TestEverySpecOperationIsDriven ./openapi",
-]
+description = "Both end-to-end suites, then fail if any operation in proto/openapi went undriven (docs/engineering/openapi.md)"
+run = "node tools/verify/suites.mjs go web --openapi"
 
 [tasks.perf]
 description = "Speed tests: time the paths people wait on against the real binaries (docs/engineering/performance.md)"
@@ -234,13 +234,12 @@ run = 'env -i HOME="$HOME" USER="$USER" PATH="$PATH" LANG=C.UTF-8 CODEX_HOME="${
 
 [tasks."e2e:web"]
 description = "End-to-end: build the wasm core and the web app, then Playwright at Mac and iPhone widths on real brokers"
-run = [
-  "pnpm --dir apps/pwa --filter @app/client wasm",
-  "pnpm --dir apps/pwa --filter client build",
-  "pnpm --dir apps/pwa --filter e2e-web e2e",
-]
+run = "node tools/verify/suites.mjs web"
 
 [tasks.formal]
+outputs = []
+cache = { enabled = true }
+sources = ["docs/engineering/formal/**", "tools/formal/**", "!**/*.md"]
 description = "TLC over every checked model: each .cfg passes, each .before.cfg fails with a violation (docs/engineering/formal/README.md)"
 # Java only here, not in [tools]: only this task needs it.
 tools = { java = "temurin-25.0.5.1+2.0.LTS" }

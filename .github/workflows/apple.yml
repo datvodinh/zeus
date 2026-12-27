@@ -74,6 +74,7 @@ jobs:
           FULL: ${{ inputs.full }}
           ONLY: ${{ inputs.only }}
           MAC_PICTURES: ${{ inputs.mac_pictures }}
+          PAD: ${{ inputs.pad && !inputs.mac_pictures && !inputs.build_only }}
           # Any other input asks for one thing alone.
           NARROW: ${{ inputs.only != '' || inputs.shots || inputs.mac_pictures || inputs.build_only || inputs.lint || inputs.unit }}
           RUN: ${{ github.run_number }}
@@ -115,10 +116,15 @@ jobs:
             eval "load_$best=$((least + 1))"
           }
           lanes=""
-          for _ in $(seq 1 "$count"); do emptiest && lanes="$lanes $best"; done
+          # The iPad's tests are a part of their own after the iPhone's, or every part when some are named.
+          pads=0 jobs=$count
+          if [ "$PAD" = true ]; then
+            if [ -n "$ONLY" ]; then pads=$count; else pads=1 jobs=$((count + 1)); fi
+          fi
+          for _ in $(seq 1 "$jobs"); do emptiest && lanes="$lanes $best"; done
           emptiest
           # shellcheck disable=SC2086 # one word a lane
-          parts="$(jq -cn '[$ARGS.positional | to_entries[] | {shard: (.key + 1), lane: (.value | tonumber)}]' --args $lanes)"
+          parts="$(jq -cn --argjson first $((jobs - pads)) '[$ARGS.positional | to_entries[] | {shard: (.key + 1), lane: (.value | tonumber), pad: (.key >= $first)}]' --args $lanes)"
           {
             echo "classes=$classes"
             echo "count=$count"
@@ -155,7 +161,8 @@ jobs:
     needs: plan
     if: ${{ !inputs.lint && !inputs.unit }}
     runs-on: xcode-27
-    timeout-minutes: 120
+    # The iPad's part has a limit of its own: its simulator can hang, and held the iPhone's results back for hours.
+    timeout-minutes: ${{ matrix.pad && 60 || 120 }}
     concurrency:
       group: mac-tests-${{ matrix.lane }}
       queue: max
@@ -168,7 +175,7 @@ jobs:
       PARTS: ${{ needs.plan.outputs.count }}
       CLASSES: ${{ needs.plan.outputs.classes }}
       # A change that can move no UI test only compiles, as build_only does.
-      BUILD_ONLY: ${{ github.event.inputs.build_only == 'true' || needs.plan.outputs.ui == 'false' }}
+      BUILD_ONLY: ${{ github.event.inputs.build_only == 'true' || (needs.plan.outputs.ui == 'false' && !matrix.pad) }}
       LANG: en_US.UTF-8
       LC_ALL: en_US.UTF-8
       # A failed test runs once more in place: on these runners most failures are a slow simulator, and the other
@@ -223,17 +230,19 @@ jobs:
         with:
           path: apps/apple/Shared/CoreFFI.xcframework
           key: coreffi-${{ hashFiles('apps/shared/**', 'proto/**') }}
-      # Saved by a run on main (the last step but one), the only one a branch can read.
+      # The test servers' build, saved once for each state of their code (the last step but one). A branch reads its own
+      # and main's.
       - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        id: servers
         if: env.BUILD_ONLY != 'true'
         with:
           path: |
             ~/.cache/go-build
             ~/Library/Caches/go-build
             ~/go/pkg/mod
-          key: apple-go-${{ hashFiles('**/go.sum') }}-${{ github.run_id }}
+          key: apple-go-${{ hashFiles('**/go.sum') }}-${{ hashFiles('shared/**/*.go', 'project/**/*.go', 'broker/**/*.go', 'worker/daemon/**/*.go', 'e2e/go/**/*.go') }}
           restore-keys: |
-            apple-go-${{ hashFiles('**/go.sum') }}
+            apple-go-${{ hashFiles('**/go.sum') }}-
             apple-go-
       # On a miss the core compiles through sccache, so the crates that did not change come from the Actions cache.
       # The cache is a speed-up only: without sccache, or when a build through it fails, the core builds plainly.
@@ -252,7 +261,8 @@ jobs:
         if: steps.core.outputs.cache-hit != 'true'
         with:
           path: apps/apple/Shared/CoreFFI.xcframework
-          key: coreffi-${{ hashFiles('apps/shared/**', 'proto/**') }}
+          # The key it looked for: a hash taken now would count what the build left in apps/shared/target.
+          key: ${{ steps.core.outputs.cache-primary-key }}
       - name: Generate the Xcode project
         working-directory: apps/apple
         env:
@@ -334,7 +344,7 @@ jobs:
           test -s "$RUNNER_TEMP/stack-addr" || { tail -50 "$RUNNER_TEMP/stack.log"; exit 1; }
           echo "STACK=$(cat "$RUNNER_TEMP/stack-addr")" >> "$GITHUB_ENV"
       - name: UI tests on iPhone
-        if: env.PHONE != '' && env.BUILD_ONLY != 'true' && !inputs.mac_pictures && !(inputs.pad && inputs.only)
+        if: env.PHONE != '' && env.BUILD_ONLY != 'true' && !inputs.mac_pictures && !matrix.pad
         working-directory: apps/apple
         run: |
           set -o pipefail
@@ -394,9 +404,8 @@ jobs:
           xcrun simctl bootstatus "$PHONE" -b > /dev/null || true
           run phone "$only" && exit 0
           again
-      # Its own classes are the same in every part, so the last one runs them.
       - name: UI tests on iPad
-        if: always() && steps.stack.outcome == 'success' && env.PAD != '' && github.event.inputs.pad == 'true' && github.event.inputs.mac_pictures != 'true' && (github.event.inputs.only != '' || matrix.shard == fromJSON(needs.plan.outputs.count))
+        if: always() && steps.stack.outcome == 'success' && env.PAD != '' && matrix.pad
         working-directory: apps/apple
         run: |
           set -o pipefail
@@ -487,13 +496,13 @@ jobs:
             ${{ runner.temp }}/test-*.log
           retention-days: 5
       - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        if: always() && github.ref == 'refs/heads/main' && matrix.shard == 1 && steps.stack.outcome == 'success'
+        if: always() && matrix.shard == 1 && steps.stack.outcome == 'success' && steps.servers.outputs.cache-hit != 'true'
         with:
           path: |
             ~/.cache/go-build
             ~/Library/Caches/go-build
             ~/go/pkg/mod
-          key: apple-go-${{ hashFiles('**/go.sum') }}-${{ github.run_id }}
+          key: ${{ steps.servers.outputs.cache-primary-key }}
       - name: Lint and the unit tests passed
         if: always() && (steps.lint.outcome == 'failure' || steps.wire.outcome == 'failure' || steps.unit.outcome == 'failure')
         env:

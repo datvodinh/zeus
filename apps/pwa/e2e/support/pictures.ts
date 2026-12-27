@@ -1,5 +1,8 @@
 import type { Page } from "@playwright/test";
 
+/** `test.use(MOVES)`: for the tests of a file that looks at how something moves, scrolls or is dragged. */
+export const MOVES = { contextOptions: { reducedMotion: "no-preference" as const } };
+
 interface Row {
   id: number;
   top: number;
@@ -19,6 +22,8 @@ export interface Picture {
 /** Every picture the browser paints of a chat's rows while `act` happens, and for `ms` from its start. */
 export async function pictures(app: Page, act: () => Promise<unknown>, ms = 1500): Promise<Picture[]> {
   await app.evaluate((ms) => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches)
+      throw new Error("nothing moves: test.use(MOVES)");
     const w = window as unknown as { film: Promise<unknown>; ids?: WeakMap<Element, number>; last?: number };
     const ids = (w.ids ??= new WeakMap());
     const id = (el: Element) => {

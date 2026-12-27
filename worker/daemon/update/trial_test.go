@@ -120,6 +120,46 @@ func TestTrialRollsBackAndMayRetryAVersionThatHadNoChance(t *testing.T) {
 	}
 }
 
+// A service manager stops the daemon and the trial at once, and the trial may be gone before the daemon hears of it.
+func TestATrialThatEndsAsTheDaemonIsStoppedIsNotRefused(t *testing.T) {
+	skipOnWindows(t)
+	f := newFixture(t, nil)
+	rel := f.standIn(t, "exit")
+	tctx, cancel := context.WithTimeout(ctx(t), stopGrace/2)
+	defer cancel()
+	if err := f.u.Trial(tctx, rel); err != nil {
+		t.Fatalf("Trial = %v, want nil after a rollback", err)
+	}
+	f.selfIsCurrent(t)
+	if got := refused(f.dir); len(got) != 0 {
+		t.Fatalf("refused = %v, want none", got)
+	}
+}
+
+func TestABrokerIsAwayAfterRequestsInARowOrAtTheEnd(t *testing.T) {
+	probeEvery = time.Millisecond
+	t.Cleanup(func() { probeEvery = time.Second })
+	for said, want := range map[string]bool{
+		"yyyy": false, "ynynyny": false, "ynnyny": false, "ynnnyyy": true, "yyyn": true, "n": true,
+	} {
+		wctx, stop := context.WithCancel(ctx(t))
+		var b brokerWatch
+		at := 0
+		b.run(wctx, func(context.Context) bool {
+			if at == len(said) { // the trial is over: a request it breaks off counts for nothing
+				stop()
+				return false
+			}
+			at++
+			return said[at-1] == 'y'
+		})
+		stop()
+		if b.was() != want {
+			t.Errorf("%s: away is %v", said, b.was())
+		}
+	}
+}
+
 func TestTrialRollsBackADownloadThatCannotBeStarted(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("what makes a file executable differs on Windows")
