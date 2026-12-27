@@ -79,7 +79,7 @@ struct ChatPage: View {
             }
         }
         .task(id: project) {
-            if inbox == nil { nav.lastProject = project }
+            if inbox == nil, !nav.desk { nav.lastProject = project }
             model.markRead(project)
             await client.watching([Streams.chat(project), Streams.fleet])
         }

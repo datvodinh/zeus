@@ -60,7 +60,9 @@ private struct Remembers: ViewModifier {
                 withAnimation(.travel) { nav.tighten(tight) }
             }
             .onAppear(perform: remember)
-            .onChange(of: nav.chat(of: model.projects)) { _, now in if let now, nav.lastProject != now, !nav.archived { nav.land(on: now) } }
+            .onChange(of: nav.chat(of: model.projects), initial: true) { _, now in
+                if let now, nav.lastProject != now, !nav.archived { nav.land(on: now) }
+            }
             .onChange(of: model.projectsLoaded && model.projects.isEmpty, initial: true) { _, none in if none { nav.lastProject = nil } }
             .onChange(of: nav.lastProject) { _, p in lastProject = p ?? "" }
             .onChange(of: nav.pane) { _, on in if nav.tab == .projects { paneOpen = on } }
@@ -69,8 +71,6 @@ private struct Remembers: ViewModifier {
 
     private func remember() {
         if sideHidden { nav.showSide(false) }
-        guard nav.lastProject == nil else { return }
-        if !lastProject.isEmpty { nav.lastProject = lastProject }
-        if paneOpen { nav.pane = true }
+        if paneOpen, !nav.went { nav.pane = true }
     }
 }

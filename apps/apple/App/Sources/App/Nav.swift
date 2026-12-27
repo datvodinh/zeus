@@ -79,7 +79,11 @@ final class Nav {
     private(set) var zooms: [Route: String] = [:]
 
     private(set) var desk = Nav.onMac
-    var lastProject: String?
+    /// The project you are in, or were in when the app was closed. It is known before the first picture: the app opened the
+    /// first project for a moment, and that one stayed.
+    var lastProject: String? = Nav.left { didSet { went = true } }
+    /// Whether you were in a project since the app started.
+    @ObservationIgnored private(set) var went = false
     private(set) var sideShown = true
     private(set) var sideKept = true
     private(set) var tight = false
@@ -94,6 +98,8 @@ final class Nav {
         var pages: [Route]
         var tab: OverviewTab
     }
+
+    private static var left: String? { UserDefaults.standard.string(forKey: "lastProject").flatMap { $0.isEmpty ? nil : $0 } }
 
     private static let onMac: Bool = {
         #if os(macOS)
