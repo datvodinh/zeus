@@ -49,7 +49,10 @@ struct FeedScroll<Content: View>: View {
                 FeedGeometry($0)
             } action: { was, now in
                 noted("geometry")
-                MacLaunch.geometry(slim ? "thread" : "chat", now, holds: stand.holds)
+                #if os(macOS)
+                    MacLaunch.geometry(slim ? "thread" : "chat", now, holds: stand.holds)
+                    stand.said = now.left
+                #endif
                 stand.page = now.page
                 settle(proxy)
                 if was.wide > 0, was.wide != now.wide { hold(proxy) }
@@ -88,7 +91,12 @@ struct FeedScroll<Content: View>: View {
                     try? await Task.sleep(for: .milliseconds(FeedLaying.tickMs))
                     if Task.isCancelled { return }
                     stand.ticks()
-                    if FeedLaying.looksMs.contains(stand.sinceOpenMs) { settle(proxy, look: true) }
+                    if FeedLaying.looksMs.contains(stand.sinceOpenMs) {
+                        settle(proxy, look: true)
+                        #if os(macOS)
+                            stand.compares()
+                        #endif
+                    }
                     if stand.rests, !rested { stand.looks.again() }
                     rested = stand.rests
                 }

@@ -217,6 +217,27 @@ final class FeedStand {
     #if os(iOS)
         private var isAtItsEnd: Bool { false }
     #else
+        /// Trial only: where SwiftUI believes that the page stands, beside where it does.
+        var said: CGFloat = 0
+
+        func compares() {
+            guard let scroll, !moving else { return }
+            let (clip, real) = (scroll.contentView, Glide.left(in: scroll))
+            let at = clip.bounds.origin
+            MacLaunch.says(String(format: "%d ms open: SwiftUI says left %.1f, really %.1f", sinceOpenMs, said, real))
+            if without("tells"), abs(real - said) > 1 { steps(clip, [at.y - 1, at.y]) }
+            if without("steps"), sinceOpenMs == 700 { steps(clip, [max(0, at.y - 400), at.y], lays: true) }
+        }
+
+        private func steps(_ clip: NSClipView, _ places: [CGFloat], lays: Bool = false) {
+            for y in places {
+                clip.scroll(to: NSPoint(x: clip.bounds.minX, y: y))
+                scroll?.reflectScrolledClipView(clip)
+                if lays { scroll?.window?.contentView?.layoutSubtreeIfNeeded() }
+            }
+            MacLaunch.says("told SwiftUI by \(places.count) steps")
+        }
+
         /// Where in the page the pointer is.
         var spot: CGFloat? {
             guard let scroll, let window = scroll.window, let page = scroll.documentView else { return nil }
