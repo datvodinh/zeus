@@ -21,7 +21,7 @@ import (
 func httpErr(w http.ResponseWriter, err error) {
 	var we *wire.Error
 	if !errors.As(err, &we) {
-		http.Error(w, "could not do that", http.StatusInternalServerError)
+		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 	code := map[string]int{

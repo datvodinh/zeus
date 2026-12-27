@@ -82,7 +82,7 @@ func (s *Service) start(w http.ResponseWriter, r *http.Request) {
 	}
 	m, err := manifest(s.cfg.PublicURL, l.Name)
 	if err != nil {
-		http.Error(w, "could not make the manifest", http.StatusInternalServerError)
+		http.Error(w, "could not make the manifest: "+err.Error(), http.StatusInternalServerError)
 		return
 	}
 	act := action(s.cfg.WebURL, l.Org, state)
@@ -135,7 +135,7 @@ func (s *Service) usable(w http.ResponseWriter, state, code string) (link, bool)
 		http.Error(w, err.Error(), http.StatusForbidden)
 		return link{}, false
 	case err != nil:
-		http.Error(w, "could not keep GitHub's answer", http.StatusInternalServerError)
+		http.Error(w, "could not keep GitHub's answer: "+err.Error(), http.StatusInternalServerError)
 		return link{}, false
 	}
 	return l, true

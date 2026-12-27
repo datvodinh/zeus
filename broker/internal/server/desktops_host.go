@@ -14,7 +14,7 @@ import (
 func (s *Server) setHostScreen(ctx context.Context, who auth.Identity, id string, screen, agents *bool) error {
 	m, err := s.q.GetMachine(ctx, id)
 	if err != nil {
-		return wire.Errf("not_found", "no such machine")
+		return wire.Missing(err, "no such machine")
 	}
 	f := factsOf(m)
 	if !f.HostScreen && ((screen != nil && *screen) || (agents != nil && *agents)) {

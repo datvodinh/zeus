@@ -1381,7 +1381,8 @@ pub struct Machine {
     #[prost(bool, tag="33")]
     pub all_agents: bool,
 }
-/// SetupItem is one thing to finish on a computer, in its daemon's words. key: service | linger | autologin | harness.
+/// SetupItem is one thing to finish on a computer, in its daemon's words. key: service | linger | autologin | harness, or
+/// the broker's own: update (its daemon is older than the signed release, and gets no new agents until it has it).
 /// command is what fixes it, to copy and run there; empty when it is a setting to change by hand.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct SetupItem {
@@ -2523,7 +2524,7 @@ pub struct RelayRequest {
 /// the daemon socket (an Event to the computer, a Request from it). The broker is the road for what the project side
 /// on that computer exchanges with the owner's other computers, with the control side and with the apps: it reads
 /// kind and the addressing fields and passes body on unread.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct HostFrame {
     /// What body is and where it goes, e.g. "machine.request", "machine.event", "control.call", "reply", "emit".
     #[prost(string, tag="1")]
@@ -2542,14 +2543,18 @@ pub struct HostFrame {
     /// The message itself, in protobuf binary (a Request, Response, Event or StreamEvent, by kind).
     #[prost(bytes="vec", tag="6")]
     pub body: ::prost::alloc::vec::Vec<u8>,
-    /// Set on a reply instead of body when the other end refuses or fails: an ErrorInfo code and message.
+    /// Set on a reply instead of body when the other end refuses or fails: the whole of an ErrorInfo.
     #[prost(string, tag="7")]
     pub error_code: ::prost::alloc::string::String,
     #[prost(string, tag="8")]
     pub error_message: ::prost::alloc::string::String,
+    #[prost(string, tag="9")]
+    pub error_reason: ::prost::alloc::string::String,
+    #[prost(map="string, int32", tag="10")]
+    pub error_counts: ::std::collections::HashMap<::prost::alloc::string::String, i32>,
 }
 /// RelayReply is the computer's answer (a Request on the daemon socket). Only the computer that was asked may send it.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct RelayReply {
     #[prost(string, tag="1")]
     pub id: ::prost::alloc::string::String,
@@ -2563,6 +2568,9 @@ pub struct RelayReply {
     /// The ErrorInfo reason, for a refusal the apps act on (passkey: confirm and send again).
     #[prost(string, tag="5")]
     pub error_reason: ::prost::alloc::string::String,
+    /// The ErrorInfo counts, the numbers behind the refusal.
+    #[prost(map="string, int32", tag="6")]
+    pub error_counts: ::std::collections::HashMap<::prost::alloc::string::String, i32>,
 }
 // The editor: VS Code's own server on one of your computers, shown in the web app through the broker.
 

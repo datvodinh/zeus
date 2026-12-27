@@ -18,7 +18,7 @@ func (s *Machines) SetRole(ctx context.Context, who, id, role string) error {
 	}
 	m, err := s.q.GetMachine(ctx, id)
 	if err != nil {
-		return wire.Errf("not_found", "no such machine")
+		return wire.Missing(err, "no such machine")
 	}
 	if m.Role == "capability" {
 		return wire.Errf("bad_request", "a capability node's role does not change")

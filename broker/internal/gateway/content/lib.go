@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -58,6 +59,8 @@ func (l *Lib) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	f, err := l.open(r.Context(), p, sum)
 	if err != nil {
+		// Anyone may ask for a library, so why it failed (a path, an address of this network) is only in the log.
+		slog.WarnContext(r.Context(), "a library could not be fetched", "library", p, "err", err)
 		http.Error(w, "the library could not be fetched: try again later", http.StatusServiceUnavailable)
 		return
 	}

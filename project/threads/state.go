@@ -152,7 +152,7 @@ func (s *Hub) Resolve(ctx context.Context, id string) (store.Thread, error) {
 // done puts a thread away. was says that it was already.
 func (s *Hub) done(ctx context.Context, id string) (t store.Thread, was bool, err error) {
 	if t, err = s.q.GetThread(ctx, id); err != nil {
-		return t, false, wire.Errf("not_found", "no such thread")
+		return t, false, wire.Missing(err, "no such thread")
 	}
 	if t.State == "done" {
 		return t, true, nil
@@ -209,7 +209,7 @@ func (s *Hub) Reopen(ctx context.Context, id string) (store.Thread, error) {
 	defer free()
 	t, err := s.q.GetThread(ctx, id)
 	if err != nil {
-		return t, wire.Errf("not_found", "no such thread")
+		return t, wire.Missing(err, "no such thread")
 	}
 	if t.State != "done" && t.State != "failed" {
 		return t, bad("the thread is not resolved")
@@ -238,7 +238,7 @@ func (s *Hub) Message(ctx context.Context, m Message) (string, error) {
 	defer free()
 	t, err := s.q.GetThread(ctx, m.Thread)
 	if err != nil {
-		return "", wire.Errf("not_found", "no such thread")
+		return "", wire.Missing(err, "no such thread")
 	}
 	stream := eventlog.ThreadStream(t.ID)
 	um := &pb.UserMessage{Text: msg, AuthorName: m.Name, Quote: quote}
@@ -286,7 +286,7 @@ func (s *Hub) SetModel(ctx context.Context, threadID, harness, model, by string)
 	defer free()
 	t, err := s.q.GetThread(ctx, threadID)
 	if err != nil {
-		return wire.Errf("not_found", "no such thread")
+		return wire.Missing(err, "no such thread")
 	}
 	model = strings.TrimSpace(model)
 	if harness != "" && harness != t.Harness {
@@ -359,7 +359,7 @@ const PausedByYou = "Paused by you"
 // stops the running turn (the session stays), or resolves and reopens it.
 func (s *Hub) Act(ctx context.Context, id, action string) error {
 	if _, err := s.q.GetThread(ctx, id); err != nil {
-		return wire.Errf("not_found", "no such thread")
+		return wire.Missing(err, "no such thread")
 	}
 	switch action {
 	case "pause":

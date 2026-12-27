@@ -231,7 +231,7 @@ var cards = []string{"repository"}
 func (s *Service) SetFlags(ctx context.Context, who who.Identity, f *pb.ProjectFlags) (*pb.Project, error) {
 	p, err := s.q.GetProject(ctx, f.Id)
 	if err != nil {
-		return nil, wire.Errf("not_found", "no such project")
+		return nil, wire.Missing(err, "no such project")
 	}
 	if f.Close != "" {
 		if !slices.Contains(cards, f.Close) {
@@ -262,7 +262,7 @@ func (s *Service) SetFlags(ctx context.Context, who who.Identity, f *pb.ProjectF
 
 func (s *Service) Read(ctx context.Context, r *pb.ProjectRead) error {
 	if _, err := s.q.GetProject(ctx, r.Project); err != nil {
-		return wire.Errf("not_found", "no such project")
+		return wire.Missing(err, "no such project")
 	}
 	if err := s.q.SetProjectRead(ctx, store.SetProjectReadParams{ID: r.Project, ReadSeq: int64(r.Seq)}); err != nil {
 		return err

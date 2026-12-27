@@ -1184,7 +1184,8 @@ func (x *Machine) GetAllAgents() bool {
 	return false
 }
 
-// SetupItem is one thing to finish on a computer, in its daemon's words. key: service | linger | autologin | harness.
+// SetupItem is one thing to finish on a computer, in its daemon's words. key: service | linger | autologin | harness, or
+// the broker's own: update (its daemon is older than the signed release, and gets no new agents until it has it).
 // command is what fixes it, to copy and run there; empty when it is a setting to change by hand.
 type SetupItem struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`

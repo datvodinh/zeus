@@ -200,7 +200,7 @@ func (h gatewayHost) EditorOpen(ctx context.Context, who auth.Identity, req *pb.
 	s := h.s
 	m, err := s.q.GetMachine(ctx, req.Machine)
 	if err != nil || m.Status != "approved" {
-		return nil, wire.Errf("not_found", "no such machine")
+		return nil, wire.Missing(err, "no such machine")
 	}
 	detail := map[string]string{"machine": m.ID, "name": m.Name, "project": req.Project, "thread": req.Thread}
 	if !s.auth.SteppedUp(ctx, who) {

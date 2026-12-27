@@ -206,7 +206,7 @@ func (s *Service) readFile(ctx context.Context, project string, t *store.Thread,
 	}
 	f, err := s.q.GetFile(ctx, store.GetFileParams{ProjectID: project, Path: p})
 	if err != nil {
-		return wire.Errf("not_found", "no such file")
+		return wire.Missing(err, "no such file")
 	}
 	b, err := s.bytesOf(ctx, f)
 	if err != nil {
@@ -379,7 +379,7 @@ func (s *Service) trashFile(ctx context.Context, project, p string, base int32) 
 	}
 	cur, err := s.q.GetFile(ctx, store.GetFileParams{ProjectID: project, Path: p})
 	if err != nil {
-		return wire.Errf("not_found", "no such file")
+		return wire.Missing(err, "no such file")
 	}
 	if base >= 0 && base != cur.Version {
 		return errFileConflict

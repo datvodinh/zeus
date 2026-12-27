@@ -2,7 +2,6 @@ package desktops
 
 import (
 	"context"
-	"errors"
 	"slices"
 	"strings"
 
@@ -55,7 +54,7 @@ func (s *Service) hostReady(ctx context.Context, key string) error {
 	}
 	m, err := s.q.GetMachine(ctx, machine)
 	if err != nil {
-		return wire.Errf("not_found", "no such machine")
+		return wire.Missing(err, "no such machine")
 	}
 	if !s.host.Facts(m).HostOn {
 		return &wire.Error{Code: "forbidden", Message: "turn on the real screen for " + m.Name + " in Machines first", Reason: "host_off"}
@@ -119,16 +118,13 @@ func (s *Service) deskWhere(ctx context.Context, key string) (machine, run strin
 			return d.Machine, id, nil
 		}
 		r, _, err := s.host.Run(ctx, id)
-		if we, ok := errors.AsType[*wire.Error](err); ok && we.Code == "unavailable" {
-			return "", "", err
-		}
 		if err != nil {
-			return "", "", wire.Errf("not_found", "no such run")
+			return "", "", wire.Missing(err, "no such run")
 		}
 		return pgval.Text(r.MachineID), r.ID, nil
 	case "host":
 		if _, err := s.q.GetMachine(ctx, id); err != nil {
-			return "", "", wire.Errf("not_found", "no such machine")
+			return "", "", wire.Missing(err, "no such machine")
 		}
 		return id, d.GetRun(), nil
 	}
@@ -226,7 +222,7 @@ func (s *Service) Open(ctx context.Context, who who.Identity, machine, kind stri
 	}
 	m, err := s.q.GetMachine(ctx, machine)
 	if err != nil || m.Status != "approved" {
-		return nil, wire.Errf("not_found", "no such machine")
+		return nil, wire.Missing(err, "no such machine")
 	}
 	if !s.host.Facts(m).HostScreen {
 		return nil, wire.Errf("unavailable", "%s cannot show its real screen: its daemon runs without -host-screen", m.Name)

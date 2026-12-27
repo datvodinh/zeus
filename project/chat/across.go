@@ -112,7 +112,7 @@ func (s *Coordinator) messageProject(ctx context.Context, byPerson bool, project
 // project's name, and wakes the coordinator, which reads it as information.
 func (s *Coordinator) FromProject(ctx context.Context, m seam.ProjectMessage) error {
 	if _, err := s.q.GetProject(ctx, m.To); err != nil {
-		return wire.Errf("not_found", "no such project")
+		return wire.Missing(err, "no such project")
 	}
 	name := m.FromName
 	if name == "" {
@@ -128,7 +128,7 @@ func (s *Coordinator) FromProject(ctx context.Context, m seam.ProjectMessage) er
 func (s *Coordinator) messageThread(ctx context.Context, project, thread, text string, steer bool) (string, error) {
 	t, err := s.q.GetThread(ctx, thread)
 	if err != nil {
-		return "", wire.Errf("not_found", "no such thread")
+		return "", wire.Missing(err, "no such thread")
 	}
 	id, err := s.Hub.Message(ctx, threads.Message{Thread: t.ID, Text: text, Trust: "coordinator", Name: "Coordinator", Steer: steer})
 	if err != nil {

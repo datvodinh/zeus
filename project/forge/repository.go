@@ -60,7 +60,7 @@ func (s *Service) Repositories(ctx context.Context) (*pb.Repositories, error) {
 func (s *Service) projectCredential(ctx context.Context, d *computers.Machine, project string) (*pb.GitCredential, error) {
 	pr, err := s.q.GetProject(ctx, project)
 	if err != nil {
-		return nil, wire.Errf("not_found", "no such project")
+		return nil, wire.Missing(err, "no such project")
 	}
 	if d.ID == "" || (pr.CoordinatorMachine != d.ID && pr.CoordinatorStandby != d.ID) {
 		s.host.Audit(ctx, "machine:"+d.ID, "git.credential_refused", map[string]string{"project": project})

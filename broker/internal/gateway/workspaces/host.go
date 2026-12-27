@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"example.com/app/broker/internal/server"
+	"example.com/app/broker/pkg/fleet"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -328,6 +329,7 @@ func (h *Host) unpin(id string) {
 // Run serves both listeners until ctx ends.
 func (h *Host) Run(ctx context.Context) error {
 	go h.sweepEditors(ctx)
+	go fleet.NewFetch(h.cfg.Installs(), h.cfg.ReleaseURL, h.logger).Run(ctx)
 	app, err := h.bucketRelay(h.editorGate(h.contentGate(apicheck.Wrap("app", h.appMux()))))
 	if err != nil {
 		return err

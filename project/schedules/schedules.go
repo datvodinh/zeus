@@ -224,7 +224,7 @@ func (s *Service) set(ctx context.Context, by string, in *pb.Schedule, fromFile 
 		return nil, wire.Errf("bad_request", "a schedule needs a name")
 	}
 	if _, err := s.q.GetProject(ctx, in.Project); err != nil && in.Id == "" {
-		return nil, wire.Errf("not_found", "no such project")
+		return nil, wire.Missing(err, "no such project")
 	}
 	sc := proto2(in)
 	if sc.Tz == "" {
@@ -274,7 +274,7 @@ func (s *Service) set(ctx context.Context, by string, in *pb.Schedule, fromFile 
 	} else {
 		row, err := s.q.GetSchedule(ctx, sc.Id)
 		if err != nil {
-			return nil, wire.Errf("not_found", "no such schedule")
+			return nil, wire.Missing(err, "no such schedule")
 		}
 		old = Of(row)
 		sc.Project, sc.CreatedBy, sc.ApprovedBy, sc.PausedMs = old.Project, old.CreatedBy, old.ApprovedBy, old.PausedMs
@@ -363,7 +363,7 @@ func (s *Service) putSchedule(ctx context.Context, sc *pb.Schedule, trig cronexp
 func (s *Service) Act(ctx context.Context, by, id, action string, mayDelete bool) (*pb.Schedule, error) {
 	row, err := s.q.GetSchedule(ctx, id)
 	if err != nil {
-		return nil, wire.Errf("not_found", "no such schedule")
+		return nil, wire.Missing(err, "no such schedule")
 	}
 	sc := Of(row)
 	trig, err := triggerOf(sc)

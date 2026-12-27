@@ -73,6 +73,13 @@ type edge struct {
 	content *content.Service
 }
 
+// Installs is where the daemons of this broker's computers come from.
+func (cfg *Config) Installs() fleet.InstallConfig {
+	return fleet.InstallConfig{
+		PublicURL: cfg.PublicURL, DaemonURL: cfg.DaemonURL, DownloadDir: cfg.DownloadDir, FetchedDir: cfg.FetchedDir, ReleaseKey: cfg.ReleaseKey, Unsigned: cfg.UnsignedDownloads,
+	}
+}
+
 //nolint:gocritic // hugeParam: called once at start
 func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) features {
 	online := computers.NewOnline()
@@ -101,9 +108,9 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 	}
 	gh.permits = f.push
 	gh.writes = func(ctx context.Context, host, repo string) error { return f.homes.Writes(ctx, host, repo) }
-	f.installs = fleet.NewInstalls(fleet.InstallConfig{
-		PublicURL: cfg.PublicURL, DaemonURL: cfg.DaemonURL, DownloadDir: cfg.DownloadDir, ReleaseKey: cfg.ReleaseKey, Unsigned: cfg.UnsignedDownloads,
-	}, q, online, s.logger)
+	f.installs = fleet.NewInstalls(cfg.Installs(), q, online, s.logger)
+	f.installs.Changed = controlHost{s}.MachinesChanged
+	f.installs.Freed = func(ctx context.Context) { go s.replacePaused(context.WithoutCancel(ctx)) }
 	f.pairing = pair
 	f.cards = fleet.NewCards(pool, cardsHost{controlHost{s}}, s.logger)
 	f.logins = logins.New(loginsHost{s})
@@ -171,7 +178,7 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 		Backup: func(ctx context.Context, project string) error { return s.backups.Forget(ctx, project) },
 		Audit:  s.audit,
 	}, s.logger).Delete
-	parts := gateway.Parts{Credentials: f.credentials, Logins: f.logins, Models: f.models, Relay: f.relay, Homes: f.homes, Project: routed, Editor: s.editors}
+	parts := gateway.Parts{Credentials: f.credentials, Logins: f.logins, Models: f.models, Relay: f.relay, Homes: f.homes, Project: routed, Editor: s.editors, Logger: s.logger}
 	f.gateway = gateway.New(q, gateway.RoutedStreams{Local: s.log, Homes: f.homes}, cfg.PublicURL, parts, gatewayHost{controlHost{s}})
 	f.daemons = gateway.NewDaemons(gateway.DaemonConfig{HeartbeatEvery: cfg.HeartbeatEvery, OfflineAfter: cfg.OfflineAfter},
 		q, s.ca, online, pair, f.installs, s.logger, parts, daemonsHost{s})

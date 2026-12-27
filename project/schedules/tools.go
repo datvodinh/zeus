@@ -23,7 +23,7 @@ func (s *Service) Tool(ctx context.Context, project, tool string, args map[strin
 		if sc.Id != "" {
 			row, err := s.q.GetSchedule(ctx, sc.Id)
 			if err != nil || row.ProjectID != project {
-				return "", wire.Errf("not_found", "no such schedule in this project")
+				return "", wire.Missing(err, "no such schedule in this project")
 			}
 		}
 		saved, err := s.Set(ctx, "coordinator", sc)
@@ -48,7 +48,7 @@ func (s *Service) Tool(ctx context.Context, project, tool string, args map[strin
 	case "schedule_run_now", "schedule_pause":
 		row, err := s.q.GetSchedule(ctx, str("id"))
 		if err != nil || row.ProjectID != project {
-			return "", wire.Errf("not_found", "no such schedule in this project")
+			return "", wire.Missing(err, "no such schedule in this project")
 		}
 		act := map[string]string{"schedule_run_now": "run_now", "schedule_pause": "pause"}[tool]
 		if _, err := s.Act(ctx, "coordinator", row.ID, act, false); err != nil {

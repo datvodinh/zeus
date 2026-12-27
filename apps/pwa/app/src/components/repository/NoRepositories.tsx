@@ -50,9 +50,9 @@ export function NoRepositories() {
   );
 }
 
-export function ReposFailed({ onRetry }: { onRetry: () => void }) {
+export function ReposFailed({ why, onRetry }: { why: string; onRetry: () => void }) {
   return (
-    <Told title="Couldn’t load the repositories" testId="repos-failed">
+    <Told title="Couldn’t load the repositories" words={why} testId="repos-failed">
       <Button onClick={onRetry}>Try Again</Button>
     </Told>
   );

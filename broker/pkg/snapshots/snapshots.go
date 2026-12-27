@@ -101,7 +101,7 @@ func New(pool *pgxpool.Pool, q *store.Queries, a seam.StepUp, online *computers.
 func (s *Service) Switch(ctx context.Context, id who.Identity, machine string, on bool) error {
 	m, err := s.q.GetMachine(ctx, machine)
 	if err != nil {
-		return wire.Errf("not_found", "no such machine")
+		return wire.Missing(err, "no such machine")
 	}
 	f := computers.FactsOf(m)
 	if on && !f.Snapshots {

@@ -673,7 +673,8 @@ public nonisolated struct Protocol_V1_Machine: @unchecked Sendable {
   fileprivate var _storage = _StorageClass.defaultInstance
 }
 
-/// SetupItem is one thing to finish on a computer, in its daemon's words. key: service | linger | autologin | harness.
+/// SetupItem is one thing to finish on a computer, in its daemon's words. key: service | linger | autologin | harness, or
+/// the broker's own: update (its daemon is older than the signed release, and gets no new agents until it has it).
 /// command is what fixes it, to copy and run there; empty when it is a setting to change by hand.
 public nonisolated struct Protocol_V1_SetupItem: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the

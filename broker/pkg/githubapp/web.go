@@ -60,7 +60,7 @@ func (s *Service) status(w http.ResponseWriter, r *http.Request) {
 	if s.cfg.Configured && s.cfg.Info != nil {
 		info, err := s.cfg.Info(r.Context())
 		if err != nil {
-			http.Error(w, "GitHub did not answer for the App", http.StatusBadGateway)
+			http.Error(w, "GitHub did not answer for the App: "+err.Error(), http.StatusBadGateway)
 			return
 		}
 		out.InstallURL, out.Installations = info.InstallURL, info.Installations
@@ -118,7 +118,7 @@ func (s *Service) begin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		http.Error(w, "could not make the link", http.StatusInternalServerError)
+		http.Error(w, "could not make the link: "+err.Error(), http.StatusInternalServerError)
 		return
 	}
 	reply(w, map[string]string{"url": strings.TrimRight(s.cfg.PublicURL, "/") + NewPath + "?" + url.Values{"state": {state}}.Encode()})

@@ -74,7 +74,7 @@ func (s *Service) Spawn(ctx context.Context, who string, ts *pb.ThreadSpawn) (st
 	}
 	from, err := s.q.GetThread(ctx, ts.FromThread)
 	if err != nil {
-		return "", wire.Errf("not_found", "no such thread")
+		return "", wire.Missing(err, "no such thread")
 	}
 	if goal == "" {
 		return "", bad("say what the new thread should do")
@@ -96,7 +96,7 @@ func (s *Service) Spawn(ctx context.Context, who string, ts *pb.ThreadSpawn) (st
 // named after the goal, and the coordinator hears that you started it.
 func (s *Service) startIn(ctx context.Context, who string, ts *pb.ThreadSpawn, goal string) (string, error) {
 	if _, err := s.q.GetProject(ctx, ts.Project); err != nil {
-		return "", wire.Errf("not_found", "no such project")
+		return "", wire.Missing(err, "no such project")
 	}
 	if goal == "" {
 		return "", bad("say what the new thread should do")

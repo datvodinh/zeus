@@ -7,6 +7,7 @@ import { iconOf } from "../../../components/files/kind.ts";
 import { base, line, trail } from "../../../components/files/words.ts";
 import { useClient } from "../../../hooks/useClient.ts";
 import { openFile } from "../../../lib/fileOpen.ts";
+import { because } from "../../../lib/why.ts";
 import { Entry } from "./Entry.tsx";
 
 export function snippet(l: Pick<FileLine, "snippet" | "ranges">): ReactNode[] {
@@ -37,18 +38,33 @@ export function FileSearch({
 }) {
   const c = useClient();
   const [got, setGot] = useState<FileSearchResult | null>(null);
+  const [err, setErr] = useState("");
   useEffect(() => {
     let live = true;
     const t = setTimeout(() => {
       c.call("filesSearch", { project, query: q, limit: 20 }, "fileSearch")
-        .then((r) => live && setGot(r))
-        .catch(() => live && setGot(null));
+        .then((r) => {
+          if (!live) return;
+          setGot(r);
+          setErr("");
+        })
+        .catch((e: Error) => {
+          if (!live) return;
+          setGot(null);
+          setErr(because("Couldn’t search the files", e));
+        });
     }, 200);
     return () => {
       live = false;
       clearTimeout(t);
     };
   }, [c, project, q]);
+  if (err)
+    return (
+      <p className="t-sub red" role="alert" data-testid="files-search-failed">
+        {err}
+      </p>
+    );
   if (!got) return null;
   const named = artifacts.filter((a) => a.title.toLowerCase().includes(q.toLowerCase()));
   if (!named.length && !got.names.length && !got.lines.length)

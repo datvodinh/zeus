@@ -69,12 +69,18 @@ type downloads struct {
 	hits   atomic.Int32
 	body   []byte
 	status int
+	// asked is what a request for release.json is answered with, by which a trial knows that the broker is there.
+	asked int
 }
 
 func newDownloads(t *testing.T, body []byte) *downloads {
 	t.Helper()
-	d := &downloads{body: body, status: http.StatusOK}
+	d := &downloads{body: body, status: http.StatusOK, asked: http.StatusOK}
 	d.srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/v1/download/release.json" {
+			w.WriteHeader(d.asked)
+			return
+		}
 		d.hits.Add(1)
 		if r.URL.Path != "/v1/download/"+binaryName() {
 			http.NotFound(w, r)

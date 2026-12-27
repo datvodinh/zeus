@@ -100,7 +100,7 @@ func (s *Service) Delete(ctx context.Context, project, p, message string) error 
 func (s *Service) put(ctx context.Context, project string, c store.PutStateChangeParams) error {
 	pr, err := s.q.GetProject(ctx, project)
 	if err != nil {
-		return wire.Errf("not_found", "no such project")
+		return wire.Missing(err, "no such project")
 	}
 	if pr.Repository == "" {
 		return ErrNoRepository

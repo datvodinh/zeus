@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -65,23 +66,16 @@ func TestTrialRollsBackAndNeverRetriesAVersionThatDoesNotTake(t *testing.T) {
 	cases := []struct {
 		name, role  string
 		healthAfter time.Duration
-		cancel      bool
 	}{
-		{"the new version exits", "exit", 30 * time.Second, false},
-		{"the new version never connects", "hang", 300 * time.Millisecond, false},
-		{"the daemon is stopped during the trial", "hang", 30 * time.Second, true},
+		{"the new version exits", "exit", 30 * time.Second},
+		{"the new version never connects", "hang", 300 * time.Millisecond},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			f := newFixture(t, nil)
 			f.u.healthAfter = c.healthAfter
 			rel := f.standIn(t, c.role)
-			tctx, cancel := context.WithCancel(ctx(t))
-			defer cancel()
-			if c.cancel {
-				cancel()
-			}
-			if err := f.u.Trial(tctx, rel); err != nil {
+			if err := f.u.Trial(ctx(t), rel); err != nil {
 				t.Fatalf("Trial = %v, want nil after a rollback", err)
 			}
 			f.selfIsCurrent(t)
@@ -95,6 +89,32 @@ func TestTrialRollsBackAndNeverRetriesAVersionThatDoesNotTake(t *testing.T) {
 			f.u.Offer(ctx(t), f.offer(t, "1.3.0", goodFiles()))
 			if f.taken() {
 				t.Fatal("the version that failed was offered and taken again")
+			}
+		})
+	}
+}
+
+// A trial that ends for a reason outside the new version says nothing of it, so the version may be tried again.
+func TestTrialRollsBackAndMayRetryAVersionThatHadNoChance(t *testing.T) {
+	skipOnWindows(t)
+	for name, spoil := range map[string]func(f *fixture, stop func()){
+		"the daemon is stopped":           func(_ *fixture, stop func()) { stop() },
+		"the broker is away":              func(f *fixture, _ func()) { f.dl.srv.Close() },
+		"a proxy stands before no broker": func(f *fixture, _ func()) { f.dl.asked = http.StatusBadGateway },
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newFixture(t, nil)
+			f.u.healthAfter = time.Second
+			rel := f.standIn(t, "hang")
+			tctx, cancel := context.WithCancel(ctx(t))
+			defer cancel()
+			spoil(f, cancel)
+			if err := f.u.Trial(tctx, rel); err != nil {
+				t.Fatalf("Trial = %v, want nil after a rollback", err)
+			}
+			f.selfIsCurrent(t)
+			if got := refused(f.dir); len(got) != 0 {
+				t.Fatalf("refused = %v, want none", got)
 			}
 		})
 	}

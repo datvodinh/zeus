@@ -85,6 +85,9 @@ type Config struct {
 	DownloadDir string
 	// ReleaseKey is the key daemon releases are signed with: the broker serves and offers only a release it checks.
 	ReleaseKey ed25519.PublicKey
+	// ReleaseURL is where the signed daemons of the broker's own version are, and FetchedDir where it puts them, one
+	// folder for all workspaces; empty when it fetches none (fleet.FetchedDir).
+	ReleaseURL, FetchedDir string
 	// TrustedProxies are the proxies whose X-Forwarded-For names a person's address in the sign-in audit.
 	TrustedProxies []netip.Prefix
 	// UnsignedDownloads serves a downloads folder with no signed release, checked against this broker only.

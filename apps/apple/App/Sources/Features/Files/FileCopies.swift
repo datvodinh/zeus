@@ -58,15 +58,14 @@ final class FileLoad {
         guard let url = FileLink.raw(client.base, project, path, version: version) else { return }
         do {
             let (got, answer) = try await URLSession.shared.data(from: url)
-            let code = (answer as? HTTPURLResponse)?.statusCode ?? 200
-            guard code < 400 else { throw BrokerError(code == 404 ? "It\u{2019}s no longer there." : "The server isn\u{2019}t responding.") }
+            try Answer.check(answer, got)
             if v > 0 { FileCopies.keep(got, at: copy) }
             show(got, path, mime.isEmpty ? answer.mimeType ?? "" : mime, v)
         } catch is CancellationError {
             return
         } catch {
             guard !Task.isCancelled else { return }
-            self.error = (error as? BrokerError)?.message ?? "The server isn\u{2019}t responding."
+            self.error = Fmt.nice(error.localizedDescription)
         }
     }
 

@@ -23,7 +23,7 @@ const nowhere = () => "";
 
 export function RepositoryPicker({ reach, ...p }: RepositoryPickerProps) {
   const known = reach.data as Reachable | undefined;
-  if (!known && reach.error) return <ReposFailed onRetry={reach.reload} />;
+  if (!known && reach.error) return <ReposFailed why={reach.error} onRetry={reach.reload} />;
   if (!known)
     return (
       <div className="bones" role="status" aria-label="Loading repositories" data-testid="repos-loading">

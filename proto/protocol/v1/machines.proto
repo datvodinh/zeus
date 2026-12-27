@@ -304,9 +304,11 @@ message HostFrame {
   string stream = 5;
   // The message itself, in protobuf binary (a Request, Response, Event or StreamEvent, by kind).
   bytes body = 6;
-  // Set on a reply instead of body when the other end refuses or fails: an ErrorInfo code and message.
+  // Set on a reply instead of body when the other end refuses or fails: the whole of an ErrorInfo.
   string error_code = 7;
   string error_message = 8;
+  string error_reason = 9;
+  map<string, int32> error_counts = 10;
 }
 
 // RelayReply is the computer's answer (a Request on the daemon socket). Only the computer that was asked may send it.
@@ -318,6 +320,8 @@ message RelayReply {
   string error_message = 4;
   // The ErrorInfo reason, for a refusal the apps act on (passkey: confirm and send again).
   string error_reason = 5;
+  // The ErrorInfo counts, the numbers behind the refusal.
+  map<string, int32> error_counts = 6;
 }
 
 // The editor: VS Code's own server on one of your computers, shown in the web app through the broker.

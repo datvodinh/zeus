@@ -11,3 +11,4 @@ builds:
       - -s -w
       - -X example.com/app/shared/common.Version={{ .Env.VERSION }}
       - -X example.com/app/shared/common.ReleaseKey={{ .Env.RELEASE_KEY }}
+      - -X example.com/app/shared/common.ReleaseURL={{ .Env.RELEASE_URL }}
