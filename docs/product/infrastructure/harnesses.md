@@ -193,11 +193,20 @@ uses the rows in four places:
 
 Each adapter reports rate-limit samples (`UsageReport`). The meter is named by what the run was on, as its computer
 reports: `<harness>:subscription`, or `<harness>:api_key` when the daemon ran the agent on a key from its own
-environment. The broker keeps spend today and, for each limit the provider reports, how full it is and when it starts
-again (`Usage.windows`: this session and this week). An agent's page shows both limits, and the desk's list of agents
-what is left of them ([apps.md](../apps.md#agents)). Spend and the daily cap (`daily_spend_cap_usd`, default 20) apply
-only to `api_key` runs: over the cap, that agent is not placed on computers whose row says `api_key`. A meter lives
-where the project's records are, so usage of a project held on its computer does not reach the apps' `fleet` stream
+environment. It keeps, for each limit the provider reports, how full it is and when it starts again (`Usage.windows`:
+this session and this week), and for a key what it has cost today. An agent's page shows both limits and that cost, and
+the desk's list of agents what is left of the limits ([apps.md](../apps.md#agents)).
+
+**What a key costs.** Claude Code and the computer-use agent say it at each turn's end (`TurnEnd.cost_usd`), and the
+project side adds that to the key's meter and shows it to the apps at once. The day ends at midnight in the owner's time
+zone (`EndSpendDay`). At the daily cap (`daily_spend_cap_usd`, default 20, 0 for none) that agent is not placed on
+computers whose row says `api_key`, and a thread that waits for it goes on the next day. Claude Code's own number is what
+all turns of its program have cost so far, so the adapter takes the earlier ones off. The daemon kills the program, and
+the next one counts from nothing. Only when it ended in good order, as when its machine was shut down, does the CLI bring
+the old number back with the session, and the next turn counts those turns once more.
+
+A meter lives where the project's records are, and its events reach the apps' `fleet` stream from there. When projects
+on two computers use the same sign-in or key, the apps show the meter that changed last; `usage.list` adds them up
 ([gaps.md](../../engineering/gaps.md)).
 
 **Parallel cap.** A harness takes at most `max_parallel_per_subscription` runs **mid-turn** at once (default 3; an

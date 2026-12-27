@@ -11,37 +11,53 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const addSpend = `-- name: AddSpend :one
+const addSpend = `-- name: AddSpend :exec
 INSERT INTO usage_meters (login, provider, spend_day, spend_today_usd)
-VALUES ($1, $2, current_date, $3::double precision)
+VALUES ($1, $2, $3::date, $4::double precision)
 ON CONFLICT (login) DO UPDATE SET
-  spend_today_usd = CASE WHEN usage_meters.spend_day = current_date THEN usage_meters.spend_today_usd + $3::double precision ELSE $3::double precision END,
-  spend_day = current_date, updated_at = now()
-RETURNING login, provider, utilization, window_name, resets_at, status, spend_day, spend_today_usd, updated_at, windows
+  spend_today_usd = CASE WHEN usage_meters.spend_day = $3::date THEN usage_meters.spend_today_usd + $4::double precision ELSE $4::double precision END,
+  spend_day = $3::date, updated_at = now()
 `
 
 type AddSpendParams struct {
 	Login    string
 	Provider string
+	Today    pgtype.Date
 	Usd      float64
 }
 
-func (q *Queries) AddSpend(ctx context.Context, arg AddSpendParams) (UsageMeter, error) {
-	row := q.db.QueryRow(ctx, addSpend, arg.Login, arg.Provider, arg.Usd)
-	var i UsageMeter
-	err := row.Scan(
-		&i.Login,
-		&i.Provider,
-		&i.Utilization,
-		&i.WindowName,
-		&i.ResetsAt,
-		&i.Status,
-		&i.SpendDay,
-		&i.SpendTodayUsd,
-		&i.UpdatedAt,
-		&i.Windows,
+func (q *Queries) AddSpend(ctx context.Context, arg AddSpendParams) error {
+	_, err := q.db.Exec(ctx, addSpend,
+		arg.Login,
+		arg.Provider,
+		arg.Today,
+		arg.Usd,
 	)
-	return i, err
+	return err
+}
+
+const endSpendDay = `-- name: EndSpendDay :many
+UPDATE usage_meters SET spend_today_usd = 0, spend_day = NULL, updated_at = now() WHERE spend_day <> $1::date RETURNING login
+`
+
+func (q *Queries) EndSpendDay(ctx context.Context, today pgtype.Date) ([]string, error) {
+	rows, err := q.db.Query(ctx, endSpendDay, today)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var login string
+		if err := rows.Scan(&login); err != nil {
+			return nil, err
+		}
+		items = append(items, login)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const getUsage = `-- name: GetUsage :one

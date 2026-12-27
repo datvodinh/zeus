@@ -251,17 +251,20 @@ func (f *fake) tool(name string, input map[string]any) {
 func (f *fake) aborted(start time.Time) {
 	f.emit(map[string]any{
 		"type": "result", "subtype": "error_during_execution", "is_error": true, "terminal_reason": "aborted_tools", "stop_reason": "tool_use",
-		"duration_ms": time.Since(start).Milliseconds(), "total_cost_usd": 0.01, "session_id": f.session,
+		"duration_ms": time.Since(start).Milliseconds(), "total_cost_usd": f.cost(), "session_id": f.session,
 		"errors": []string{"[ede_diagnostic] result_type=user last_content_type=n/a stop_reason=tool_use"},
 		"usage":  map[string]any{"input_tokens": 10, "output_tokens": 20},
 	})
 }
 
+// cost is a cent for each turn of this program so far: the real CLI says no turn's own cost either.
+func (f *fake) cost() float64 { return float64(f.turn) / 100 }
+
 func (f *fake) result(start time.Time, isErr bool, msg string) { f.ends(start, isErr, msg, 20) }
 
 func (f *fake) ends(start time.Time, isErr bool, msg string, tokens int) {
 	r := map[string]any{
-		"type": "result", "subtype": "success", "is_error": isErr, "duration_ms": time.Since(start).Milliseconds(), "total_cost_usd": 0.01,
+		"type": "result", "subtype": "success", "is_error": isErr, "duration_ms": time.Since(start).Milliseconds(), "total_cost_usd": f.cost(),
 		"session_id": f.session, "terminal_reason": "completed", "result": msg, "usage": map[string]any{"input_tokens": 10, "output_tokens": tokens},
 	}
 	if isErr {

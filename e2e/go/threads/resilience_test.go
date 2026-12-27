@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -315,10 +316,9 @@ const workerOwn = `{"rules":[
  {"match":["start: chat"],"steps":[{"usage":0.2},{"text":"First turn done."}]}
 ]}`
 
-// Claude Code runs on the computer's own sign-in, in the computer's own config folder: the daemon brings no token
-// and no folder of its own, and a thread resumes its session there. A computer whose owner set ANTHROPIC_API_KEY in
-// the daemon's environment runs on that key, which the CLI reads from the environment itself, and its usage counts
-// on the key's meter. Nothing of either is stored by the broker.
+// Claude Code runs on the computer's own sign-in, in that computer's own config folder, and a thread resumes its session
+// there. Where the owner set ANTHROPIC_API_KEY in the daemon's environment it runs on that key, and the apps show what
+// each turn adds to its cost. Nothing of either is stored by the broker.
 func TestMachineClaudeSignIn(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
@@ -378,10 +378,17 @@ func TestMachineClaudeSignIn(t *testing.T) {
 	if len(st) != 1 || st[0]["has_api_key"] != true || st[0]["api_key_hash"] != hex.EncodeToString(sum[:4]) || st[0]["has_oauth"] != false || st[0]["config_dir"] != keyed {
 		t.Fatalf("on the key from the daemon's environment: %v", st)
 	}
-	app.Wait("fleet", 10*time.Second, "usage on the key", func(ev *pb.StreamEvent) bool {
-		u := ev.GetUsage()
-		return u != nil && u.Usage.Login == "claude-code:api_key"
-	})
+	hasCost := func(usd float64) {
+		t.Helper()
+		app.Wait("fleet", 10*time.Second, fmt.Sprintf("the key has cost %v dollars", usd), func(ev *pb.StreamEvent) bool {
+			u := ev.GetUsage().GetUsage()
+			return u.GetLogin() == "claude-code:api_key" && math.Abs(u.SpendTodayUsd-usd) < 0.001
+		})
+	}
+	hasCost(0.01)
+	app.Do(&pb.Request_ThreadSend{ThreadSend: &pb.ThreadSend{Thread: th2.Id, Text: "one more thing"}})
+	kit.WaitFinished(t, app, th2.Id, 2)
+	hasCost(0.02)
 	// The key never leaves the computer: no credential, no event, no log of the broker's holds it.
 	if creds := app.Do(&pb.Request_CredentialList{CredentialList: &pb.CredentialList{}}).GetCredentials(); len(creds.GetCredentials()) != 0 {
 		t.Fatalf("credentials %v", creds)

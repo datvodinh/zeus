@@ -131,7 +131,7 @@ func (s *Hub) follow(ctx context.Context, r store.Run, evs []*pb.StreamEvent) (t
 		case *pb.StreamEvent_TurnEnd:
 			ended = true
 			if b.TurnEnd.CostUsd > 0 && s.runOn(ctx, r) == "api_key" {
-				_, _ = s.q.AddSpend(ctx, store.AddSpendParams{Login: r.Harness + ":api_key", Provider: ProviderOf(r.Harness, t.Model), Usd: b.TurnEnd.CostUsd})
+				s.addSpend(ctx, r.Harness, t.Model, b.TurnEnd.CostUsd)
 			}
 		case *pb.StreamEvent_SessionState:
 			if b.SessionState.State == "running" && t.State == "needs_you" {

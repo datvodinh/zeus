@@ -380,6 +380,25 @@ func TestAThreadGoesOnAfterALimitAlsoWhenTheProjectsSideIsStartedMeanwhile(t *te
 	}
 }
 
+// Bug: a thread whose agent runs on a key waited for good once the key had cost its daily limit.
+func TestAThreadGoesOnWhenTheDayOfItsKeyIsOver(t *testing.T) {
+	w := sidetest.New(t)
+	w.Project(t, "p1", "One")
+	w.Worker(t, "m1", "m1")
+	exec(t, w, `UPDATE machines SET facts = facts || '{"signIns": [{"harness": "claude-code", "state": "yes", "kind": "api_key"}]}'`)
+	exec(t, w, `INSERT INTO threads (id, project_id, title, goal, state, reason, harness) VALUES ('th', 'p1', 'T', 'g', 'paused', 'No agent login has room right now', 'claude-code')`)
+	exec(t, w, `INSERT INTO usage_meters (login, provider, spend_day, spend_today_usd) VALUES ('claude-code:api_key', 'anthropic', now() AT TIME ZONE 'UTC' - interval '1 day', 20)`)
+	side.StraysNow(w.Side)
+	w.Side.Tick(t.Context())
+	deadline := time.Now().Add(10 * time.Second)
+	for count(t, w, `SELECT count(*) FROM runs WHERE thread_id = 'th'`) == 0 {
+		if time.Now().After(deadline) {
+			t.Fatal("the thread still waits")
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+}
+
 func TestProjectDeleteTakesOnlyAnArchivedProjectAndSaysItWasRemoved(t *testing.T) {
 	w := sidetest.New(t)
 	w.Project(t, "p1", "One")
