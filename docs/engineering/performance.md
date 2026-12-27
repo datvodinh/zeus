@@ -316,7 +316,16 @@ For the next measurement:
 ### The columns follow the edge you drag (2026-12-27)
 
 A step of the sidebar's edge or of the pane's gives every page beside it a new width. On the MacBook of the section
-above one step took 24 to 41 ms with a long chat and a thread open, the main thread busy all the time.
+above one step took 24 to 41 ms with a long chat and a thread open, the main thread busy all the time. This is what the
+display showed, counted as above without a recording of the screen, while the edge went back and forth by 2 points a step,
+120 steps a second:
+
+| Pictures a second | 1.31.0 | Now | Claude's desktop app |
+| --- | --- | --- | --- |
+| The sidebar's edge | 58 | 118 | 77 to 83 |
+| The same with a thread beside the chat | 19 | 79 | 52 to 55 |
+| The pane's edge | 30 | 74 | 68 |
+| A column opens or closes | 56 to 75 | 93 to 115 | It is there at once |
 
 What a step had cost, the largest first:
 
