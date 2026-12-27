@@ -25,7 +25,7 @@
             }
             let names: [(Notification.Name, String)] = [
                 (NSWindow.didBecomeKeyNotification, "key"), (NSWindow.didBecomeMainNotification, "main"),
-                (NSWindow.didChangeOcclusionStateNotification, "seen or not"), (NSWindow.didResizeNotification, "resized"),
+                (NSWindow.didChangeOcclusionStateNotification, "seen or not"), (NSWindow.didResizeNotification, "resized")
             ]
             for (name, word) in names {
                 NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { _ in
@@ -49,7 +49,8 @@
             guard Edges.shared.moves, marks < 300, (40..<43).contains(Edges.shared.count % 100) else { return }
             marks += 1
             let name = String(describing: type(of: view)).prefix(60)
-            MacTrial.line(String(format: "M %.1f ", MacTrial.now) + "\(name) \(UInt(bitPattern: ObjectIdentifier(view).hashValue) % 9973) by " + stack(3, 26).joined(separator: " < "))
+            MacTrial.line(
+                String(format: "M %.1f ", MacTrial.now) + "\(name) \(UInt(bitPattern: ObjectIdentifier(view).hashValue) % 9973) by " + stack(3, 26).joined(separator: " < "))
         }
 
         static func geometry(_ word: String, _ now: FeedGeometry, holds: Bool) {
@@ -62,7 +63,7 @@
 
         static func says(_ what: String) { MacTrial.line(String(format: "K %.1f ", MacTrial.now) + what) }
 
-        fileprivate static func stack(_ from: Int, _ most: Int) -> [String] {
+        static func stack(_ from: Int, _ most: Int) -> [String] {
             Thread.callStackSymbols.dropFirst(from).prefix(most).map { line in
                 line.split(separator: " ", maxSplits: 3, omittingEmptySubsequences: true).last.map(String.init) ?? line
             }

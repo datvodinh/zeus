@@ -18,6 +18,7 @@
 
         static func starts() {
             Hush.shared.starts()
+            MacFocus.starts()
             guard logs else { return }
             print("ZEUS_TRIAL log: \(file("zeus-trial.log").path)")
             try? "".write(to: file("zeus-trial.log"), atomically: true, encoding: .utf8)
