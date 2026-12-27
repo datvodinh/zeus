@@ -1,7 +1,10 @@
 // A phone's pages (below 700 px): Projects, answering in the Inbox, a swipe that deletes, New Project's code page.
 // What the tab bar and the overview hold is in navigation/tabs.phone.spec.ts.
+import { MOVES } from "../support/pictures.ts";
 import { coordinator, worker } from "../support/scenarios.ts";
 import { expect, startThread, test } from "../support/stack.ts";
+
+test.use(MOVES);
 
 test("Projects shows each project's last news, its Glass at work while a thread runs, and opens the chat", async ({
   app,

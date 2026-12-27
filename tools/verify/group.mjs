@@ -4,7 +4,7 @@
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 export const DATABASE = join(dirname(fileURLToPath(import.meta.url)), "database.sh");
@@ -37,43 +37,54 @@ export function drove(dir) {
   return [...ops].toSorted(byText);
 }
 
-function run(program, args, env = {}) {
-  const r = spawnSync(program, args, { stdio: "inherit", env: { ...process.env, ...env } });
+function run(program, args, env = {}, cwd = ".") {
+  const r = spawnSync(program, args, { cwd, stdio: "inherit", env: { ...process.env, ...env } });
   return r.status ?? 1;
 }
 
-function goArgs({ name, part, of }, tag) {
+function goTest({ name, part, of }, tag, dir) {
   const tags = tag ? ["-tags", tag] : [];
+  if (of > 1) return partOf(name, part, of, tags, dir);
   const packages = name === "all" ? taggedPackages(".", tag).map((p) => `./${p}`) : [`./${name}`];
   if (packages.length === 0) throw new Error(`no package here has a test for ${tag}`);
-  const args = ["test", "-count=1", "-timeout", "20m", "-p", "2", ...tags];
-  if (of === 1) return [...args, ...packages];
-  const list = spawnSync("go", ["test", ...tags, "-list", ".", ...packages], { encoding: "utf8" });
+  return ["go", ["test", "-count=1", "-timeout", "20m", "-p", "2", ...tags, ...packages]];
+}
+
+// The parts of a package run one program, which the first of them builds: `go test` would link it for each part twice,
+// to list its tests and to run them.
+function partOf(name, part, of, tags, dir) {
+  const program = join(process.env.E2E_BIN_DIR ?? dir, `${basename(process.cwd())}-${name}.test`);
+  const build = '[ -e "$0" ] || { go test -c -o "$0.new" "$@" && mv "$0.new" "$0"; }';
+  if (run("flock", [`${program}.lock`, "sh", "-c", build, program, ...tags, `./${name}`]) !== 0)
+    throw new Error(`${name}: its tests do not build`);
+  const list = spawnSync(program, ["-test.list", "."], { cwd: name, encoding: "utf8" });
   if (list.status !== 0) throw new Error(list.stdout + list.stderr);
   const tests = slice(
     list.stdout.split("\n").filter((l) => /^(Test|Fuzz|Example)/.test(l)),
     part,
     of,
   );
-  return [...args, "-run", `^(${tests.join("|")})$`, ...packages];
+  const only = `-test.run=^(${tests.join("|")})$`;
+  return [program, ["-test.paniconexit0", "-test.count=1", "-test.timeout=20m", only], name];
 }
 
 function main([kind, tag]) {
   const group = parse(process.env.MISE_TASK_NAME);
   if (run(DATABASE, []) !== 0) return 1;
   const cover = mkdtempSync(join(tmpdir(), "e2e-openapi-"));
+  const programs = mkdtempSync(join(tmpdir(), "e2e-tests-"));
   try {
     const { part, of } = group;
     const web = ["--trace", "off", "--workers=2", `--shard=${part}/${of}`, `--output=test-results/${part}`];
-    const [program, args] =
+    const [program, args, cwd] =
       kind === "web"
         ? ["pnpm", ["--filter", "e2e-web", "exec", "playwright", "test", ...web]]
-        : ["go", goArgs(group, tag)];
-    const code = run(program, args, { E2E_OPENAPI_COVER: cover });
+        : goTest(group, tag, programs);
+    const code = run(program, args, { E2E_OPENAPI_COVER: cover }, cwd);
     if (code === 0 && drove(cover).length > 0) console.log(DROVE + drove(cover).join(" "));
     return code;
   } finally {
-    rmSync(cover, { recursive: true, force: true });
+    for (const dir of [cover, programs]) rmSync(dir, { recursive: true, force: true });
   }
 }
 

@@ -1,5 +1,8 @@
+import { MOVES } from "../../support/pictures.ts";
 import { coordinator, worker } from "../../support/scenarios.ts";
 import { expect, startThread, test } from "../../support/stack.ts";
+
+test.use(MOVES);
 
 test("phone: a thread opens on your own message; the box keeps your draft when you leave and come back", async ({
   app,

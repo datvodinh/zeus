@@ -75,7 +75,12 @@ suite. The groups of a suite run side by side:
 - **One suite at a time on a computer**, whichever worktree starts it (`~/.cache/app-verify-e2e.lock`).
 - **The database is in memory** (`database` in `e2e/compose.yaml`, on 54330): a day of tests had written hundreds of
   gigabytes to the disk. A run first drops databases older than two hours, which tests that were killed left there.
-- **The programs are built once a run**, and each group links them (`E2E_BIN_DIR`, `e2e/go/stack/programs.go`).
+- **A test's database is a copy** of one with every migration applied, which the first test of a run makes
+  (`shared/db/dbtest/ready.go`). A few tests start from an empty one, to have the migrations run by what ships.
+- **The programs are built once a run**, and each group links them (`E2E_BIN_DIR`, `e2e/go/stack/programs.go`). So is
+  the test program of a package in parts (`tools/verify/group.mjs`).
+- **Browser tests run with reduced motion**, because drawing what moves was 40% of the browsers' work. A file whose
+  tests look at how something moves, scrolls or is dragged says `test.use(MOVES)` (`apps/pwa/e2e/support/pictures.ts`).
 - **A second try**: other work can stall a test, so when at most three groups failed, those run once more, one at a time, and
   pass when they pass then. The run names their tests. In the web suite Playwright tries a test again itself
   (`retries`). One that shows up there again and again is a bug to fix.

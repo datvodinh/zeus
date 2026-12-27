@@ -36,6 +36,8 @@ export default defineConfig({
     // Settings > Appearance defaults to System: the tests and pictures run on a dark computer unless one says otherwise.
     colorScheme: "dark",
     launchOptions: { executablePath: chromium() },
+    // Drawing what moves was 40% of the browsers' work. A test about movement asks for it: MOVES in support/pictures.ts.
+    contextOptions: { reducedMotion: "reduce" },
     trace: "off",
   },
   projects: [

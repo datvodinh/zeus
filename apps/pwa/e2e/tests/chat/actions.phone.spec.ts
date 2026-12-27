@@ -1,8 +1,11 @@
 // Message actions at phone width: a hold dims the page except the message and opens its menu beside it; Reply puts its
 // line over the box. With SHOTS=<dir> it saves pictures.
 import type { Page } from "@playwright/test";
+import { MOVES } from "../../support/pictures.ts";
 import { expect, test } from "../../support/stack.ts";
 import { hold } from "../../support/touch.ts";
+
+test.use(MOVES);
 
 const shot = async (app: Page, name: string) => {
   if (!process.env.SHOTS) return;

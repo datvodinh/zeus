@@ -1,8 +1,11 @@
 // Comments at phone width (docs/product/artifacts.md, Comments): a held slide opens its comments in a sheet, the
 // answer and the new version come back to its pin, and the title lists the versions.
 import { coordinator, worker } from "../../support/kinds.ts";
+import { MOVES } from "../../support/pictures.ts";
 import { expect, startThread, test } from "../../support/stack.ts";
 import { hold } from "../../support/touch.ts";
+
+test.use(MOVES);
 
 test("a slide's comment sheet: the answer and the new version come back to its pin", async ({
   app,

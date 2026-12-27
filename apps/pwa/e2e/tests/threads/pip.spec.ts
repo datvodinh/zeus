@@ -1,5 +1,8 @@
+import { MOVES } from "../../support/pictures.ts";
 import { coordinator, screenWorker } from "../../support/scenarios.ts";
 import { expect, startThread, test } from "../../support/stack.ts";
+
+test.use(MOVES);
 
 test("leaving a screen an agent works on floats it; a drag settles it in a corner; a click opens the thread", async ({
   app,
