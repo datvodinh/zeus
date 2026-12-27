@@ -21,11 +21,19 @@ struct AgentsHere: View {
                 }
                 .accessibilityIdentifier("signin-\(harness)")
             }
-            ForEach(m.keptOff(info), id: \.self) { harness in
-                AgentRow(harness: harness, line: "Not used here", action: { Task { await model.run(m.allowing(harness)) } }) {
-                    ActWords("Use Here")
+            let others = m.keptOff(info)
+            if !others.isEmpty {
+                Menu {
+                    ForEach(others, id: \.self) { harness in
+                        Button(Fmt.harness(harness)) { Task { await model.run(m.allowing(harness)) } }.accessibilityIdentifier("allow-\(harness)")
+                    }
+                } label: {
+                    Cell("Add an Agent")
                 }
-                .accessibilityIdentifier("allow-\(harness)")
+                .menuStyle(.button)
+                .buttonStyle(.row)
+                .menuIndicator(.hidden)
+                .accessibilityIdentifier("add-agent")
             }
         }
         .sheet(item: $signing) { SignInSheet(harness: $0.id, machine: m.id) }

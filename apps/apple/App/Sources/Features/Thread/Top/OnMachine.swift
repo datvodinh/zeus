@@ -46,7 +46,8 @@ struct OnMachine: View {
                         .accessibilityIdentifier("open-thread-machine")
                     } label: {
                         Image(systemName: "desktopcomputer")
-                            .overlay(alignment: .topTrailing) { dot(online).offset(x: 5, y: -4) }
+                            .font(.system(size: 14, weight: .semibold))
+                            .overlay(alignment: .topTrailing) { dot(online).offset(x: 4, y: -4) }
                     }
                     .menuIndicator(.hidden)
                 }

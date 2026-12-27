@@ -19,7 +19,7 @@ struct NetworkRows: View {
             .region("blocked-hosts")
             Rows {
                 ToggleCell(
-                    "Block all other websites", sub: "Except models, code and packages",
+                    "Block every website", sub: "Except models, code and packages",
                     isOn: Binding(get: { s.network.onlyListedHosts }, set: { v in model.changeSettings { $0.network.onlyListedHosts = v } }),
                     id: "only-listed-hosts")
             }

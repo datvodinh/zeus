@@ -89,7 +89,7 @@ struct ThreadScreen: View {
             name: tv.thread?.title ?? "", look: Kit.wide && inbox == nil ? nil : model.look(tv.thread?.project ?? ""), extra: tv.step?.short ?? "",
             says: Kit.wide && inbox == nil ? tv.status(asks: tv.items.openQuestions.first != nil) : "",
             id: "thread-capsule", action: opens ? { press(tv) } : nil, back: inbox?.back, feeds: true,
-            width: inbox == nil ? min(480, max(120, wide - 176)) : nil, aside: inbox == nil && !tv.runs.isEmpty ? OnMachine.room + 2 * BarLine.gap : 0)
+            width: inbox == nil ? min(480, max(120, wide - 172)) : nil, aside: inbox == nil && !tv.runs.isEmpty ? OnMachine.room + 2 * BarLine.gap : 0)
     }
 
     @ViewBuilder private func line(_ tv: ThreadView) -> some View {
