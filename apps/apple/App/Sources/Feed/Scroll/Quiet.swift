@@ -22,5 +22,11 @@ final class Quiet {
 struct Quieted: ViewModifier {
     let quiet: Quiet
 
-    func body(content: Content) -> some View { content.allowsHitTesting(!quiet.on && !Edges.shared.moves) }
+    func body(content: Content) -> some View {
+        #if os(macOS)
+            content.allowsHitTesting(!quiet.on && !Edges.shared.moves && !Hush.shared.on)
+        #else
+            content.allowsHitTesting(!quiet.on && !Edges.shared.moves)
+        #endif
+    }
 }

@@ -121,6 +121,7 @@ struct ThreadPage: View {
     var inbox: InInbox?
 
     var body: some View {
+        let _ = noted("thread-page")
         let tv = client.thread(id)
         let t = tv.thread
         let front = tv.items.openQuestions.first

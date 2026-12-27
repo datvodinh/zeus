@@ -17,6 +17,7 @@
         @State private var arrived = true
 
         var body: some View {
+            let _ = noted("columns")
             NavigationSplitView(columnVisibility: Binding(get: { nav.sideShown ? .all : .detailOnly }, set: { nav.showSide($0 != .detailOnly) })) {
                 DeskSidebar()
                     .steady()
@@ -44,6 +45,7 @@
         let side: Side
 
         var body: some View {
+            let _ = noted("seam")
             let at = side.width
             ZStack(alignment: .leading) {
                 Theme.bg.frame(width: 2).padding(.leading, at - 1)
@@ -63,6 +65,7 @@
         let side: Side
 
         var body: some View {
+            let _ = noted("page-and-pane")
             Beside(sidebar: nav.sideShown) {
                 DeskMain().steady().environment(\.barHost, .column).modifier(NotFound())
                 MacPane(width: width, side: side)
@@ -122,6 +125,7 @@
         let side: Side
 
         var body: some View {
+            let _ = noted("mac-pane")
             let shown = nav.paneShown
             ZStack {
                 if shown || leaves {

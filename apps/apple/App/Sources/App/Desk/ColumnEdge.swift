@@ -10,12 +10,15 @@ final class Edges {
     static let shared = Edges()
 
     private(set) var moves = false
+    /// Trial only.
+    @ObservationIgnored private(set) var count = 0
     /// The column whose edge it is: the sidebar or the pane.
     @ObservationIgnored private(set) var column = HorizontalEdge.trailing
     @ObservationIgnored private var until = Date.distantPast
 
     func steps(_ column: HorizontalEdge) {
         self.column = column
+        count += 1
         until = Date().addingTimeInterval(0.15)
         guard !moves else { return }
         moves = true

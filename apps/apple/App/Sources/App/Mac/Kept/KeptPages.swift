@@ -31,7 +31,8 @@
             init(_ page: Page, on day: Date) {
                 self.page = page
                 self.day = day
-                host = NSHostingView(rootView: page)
+                host = PageHost(rootView: page)
+                MacReads.listens(to: host, as: Page.covers ? "chat" : "thread")
                 host.sizingOptions = []
                 host.safeAreaRegions = []
             }
@@ -46,6 +47,8 @@
         private var all: [String: One] = [:]
 
         func shows(_ next: Page, in room: Room, from: CGFloat) {
+            noted("kept-shows")
+            MacLaunch.says("shows \(next.id), room \(room.bounds.size), top \(next.around.top) bottom \(next.around.bottom), \(next.around.phase)")
             let (old, today) = (room.front, Calendar.current.startOfDay(for: Date()))
             (room.widest, room.isPane) = (Page.widest, !Page.covers)
             last.forgets { all[$0]?.page.around.client !== next.around.client || all[$0]?.day != today }
@@ -78,6 +81,12 @@
 
         /// It takes its place under the one that was there, which fades away over it.
         private func opens(_ host: NSView, under old: NSView?, in room: Room, from: CGFloat) {
+            if without("first"), !room.bounds.isEmpty {
+                let began = MacTrial.now
+                host.frame = room.bounds
+                host.layoutSubtreeIfNeeded()
+                MacLaunch.says(String(format: "a new page laid out before the window, took %.1f ms", MacTrial.now - began))
+            }
             guard let old, Page.covers, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
                 room.stands(host, .above)
                 tidies(room)
@@ -123,7 +132,7 @@
         private var resting: Task<Void, Never>?
         /// How many steps an edge has made, and whether the page waits for the next one.
         private var steps = 0
-        private var waits: Bool { steps > 0 && steps.isMultiple(of: 2) == isPane }
+        private var waits: Bool { !without("both") && steps > 0 && steps.isMultiple(of: 2) == isPane }
 
         override var isFlipped: Bool { true }
 
@@ -132,12 +141,26 @@
             return front?.hitTest(convert(point, from: superview))
         }
 
-        override func accessibilityChildren() -> [Any]? { front.map { NSAccessibility.unignoredChildren(from: [$0]) } }
+        override func accessibilityChildren() -> [Any]? {
+            MacLaunch.asked("the room")
+            return front.map { NSAccessibility.unignoredChildren(from: [$0]) }
+        }
+
+        override func accessibilityHitTest(_ point: NSPoint) -> Any? {
+            MacLaunch.asked("the room at a point")
+            return super.accessibilityHitTest(point)
+        }
 
         override func setFrameSize(_ size: NSSize) {
             if size.width != frame.width { steps = Edges.shared.moves && isFast ? steps + 1 : 0 }
             super.setFrameSize(size)
+            MacLaunch.says("\(widest < .infinity ? "chat" : "thread") room \(size)")
             for view in subviews { view.frame = place(of: view) }
+            if without("early"), window == nil, !bounds.isEmpty {
+                let began = MacTrial.now
+                front?.layoutSubtreeIfNeeded()
+                MacLaunch.says(String(format: "laid out before the window, took %.1f ms", MacTrial.now - began))
+            }
         }
 
         /// Faster than the eye tells a step of the words from one of the edge.
@@ -147,7 +170,7 @@
         /// step of an edge, the chat and the thread in turns. All of them are laid out once more when that is over.
         private func place(of page: NSView) -> NSRect {
             let wide = page.frame.width
-            let moves = min(wide, bounds.width) >= widest
+            let moves = min(wide, bounds.width) >= widest && !without("thaws")
             guard wide > 0, wide != bounds.width, moves || waits && max(wide, bounds.width) < widest else { return bounds }
             clipsToBounds = true
             resting?.cancel()
