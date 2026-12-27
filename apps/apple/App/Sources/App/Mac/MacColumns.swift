@@ -31,6 +31,7 @@
                 if #available(macOS 27, *) { Seam(side: side).opacity(nav.sideShown && arrived ? 1 : 0) }
             }
             .overlay(alignment: .top) { DeskTools(edge: side) }
+            .modifier(MovesDown(edge: side))
             .task(id: nav.sideShown) {
                 if nav.sideShown, !arrived { try? await Task.sleep(for: .milliseconds(400)) }
                 if !Task.isCancelled { withAnimation(.fade) { arrived = nav.sideShown } }
@@ -40,19 +41,10 @@
     }
 
     /// In full screen macOS lays the toolbar over the page as a window of its own, which would keep every press on the bars.
-    /// So it comes only for a pointer at the top edge, and the room it leaves is kept here.
+    /// So it comes only for a pointer at the top edge. The bars have their room without it: a chat whose room changed for a
+    /// moment as the toolbar went did not stand at its end after that.
     private struct BarRoom: ViewModifier {
-        @State private var missing: CGFloat = 0
-
-        func body(content: Content) -> some View {
-            content
-                .safeAreaPadding(.top, missing)
-                .onGeometryChange(for: CGFloat.self) {
-                    max(0, DeskTools.high - $0.safeAreaInsets.top)
-                } action: {
-                    missing = $0
-                }
-        }
+        func body(content: Content) -> some View { content.safeAreaPadding(.top, DeskTools.high).ignoresSafeArea(.container, edges: .top) }
     }
 
     private struct Seam: View {
