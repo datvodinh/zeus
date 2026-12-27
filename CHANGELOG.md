@@ -5,6 +5,30 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.32.2 (2026-12-27)
+
+### Everywhere
+
+- The dictation button and Send no longer touch while you dictate.
+- A press on an archived project opens what you can do with it.
+- With the daily API key limit on None, an agent that uses a key keeps working. It stopped after its first run of the day.
+- "API key today" shows what a key has cost as soon as a turn is over. Before, it was behind or missing until the agent next reported its limits.
+- The amount is right for Claude Code. Each of its turns counted the earlier turns again, so a busy key seemed to cost several times as much and reached its daily limit too early.
+- "API key today" starts again at $0 at midnight in your time zone. Before, yesterday's amount stayed, and an agent whose key had reached its daily limit could stay out for good.
+- What a project's coordinator does on an API key counts in "API key today", and it keeps to your daily limit for keys. Once the limit is reached the next agent in your order answers, and the chat says why. When there is no other agent, the chat says that too.
+- When projects on two of your machines use the same API key, "API key today" shows what both have spent, and your daily limit is for both together. Before, you saw the part of one machine only, and each machine had the whole limit for itself.
+- A thread that waits for the daily limit goes on as soon as you raise it, and the agent's page shows the new limit at once.
+- A large pull request shows its first files at once, and the others as they come. Its page stayed on gray bars until it
+  had all of them, about a second for every 50 files.
+- The page of a pull request says so when it cannot load the changes, with the reason and Try Again. It could stay on its
+  gray bars.
+
+### iPhone, iPad and Mac
+
+- The small live picture under a thread in the list opens the thread.
+- An open pull request is up to date again: its checks, new commits and the merge show at once. Since 1.32.0 it stayed as
+  it was when you opened it.
+
 ## 1.32.1 (2026-12-27)
 
 ### Everywhere
