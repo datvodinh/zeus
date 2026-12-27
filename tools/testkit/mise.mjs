@@ -19,7 +19,7 @@ if (kind === "cache") {
 }
 if (args[0] === "--dry-run") {
   for (const task of args.slice(2).filter((a) => a !== ":::"))
-    console.log(JSON.stringify({ task, cache_key: task === process.env.KNOWN ? "known" : "new" }));
+    console.log(JSON.stringify({ task, cache_key: (process.env.KNOWN ?? "").split(" ").includes(task) ? "known" : "new" }));
   process.exit(0);
 }
 const at = args.indexOf("--report-file") + 1;

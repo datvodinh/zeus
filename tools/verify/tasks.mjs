@@ -59,9 +59,9 @@ export function runTasks(root, names, { jobs, log, cache, env = {}, lock }) {
 // Which of the tasks passed for the files as they are, and which would run. A task that is never remembered would.
 // A key of a dry run holds for every worktree, but not for a task with `depends`: mise knows those only in the
 // folder they passed in, so in another one they may be said to run and are then skipped.
-export function passedBefore(root, names) {
+export function passedBefore(root, names, cache) {
   if (names.length === 0) return { before: [], open: [] };
-  const env = taskEnv(root);
+  const env = taskEnv(root, cache);
   const ask = (args) => spawnSync("mise", args, { cwd: root, env, encoding: "utf8", maxBuffer: 1 << 28 });
   const dry = ask(["run", "--dry-run", "--task-cache-explain-json", ...several(names)]);
   if (dry.status !== 0) throw new Error(dry.stderr);
