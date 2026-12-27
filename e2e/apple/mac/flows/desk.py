@@ -3,7 +3,8 @@ opens over them. A popover's own window takes no press, so each one ends its ses
 
 import time
 
-from app import boards
+from app import App, boards
+from tool import board, look, note
 
 
 def billing(app):
@@ -26,6 +27,19 @@ def desk(broker):
     run(broker, (("newProject", new_project),))
     run(broker, (("newSchedule", new_schedule),))
     run(broker, (("details", details),), E2E_THREAD_DETAILS="1")
+    if look[0] == "dark":
+        board("again", lambda: again(broker))
+
+
+def again(broker):
+    """The next start opens the project you were in, though it is not the first of the list."""
+    with App(broker) as app:
+        name = app.see("project-row", 60)[-1]["name"].split(",")[0]
+        app.click("project-row", name)
+        time.sleep(3)
+    with App(broker, E2E_KEEP_CACHE="1") as app:
+        opened = lambda: [m["name"] for m in app.matches("project-name-capsule") if name in (m.get("name") or "")]
+        note(f"again: a new start opened {app.wait('the project of before', 20, opened)[0]}")
 
 
 def overview(app):

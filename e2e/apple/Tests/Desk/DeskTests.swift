@@ -110,6 +110,50 @@ final class DeskTests: AppCase {
             XCTAssertTrue(el("side-inbox").isHittable, "closing the pane brings the sidebar back")
         }
 
+        /// The columns follow a finger on their edge. The next start opens the project you were in, though it is not the first
+        /// of the list, with the columns as wide as you left them.
+        func testTheWindowComesBackAsYouLeftIt() async throws {
+            try XCTSkipUnless(wide)
+            landscape()
+            let names = ["Billing web", "Docs site"]
+            for name in names {
+                _ = try await broker.project(name)
+                try await broker.coordinator(Scenarios.silent)
+            }
+            try await launch()
+            for name in names { see(projectRow(name)) }
+            let lower = names.max { projectRow($0).frame.minY < projectRow($1).frame.minY } ?? ""
+            openChat(lower)
+            tap("open-threads")
+            see(el("pane"))
+            let (side, pane) = (el("sidebar").frame, el("pane").frame)
+
+            drag(edge: side.maxX, by: 50)
+            try await eventually("the sidebar is 50 wider than \(side.width)") { abs(self.el("sidebar").frame.width - side.width - 50) < 8 }
+            drag(edge: pane.minX, by: -50)
+            try await eventually("the pane is 50 wider than \(pane.width)") { abs(self.el("pane").frame.width - pane.width - 50) < 8 }
+            let left = (el("sidebar").frame.width, el("pane").frame.width)
+
+            app.terminate()
+            try await launch(keepCache: true)
+            try await eventually("the app opens \(lower)", 20) { self.el("project-name-capsule").label.hasPrefix(lower) }
+            if !el("pane").waitForExistence(timeout: 2) { tap("open-threads") }
+            see(el("pane"))
+            XCTAssertEqual(el("sidebar").frame.width, left.0, accuracy: 1, "the sidebar did not keep its width")
+            XCTAssertEqual(el("pane").frame.width, left.1, accuracy: 1, "the pane did not keep its width")
+
+            at(edge: el("pane").frame.minX).doubleTap()
+            try await eventually("two taps give the pane its own width") { abs(self.el("pane").frame.width - pane.width) < 1 }
+        }
+
+        private func at(edge x: CGFloat) -> XCUICoordinate {
+            app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: app.frame.height * 0.6))
+        }
+
+        private func drag(edge x: CGFloat, by way: CGFloat) {
+            at(edge: x).press(forDuration: 0.05, thenDragTo: at(edge: x + way), withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
+
         func testALongChatNeverJumpsOnTheWayUp() async throws {
             try XCTSkipUnless(wide)
             executionTimeAllowance = 300

@@ -119,9 +119,10 @@ and shrinks.
 
 ### The iPad
 
-The Mac's columns at a finger's sizes: a sidebar of 288, a pane of 400 (520 for a document, from 360), a toolbar of 60
-and buttons of 44. Faces are 32 in the sidebar and 34 in the title. There is no key hint and nothing under a pointer.
-Settings is a sheet, and the sidebar tucks away under 1100.
+The Mac's columns at a finger's sizes: a sidebar of 288 that drags between 240 and 384, a pane of 400 (520 for a
+document) that drags from 360 to what the main column leaves it, a toolbar of 60 and buttons of 44. The strip that takes
+the finger is 24 wide, half of it on each side of the edge, and shows nothing. Faces are 32 in the sidebar and 34 in the
+title. There is no key hint and nothing under a pointer. Settings is a sheet, and the sidebar tucks away under 1100.
 
 ## Corners
 

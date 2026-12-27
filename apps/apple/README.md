@@ -44,10 +44,11 @@ and a screen is built from the parts below.
   changes the height of a bar changes in `withAnimation`, because glass is drawn outside its view and does not see an
   `.animation(_:value:)` in it; and a picture is decoded before it shows (`PlatformImage.ready`).
 - **Parts**: `Page` (a scrolling page with its margins), `SheetPage` (a sheet on a phone, a dialog on the desk),
-  `Nothing` (Mochi, one line, at most one button), `Rows` with `Cell`, `PickCell`, `ToggleCell`; `.card()`,
-  `.panel()`, `.floating()` for surfaces; `.main`, `.quiet`, `.press` and `.row` for buttons, with `.wide` for the
-  whole width; `Segments`, `RoundButton`, `Badge`. In the app: `.bar(BarName(...))` gives a page its title and buttons
-  in every layout, `.lower` what stands at its end over a fade, `.foot` its buttons there, `MoreMenu` its "…".
+  `Nothing` (Mochi, one line, at most one button), `Rows` with `Cell`, `PickCell`, `ToggleCell`; `.card()` and
+  `.floating()` for surfaces, `PanelBack` for what a column stands on; `.main`, `.quiet`, `.press` and `.row` for
+  buttons, with `.wide` for the whole width; `Segments`, `RoundButton`, `Badge`. In the app: `.bar(BarName(...))` gives
+  a page its title and buttons in every layout, `.lower` what stands at its end over a fade, `.foot` its buttons there,
+  `MoreMenu` its "…".
 - **Mochi** (`Face`): `Face(look, mood:, size:, seat:)`. The system plays it: its parts are drawn once, away from the
   main thread, and `Stage` gives Core Animation where each is in every frame of its mood
   ([mascot.md](../../docs/product/design/mascot.md#how-it-moves)). It moves only while its mood has something to say,
@@ -85,8 +86,7 @@ and a screen is built from the parts below.
   an iPad and closes the pane on the Mac. An iPad that changes width keeps its place (`Nav.lay`). The pane keeps its
   last three pages alive (`PanePages`), so going back shows a page as you left it.
   - On the Mac the sidebar is the system's split view with its toolbar, and the pane is the app's own column beside the
-    page (`MacColumns`): macOS 27 ends an app whose split view also has an inspector when its window changes size. The
-    pane is as wide as you dragged it where the page beside it keeps its room (`DeskColumns.paneMax`), and
+    page (`MacColumns`): macOS 27 ends an app whose split view also has an inspector when its window changes size.
     `MacColumnPin` keeps the sidebar's width. The pane's title and buttons are one toolbar item as wide as the pane
     (`PaneItems`), so they stand over it, and the Inbox's open item does the same. While the sidebar is hidden its
     button and the page's title are one item too (`BarLead`).
@@ -98,6 +98,19 @@ and a screen is built from the parts below.
     iPadOS puts the bars of a split view and an inspector into one. A bar in the pane is made anew when its page is
     covered and when it comes back: a button that VoiceOver could not reach for a while otherwise has its picture lying
     over it as something of its own.
+  - **The edge of a column** is a strip you drag (`ColumnEdge`), but for the Mac's sidebar, which the split view moves
+    itself. A column is as wide as you dragged it, as long as the page beside it keeps its room (`DeskColumns`). All that
+    a step of the edge may do is lay out what has another width now, once
+    ([what each step cost](../../docs/engineering/performance.md#the-columns-follow-the-edge-you-drag-2026-12-27)):
+    - The width of now is in an object (`PaneRoom`, `Side`) that only the column and its bar read, never in the
+      environment itself or in what the root reads. It is written down when you let go.
+    - How much room there is for the pane is decided as the two are laid out (`Beside`, on an iPad in `PadColumns`). A
+      width that is measured first and set after that lays both out twice.
+    - A page with nothing beside its column only moves, and is laid out when the edge has come to rest: `Room` on the
+      Mac, `KeepsWidth` on an iPad and for the page under another one in the pane.
+    - Nothing is looked up under the pointer meanwhile (`Edges`, `NotFound`, `Quieted`).
+    - What a column stands on is plain fills one over the other (`PanelBack`). A line with more than one color is painted
+      by the processor, at each step as large as the column.
   - On the Mac a chat, and a thread in the pane, is the root of an `NSHostingView` of its own (`KeptPlace`), and the
     last nine of each are kept (`KeptPages`, `LastPages`). One that is not open is out of the window, where SwiftUI does
     no work for it. Nothing is handed down to it there, so what the window sets for its pages is said again in `Around`:

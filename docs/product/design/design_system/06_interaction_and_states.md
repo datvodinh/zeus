@@ -58,7 +58,8 @@ the app sends what waits. A refusal brings the thing back and says so for 4 seco
 | --- | --- | --- |
 | Hold | A message, a project, a thread, an Inbox item, a schedule, a file, lines of a change | Its menu. On Apple the system's, with the thing lifted; on the web's phone pages the same is drawn: the thing on a card, the page dimmed, the menu 10 under it or above it. A message has five reactions over its menu; a project shows a peek of its chat |
 | Swipe left | An Inbox item, a project, a file that was deleted | Delete; Archive and Mute; Restore |
-| Swipe from the edge | Any pushed page | Back |
+| Swipe from the edge | Any pushed page; on an iPad also a quick flick from the pane's edge while its page has a Back | Back |
+| Drag the edge of a column | The sidebar and the pane, on an iPad as with a pointer | It gets wider or narrower and keeps that width. Two taps give it its own width back |
 | Scroll up in a conversation | Chat and thread | A round glass button over the message box brings you back to the end in one press, also while the page still glides |
 | Touch the conversation | While the keyboard is up | The keyboard goes, and nothing else happens |
 | Pull down | A list | It asks the server again |

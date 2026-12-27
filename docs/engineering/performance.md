@@ -313,6 +313,32 @@ For the next measurement:
   for that alone, in every app.
 - The last points of a glide move the page by less than one pixel a frame, so no app draws all frames there.
 
+### The columns follow the edge you drag (2026-12-27)
+
+A step of the sidebar's edge or of the pane's gives every page beside it a new width. On the MacBook of the section
+above one step took 24 to 41 ms with a long chat and a thread open, the main thread busy all the time.
+
+What a step had cost, the largest first:
+
+- **The pages were laid out two and three times.** The split view lays its columns out as the pointer moves. The pane's
+  width was worked out from the sidebar's, which is known only after that, so all of it was laid out again as the window
+  was drawn. The page and the pane are placed in one pass now, by what the two have together (`Beside`).
+- **A wide chat was laid out for nothing.** No chat has anything outside its middle 776 points (`FeedStand.widest`), so
+  while the page is wider it only moves, and is laid out once when the edge has rested for 150 ms (`Room` on a Mac,
+  `KeepsWidth` on an iPad).
+- **The line around a panel** has more than one color, which Core Graphics paints on the processor, as large as the
+  whole panel and again at each new size. It is now what shows of one fill under another (`PanelBack`).
+- **The list of threads under an open thread** was laid out with it, though nobody sees it there. It keeps its width.
+- **The pointer.** Its picture was drawn anew and what lies under it was looked up at each step. A button that is held
+  down draws no pointer it has drawn already (`PointerRest`), and nothing is found on the pages while an edge moves
+  (`Edges`, `NotFound`).
+- **How wide the pane is** was a value of the environment, which every view in the pane is looked through for. It is an
+  object now, and only the bar over the pane reads it (`PaneRoom`).
+- **The width was written to the settings** at each step, and each write has every view that reads one looked at. It is
+  written once, 0.3 s after the last step (`MacColumnPin`).
+- **That a chat holds on to its end** while its width changes was a state of the page, so each step went through the
+  page once more. It is none now (`FeedStand.holds`).
+
 ### The durable core (2026-12-25)
 
 Each step of an agent is on disk before anything acts on it: what is said to it in the journal, the order to its program,
