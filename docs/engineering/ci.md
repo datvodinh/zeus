@@ -73,6 +73,8 @@ suite. The groups of a suite run side by side:
 - **Six at a time, fewer while the computer is busy** (down to two), at a low priority, so other work on the
   computer goes first. A test here mostly waits: more lanes would end sooner and load the computer more.
 - **One suite at a time on a computer**, whichever worktree starts it (`~/.cache/app-verify-e2e.lock`).
+  A run whose groups are all remembered does not wait. In a worktree that never ran the browser tests it still does,
+  because mise cannot tell there ahead of the run that they passed in another one.
 - **The database is in memory** (`database` in `e2e/compose.yaml`, on 54330): a day of tests had written hundreds of
   gigabytes to the disk. A run first drops databases older than two hours, which tests that were killed left there.
 - **A test's database is a copy** of one with every migration applied, which the first test of a run makes

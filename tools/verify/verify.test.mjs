@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { test } from "node:test";
 import { repo, tempDir } from "../testkit/fixture.mjs";
@@ -83,6 +83,25 @@ test("a group that failed runs once more by itself, and what passed only then is
   assert.match(stalled.stdout, /Passed on the second try: .*TestBroken/);
 
   assert.equal(r.verify([], { BREAK: web }).code, 1);
+});
+
+test("a run waits for its turn only when a group of its suite is not remembered", () => {
+  const r = seeded();
+  r.write({ "e2e/go/inbox/a_test.go": "x\n" });
+  r.commit();
+  const caches = tempDir();
+  const kept = join(caches, "mise/task-artifacts/v2");
+  mkdirSync(kept, { recursive: true });
+  writeFileSync(join(kept, "known.json"), "{}");
+  const turn = join(caches, "app-verify-e2e.lock");
+  const waits = (known) => {
+    rmSync(turn, { force: true });
+    const out = r.verify([], { KNOWN: known.join(" "), XDG_CACHE_HOME: caches });
+    assert.deepEqual([out.code, out.ran], [0, GO_SUITE], out.out);
+    return existsSync(turn);
+  };
+  assert.equal(waits(GO_SUITE), false);
+  assert.equal(waits(GO_SUITE.slice(1)), true);
 });
 
 test("a change that breaks a quick rule runs nothing else", () => {
