@@ -40,7 +40,8 @@ struct SchedulePage: View {
             RunHistory(runs: runs)
             ScheduleTimes(s: s)
             SavedWords(
-                label: s.isScript ? "The command" : "What to do", value: s.isScript ? s.run : s.goal, needed: true, lines: 1...12, id: "schedule-words"
+                label: s.isScript ? "The command" : "What to do", value: s.isScript ? s.run : s.goal, needed: true, lines: 1...12, mono: s.isScript,
+                id: "schedule-words"
             ) { words in
                 ScheduleStore.shared.edit(s, model) { if s.isScript { $0.run = words } else { $0.goal = words } }
             }
