@@ -69,7 +69,25 @@ export function runsOf(root, lanes) {
 
 export function state(root, since, commit) {
   const lanes = lanesOnGitHub(root, since, commit);
-  return lanes.length === 0 ? [] : covered(root, lanes, commit);
+  if (lanes.length === 0) return [];
+  const states = covered(root, lanes, commit);
+  const apple = states.find((s) => s.lane === "apple" && !s.passed);
+  if (apple && onAMac(root, since, commit))
+    Object.assign(apple, { run: { url: "built on a Mac of our own" }, passed: true });
+  return states;
+}
+
+// Whether tools/verify/mac.sh passed for these very files, on this commit or on one of the latest before it.
+function onAMac(root, since, commit) {
+  const want = digests(root, commit).get("apple");
+  const commits = git(root, "rev-list", "--max-count=40", `${since}..${commit}`).split("\n").filter(Boolean);
+  return commits
+    .filter((sha) => digests(root, sha).get("apple") === want)
+    .some((sha) => {
+      const args = ["api", `repos/{owner}/{repo}/commits/${sha}/status`, "--jq", ".statuses"];
+      const statuses = JSON.parse(gh(root, ...args) || "[]");
+      return statuses.some((s) => s.context === "apple-on-a-mac" && s.state === "success");
+    });
 }
 
 export function covered(root, lanes, commit, table = RUNS) {
@@ -100,6 +118,8 @@ function main(argv) {
   const missing = states.filter((s) => !s.run).map((s) => s.lane);
   if (missing.length === 0) return;
   const branch = onMain ? "main" : git(root, "rev-parse", "--abbrev-ref", "HEAD");
+  if (missing.includes("apple"))
+    console.log("A Mac at hand does apple sooner than GitHub's: mise run verify:mac there, at this commit");
   if (!argv.includes("--start"))
     return console.log(
       "When the work is finished and pushed, start them once: mise run verify:github --start",

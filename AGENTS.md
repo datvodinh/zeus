@@ -31,6 +31,7 @@ mise run gen                 # proto + tokens + the looks of Glass + Swift core 
 mise run verify              # the builds and quick checks your change needs; run it before you push (--list shows them)
 mise run daily --report      # what the daily run of every end-to-end test found last
 mise run verify:github       # the Mac and Windows runs the finished work still needs (--start starts them once)
+mise run verify:mac          # on a Mac: builds the Apple apps and runs their quick checks; a release counts it
 mise run release             # release everything merged since the last version (--check starts nothing)
 mise run testflight          # upload a released version's iPhone app to TestFlight: only when the owner says so
 mise run check               # lint, type-check, build and unit-test every lane, touched or not

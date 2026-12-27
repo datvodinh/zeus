@@ -44,7 +44,7 @@ function main(argv) {
   const open = state(root, since, commit).filter((s) => !s.passed);
   if (open.length > 0 && !argv.includes("--without-github"))
     throw new Error(
-      `Not released: GitHub has not passed ${open.map((s) => s.lane).join(", ")} for these files. Start the runs once with mise run verify:github --start and release when they pass, or pass --without-github.`,
+      `Not released: GitHub has not passed ${open.map((s) => s.lane).join(", ")} for these files. Run mise run verify:mac on a Mac for apple, or start the runs once with mise run verify:github --start, and release when they pass, or pass --without-github.`,
     );
   if (argv.includes("--check")) return console.log("Ready: mise run release starts it.");
   execFileSync("gh", ["workflow", "run", "release.yml", "--ref", "main"], { cwd: root, stdio: "inherit" });

@@ -248,7 +248,8 @@ A release waits for builds and quick checks, never for end-to-end tests (the own
 `mise run release` (`tools/release/start.mjs`) prints the version and its lines, then runs the builds, linters, unit
 and database tests of `mise run verify` over everything since the last release, from nothing (what passed before the
 pushes counts only for a push, [ci.md](ci.md#what-is-remembered)). It checks that GitHub's Macs and Windows have
-built the apps and passed their quick checks ([ci.md](ci.md#one-run-when-the-work-is-ready)), and only then starts
+built the apps and passed their quick checks ([ci.md](ci.md#one-run-when-the-work-is-ready)), or that a Mac of ours did
+for the Apple apps ([ci.md](ci.md#on-a-mac-of-your-own)), and only then starts
 `release.yml`. `--without-github` releases without those runs, for a fix that cannot wait.
 
 ### Change files

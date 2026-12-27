@@ -120,6 +120,10 @@ run = "node tools/verify/verify.mjs"
 description = "Which Mac and Windows runs on GitHub the work still needs; --start starts them once, for the pushed commit"
 run = "node tools/verify/github.mjs"
 
+[tasks."verify:mac"]
+description = "On a Mac: build the Apple apps, lint and run their unit tests in the background, and record that this commit passed, so a release needs no Mac of GitHub's"
+run = "tools/verify/mac.sh"
+
 [tasks.daily]
 description = "The full end-to-end tests of main, here and on GitHub's Macs: a timer runs it once a day (tools/daily/install.sh); --report prints what the last run found"
 run = "node tools/daily/run.mjs"

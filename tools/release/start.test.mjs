@@ -8,6 +8,7 @@ import { MISE } from "../testkit/mise.mjs";
 const GH = `#!/bin/sh
 echo "$*" >> "$(dirname "$0")/gh.log"
 [ "$1 $2" = "run list" ] && cat "$(dirname "$0")/runs.json"
+case "$2" in */status) cat "$(dirname "$0")/statuses.json" ;; esac
 exit 0
 `;
 
@@ -33,6 +34,7 @@ function seeded(changes) {
     ["ran", ""],
     ["gh.log", ""],
     ["runs.json", "[]"],
+    ["statuses.json", "[]"],
   ]) {
     writeFileSync(join(bin, name), text);
     chmodSync(join(bin, name), 0o755);
@@ -46,6 +48,7 @@ function seeded(changes) {
   return Object.assign(r, {
     origin,
     runs: (all) => writeFileSync(join(bin, "runs.json"), JSON.stringify(all)),
+    statuses: (all) => writeFileSync(join(bin, "statuses.json"), JSON.stringify(all)),
     start: (args = [], more = {}) => r.node("release/start.mjs", args, { env: { ...env, ...more } }),
     started: () => readFileSync(join(bin, "gh.log"), "utf8").includes("workflow run release.yml --ref main"),
   });
@@ -96,4 +99,13 @@ test("a change to the Apple apps waits for its run on a Mac, unless told not to"
   assert.equal(r.start().code, 0);
   assert.equal(r.started(), true);
   assert.equal(seeded({ "apps/apple/a.swift": "x\n" }).start(["--without-github"]).code, 0);
+});
+
+test("the Apple apps may have been built on a Mac of our own instead", () => {
+  const r = seeded({ "apps/apple/a.swift": "x\n" });
+  r.statuses([{ context: "apple-on-a-mac", state: "failure" }]);
+  assert.match(r.start().out, /GitHub has not passed apple/);
+  r.statuses([{ context: "apple-on-a-mac", state: "success" }]);
+  assert.equal(r.start().code, 0);
+  assert.equal(r.started(), true);
 });

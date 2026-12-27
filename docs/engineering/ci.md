@@ -187,6 +187,18 @@ daily run starts one by itself.
 | `release.yml` | `mise run release` | Cuts the next version of every part from what was merged since the last one ([development.md](development.md#releases)), one run at a time. `cut` writes the version's lines into `CHANGELOG.md` from the files in `changes/` and the titles of commits that brought none, deletes those files, writes the version into the Apple project, commits that to `main` and tags it `v<version>`; with nothing to release it stops and every other job is skipped. `notes` opens the GitHub release with those lines. Then, at the tag: the broker, web and backup images for `linux/amd64` and `linux/arm64` on GHCR, built side by side and then, one at a time, each signed with cosign keyless and given a signed SPDX SBOM ([run-a-broker.md](../product/infrastructure/run-a-broker.md#released-images)). GoReleaser builds every `daemon-<os>-<arch>` and `checksums.txt` (from a Go build cache that is saved once for each state of the modules, which only a run on `main` can write) into Cloudflare R2 (`daemon/v<version>/`, `daemon/latest/`), onto the GitHub release and into a workflow artifact, the darwin binaries Developer ID signed and notarized when the certificate secrets are set; the release manifest is signed offline, with `mise run release:sign` ([infrastructure/updates.md](../product/infrastructure/updates.md#self-update)). On `xcode-27`, the Mac app archived, signed with the Developer ID in a keychain the job makes and deletes, notarized and stapled, in a DMG signed, notarized and stapled the same way, uploaded to the GitHub release (`apps/apple/mac-release.sh`); nothing opens the app, and the job is skipped while `APPLE_DEVELOPER_ID_P12_BASE64` is not set. It uploads nothing to TestFlight. Its secrets: `APPLE_DEVELOPER_ID_P12_BASE64`, `APPLE_DEVELOPER_ID_P12_PASSWORD`, `APPLE_TEAM_ID` and the `ASC_*` key. What is sent to a registry or a store is tried three times (`tools/release/again.sh`); a job that still fails is run again alone |
 | `testflight.yml` | `mise run testflight`, only when the owner says so | The signed iPhone build of a released version, at its tag, uploaded to TestFlight ([development.md](development.md#testflight)) |
 
+### On a Mac of your own
+
+`mise run verify:mac` (`tools/verify/mac.sh`), on a Mac with Xcode and a signed-in `gh`, does what `apple.yml` does for a
+release: lint, the unit tests, and the build of the iPhone, iPad and Mac apps with their tests. It stays in the
+background at a low priority, opens no app and runs no UI test. When all of it passed it sets the status
+`apple-on-a-mac` on the commit, which must be pushed and checked out without loose files. `mise run release` and
+`mise run verify:github` count that status for every later commit with the same Apple files. Use it first; GitHub's Mac
+is for when no Mac is at hand, and for the daily run.
+
+A release itself needs no Mac while `APPLE_DEVELOPER_ID_P12_BASE64` is not set: its `apple` job, the only one on a Mac,
+is then skipped.
+
 ### One run, when the work is ready
 
 `mise run verify:github` lists what the work needs a Mac or Windows for, and the run that already covers it. A run
