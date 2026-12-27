@@ -85,32 +85,35 @@ and a screen is built from the parts below.
   the sidebar tucks away instead of squeezing the page (`Nav.tight`). Asking for it there brings it over the page on
   an iPad and closes the pane on the Mac. An iPad that changes width keeps its place (`Nav.lay`). The pane keeps its
   last three pages alive (`PanePages`), so going back shows a page as you left it.
-  - On the Mac the sidebar is the system's split view with its toolbar, and the pane is the app's own column beside the
-    page (`MacColumns`): macOS 27 ends an app whose split view also has an inspector when its window changes size.
-    `MacColumnPin` keeps the sidebar's width. The pane's title and buttons are one toolbar item as wide as the pane
-    (`PaneItems`), so they stand over it, and the Inbox's open item does the same. While the sidebar is hidden its
-    button and the page's title are one item too (`BarLead`).
-  - **One line for all bars** (`BarLine`): the side, the inset and the gap of a button. An iPad's bars are laid out from it.
-    On the Mac an item stands where AppKit puts it, 26 under the window's top, so `OnTheLine` moves what is in it down to 30,
-    `BarEdge` moves the last button to its place at the edge, and `MacLights` brings the window's lights to the same line.
-    A change there needs the pictures and trees of `flows/bars.py`, which say where everything stands.
-  - A chat's title is in the middle of its column. An iPad's bar does that itself. On the Mac the page draws the title
-    (`InTheMiddle`), so it goes along with the page in every movement, which nothing in the toolbar does. The toolbar lies
-    over it and keeps its presses, so there stands only the place to press (`PressesTitle`). It is moved once the page
-    rests (`PageRoom`), and at once only where the other items need the room.
+  - On the Mac the sidebar is the system's split view, and the pane is the app's own column beside the page
+    (`MacColumns`): macOS 27 ends an app whose split view also has an inspector when its window changes size.
+    `MacColumnPin` keeps the sidebar's width.
+  - **Each column draws its own bar** (`DeskBar`), so the bar goes along with its column in every movement. On the Mac
+    nothing stands in the window's toolbar: AppKit fades an item that goes while it moves it, beside the one that comes,
+    never moves one along with a page, and lays out the whole toolbar at each step of an edge. The toolbar is still there,
+    with nothing in it (`DeskBarCenter`), because the window has its corners and its height from it. Empty as it is it
+    leaves every press to what lies below, so the free part of a bar moves the window itself (`MovesTheWindow`). Only a
+    window with one page has its bar in the toolbar (`BarLead`, `BarTail`).
+  - **The buttons that belong to no page are there once**, over all columns: on the Mac search, the sidebar's button and the
+    pane's (`DeskTools`), on an iPad the pane's (`StandingToggle`). The pane's stands still. The sidebar's goes along with
+    the sidebar's edge and stops beside the window's lights, and a page that begins at the window's edge keeps free of it.
+    Both read where the page begins (`SideEdge`), which AppKit moves a step at a time.
+  - In full screen macOS lays the toolbar over the page as a window of its own, and that window keeps every press, though
+    nothing is in it. So it comes only for a pointer at the top edge, and the columns keep its room (`BarRoom`).
+  - **One line for all bars** (`BarLine`): the side, the inset and the gap of a button. `MacLights` brings the window's
+    lights to the same line. A change there needs the pictures and trees of `flows/bars.py`, which say where everything
+    stands.
   - The pane slides in and out in `PageAndPane`, a view that reads `Nav` itself. The split view draws its column in an
     update of its own, so an animation whose value is read outside the column finds nothing that moves, and the pane
-    jumps. The toolbar puts its items in place without any animation: the pane's title row slides in with it by an
-    animation of its own (`WithThePane`), under the pane's button, which stands still.
-  - On an iPad the app lays the three columns out itself and draws their bars in them (`PadColumns`, `DeskBar`), because
-    iPadOS puts the bars of a split view and an inspector into one. A bar in the pane is made anew when its page is
-    covered and when it comes back: a button that VoiceOver could not reach for a while otherwise has its picture lying
-    over it as something of its own.
+    jumps.
+  - On an iPad the app lays the three columns out itself (`PadColumns`), because iPadOS puts the bars of a split view and
+    an inspector into one. A bar in the pane is made anew when its page is covered and when it comes back: a button that
+    VoiceOver could not reach for a while otherwise has its picture lying over it as something of its own.
   - **The edge of a column** is a strip you drag (`ColumnEdge`), but for the Mac's sidebar, which the split view moves
     itself. A column is as wide as you dragged it, as long as the page beside it keeps its room (`DeskColumns`). All that
     a step of the edge may do is lay out what has another width now, once
     ([what each step cost](../../docs/engineering/performance.md#the-columns-follow-the-edge-you-drag-2026-12-27)):
-    - The width of now is in an object (`PaneRoom`, `Side`) that only the column and its bar read, never in the
+    - The width of now is in an object (`PaneRoom`, `SideEdge`) that only the column and its bar read, never in the
       environment itself or in what the root reads. It is written down when you let go.
     - How much room there is for the pane is decided as the two are laid out (`Beside`, on an iPad in `PadColumns`). A
       width that is measured first and set after that lays both out twice.
@@ -118,8 +121,6 @@ and a screen is built from the parts below.
       `Room` on the Mac, `KeepsWidth` on an iPad and for the page under another one in the pane. Any other page is laid out
       at each step. It is the same while a column comes or goes and while the window changes its size.
     - A page that nobody sees is not in the window, or keeps its width. One that is only hidden is laid out with the others.
-    - The bar over the pane keeps its width in the Mac's toolbar meanwhile, and only what is in it goes along: AppKit lays
-      out all of the toolbar for an item of another width.
     - Nothing is looked up under the pointer meanwhile (`Edges`, `NotFound`, `Quieted`).
     - What a column stands on is plain fills one over the other (`PanelBack`). A line with more than one color is painted
       by the processor, at each step as large as the column.
@@ -129,14 +130,11 @@ and a screen is built from the parts below.
     missed a part of it. What must exist only once stands in no column. A page that is not open is out of the window,
     where SwiftUI does no work for it. Nothing is handed down to it there, so what the window sets for its pages is said
     again in `Around` and `InPane`: a new value of the environment that such a page reads belongs there too. Its bar stands
-    outside it (`ChatAround`, `ThreadScreen`, `OverviewScreen`), because a toolbar works only from the window's own root.
+    outside it (`ChatAround`, `ThreadScreen`, `OverviewScreen`), so it stays while another page comes under it.
     `onDisappear` and `onAppear` run as it leaves and comes back, and its tasks end and start anew. What stands around it is
     one view for all chats, one for the threads and one for the lists of all projects (`PanePages`): made anew it costs as
     much as the page itself, most of it for the bar. So going to another project or thread may not start what only a change
     within one should, like an animation or a face that changes its hat.
-  - The two buttons over the Mac's sidebar are made the same way (`SideTools`): the sidebar draws them, and what is pressed
-    comes into the toolbar once the sidebar has its width. The toolbar gives its items there only the room the sidebar has,
-    and shows its own "more" button for one that finds none.
   - How many done threads show is counted from the room the column has (`ThreadGroup.fits`), with the height a row has at the
     chosen text size (`ThreadLines.high`), before the list is drawn. A row that gets another height changes both.
   - The word Zeus in an iPad's sidebar is a drawing (`Brand/wordmark` in the assets), so it needs no font in the app.

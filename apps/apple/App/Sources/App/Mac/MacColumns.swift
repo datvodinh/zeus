@@ -20,10 +20,12 @@
                         side.width = $0
                     }
                     .modifier(SideWidth(on: nav.sideShown))
+                    .modifier(BarRoom())
             } detail: {
-                NavigationStack { PageAndPane(width: width, side: side) }.steady()
+                NavigationStack { PageAndPane(width: width, side: side).modifier(BarRoom()) }.steady()
             }
             .navigationSplitViewStyle(.balanced)
+            .windowToolbarFullScreenVisibility(.onHover)
             .background { MacLights(edge: side).frame(width: 0, height: 0) }
             .overlay(alignment: .leading) {
                 if #available(macOS 27, *) { Seam(side: side).opacity(nav.sideShown && arrived ? 1 : 0) }
@@ -34,6 +36,22 @@
                 if !Task.isCancelled { withAnimation(.fade) { arrived = nav.sideShown } }
             }
             .environment(\.kept, kept)
+        }
+    }
+
+    /// In full screen macOS lays the toolbar over the page as a window of its own, which would keep every press on the bars.
+    /// So it comes only for a pointer at the top edge, and the room it leaves is kept here.
+    private struct BarRoom: ViewModifier {
+        @State private var missing: CGFloat = 0
+
+        func body(content: Content) -> some View {
+            content
+                .safeAreaPadding(.top, missing)
+                .onGeometryChange(for: CGFloat.self) {
+                    max(0, DeskTools.high - $0.safeAreaInsets.top)
+                } action: {
+                    missing = $0
+                }
         }
     }
 

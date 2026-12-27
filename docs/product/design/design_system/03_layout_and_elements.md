@@ -75,6 +75,8 @@ sizes ([the iPad](#the-ipad)).
   8 (iPad 12) from the edge of their panel, and 8 lie between two of them.
 - **Everything in the bars stands on one line across the window**, the Mac's lights and the title as well: its middle is
   30 under the window's top, on an iPad 32 under the clock.
+- **Each button is there once, also while a column comes or goes.** The pane's button stands still. The sidebar's goes
+  along with the sidebar's edge and stops beside the window's lights. A title and the other buttons go with their column.
 - The page's buttons stand at the right, the one that shows or hides the pane last. It is absent where there is
   nothing to show.
 - What stands in the pane's bar is glass too, as high as the buttons. Threads, Files and Schedules are one capsule with
@@ -168,8 +170,9 @@ balanced over their lines (`.balanced()`, `text-wrap: balance`).
 - Glass is for what floats: the bars, the tabs, the message box, round buttons over content, menus and the Undo
   capsule. Content is never glass.
 - On Apple it is the system's (`.glassEffect`), and controls that stand beside each other share one glass container.
-- What floats at the foot of a page or in the middle of it has a ground of its own under its words (`.floats(in:)` in
-  Swift: `glass-solid` at 70%), so they stay readable over a white card or a bright picture.
+- What floats over a page has a ground of its own under its words (`.floats(in:)` in Swift: `glass-solid` at 70%), so they
+  stay readable over a white card or a bright picture. The titles, tabs and buttons at the top of an iPad and a Mac have it
+  too, because white messages go through below them.
 - Content fades out under glass at both ends of a page: the system's soft scroll edge on an iPhone, a drawn fade on the
   desk and the web (`TopFade` and `.lower` in Swift, `.edge` on the web).
 - At the top of a chat and in the pane of an iPad and a Mac it blurs instead (`TopBlur`): most at the top edge, nothing at

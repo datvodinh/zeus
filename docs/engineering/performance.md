@@ -342,9 +342,8 @@ What a step had cost, the largest first:
   chats (`MacOverview`).
 - **The line around a panel** has more than one color, which Core Graphics paints on the processor, as large as the
   whole panel and again at each new size. It is now what shows of one fill under another (`PanelBack`).
-- **The window's toolbar.** The bar over the pane is one item of it, and AppKit lays out all of the toolbar for an item of
-  another width. The item keeps the width it had until the edge rests, and only the bar in it goes along
-  (`PaneRoom.stood`).
+- **The window's toolbar.** The bar over the pane was one item of it, and AppKit lays out all of the toolbar for an item of
+  another width. Each column draws its own bar now, and the toolbar has nothing in it (`DeskBar`).
 - **Words that can be selected.** SwiftUI lays an AppKit view over each text for that, which lays out the words a second
   time. It was so for every row the pointer had ever been on, and always for the note over a thread and for a step you had
   opened. Now it is what lies under the pointer, until a second after, and what was pressed last (`Pointed`).

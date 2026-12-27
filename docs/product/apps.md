@@ -109,7 +109,7 @@ the same columns at a finger's sizes, and the web draws the same window in the b
 
 | Part | Swift, `App/Sources/App/Desk` | Web, `apps/pwa/app/src/app/mac` |
 | --- | --- | --- |
-| The columns and their widths | `DeskRoot.swift`, with the widths in `DeskColumns` (`AppRules`). The Mac: the system's split view and toolbar with the app's own pane beside the page (`App/Mac/MacColumns.swift`), since macOS 27 ends an app that has an inspector there; `MacColumnPin` puts the sidebar's edge where you left it, which the system does not do on macOS 27. The iPad: three columns with their bars in them, laid out by the app (`PadColumns.swift`, `DeskBar`), since iPadOS puts the bars of a split view and an inspector into one. Every edge you drag is a `ColumnEdge.swift`, but for the Mac's sidebar | `MacShell.tsx`, `side.ts`, `pane.ts`, `PaneEdge.tsx` |
+| The columns and their widths | `DeskRoot.swift`, with the widths in `DeskColumns` (`AppRules`). The Mac: the system's split view with the app's own pane beside the page (`App/Mac/MacColumns.swift`), their bars drawn in them (`DeskBar`) and the buttons of the window over them (`DeskTools`), since macOS 27 ends an app that has an inspector there; `MacColumnPin` puts the sidebar's edge where you left it, which the system does not do on macOS 27. The iPad: three columns with their bars in them, laid out by the app (`PadColumns.swift`, `DeskBar`), since iPadOS puts the bars of a split view and an inspector into one. Every edge you drag is a `ColumnEdge.swift`, but for the Mac's sidebar | `MacShell.tsx`, `side.ts`, `pane.ts`, `PaneEdge.tsx` |
 | The sidebar | `DeskSidebar.swift` | `MacSidebar.tsx` |
 | The main column | `DeskMain.swift` | `routes.tsx` |
 | The pane | `PaneColumn.swift` | `routes.tsx`, `paneMove.ts` |
@@ -120,7 +120,7 @@ the same columns at a finger's sizes, and the web draws the same window in the b
 - **The pane is that place's second page.** Beside a chat it is the project's [Overview](#threads-files-and-schedules)
   and whatever opens from it or from the chat: a thread, a file, a change. Beside the Agenda it is a schedule or a
   run, beside Machines a machine, an agent or a connection. The Inbox has none, since its item stands in the main
-  column. A button at the end of the toolbar shows and hides it ("Show Threads" in a chat, else "Show Details").
+  column. A button at the end of the bar shows and hides it ("Show Threads" in a chat, else "Show Details").
 - **Every place keeps its own pane**: whether it is open, and the pages in it. A thread, a file or a change opened
   from anywhere lands on its project's chat with that page in the pane.
 - **A narrow window with the pane open** (under 1,000 px, on an iPad under 1,100 pt) has no room for three columns:
