@@ -21,6 +21,7 @@ import sys
 
 from broker import Broker, world
 from flows.bars import bars
+from flows.change import change
 from flows.chats import chats
 from flows.desk import desk
 from flows.films import films
@@ -71,6 +72,8 @@ def main():
         asked = os.environ.get("MAC_PICTURES_ONLY", "").split() or ["first", *FLOWS]
         if set(asked) & set(FLOWS):
             board("the workspace", lambda: walk(asked))
+        if "change" in asked:
+            board("change", change)
         if "first" in asked:
             for look[0] in ("dark", "light"):
                 board(f"first ({look[0]})", first)
