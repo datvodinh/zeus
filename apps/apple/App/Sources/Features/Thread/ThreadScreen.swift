@@ -13,7 +13,7 @@ struct ThreadScreen: View {
     var inbox: InInbox?
     @State private var wide: CGFloat = 402
     #if os(macOS)
-        @Environment(\.threads) private var threads
+        @Environment(\.kept) private var kept
     #endif
 
     private var details: Bool { nav.threadDetails == id && inbox == nil }
@@ -65,8 +65,8 @@ struct ThreadScreen: View {
     /// The pane of a Mac keeps the threads you were in, like the chats.
     @ViewBuilder private var page: some View {
         #if os(macOS)
-            if let threads, inbox == nil {
-                KeptPlace(pages: threads) { MacThread(id: id, around: $0) }
+            if let kept, inbox == nil {
+                KeptPlace(pages: kept.threads) { MacThread(id: id, around: $0) }
             } else {
                 ThreadPage(id: id, inbox: inbox)
             }

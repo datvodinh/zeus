@@ -14,6 +14,7 @@
         @Environment(Nav.self) private var nav
         let width: CGFloat
         @State private var side = Side()
+        @State private var kept = Kept()
         @State private var arrived = true
 
         var body: some View {
@@ -37,6 +38,7 @@
                 if nav.sideShown, !arrived { try? await Task.sleep(for: .milliseconds(400)) }
                 if !Task.isCancelled { withAnimation(.fade) { arrived = nav.sideShown } }
             }
+            .environment(\.kept, kept)
         }
     }
 
@@ -117,8 +119,6 @@
         @AppStorage("paneWideWidth") private var wide = DeskColumns.mac.paneWide
         @State private var room = PaneRoom()
         @State private var leaves = false
-        @State private var threads = KeptPages<MacThread>()
-        @State private var overviews = KeptPages<MacOverview>()
         let width: CGFloat
         let side: Side
 
@@ -128,8 +128,6 @@
                 if shown || leaves {
                     PaneColumn()
                         .environment(\.paneRoom, room)
-                        .environment(\.threads, threads)
-                        .environment(\.overviews, overviews)
                         .modifier(NotFound())
                         .overlay(alignment: .leading) {
                             ColumnEdge(side: .leading, width: { Double(room.width) }, dragged: $room.dragged, fits: fits, keeps: keep)

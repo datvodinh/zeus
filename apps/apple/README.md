@@ -116,14 +116,16 @@ and a screen is built from the parts below.
     - What a column stands on is plain fills one over the other (`PanelBack`). A line with more than one color is painted
       by the processor, at each step as large as the column.
   - On the Mac a chat, and in the pane a thread and a project's lists, is the root of an `NSHostingView` of its own
-    (`KeptPlace`), and the last nine of each are kept (`KeptPages`, `LastPages`). One that is not open is out of the window,
-    where SwiftUI does no work for it. Nothing is handed down to it there, so what the window sets for its pages is said
-    again in `Around` and `InPane`: a new value of the environment that such a page reads belongs there too. Its bar stands
-    outside it (`ChatAround`, `ThreadScreen`, `OverviewScreen`), because a toolbar works only from the window's own root.
-    `onDisappear` and `onAppear` run as it leaves and comes back, and its tasks end and start anew. What stands around it is
-    one view for all chats, one for the threads and one for the lists of all projects (`PanePages`): made anew it costs as
-    much as the page itself, most of it for the bar. So going to another project or thread may not start what only a change
-    within one should, like an animation or a face that changes its hat.
+    (`KeptPlace`), and the last nine of each are kept (`KeptPages`, `LastPages`). They stand above the window's
+    columns (`Kept`), which SwiftUI makes twice as the app starts: a chat was built twice then, and VoiceOver missed a
+    part of it. One that is not open is out of the window, where SwiftUI does no work for it. Nothing is handed down
+    to it there, so what the window sets for its pages is said again in `Around` and `InPane`: a new value of the
+    environment that such a page reads belongs there too. Its bar stands outside it (`ChatAround`, `ThreadScreen`,
+    `OverviewScreen`), because a toolbar works only from the window's own root. `onDisappear` and `onAppear` run as it
+    leaves and comes back, and its tasks end and start anew. What stands around it is one view for all chats, one for
+    the threads and one for the lists of all projects (`PanePages`): made anew it costs as much as the page itself,
+    most of it for the bar. So going to another project or thread may not start what only a change within one should,
+    like an animation or a face that changes its hat.
   - A view of the window that reads what changes with the open project is drawn again on every switch, with all it
     holds. So `DeskRoot`, its columns and what a row draws (`ThreadRow`) read none of it, and each part that does is a
     small view of its own.
