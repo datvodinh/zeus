@@ -14,6 +14,8 @@ if [ "${1:-}" = --remove ]; then
 fi
 at="${1:-01:30}"
 [[ "$at" =~ ^([01][0-9]|2[0-3]):[0-5][0-9]$ ]] || { echo "$at is no time of day, such as 01:30" >&2 && exit 2; }
+# systemd looks for a program only where the system keeps its own.
+mise="$(command -v mise)"
 git -C "$root" fetch -q origin main
 [ -e "$folder/.git" ] || git -C "$root" worktree add -q --detach "$folder" origin/main
 mise trust -q "$folder/mise.toml"
@@ -28,8 +30,8 @@ WorkingDirectory=$folder
 Environment="PATH=$PATH"
 ExecStartPre=git fetch -q origin main
 ExecStartPre=git checkout -q --detach origin/main
-ExecStartPre=mise install -q
-ExecStart=mise run daily
+ExecStartPre=$mise install -q
+ExecStart=$mise run daily
 TimeoutStartSec=7h
 Nice=19
 CPUWeight=20
