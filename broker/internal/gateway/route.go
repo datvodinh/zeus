@@ -3,6 +3,7 @@ package gateway
 import (
 	"cmp"
 	"context"
+	"math"
 	"slices"
 	"sort"
 	"strings"
@@ -168,18 +169,18 @@ func (r *Routed) request(ctx context.Context, who auth.Identity, viewer desktops
 	case *pb.Request_RepositoryList:
 		return r.repositories(ctx, who, viewer, req)
 	case *pb.Request_ProjectUpdate:
-		if err := r.repositoryFree(ctx, who, viewer, p.ProjectUpdate.GetRepository(), p.ProjectUpdate.GetId()); err != nil {
+		if err := r.repositoryFree(ctx, who, p.ProjectUpdate.GetRepository(), p.ProjectUpdate.GetId()); err != nil {
 			return nil, true, err
 		}
 	case *pb.Request_ProjectCreate:
-		if err := r.repositoryFree(ctx, who, viewer, p.ProjectCreate.GetRepository(), ""); err != nil {
+		if err := r.repositoryFree(ctx, who, p.ProjectCreate.GetRepository(), ""); err != nil {
 			return nil, true, err
 		}
 		return r.newProject(ctx, who, req)
 	case *pb.Request_ProjectList:
-		return r.projects(ctx, who, viewer, req, p.ProjectList.GetArchived())
+		return r.projects(ctx, who, req, p.ProjectList.GetArchived())
 	case *pb.Request_ApprovalList:
-		return r.everywhere(ctx, who, viewer, req, func(all, theirs *pb.Response) {
+		return r.everywhere(ctx, who, req, func(all, theirs *pb.Response) {
 			all.GetApprovals().Approvals = append(all.GetApprovals().Approvals, theirs.GetApprovals().GetApprovals()...)
 		})
 	case *pb.Request_ApprovalResolve:
@@ -189,17 +190,23 @@ func (r *Routed) request(ctx context.Context, who auth.Identity, viewer desktops
 			}
 		}
 	case *pb.Request_QuestionList:
-		return r.everywhere(ctx, who, viewer, req, func(all, theirs *pb.Response) {
+		return r.everywhere(ctx, who, req, func(all, theirs *pb.Response) {
 			all.GetQuestions().Questions = append(all.GetQuestions().Questions, theirs.GetQuestions().GetQuestions()...)
 		})
 	case *pb.Request_UsageList:
-		return r.everywhere(ctx, who, viewer, req, addUsage)
+		us := &pb.Usages{}
+		for _, ev := range r.Homes.Kept(eventlog.FleetStream, 0, math.MaxUint64) {
+			if u := ev.GetUsage().GetUsage(); u != nil {
+				us.Usages = append(us.Usages, u)
+			}
+		}
+		return &pb.Response{Result: &pb.Response_Usages{Usages: us}}, true, nil
 	case *pb.Request_NodeCalls:
-		return r.everywhere(ctx, who, viewer, req, addNodeCalls)
+		return r.everywhere(ctx, who, req, addNodeCalls)
 	case *pb.Request_FilesSearch:
 		// With no project it searches every project's files, wherever each project's records are.
 		if p.FilesSearch.GetProject() == "" {
-			return r.everywhere(ctx, who, viewer, req, func(all, theirs *pb.Response) {
+			return r.everywhere(ctx, who, req, func(all, theirs *pb.Response) {
 				all.GetFileSearch().Names = append(all.GetFileSearch().Names, theirs.GetFileSearch().GetNames()...)
 				all.GetFileSearch().Lines = append(all.GetFileSearch().Lines, theirs.GetFileSearch().GetLines()...)
 			})
@@ -207,7 +214,7 @@ func (r *Routed) request(ctx context.Context, who auth.Identity, viewer desktops
 	case *pb.Request_ScheduleList:
 		// With no project it is the Schedules tab: every project's schedules, wherever each project's records are.
 		if p.ScheduleList.GetProject() == "" {
-			return r.everywhere(ctx, who, viewer, req, func(all, theirs *pb.Response) {
+			return r.everywhere(ctx, who, req, func(all, theirs *pb.Response) {
 				all.GetSchedules().Schedules = append(all.GetSchedules().Schedules, theirs.GetSchedules().GetSchedules()...)
 			})
 		}
@@ -264,8 +271,8 @@ func notFound(kind string) error { return wire.Errf("not_found", "no such %s", k
 
 // projects is the list of projects: those each computer holds, and for a computer that is away the rows it last
 // sent, marked away. Pinned first, then the latest message first, as each place orders its own.
-func (r *Routed) projects(ctx context.Context, who auth.Identity, viewer desktops.Viewer, req *pb.Request, archived bool) (*pb.Response, bool, error) {
-	res, err := r.own(ctx, who, viewer, req)
+func (r *Routed) projects(ctx context.Context, who auth.Identity, req *pb.Request, archived bool) (*pb.Response, bool, error) {
+	res, err := r.own(ctx, req)
 	if err != nil {
 		return nil, true, err
 	}
@@ -313,8 +320,8 @@ func (r *Routed) projects(ctx context.Context, who auth.Identity, viewer desktop
 
 // everywhere answers a request that spans projects (the list of projects, the Inbox): the broker's own part, with
 // what each computer that holds projects adds to it. A computer that is away adds nothing until it is back.
-func (r *Routed) everywhere(ctx context.Context, who auth.Identity, viewer desktops.Viewer, req *pb.Request, add func(all, theirs *pb.Response)) (*pb.Response, bool, error) {
-	res, err := r.own(ctx, who, viewer, req)
+func (r *Routed) everywhere(ctx context.Context, who auth.Identity, req *pb.Request, add func(all, theirs *pb.Response)) (*pb.Response, bool, error) {
+	res, err := r.own(ctx, req)
 	if err != nil {
 		return nil, true, err
 	}
@@ -326,9 +333,9 @@ func (r *Routed) everywhere(ctx context.Context, who auth.Identity, viewer deskt
 	return res, true, nil
 }
 
-// own is the broker's part of a request that spans projects: the cards of computers that want to join, the usage
-// meters, and nothing of any project.
-func (r *Routed) own(ctx context.Context, who auth.Identity, viewer desktops.Viewer, req *pb.Request) (*pb.Response, error) {
+// own is the broker's part of a request that spans projects: the cards of computers that want to join, and nothing of
+// any project.
+func (r *Routed) own(ctx context.Context, req *pb.Request) (*pb.Response, error) {
 	switch req.Params.(type) {
 	case *pb.Request_ApprovalList:
 		var cards []*pb.Approval
@@ -339,12 +346,6 @@ func (r *Routed) own(ctx context.Context, who auth.Identity, viewer desktops.Vie
 			}
 		}
 		return &pb.Response{Result: &pb.Response_Approvals{Approvals: &pb.Approvals{Approvals: cards}}}, nil
-	case *pb.Request_UsageList:
-		res, ok, err := r.Local.Request(ctx, who, viewer, req)
-		if err != nil || ok {
-			return res, err
-		}
-		return &pb.Response{Result: &pb.Response_Usages{Usages: &pb.Usages{}}}, nil
 	case *pb.Request_ProjectList:
 		return &pb.Response{Result: &pb.Response_Projects{Projects: &pb.Projects{}}}, nil
 	case *pb.Request_QuestionList:

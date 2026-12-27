@@ -369,14 +369,24 @@ func (s *Hub) signedIn(ctx context.Context, has []string, rows []*pb.MachineSign
 // atLimit says whether a login's meter stops new runs now: limited until a reset still to come, or, on a key, at
 // today's spend cap.
 func (s *Hub) atLimit(ctx context.Context, login string) bool {
-	u, err := s.q.GetUsage(ctx, login)
-	if err != nil {
-		return false
-	}
-	if u.Status == "limited" && u.ResetsAt.Valid && u.ResetsAt.Time.After(time.Now()) {
+	if u, err := s.q.GetUsage(ctx, login); err == nil && u.Status == "limited" && u.ResetsAt.Valid && u.ResetsAt.Time.After(time.Now()) {
 		return true
 	}
-	return strings.HasSuffix(login, ":api_key") && overCap(u.SpendTodayUsd, s.host.Settings(ctx).DailySpendCapUsd)
+	over := false
+	if strings.HasSuffix(login, ":api_key") {
+		over, _ = s.keyOver(ctx, login)
+	}
+	return over
+}
+
+// keyOver says whether a key has cost its day's limit, on all of your computers together.
+func (s *Hub) keyOver(ctx context.Context, login string) (bool, error) {
+	u, err := s.q.GetUsage(ctx, login)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return false, err
+	}
+	limit, err := s.host.DailyLimit(ctx)
+	return overCap(u.SpendTodayUsd+s.spentElsewhere(login), limit), err
 }
 
 func overCap(spent, limit float64) bool { return limit > 0 && spent >= limit }

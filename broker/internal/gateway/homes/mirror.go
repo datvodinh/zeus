@@ -94,6 +94,17 @@ func (s *Service) snapshot(ctx context.Context) (*structpb.Struct, error) {
 	return structpb.NewStruct(map[string]any{"machines": machines, "settings": settings, "online": online, "away": away, "paces": paces})
 }
 
+// spent is what each key has cost today on the computers other than machine: the daily limit is for all of them.
+func (s *Service) spent(machine string) *structpb.Value {
+	s.sharing.Lock()
+	defer s.sharing.Unlock()
+	out := &structpb.Struct{Fields: map[string]*structpb.Value{}}
+	for login, usd := range s.shared.Elsewhere(machine) {
+		out.Fields[login] = structpb.NewNumberValue(usd)
+	}
+	return structpb.NewStructValue(out)
+}
+
 // Sync sends the mirror to each computer whose project side runs, when it differs from what that computer last
 // took. The broker calls it every second and when a computer comes or goes.
 func (s *Service) Sync(ctx context.Context) {
@@ -115,13 +126,14 @@ func (s *Service) Sync(ctx context.Context) {
 		s.logger.Error("mirror", "err", err)
 		return
 	}
-	body, err := proto.MarshalOptions{Deterministic: true}.Marshal(snap)
-	if err != nil {
-		s.logger.Error("mirror", "err", err)
-		return
-	}
-	sum := sha256.Sum256(body)
 	for _, h := range to {
+		snap.Fields["spent"] = s.spent(h.d.ID)
+		body, err := proto.MarshalOptions{Deterministic: true}.Marshal(snap)
+		if err != nil {
+			s.logger.Error("mirror", "err", err)
+			return
+		}
+		sum := sha256.Sum256(body)
 		s.mu.Lock()
 		same := h.sent == sum
 		s.mu.Unlock()

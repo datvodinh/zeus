@@ -52,7 +52,7 @@ sequenceDiagram
 | What | How it travels | Code |
 | --- | --- | --- |
 | An app's request about the project (it names the project, a thread, or a stream of either) | `relay_request` carrying the request itself, with a token naming who asked; the answer is that computer's response | `gateway/route.go` (`Routed`), `relay.Ask`, `worker/daemon/relay.go` |
-| The lists that span projects (projects, approvals, questions, usage, every project's schedules) | Each such computer's, with the broker's own part: the cards of computers that want to join for approvals (`fleet.Cards`), the usage meters with no running thread for usage. Usage is one row a subscription: running threads and spend added up, the later window, and within one window the fuller reading | `Routed.everywhere`, `Routed.own`, `gateway/usage.go` |
+| The lists that span projects (projects, approvals, questions, every project's schedules) | Each such computer's, with the broker's own part: the cards of computers that want to join for approvals (`fleet.Cards`) | `Routed.everywhere`, `Routed.own` |
 | The Inbox and the list of projects (`inbox`, `projects`: one stream each for all your projects) | The project's computer stores the event in its own log and sends it (`emit`). The broker gives it the next seq of its stream of that name and keeps the latest event of each item with that seq (`shared_kept`), apart from its own events, and how far it read each computer's own stream (`shared_marks`); a replay is what the broker stored itself (a sign-in, a computer asking to join) and what it kept, in seq order. Both survive a broker restart, so an app that opens while a project's computer is off still has its cards; at start the broker says every such project is away. When a computer's project side is ready the broker reads that computer's own `inbox` and `projects` streams from where it stopped. A live event that is not the next of its computer's stream is not taken; the gap is read the same way | `homes/shared.go` (`share`, `readShared`, `Kept`, `LoadShared`), `homes/kept`, `eventlog.Pass`, `gateway.RoutedStreams.Replay` |
 | A project whose computer is off | The broker keeps the project's row as that computer last sent it, without the words of its last message (`project_homes.project`; the full row only in memory), lists it marked `away`, and says so on `projects` when the computer leaves. A computer that still counts as running and does not answer the list (its connection is ending) has its projects listed the same way, so none drops out for that moment. A request for the project is `unavailable` (reason `away`). When the computer is back it sends every row again, and an app that began to follow one of the project's streams meanwhile reads it then | `homes.AwayProjects`, `homes.MachineGone`, `homes.catchUp`, `worker/daemon/host/mirror.go` |
 | HTTP about the project: an app's file upload, download, thumbnail, a thread's cover or step picture; a computer's checkpoint and its run's project files | The broker takes the request as always (the app's session, the computer's certificate), finds whose records it is about from the project, thread or run in the path, and passes it on: `http.open`, the body in `http.write` pieces of 512 KB, `http.head` for the status and headers, `http.read` for the answer's pieces. Each step is a call, so nothing is held whole on the way and the broker stores none of it. When whoever asked goes away, or their body breaks, `http.drop` ends the request on that computer, whichever step it was at; an answer that breaks there ends as a broken one for them | `broker/internal/server/passed.go`, `homes.Pass`, `worker/daemon/host/http.go`, `side.AppRoutes`, `side.MachineRoutes` |
@@ -63,7 +63,7 @@ sequenceDiagram
 | An "always allow" answered on such a card | The computer asks the broker to add the rule to the workspace's saved rules (`control.call` `control.save_rule`); the broker saves it and sends every such computer the new mirror | `seam/remote`, `controlHost.SaveRule` |
 | A stream of the project (`chat:`, `thread:`, `files:`, `schedules:`) | Reading it: `host_frame` `stream.head` and `stream.replay`, answered from that computer's log. Following it: the computer sends each event it stores (`emit`), and the broker hands it to the apps that follow the stream without storing it. An app that sees a gap reads it again | `gateway.RoutedStreams`, `homes/streams.go`, `worker/daemon/host/uplink.go` |
 | Which streams an app follows now | `host_frame` `stream.watched`, the whole list, when it changes and when the computer's project side starts. The computer keeps an open pull request current at the faster pace while a stream that names it is on someone's screen; the two paces themselves come with the mirror | `homes.TellWatched`, `eventlog.SetWatched`, `forge.SetPace` |
-| Events on the streams every project shares (`inbox`, `projects`, and `fleet`, where the project side reports a sign-in's usage) | The computer sends them the same way, and the broker adds them to its own stream of that name. A word on `fleet` about a computer that is not in the broker's `machines` (one a computer knew under another broker) is dropped and read past, so no app lists a computer New Project would be refused. So is a word about a project that another computer holds: it comes from one that was away while a standby or a restore took the project over, and is old | `homes.emitted`, `homes.strangerMachine`, `homes.elsewhere` |
+| Events on the streams every project shares (`inbox`, `projects`, and `fleet`, where the project side reports a sign-in's usage) | The computer sends them the same way, and the broker adds them to its own stream of that name. A word on `fleet` about a computer that is not in the broker's `machines` (one a computer knew under another broker) is dropped and read past, so no app lists a computer New Project would be refused. So is a word about a project that another computer holds: it comes from one that was away while a standby or a restore took the project over, and is old. Of a usage meter the broker keeps the latest of each computer, and the apps get one meter for all of them ([harnesses.md](harnesses.md#usage-meters)) | `homes.emitted`, `homes.strangerMachine`, `homes.elsewhere`, `homes/kept/meters.go` |
 | What the project side sends one of your computers (a wake, a run, a capability node's call) | `host_frame` `machine.event`; the broker pushes it on that computer's own socket and remembers whose run, turn or call it is. Frames keep the order they were sent in (the broker handles a computer's tunnel frames one after another), so a message for a run never passes the assignment that starts it | `homes.toMachine` |
 | What that computer answers (a turn's or a run's events, tool calls, approval asks, the end, a node's result) | The broker finds whose records hold the run, the turn or the call (what it remembered, else it asks: `owns`) and passes the request on as `machine.request`; one about a run nobody holds is `not_found`. When that computer is connected and has not said hello or taken its first mirror yet, as just after a broker restart, the request waits for it (up to 30 seconds) rather than fail as `away` or `not_found` | `Routed.FromMachine`, `homes.Owner`, `homes.readyHome` |
 | What the control side asks the project side (a run or a thread it must read, a thread that now waits for a sign-in, a run to stop because a secret it holds was revoked, paused threads to place again, how busy a computer is) | `host_frame` `side.call`, answered from that computer's records. Sign-ins, secrets and your computers read no thread or run table of their own: a run's sign-in report stays with the control side whoever holds the run, Machines adds up the runs every such computer counts and keeps when a computer last ran one (`machine_runs`), and a project's computer is found in `project_homes` | `broker/internal/server/across.go`, `homes.Side`, `worker/daemon/host/sidecall.go` |
@@ -71,10 +71,10 @@ sequenceDiagram
 
 ### The broker's own records
 
-The broker's database keeps your computers, sign-ins, secrets and leases, settings, the usage meters, the cards of
-computers that want to join (`machine_approvals`), when each computer last ran a run (`machine_runs`), which computer
-holds each project (`project_homes`), the projects' backups and standby marks, and its own streams (`inbox`,
-`projects`, `fleet`). It has no project table: the release that took the projects' records out of the broker dropped
+The broker's database keeps your computers, sign-ins, secrets and leases, settings, the cards of computers that want to
+join (`machine_approvals`), when each computer last ran a run (`machine_runs`), which computer holds each project
+(`project_homes`), the projects' backups and standby marks, and its own streams (`inbox`, `projects`, `fleet`). It has
+no project table: the release that took the projects' records out of the broker dropped
 them, with every event of a project's streams (`shared/db/broker`). That release starts only once none of those
 tables holds a project; until then it refuses, naming each project, and leaves the database as the release before
 left it ([run-a-broker.md](run-a-broker.md#updating)). The release before carried every project the broker still held
@@ -114,9 +114,8 @@ computer keeps it and tries again, and `not_found` once no computer holds the ru
 coordinator's run (`cs_<project>_…`) goes the same way.
 
 Not built for a project kept on a computer ([gaps.md](../../engineering/gaps.md#the-coordinator-on-your-machine-2026-11-30)):
-one say across places on which agent has a computer's real screen, one count of a subscription's running threads
-across the places that hold projects (each counts its own against the limit), and its usage on the apps' `fleet`
-stream ([harnesses.md](harnesses.md#usage-meters)).
+one say across places on which agent has a computer's real screen, and one count of a subscription's running threads
+across the places that hold projects (each counts its own against the limit).
 
 ### The standby's copy
 
@@ -530,10 +529,14 @@ When a turn ends (`judge` in `project/chat/verdict.go`):
 - `error`: tried once more on the same host, and then as below. A host whose program does not start is not tried again.
 - `limit`, `no_login`: the next host in the list has the wake. It goes on where the last one stopped, with a context pack
   and up to 40,000 tokens of the journal.
+- `spent`: the API key that the host is on has cost its daily cap ([usage meters](harnesses.md#usage-meters)). No turn
+  ends so: a wake is not given to such a host (`hostFor` in `project/chat/coordinator.go`), and the next one in the list
+  with another agent has it. A turn that has begun is not cut off.
 - When the list runs out, the wake fails and the chat says "The coordinator can't answer right now: every host is at
-  its limit" (or "Codex is not signed in on linux-01", or after an error "its turn failed on every host. Ask again
-  in a moment"). A wake that ends any way but `ok` is one line in the daemon's log and one in the project side's, with
-  the outcome and the error.
+  its limit" (or "Codex is not signed in on linux-01", or "Claude's API key has reached its daily limit. Raise it in the
+  settings under Advanced, or ask again tomorrow", or after an error "its turn failed on every host. Ask again in a
+  moment"). A wake that ends any way but `ok` is one line in the daemon's log and one in the project side's, with the
+  outcome and the error.
 
 The next host only stands in: the first one is tried again as soon as it may work (`triesFirst` in
 `project/chat/coordinator.go`), and there is no setting for it.
@@ -542,6 +545,7 @@ The next host only stands in: the first one is tried again as soon as it may wor
 | --- | --- | --- |
 | Its limit | "Coordinator on Claude until the limit resets" (event `coordinator.host_changed`, reason `limit`) | After the reset, or after an hour when the agent does not name the time |
 | It is not signed in | "Coordinator on Claude for now: Codex is not signed in on linux-01" | Once its machine does not say so any more |
+| Its API key has cost the daily cap | "Coordinator on Codex for now: Claude's API key has reached its daily limit" | Once the key has room again: on the next day, or when the cap is raised |
 | It failed | "Coordinator on Claude for now: Codex failed" | After five minutes |
 
 When a try comes to nothing, the host that stood in has the wake next, and the chat says no word of it, unless it was a

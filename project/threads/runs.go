@@ -130,9 +130,7 @@ func (s *Hub) follow(ctx context.Context, r store.Run, evs []*pb.StreamEvent) (t
 			t = s.KeepPlan(ctx, t, b.Plan.Steps)
 		case *pb.StreamEvent_TurnEnd:
 			ended = true
-			if b.TurnEnd.CostUsd > 0 && s.runOn(ctx, r) == "api_key" {
-				s.addSpend(ctx, r.Harness, t.Model, b.TurnEnd.CostUsd)
-			}
+			s.Cost(ctx, r, b.TurnEnd.CostUsd)
 		case *pb.StreamEvent_SessionState:
 			if b.SessionState.State == "running" && t.State == "needs_you" {
 				t, _ = s.Move(ctx, t.ID, "working", "", "")

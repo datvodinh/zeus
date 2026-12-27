@@ -61,6 +61,8 @@ func (h *fakeHost) Settings(context.Context) *pb.Settings {
 	return &pb.Settings{}
 }
 
+func (h *fakeHost) DailyLimit(context.Context) (float64, error) { return 0, nil }
+
 func (h *fakeHost) TimeZone(context.Context) *time.Location { return time.UTC }
 
 func (h *fakeHost) QueueWake(context.Context, *store.Queries, string, string, string) error {

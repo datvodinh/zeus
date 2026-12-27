@@ -193,13 +193,50 @@ func (s *Coordinator) hostsOf(ctx context.Context, project string) ([]*pb.Coordi
 }
 
 // triesFirst says whether the first host has the next wake, though another one stands in for it: the time that it was
-// passed over for is up, or it was not signed in on d, and d does not say so any more.
-func (s *Coordinator) triesFirst(ctx context.Context, first *pb.CoordinatorHost, cs *store.CoordinatorState, d *computers.Machine) bool {
-	if cs.HostIndex == 0 || cs.SwitchedUntil.Valid {
-		return cs.HostIndex > 0 && time.Now().After(cs.SwitchedUntil.Time)
+// passed over for is up, or it was not signed in on m, and m does not say so any more. Its key has room for the day.
+func (s *Coordinator) triesFirst(ctx context.Context, first *pb.CoordinatorHost, cs *store.CoordinatorState, m store.Machine) bool {
+	may := computers.SignInState(computers.FactsOf(m).SignIns, first.Harness) != "no"
+	if cs.SwitchedUntil.Valid {
+		may = time.Now().After(cs.SwitchedUntil.Time)
+	}
+	if cs.HostIndex == 0 || !may {
+		return false
+	}
+	spent, err := s.Hub.KeySpent(ctx, m, first.Harness)
+	return err == nil && !spent
+}
+
+// hostFor is the host that has a wake on d: the one that the project has, or the first again. It is nil when the key that
+// it is on there has cost its day's limit: the next host has the wake then, in another pass, or nobody.
+func (s *Coordinator) hostFor(ctx context.Context, w *store.Wake, d *computers.Machine) (h *pb.CoordinatorHost, session string, err error) {
+	hosts, cs, err := s.hostsOf(ctx, w.ProjectID)
+	if err != nil {
+		return nil, "", err
 	}
 	m, err := s.q.GetMachine(ctx, d.ID)
-	return err == nil && computers.SignInState(computers.FactsOf(m).SignIns, first.Harness) != "no"
+	if err != nil {
+		return nil, "", err
+	}
+	h, session = hosts[cs.HostIndex], cs.HostSession
+	if s.triesFirst(ctx, hosts[0], &cs, m) {
+		h, session = hosts[0], ""
+	}
+	spent, err := s.Hub.KeySpent(ctx, m, h.Harness)
+	if err != nil || !spent {
+		return h, session, err
+	}
+	v := judge(w, &store.CoordinatorAgent{Harness: h.Harness, Model: h.Model}, &cs, hosts, &ending{outcome: "spent"}, time.Now())
+	err = s.host.EmitAll(ctx, eventlog.ChatStream(w.ProjectID), v.shown, func(q *store.Queries) error {
+		if v.host != nil {
+			return q.UpsertCoordinatorState(ctx, *v.host)
+		}
+		return q.FinishWake(ctx, store.FinishWakeParams{ID: w.ID, State: v.state})
+	})
+	if err == nil {
+		s.logger.Warn("a coordinator's key has cost its day's limit", "wake", w.ID, "project", w.ProjectID, "host", h.Harness)
+		s.KickWakes()
+	}
+	return nil, "", err
 }
 
 // contextPack: project instructions, memory, files threads proposed, how its machines and threads stand, items waiting on

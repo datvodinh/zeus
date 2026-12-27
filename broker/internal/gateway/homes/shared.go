@@ -6,6 +6,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/protobuf/proto"
 
+	"example.com/app/broker/internal/gateway/homes/kept"
 	"example.com/app/shared/common/tunnel"
 	pb "example.com/app/shared/gen/protocolv1"
 )
@@ -34,10 +35,12 @@ func (s *Service) share(ctx context.Context, machine, stream string, ev *pb.Stre
 		return false
 	}
 	ev = proto.Clone(ev).(*pb.StreamEvent)
-	if _, err := s.log.Pass(ctx, stream, ev); err != nil {
+	shown := s.shared.Shown(kept.Row{Stream: stream, Machine: machine, Event: ev})
+	if _, err := s.log.Pass(ctx, stream, shown); err != nil {
 		s.logger.Error("pass a computer's event", "stream", stream, "err", err)
 		return false
 	}
+	ev.Stream, ev.Seq = stream, shown.Seq
 	s.shared.Keep(ctx, stream, machine, ev, origin)
 	return false
 }

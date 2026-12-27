@@ -38,15 +38,17 @@ type Store interface {
 // its caller holds one lock around it.
 type Log struct {
 	store Store
-	kept  map[string]map[string]*pb.StreamEvent
+	kept  map[string]map[string]Row
 	marks map[Mark]uint64
 	// Failed is told when the store refuses a write; what is in memory stays.
 	Failed func(err error)
+	// Midnight is when today began for you, in ms: what a key has cost before is not of today.
+	Midnight func() int64
 }
 
 // New is an empty log on store; Load fills it.
 func New(store Store) *Log {
-	return &Log{store: store, kept: map[string]map[string]*pb.StreamEvent{}, marks: map[Mark]uint64{}, Failed: func(error) {}}
+	return &Log{store: store, kept: map[string]map[string]Row{}, marks: map[Mark]uint64{}, Failed: func(error) {}, Midnight: func() int64 { return 0 }}
 }
 
 // Load reads what the store keeps.
@@ -56,22 +58,22 @@ func (l *Log) Load(ctx context.Context) error {
 		return err
 	}
 	for _, r := range rows {
-		l.put(r.Stream, r.Event)
+		l.put(r)
 	}
 	maps.Copy(l.marks, marks)
 	return nil
 }
 
-func (l *Log) put(stream string, ev *pb.StreamEvent) bool {
-	items := l.kept[stream]
+func (l *Log) put(r Row) bool {
+	items := l.kept[r.Stream]
 	if items == nil {
-		items = map[string]*pb.StreamEvent{}
-		l.kept[stream] = items
+		items = map[string]Row{}
+		l.kept[r.Stream] = items
 	}
-	if was := items[ev.Id]; was != nil && was.Seq > ev.Seq {
+	if items[r.item()].Event.GetSeq() > r.Event.Seq {
 		return false
 	}
-	items[ev.Id] = ev
+	items[r.item()] = r
 	return true
 }
 
@@ -91,8 +93,8 @@ func (l *Log) SetMark(ctx context.Context, machine, stream string, seq uint64) {
 // Keep keeps ev, which the broker placed on stream, as its item's latest. origin is its seq in machine's own
 // stream, which the mark moves to; 0 for what the broker says itself.
 func (l *Log) Keep(ctx context.Context, stream, machine string, ev *pb.StreamEvent, origin uint64) {
-	ev = proto.Clone(ev).(*pb.StreamEvent)
-	if !l.put(stream, ev) {
+	r := Row{Stream: stream, Machine: machine, Event: proto.Clone(ev).(*pb.StreamEvent)}
+	if !l.put(r) {
 		if origin != 0 {
 			l.SetMark(ctx, machine, stream, max(l.Mark(machine, stream), origin))
 		}
@@ -103,15 +105,21 @@ func (l *Log) Keep(ctx context.Context, stream, machine string, ev *pb.StreamEve
 		mark = &Mark{machine, stream}
 		l.marks[*mark] = max(l.marks[*mark], origin)
 	}
-	l.fail(l.store.Keep(ctx, Row{Stream: stream, Machine: machine, Event: ev}, mark, origin))
+	l.fail(l.store.Keep(ctx, r, mark, origin))
 }
 
-// Between are the kept events of a stream after seq `after` up to `upto`, in seq order.
+// Between are the kept events of a stream after seq `after` up to `upto`, in seq order, as the apps have them.
 func (l *Log) Between(stream string, after, upto uint64) []*pb.StreamEvent {
+	latest := map[string]Row{}
+	for _, r := range l.kept[stream] {
+		if r.Event.Seq > latest[r.Event.Id].Event.GetSeq() {
+			latest[r.Event.Id] = r
+		}
+	}
 	var out []*pb.StreamEvent
-	for _, ev := range l.kept[stream] {
-		if ev.Seq > after && ev.Seq <= upto {
-			out = append(out, ev)
+	for _, r := range latest {
+		if r.Event.Seq > after && r.Event.Seq <= upto {
+			out = append(out, l.Shown(r))
 		}
 	}
 	slices.SortFunc(out, func(a, b *pb.StreamEvent) int { return cmp.Compare(a.Seq, b.Seq) })
@@ -121,10 +129,10 @@ func (l *Log) Between(stream string, after, upto uint64) []*pb.StreamEvent {
 // DropWhere removes every kept event drop picks.
 func (l *Log) DropWhere(ctx context.Context, drop func(*pb.StreamEvent) bool) {
 	for stream, items := range l.kept {
-		for id, ev := range items {
-			if drop(ev) {
-				delete(items, id)
-				l.fail(l.store.Drop(ctx, stream, id))
+		for item, r := range items {
+			if drop(r.Event) {
+				delete(items, item)
+				l.fail(l.store.Drop(ctx, stream, item))
 			}
 		}
 	}

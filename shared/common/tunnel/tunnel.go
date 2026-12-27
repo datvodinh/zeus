@@ -20,9 +20,9 @@ const (
 	Reply = "reply"
 	// KindHello is a computer saying its project side runs: body is a Struct with "schema".
 	KindHello = "hello"
-	// KindMirror is the broker's copy of what the project side reads from the control side: body is a Struct
-	// with "machines" (rows), "settings" (by key, each value as its JSON text) and "online" (the connected
-	// computers: id, name, and box, the computer's sealed-message key).
+	// KindMirror is the broker's copy of what the project side reads from the control side: body is a Struct with
+	// "machines" (rows), "settings" (by key, each value as its JSON text), "online" (the connected computers: id, name,
+	// and box, the computer's sealed-message key) and "spent" (what each key has cost today on the other computers).
 	KindMirror = "mirror"
 	// KindControl is the project side asking the control side (shared/seam/remote): body is the question.
 	KindControl = "control.call"

@@ -25,7 +25,7 @@ func TestWhatBecomesOfAWake(t *testing.T) {
 		e     ending
 		state string
 		next  int32 // the project's host from then on
-		until int64 // when the first is tried again: signedIn is once it is
+		until int64 // when the first is tried again: signedIn is once it is, or its key has room
 		says  string
 	}{
 		{"done", "chat.message", 1, 0, 0, ending{outcome: "ok", took: time.Second, reads: 2}, "done", 0, 0, "completed in 1000 ms with 2 reads"},
@@ -41,6 +41,8 @@ func TestWhatBecomesOfAWake(t *testing.T) {
 		{"a limit, with nobody left", "thread.idle", 1, 2, 2, ending{outcome: "limit"}, "failed", 2, 0, "The coordinator can't answer right now: every host is at its limit"},
 		{"no sign-in", "chat.message", 1, 0, 0, ending{outcome: "no_login", on: "studio"}, "queued", 1, signedIn, "Coordinator on Claude for now: Codex is not signed in on studio"},
 		{"no sign-in, with nobody left", "chat.message", 1, 2, 2, ending{outcome: "no_login", on: "studio"}, "failed", 2, 0, "The coordinator can't answer right now: Gemini is not signed in on studio"},
+		{"its key has cost the day's limit", "chat.message", 0, 0, 0, ending{outcome: "spent"}, "queued", 1, signedIn, "Coordinator on Claude for now: Codex's API key has reached its daily limit"},
+		{"a key at its limit, with nobody left", "chat.message", 0, 2, 2, ending{outcome: "spent"}, "failed", 2, 0, "The coordinator can't answer right now: Gemini's API key has reached its daily limit. Raise it in the settings under Advanced, or ask again tomorrow"},
 
 		{"the first works again", "chat.message", 1, 2, 0, ending{outcome: "ok"}, "done", 0, 0, "codex a: back until 0"},
 		{"the one that stands in is done", "chat.message", 1, 1, 1, ending{outcome: "ok"}, "done", 1, 0, "completed in 0 ms with 0 reads"},
@@ -84,6 +86,24 @@ func TestWhatBecomesOfAWake(t *testing.T) {
 		}
 		if next != c.next || until != c.until {
 			t.Errorf("%s: the project's host is %d until %d", c.name, next, until)
+		}
+	}
+}
+
+// Every model of an agent is on the same key.
+func TestAKeyAtItsLimitIsSoForEveryModel(t *testing.T) {
+	t.Parallel()
+	hosts := []*pb.CoordinatorHost{{Harness: "claude-code", Model: "a"}, {Harness: "claude-code", Model: "b"}, {Harness: "codex"}, {Harness: "claude-code", Model: "a"}}
+	for name, c := range map[string]struct {
+		hosts []*pb.CoordinatorHost
+		says  string
+	}{
+		"another agent is next":   {hosts, "Coordinator on Codex for now: Claude's API key has reached its daily limit"},
+		"there is no other agent": {hosts[:2], "The coordinator can't answer right now: Claude's API key has reached its daily limit. Raise it in the settings under Advanced, or ask again tomorrow"},
+	} {
+		v := judge(&store.Wake{}, &store.CoordinatorAgent{Harness: "claude-code", Model: "a"}, &store.CoordinatorState{}, c.hosts, &ending{outcome: "spent"}, time.Now())
+		if says := v.shown[0].GetQuietLine().GetText(); len(v.shown) != 1 || says != c.says {
+			t.Errorf("%s: the chat says %q", name, says)
 		}
 	}
 }

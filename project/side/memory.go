@@ -16,7 +16,7 @@ func (h memoryHost) Wake(ctx context.Context, project, kind, id, subject, body s
 	return h.s.Coordinator.QueueWake(ctx, h.s.q, project, kind, Envelope(kind, id, "memory", "coordinator", subject, body))
 }
 
-func (h memoryHost) TimeZone(ctx context.Context) *time.Location { return h.s.workspaceTZ(ctx) }
+func (h memoryHost) TimeZone(ctx context.Context) *time.Location { return h.s.TimeZone(ctx) }
 
 func (h memoryHost) VisibleTo(ctx context.Context, from, to store.Thread) bool {
 	return h.s.Sessions.VisibleTo(ctx, from, to)
@@ -30,7 +30,7 @@ func (h memoryHost) Schedules(ctx context.Context, project string) ([]*pb.Schedu
 	return h.s.Schedules.List(ctx, project)
 }
 
-func (s *Side) workspaceTZ(ctx context.Context) *time.Location {
+func (s *Side) TimeZone(ctx context.Context) *time.Location {
 	loc, err := time.LoadLocation(s.Settings(ctx).TimeZone)
 	if err != nil {
 		return time.UTC
