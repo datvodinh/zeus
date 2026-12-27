@@ -7,7 +7,7 @@ struct OnMachine: View {
     @Environment(Nav.self) private var nav
     let tv: ThreadView
 
-    static let room: CGFloat = 96
+    static let most: CGFloat = 180
 
     var body: some View {
         if let run = tv.runs.last {
@@ -18,7 +18,7 @@ struct OnMachine: View {
                     Button {
                         nav.open(.machine(run.machine))
                     } label: {
-                        AtMost(Self.room + BarLine.side) {
+                        AtMost(Self.most) {
                             HStack(spacing: 7) {
                                 dot(online)
                                 Text(verbatim: run.machineName)
@@ -31,6 +31,7 @@ struct OnMachine: View {
                         }
                         .frame(height: BarLine.side)
                         .contentShape(Capsule())
+                        .fixedSize()
                         .floats(in: .capsule, touch: true)
                     }
                     .buttonStyle(.press)

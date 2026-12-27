@@ -12,6 +12,7 @@ struct ThreadScreen: View {
     let id: String
     var inbox: InInbox?
     @State private var wide: CGFloat = 402
+    @State private var machineWide: CGFloat = 0
     #if os(macOS)
         @Environment(\.kept) private var kept
     #endif
@@ -47,7 +48,11 @@ struct ThreadScreen: View {
                         inbox.menu
                     } else if tv.thread != nil, !details || !Kit.wide {
                         HStack(spacing: Kit.wide ? BarLine.gap : 6) {
-                            OnMachine(tv: tv)
+                            OnMachine(tv: tv).onGeometryChange(for: CGFloat.self) {
+                                $0.size.width
+                            } action: {
+                                machineWide = $0
+                            }
                             ThreadMore(id: id)
                         }
                     }
@@ -89,7 +94,7 @@ struct ThreadScreen: View {
             name: tv.thread?.title ?? "", look: Kit.wide && inbox == nil ? nil : model.look(tv.thread?.project ?? ""), extra: tv.step?.short ?? "",
             says: Kit.wide && inbox == nil ? tv.status(asks: tv.items.openQuestions.first != nil) : "",
             id: "thread-capsule", action: opens ? { press(tv) } : nil, back: inbox?.back, feeds: true,
-            width: inbox == nil ? min(480, max(120, wide - 172)) : nil, aside: inbox == nil && !tv.runs.isEmpty ? OnMachine.room + 2 * BarLine.gap : 0)
+            width: inbox == nil ? min(480, max(120, wide - 172)) : nil, aside: inbox == nil && !tv.runs.isEmpty ? machineWide + BarLine.gap : 0)
     }
 
     @ViewBuilder private func line(_ tv: ThreadView) -> some View {
