@@ -10,6 +10,8 @@ final class Edges {
     static let shared = Edges()
 
     private(set) var moves = false
+    /// Trial only.
+    @ObservationIgnored private(set) var count = 0
     @ObservationIgnored private var until = Date.distantPast
     @ObservationIgnored private var sidebar = Date.distantPast
 
@@ -21,6 +23,7 @@ final class Edges {
     func sidebarMoves(for seconds: Double = 0.15) { sidebar = max(sidebar, Date().addingTimeInterval(seconds)) }
 
     func steps() {
+        count += 1
         until = Date().addingTimeInterval(0.15)
         guard !moves else { return }
         moves = true

@@ -2,13 +2,12 @@ package files
 
 import (
 	"bytes"
-	"cmp"
 	"context"
 	_ "image/gif" // thumbnails
 	_ "image/png" // thumbnails
 	"mime"
 	"path"
-	"slices"
+	"sort"
 	"strings"
 	"unicode/utf8"
 
@@ -22,11 +21,7 @@ import (
 // the chat composer, downloads with Range and image thumbnails. Every change is a file.changed event on
 // files:<project>, so open lists update in place.
 
-const (
-	thumbSide = 132
-	// The order a listing is asked for in, unless it is by name.
-	newestFirst = "modified_desc"
-)
+const thumbSide = 132
 
 func filesStream(project string) string { return "files:" + project }
 
@@ -109,18 +104,6 @@ func (s *Service) allEntries(ctx context.Context, project string) ([]*pb.FileEnt
 	return out, nil
 }
 
-// inOrder leaves no two entries as they were read: the rendered files all have the same moment and come in any order, and
-// an app takes a list in another order for a new one.
-func inOrder(all []*pb.FileEntry, order string) {
-	slices.SortFunc(all, func(a, b *pb.FileEntry) int {
-		if order == newestFirst {
-			return cmp.Or(cmp.Compare(b.ModifiedMs, a.ModifiedMs), cmp.Compare(a.Path, b.Path))
-		}
-		// "dir" is before "file" in the alphabet too.
-		return cmp.Or(cmp.Compare(a.Kind, b.Kind), cmp.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)), cmp.Compare(a.Path, b.Path))
-	})
-}
-
 func (s *Service) AppList(ctx context.Context, req *pb.FilesList) (*pb.Files, error) {
 	if _, err := s.q.GetProject(ctx, req.Project); err != nil {
 		return nil, wire.Missing(err, "no such project")
@@ -175,7 +158,16 @@ func (s *Service) AppList(ctx context.Context, req *pb.FilesList) (*pb.Files, er
 	for _, d := range dirs {
 		out = append(out, d)
 	}
-	inOrder(out, req.Order)
+	if req.Order == "modified_desc" {
+		sort.SliceStable(out, func(i, j int) bool { return out[i].ModifiedMs > out[j].ModifiedMs })
+	} else {
+		sort.SliceStable(out, func(i, j int) bool {
+			if (out[i].Kind == "dir") != (out[j].Kind == "dir") {
+				return out[i].Kind == "dir"
+			}
+			return strings.ToLower(out[i].Name) < strings.ToLower(out[j].Name)
+		})
+	}
 	if req.Limit > 0 && int(req.Limit) < len(out) {
 		out = out[:req.Limit]
 	}
@@ -220,7 +212,7 @@ func (s *Service) Search(ctx context.Context, req *pb.FilesSearch) (*pb.FileSear
 		}
 		stored, _ := s.q.ListFiles(ctx, pid)
 		gen := s.generatedFiles(ctx, pid, nil, stored)
-		inOrder(all, newestFirst)
+		sort.Slice(all, func(i, j int) bool { return all[i].ModifiedMs > all[j].ModifiedMs })
 		for _, e := range all {
 			if strings.HasPrefix(e.Path, trashDir) {
 				continue
