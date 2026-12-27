@@ -22,7 +22,8 @@ export function useRemote(machine: string, driver: string | undefined) {
     return () => v.close();
   }, [c, machine]);
 
-  const fellBack = state?.fellBack;
+  // Once H.264 shows a picture: a computer that shows none in it either may only be locked.
+  const fellBack = state?.fellBack && state.phase === "live";
   useEffect(() => {
     if (fellBack) keepCodec(machine, "h264");
   }, [fellBack, machine]);

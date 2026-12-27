@@ -108,11 +108,12 @@ export class RemoteView {
     this.open();
   }
 
-  /** Wants `codec` from now on, and connects afresh for it unless the video is in it. It is H.264 when the browser, the
+  /** Wants `codec` from now on, and connects afresh to say so unless it had and got it. It is H.264 when the browser, the
    * computer or another app that watches lacks the other. */
   use(codec: RemoteCodec): void {
+    if (codec === this.codec && codec === this.state.codec) return;
     this.codec = codec;
-    if (codec !== this.state.codec) this.open();
+    this.open();
   }
 
   /** Connects, afresh when it was connected or had failed. */

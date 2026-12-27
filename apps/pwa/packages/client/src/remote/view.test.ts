@@ -221,6 +221,18 @@ test("another codec opens it again in that one, and a connection that ends comes
   expect(watches(ws)[3]).toEqual({ machine: "m1", on: true, codecs: ["hevc", "h264"] });
 });
 
+test("HEVC taken back while the video is in H.264 for another app is said to the broker", async () => {
+  codecs.push("video/H265");
+  const { c, ws } = await opened();
+  const v = c.openRemote("m1", () => {}, "hevc");
+  await settle();
+  await answerWatch(ws, 0, "h264");
+  peer().connect();
+  v.use("h264");
+  await settle();
+  expect(watches(ws)[1]).toEqual({ machine: "m1", on: true, codecs: ["h264"] });
+});
+
 test("connected in HEVC with no picture, it opens in H.264; with none in that either, it fails", async () => {
   codecs.push("video/H265");
   const { c, ws } = await opened();
