@@ -99,9 +99,9 @@ and a screen is built from the parts below.
     the sidebar's edge and stops beside the window's lights, and a page that begins at the window's edge keeps free of it.
     Both read where the page begins (`SideEdge`), which AppKit moves a step at a time.
   - In full screen macOS lays the toolbar over the page as a window of its own, and that window keeps every press, though
-    nothing is in it. So it comes only for a pointer at the top edge, and the columns keep its room (`BarRoom`). It
-    comes with the menu bar and the window's lights then. Its ground is taken away, a press beside the lights is handed to
-    the page, and the page moves down as far as the menu bar covers it (`MacFullScreen`).
+    nothing is in it. So it comes only for a pointer at the top edge, and the columns have their room without it (`BarRoom`). It
+    comes with the menu bar and the window's lights then. Of its band only the lights are drawn, a press beside them is
+    handed to the page, and the page moves down as far as the menu bar covers it (`MacFullScreen`).
   - **One line for all bars** (`BarLine`): the side, the inset and the gap of a button. `MacLights` brings the window's
     lights to the same line. A change there needs the pictures and trees of `flows/bars.py`, which say where everything
     stands.
