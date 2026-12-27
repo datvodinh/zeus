@@ -55,6 +55,14 @@ test("Delete sends project.delete and closes; a refusal shows its line over the 
   expect(screen.queryByTestId("delete-sheet")).toBeNull();
 });
 
+test("a press on an archived project opens what it can do", async () => {
+  const { client } = show();
+  await userEvent.click(rows()[1] as HTMLElement);
+  expect(screen.getByTestId("hold-delete-project")).toBeTruthy();
+  await userEvent.click(screen.getByTestId("hold-unarchive-project"));
+  expect(client.sentOf("projectFlags")).toEqual([{ id: "p_test", archived: false }]);
+});
+
 test("Projects ends with Archived and its count only when there are archived projects", async () => {
   renderScreen(<ArchivedEntry />, { archived: [] });
   expect(screen.queryByTestId("archived-entry")).toBeNull();

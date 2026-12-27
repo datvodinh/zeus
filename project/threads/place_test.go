@@ -83,3 +83,21 @@ func TestSignedInSplitsWhatCanStartFromWhatOnlyLacksAKey(t *testing.T) {
 		})
 	}
 }
+
+func TestAKeyStopsAtItsDailyLimitAndNeverWithoutOne(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		spent, limit float64
+		want         bool
+	}{
+		{0, 0, false},
+		{12, 0, false},
+		{4.99, 5, false},
+		{5, 5, true},
+		{6, 5, true},
+	} {
+		if got := overCap(c.spent, c.limit); got != c.want {
+			t.Errorf("overCap(%v, %v) = %v, want %v", c.spent, c.limit, got, c.want)
+		}
+	}
+}

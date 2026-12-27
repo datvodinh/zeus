@@ -376,8 +376,10 @@ func (s *Hub) atLimit(ctx context.Context, login string) bool {
 	if u.Status == "limited" && u.ResetsAt.Valid && u.ResetsAt.Time.After(time.Now()) {
 		return true
 	}
-	return strings.HasSuffix(login, ":api_key") && u.SpendTodayUsd >= s.host.Settings(ctx).DailySpendCapUsd
+	return strings.HasSuffix(login, ":api_key") && overCap(u.SpendTodayUsd, s.host.Settings(ctx).DailySpendCapUsd)
 }
+
+func overCap(spent, limit float64) bool { return limit > 0 && spent >= limit }
 
 // harnessesWithRoom lists harnesses that can take another run under their parallel cap. Whether a harness is signed
 // in, at its limit or over the spend cap is asked per computer (signedIn).

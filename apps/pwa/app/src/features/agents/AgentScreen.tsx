@@ -202,7 +202,7 @@ function Meters({ a }: { a: AgentVm }) {
       {key && (
         <Meter
           label="API key today"
-          value={`$${key.spent.toFixed(2)} of $${key.cap.toFixed(0)}`}
+          value={`$${key.spent.toFixed(2)}${key.cap ? ` of $${key.cap.toFixed(0)}` : ""}`}
           pct={key.cap ? (key.spent / key.cap) * 100 : 0}
         />
       )}

@@ -237,6 +237,9 @@
   align-items: center;
   gap: 2px;
 }
+.ends:has(> .wave) {
+  gap: 8px;
+}
 [data-desk] .dock .in {
   font-size: 15px;
   line-height: 22px;

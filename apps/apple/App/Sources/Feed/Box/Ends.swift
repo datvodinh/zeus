@@ -16,7 +16,7 @@ struct Ends: View {
 
     var body: some View {
         let sends = full || busy
-        HStack(spacing: Kit.pick(0, pad: 4, mac: 2)) {
+        HStack(spacing: dictation.on ? 8 : Kit.pick(0, pad: 4, mac: 2)) {
             if steady || dictation.on || ((stop == nil || full) && (Kit.wide || !sends)) { mic }
             if !sends, let stop {
                 round("stop.fill", "Stop", ink: Theme.text, ground: Theme.fill, action: stop)

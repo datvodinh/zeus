@@ -9,7 +9,7 @@ import { asks, lastAt, lastWords, moodOf } from "../../lib/project.ts";
 interface ProjectRowProps {
   p: Project;
   menu: () => MenuContent | null;
-  onOpen?: () => void;
+  onOpen?: (from: HTMLElement) => void;
   testId: string;
 }
 
@@ -36,7 +36,7 @@ export function ProjectRow({ p, menu, onOpen, testId }: ProjectRowProps) {
   };
   if (!onOpen) return <div {...props}>{body}</div>;
   return (
-    <button type="button" {...props} onClick={onOpen}>
+    <button type="button" {...props} onClick={(e) => onOpen(e.currentTarget)}>
       {body}
     </button>
   );

@@ -41,9 +41,15 @@ struct ThreadMade: View {
     private func row(_ pieces: [Piece], _ n: Int) -> some View {
         HStack(spacing: 8) {
             if let run {
-                LivePicture(run: run, size: CGSize(width: Self.high * 1.6, height: Self.high), radius: 10) {
-                    Theme.rounded(10).fill(Theme.fill).frame(width: Self.high * 1.6, height: Self.high)
+                Button {
+                    nav.open(.thread(t.id))
+                } label: {
+                    LivePicture(run: run, size: CGSize(width: Self.high * 1.6, height: Self.high), radius: 10) {
+                        Theme.rounded(10).fill(Theme.fill).frame(width: Self.high * 1.6, height: Self.high)
+                    }
                 }
+                .buttonStyle(.press)
+                .accessibilityLabel("Using an app")
                 .accessibilityIdentifier("thread-picture")
             }
             ForEach(pieces.prefix(n)) { chip($0) }
