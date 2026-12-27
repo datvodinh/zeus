@@ -31,7 +31,7 @@
             init(_ page: Page, on day: Date) {
                 self.page = page
                 self.day = day
-                host = NSHostingView(rootView: page)
+                host = PageHost(rootView: page)
                 host.sizingOptions = []
                 host.safeAreaRegions = []
             }
@@ -156,6 +156,7 @@
         override func setFrameSize(_ size: NSSize) {
             super.setFrameSize(size)
             for view in subviews { view.frame = place(of: view) }
+            logged("W", String(format: "%.2f wide, page %.2f", size.width, front?.frame.width ?? 0))
         }
 
         /// A page that only moves while the room gets wider or narrower is laid out once, when that is over.

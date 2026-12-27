@@ -57,7 +57,10 @@ struct MessageBox: View {
         .tapTypes($focused)
         .modifier(BoxFocus(stream: stream, thread: thread, here: here, focused: $focused))
         .modifier(Arrived(here: $here))
-        .onChange(of: above, initial: true) { was, now in withAnimation(was == now ? nil : .settle) { top = now } }
+        .onChange(of: above, initial: true) { was, now in
+            logged("A", "box top \(was == now ? "same" : "other")")
+            withAnimation(was == now ? nil : .settle) { top = now }
+        }
         .onChange(of: focused || dictation.on || models) { _, now in
             if !Kit.wide { withAnimation(.keyboard) { writes = now } }
         }
@@ -163,6 +166,7 @@ private struct Grows: ViewModifier {
             .onGeometryChange(for: CGFloat.self) {
                 $0.size.height
             } action: { now in
+                logged("A", "box \(high ?? 0) \(now)")
                 withAnimation(high == nil ? nil : .keyboard) { high = now }
             }
             .frame(height: high, alignment: .top)

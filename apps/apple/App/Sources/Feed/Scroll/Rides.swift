@@ -6,6 +6,10 @@ struct Rides: ViewModifier {
     private struct Seen: Equatable {
         let looks: Int
         let place: FeedRide.Place
+        let wide: CGFloat
+
+        /// Another width alone is nothing to hear of: at each step of an edge that is dragged every row would.
+        static func == (one: Self, other: Self) -> Bool { one.looks == other.looks && one.place == other.place }
     }
 
     /// What of the row is not drawn. As state it would be a change of the page for each row that finds a new place.
@@ -49,9 +53,11 @@ struct Rides: ViewModifier {
             }
         }
         .onGeometryChange(for: Seen.self) { [looks] in
-            let below = ($0.bounds(of: .named(FeedStand.column))?.maxY ?? 0).rounded()
-            return Seen(looks: looks, place: FeedRide.Place(below: below, high: $0.size.height.rounded()))
+            let feed = $0.bounds(of: .named(FeedStand.column)) ?? .zero
+            return Seen(looks: looks, place: FeedRide.Place(below: feed.maxY.rounded(), high: $0.size.height.rounded()), wide: feed.width)
         } action: { was, now in
+            stand?.takes(width: now.wide)
+            if was.looks != now.looks { logged("R", "\(stand?.number ?? 0) \(id.suffix(5)) looks, stands at \(Int(now.place.below))") }
             if way.place == nil || was.looks == now.looks { moved(now.place) } else { way.place = now.place }
         }
     }
@@ -59,6 +65,8 @@ struct Rides: ViewModifier {
     private func moved(_ now: FeedRide.Place) {
         let was = way.place
         way.place = now
+        let from = was.map { "\(Int($0.below))/\(Int($0.high))" } ?? "new"
+        logged("R", "\(stand?.number ?? 0) \(id.suffix(5)) \(from) \(Int(now.below))/\(Int(now.high)) to \(Int(to)) at \(Int(at)), \(stand?.word ?? "")")
         guard let stand, !stand.fills, was?.below != now.below else { return }
         if was == nil, here {
             if stand.rides { joins(arrivals.joined) }
@@ -96,6 +104,7 @@ struct Rides: ViewModifier {
         #if DEBUG && os(iOS)
             notes(start.ride)
         #endif
+        logged("Y", "\(id.suffix(5)) goes \(Int(start.ride.way))\(start.ride.leaps ? " leaps" : ""), to \(Int(to)) at \(Int(at))")
         guard let stand, stand.rides, !start.ride.leaps else {
             stands()
             return

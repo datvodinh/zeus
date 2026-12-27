@@ -47,6 +47,10 @@ struct FeedScroll<Content: View>: View {
             .onScrollGeometryChange(for: FeedGeometry.self) {
                 FeedGeometry($0)
             } action: { was, now in
+                logged(
+                    "G",
+                    "\(stand.number) wide \(was.wide) \(now.wide) high \(was.high) \(now.high) left \(was.left) \(now.left) low \(was.low) \(now.low) room \(now.room) page \(now.page), \(stand.word)"
+                )
                 stand.page = now.page
                 settle(proxy)
                 if was.wide > 0, was.wide != now.wide { hold(proxy) }
@@ -104,7 +108,12 @@ struct FeedScroll<Content: View>: View {
                 if $0.unfolds { stand.goesAlone() }
                 let rides = $0.feeds && stand.rides
                 if rides { $0.kept = $0.animation }
-                if rides || !stand.rests { $0.animation = nil }
+                let stops = rides || !stand.rests || !without("old") && stand.turns && !$0.unfolds
+                if let moves = $0.animation {
+                    let marks = "\($0.feeds ? " feeds" : "")\($0.unfolds ? " unfolds" : "")"
+                    logged("X", "\(stand.number) \(stops ? "stopped" : "goes")\(marks) \(moves), \(stand.word)")
+                }
+                if stops { $0.animation = nil }
             }
             .modifier(TopDim())
             .overlay(alignment: .top) { FindBar(stream: stream, items: items, proxy: proxy, stand: stand).padding(.top, 8) }
@@ -178,6 +187,7 @@ struct FeedScroll<Content: View>: View {
                 return
             }
         #endif
+        logged("A", "follows")
         withAnimation(.keyboard) { proxy.scrollTo("bottom", anchor: .bottom) }
     }
 
@@ -186,7 +196,10 @@ struct FeedScroll<Content: View>: View {
         stand.returns { if reveal == nil { proxy.scrollTo("bottom", anchor: .bottom) } }
         if stand.near, fresh { withAnimation(.settle) { fresh = false } }
         let away = !stand.near && (fresh || FeedLaying.far(left: stand.left, room: now.room))
-        if away != far { withAnimation(.settle) { far = away } }
+        if away != far {
+            logged("A", "far \(away)")
+            withAnimation(.settle) { far = away }
+        }
     }
 
     private func toBottom(_ proxy: ScrollViewProxy) {

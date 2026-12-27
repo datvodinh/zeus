@@ -37,7 +37,7 @@ final class FeedStand {
     private var led = Date.distantPast
     private var went = Date.distantPast
     private var alone = Date.distantPast
-    private var until = Date.distantPast
+    private var width = FeedWidth()
     private var holding: Task<Void, Never>?
     private var stray: Task<Void, Never>?
     weak var glide: Glide?
@@ -59,14 +59,19 @@ final class FeedStand {
 
     var unfolding: Bool { folds > 0 }
 
-    private var still: Bool { holds || unfolding || Date().timeIntervalSince(alone) < FeedArrivals.arrives }
+    private static var now: Double { Date().timeIntervalSinceReferenceDate }
+
+    /// It gets wider or narrower, or has just done so.
+    var turns: Bool { without("old") ? holds : width.left(at: Self.now) > 0 }
+
+    private var still: Bool { turns || unfolding || Date().timeIntervalSince(alone) < FeedArrivals.arrives }
 
     var rests: Bool { FeedLaying.rests(sinceOpenMs: sinceOpenMs, sinceLaidMs: sinceOpenMs - laidMs) }
 
     var rides: Bool { FeedLaying.rides(ends: ends, moving: moving, still: still, rests: rests) }
 
-    /// It opens, you scroll, or its rows are on their way: what lies under the pointer is only passing by.
-    var flows: Bool { moving || !rests || Date().timeIntervalSince(went) < FeedArrivals.arrives }
+    /// It opens, you scroll, its width changes or its rows are on their way: what lies under the pointer is only passing by.
+    var flows: Bool { moving || !without("old") && turns || !rests || Date().timeIntervalSince(went) < FeedArrivals.arrives }
 
     var follows: Bool { FeedLaying.follows(near: near, moving: moving, still: still, sinceOpenMs: sinceOpenMs) }
 
@@ -115,14 +120,23 @@ final class FeedStand {
         }
     }
 
+    /// One of its rows says how wide the feed is.
+    func takes(width: CGFloat) {
+        if !without("old") { self.width.takes(Double(width), at: Self.now) }
+    }
+
+    /// Trial only.
+    var word: String { "\(near ? "near" : "away")\(ends ? " ends" : "")\(moving ? " moving" : "")\(holds ? " holds" : "")\(turns ? " turns" : "")\(rides ? " rides" : "")" }
+    var number: Int { Int(UInt(bitPattern: ObjectIdentifier(self).hashValue) % 997) }
+
     /// Its width changes, now and perhaps some more. No state of the feed says so: all of it would be gone through for
     /// each step of an edge that is dragged.
     func holds(_ over: @escaping @MainActor () -> Void) {
-        until = Date().addingTimeInterval(Double(FeedLaying.holdMs) / 1000)
+        width.turns(at: Self.now)
         guard !holds else { return }
         holds = true
         holding = Task { [weak self] in
-            while let left = self?.until.timeIntervalSinceNow, left > 0 {
+            while let left = self?.width.left(at: Self.now), left > 0 {
                 try? await Task.sleep(for: .seconds(left))
                 if Task.isCancelled { return }
             }
@@ -134,6 +148,7 @@ final class FeedStand {
     func lets() {
         holding?.cancel()
         holds = false
+        width.lets()
     }
 
     /// There is more or less to read in it than before.

@@ -65,6 +65,7 @@ final class Pointed {
             meets()
             stand?.pointed = self
         }
+        logged("A", "tools \(on)")
         withAnimation(.easeOut(duration: 0.12)) { shown = on }
     }
 
