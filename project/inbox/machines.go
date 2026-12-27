@@ -38,7 +38,7 @@ func (s *Service) AskMachines(ctx context.Context, project, thread, from string,
 	defer s.machines.Unlock()
 	pr, err := s.q.GetProject(ctx, project)
 	if err != nil {
-		return nil, wire.Errf("not_found", "no such project")
+		return nil, wire.Missing(err, "no such project")
 	}
 	asks, err := s.MachineAsks(ctx, project)
 	if err != nil {

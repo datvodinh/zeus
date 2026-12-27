@@ -118,7 +118,7 @@ func (s *Service) SetInbound(ctx context.Context, thread, inbound, by string) er
 	}
 	t, err := s.q.GetThread(ctx, thread)
 	if err != nil {
-		return wire.Errf("not_found", "no such thread")
+		return wire.Missing(err, "no such thread")
 	}
 	if by == "coordinator" {
 		next := inbound
@@ -207,7 +207,7 @@ func (s *Service) card(ctx context.Context, t store.Thread) map[string]any {
 func (s *Service) peer(ctx context.Context, from store.Thread, id string) (store.Thread, error) {
 	o, err := s.q.GetThread(ctx, id)
 	if err != nil || !s.VisibleTo(ctx, from, o) {
-		return store.Thread{}, wire.Errf("not_found", "no session %s that this thread can see", id)
+		return store.Thread{}, wire.Missing(err, "no session %s that this thread can see", id)
 	}
 	return o, nil
 }

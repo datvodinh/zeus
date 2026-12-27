@@ -5,6 +5,7 @@ package server
 import (
 	"encoding/json"
 	"errors"
+	"strings"
 	"sync"
 	"testing"
 
@@ -101,8 +102,9 @@ func TestAThreadOnAComputerIsReadAndChangedThroughThatComputer(t *testing.T) {
 	h.mu.Lock()
 	h.fail = true
 	h.mu.Unlock()
-	_, err = s.threadAnywhere(t.Context(), "t1")
-	wantCode(t, err, "not_found")
+	if _, err = s.threadAnywhere(t.Context(), "t1"); err == nil || !strings.Contains(err.Error(), "the computer refused") {
+		t.Fatalf("err = %v, want what the computer said", err)
+	}
 	if got := s.setThreadState(t.Context(), "t1", "running", "", ""); got.ID != "t1" || got.State != "" {
 		t.Fatalf("setThreadState on a computer that refused = %+v, want the bare thread", got)
 	}

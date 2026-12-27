@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { type FileKind, kindOf } from "../../../components/files/kind.ts";
 import { base, rawURL } from "../../../components/files/words.ts";
+import { refusalOf, whyOf } from "../../../lib/why.ts";
 
 const MOST = 2 << 20;
 
@@ -32,15 +33,14 @@ export function useRaw(project: string, path: string, version: number, stamp: nu
     setErr("");
     fetch(rawURL(project, path, version))
       .then(async (r) => {
-        if (!r.ok)
-          throw new Error(r.status === 404 ? "It’s no longer there." : "The server isn’t responding.");
+        if (!r.ok) throw await refusalOf(r);
         const blob = await r.blob();
         const read = readAs(base(path), blob.type, new Uint8Array(await blob.arrayBuffer()));
         if (!live) return;
         if (read.kind === "pdf" || read.kind === "picture") url = URL.createObjectURL(blob);
         setRaw({ ...read, url, at });
       })
-      .catch((e: Error) => live && setErr(e.message));
+      .catch((e: Error) => live && setErr(whyOf(e)));
     return () => {
       live = false;
       if (url) URL.revokeObjectURL(url);

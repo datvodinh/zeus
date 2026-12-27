@@ -227,12 +227,13 @@ func TestAnUpdateOfTheProjectsComputer(t *testing.T) {
 		t.Fatal(err)
 	}
 	stack.Eventually(t, 60*time.Second, "given up", func() bool { return strings.Contains(host.Proc.Output(), "update rolled back") })
+	// It found no broker, so it is not refused for good: while the release is there it would be tried again.
+	if err := os.Remove(filepath.Join(dl, name)); err != nil {
+		t.Fatal(err)
+	}
 	line.Open()
 	goesOn("1.0.0", older)
 
-	if err := os.Remove(filepath.Join(dl, name)); err != nil { // go build writes over no script
-		t.Fatal(err)
-	}
 	_, newer := stack.NextDaemonAt(t, "1.2.0", dl, name)
 	offer("1.2.0")
 	goesOn("1.2.0", newer)

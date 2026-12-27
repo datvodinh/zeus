@@ -270,7 +270,7 @@ public final class AppModel {
 
     /// A failed load's cause in one line.
     public static func cause(_ error: any Error) -> String {
-        if let e = error as? BrokerError, e.code == "unavailable" || isNetwork(e) { return "The server isn\u{2019}t responding." }
+        if let e = error as? BrokerError, isNetwork(e) { return "The server isn\u{2019}t responding: \(e.message)" }
         if let e = error as? URLError {
             switch e.code {
             case .notConnectedToInternet, .networkConnectionLost: return "You\u{2019}re offline."

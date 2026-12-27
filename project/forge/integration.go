@@ -39,7 +39,7 @@ func (s *Service) BaseBranch(ctx context.Context, project, repo string) string {
 func (s *Service) withRepository(ctx context.Context, project string) (store.Project, error) {
 	pr, err := s.q.GetProject(ctx, project)
 	if err != nil {
-		return pr, wire.Errf("not_found", "no such project")
+		return pr, wire.Missing(err, "no such project")
 	}
 	if pr.Repository == "" {
 		return pr, wire.Errf("no_repository", "%s has no repository yet: choose one first", pr.Name)

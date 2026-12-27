@@ -45,7 +45,7 @@ func (s *Server) threadAnywhere(ctx context.Context, id string) (store.Thread, e
 	}
 	res, err := s.homes.Side(ctx, home, tunnel.SideCall{Op: tunnel.SideThread, Thread: id})
 	if err != nil || res.Thread == nil {
-		return store.Thread{}, wire.Errf("not_found", "no such thread")
+		return store.Thread{}, wire.Missing(err, "no such thread")
 	}
 	return *res.Thread, nil
 }

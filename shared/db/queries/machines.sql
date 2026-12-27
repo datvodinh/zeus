@@ -41,6 +41,11 @@ UPDATE machines SET role = $2 WHERE id = $1 RETURNING *;
 -- Sets only the facts keys in $2, so two writers of different keys never undo each other.
 UPDATE machines SET facts = facts || sqlc.arg(patch)::jsonb WHERE id = sqlc.arg(id) RETURNING facts;
 
+-- name: SetMachineUpdateTo :execrows
+-- Only while it runs the version that was looked at: its next hello writes this too.
+UPDATE machines SET facts = facts || jsonb_build_object('updateTo', sqlc.arg(update_to)::text)
+WHERE id = sqlc.arg(id) AND version = sqlc.arg(version);
+
 -- name: SetMachineName :one
 UPDATE machines SET name = $2 WHERE id = $1 RETURNING *;
 

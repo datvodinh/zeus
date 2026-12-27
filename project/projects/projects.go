@@ -115,7 +115,7 @@ func (s *Service) Create(ctx context.Context, who who.Identity, p *pb.ProjectCre
 func (s *Service) Update(ctx context.Context, who who.Identity, p *pb.ProjectUpdate) (*pb.Project, error) {
 	old, err := s.q.GetProject(ctx, p.Id)
 	if err != nil {
-		return nil, wire.Errf("not_found", "no such project")
+		return nil, wire.Missing(err, "no such project")
 	}
 	move := p.CoordinatorMachine != "" && p.CoordinatorMachine != old.CoordinatorMachine
 	if move {

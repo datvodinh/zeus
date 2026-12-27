@@ -4,6 +4,7 @@ import { Button, Sheet } from "@app/ui";
 import { useState } from "react";
 import { useClient, useView } from "../../../hooks/useClient.ts";
 import { useProjects } from "../../../hooks/useProjects.ts";
+import { because, whyOf } from "../../../lib/why.ts";
 
 function deleteWords(p: Project, names: Record<string, string>): { goes: string; stays: string } {
   const on = names[p.coordinatorMachine] ?? "";
@@ -15,10 +16,10 @@ function deleteWords(p: Project, names: Record<string, string>): { goes: string;
 }
 
 function refusal(e: unknown): string {
-  if (e instanceof RequestError && e.reason === "update_computer") return e.message;
-  if (e instanceof RequestError && e.code === "forbidden")
+  if (e instanceof RequestError && e.reason === "passkey")
     return "Confirm with your passkey to delete this project.";
-  return e instanceof Error && e.message ? e.message : "Couldn’t delete the project";
+  if (e instanceof RequestError && e.reason === "update_computer") return whyOf(e);
+  return because("Couldn’t delete the project", e);
 }
 
 export function DeleteSheet({ p, onClose }: { p: Project; onClose: () => void }) {

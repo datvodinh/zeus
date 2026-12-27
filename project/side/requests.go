@@ -235,7 +235,7 @@ func (s *Side) request(ctx context.Context, who who.Identity, viewer desktops.Vi
 		return &pb.Response{Result: &pb.Response_ThreadDetail{ThreadDetail: d}}, nil
 	case *pb.Request_EditorTreesGet:
 		if _, err := s.q.GetProject(ctx, p.EditorTreesGet.Project); err != nil {
-			return nil, wire.Errf("not_found", "no such project")
+			return nil, wire.Missing(err, "no such project")
 		}
 		tr, err := s.Hub.Trees(ctx, p.EditorTreesGet.Project)
 		if err != nil {

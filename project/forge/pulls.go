@@ -85,7 +85,7 @@ func (s *Service) refresh(ctx context.Context, k key) (*pb.PullRequest, error) {
 	defer cancel()
 	row, err := s.q.GetPullRequest(ctx, store.GetPullRequestParams{ProjectID: k.project, Repo: k.repo, Number: int32(k.number)})
 	if err != nil {
-		return nil, wire.Errf("not_found", "no such pull request")
+		return nil, wire.Missing(err, "no such pull request")
 	}
 	r, err := s.repo(ctx, k.repo)
 	if err != nil {

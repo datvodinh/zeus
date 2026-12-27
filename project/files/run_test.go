@@ -26,8 +26,8 @@ func TestHTTPErrMapsEachRefusalToItsStatus(t *testing.T) {
 		{"too big", wire.Errf("too_big", "a file is at most 25.0 MB"), http.StatusRequestEntityTooLarge, "a file is at most 25.0 MB"},
 		{"bad request", wire.Errf("bad_request", "path is relative"), http.StatusBadRequest, "path is relative"},
 		{"wrapped wire error", fmt.Errorf("x: %w", wire.Errf("not_found", "gone")), http.StatusNotFound, "gone"},
-		{"another wire code", wire.Errf("forbidden", "inner detail"), http.StatusInternalServerError, "could not do that"},
-		{"anything else hides its detail", errors.New("pq: relation missing"), http.StatusInternalServerError, "could not do that"},
+		{"another wire code", wire.Errf("unavailable", "Mini is offline"), http.StatusInternalServerError, "Mini is offline"},
+		{"anything else says what failed", errors.New("connection refused"), http.StatusInternalServerError, "connection refused"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

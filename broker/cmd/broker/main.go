@@ -69,7 +69,7 @@ func main() {
 	flag.StringVar(&cfg.WebURL, "web-url", env("BROKER_WEB_URL", ""), "web server that serves the web app (http://host:port): everything outside /v1 is passed to it")
 	flag.StringVar(&cfg.DownloadDir, "downloads", env("BROKER_DOWNLOAD_DIR", ""), "daemon binaries for the install scripts")
 	releaseKey := flag.String("release-key", env("BROKER_RELEASE_KEY", common.ReleaseKey), "base64 ed25519 public key daemon releases are signed with: only a release it checks is served and offered")
-	flag.StringVar(&cfg.ReleaseURL, "release-url", env("BROKER_RELEASE_URL", common.ReleaseURL), "where the signed daemons of this broker's own version are fetched from, with {version} in it; off fetches none")
+	flag.StringVar(&cfg.ReleaseURL, "release-url", env("BROKER_RELEASE_URL", ""), "where the signed daemons of this broker's own version are fetched from, with {version} in it (default: the version's GitHub release, for the release key built in); off fetches none")
 	flag.BoolVar(&cfg.UnsignedDownloads, "unsigned-downloads", os.Getenv("BROKER_UNSIGNED_DOWNLOADS") == "1", "serve daemon downloads that have no signed release; the install scripts check them against this broker only")
 	trusted := flag.String("trusted-proxy", env("BROKER_TRUSTED_PROXY", ""), "comma-separated addresses or CIDRs of proxies in front of the broker, whose X-Forwarded-For names the address a sign-in came from")
 	flag.BoolVar(&cfg.Migrate, "migrate", env("BROKER_MIGRATE", "1") == "1", "run migrations on start")
@@ -179,6 +179,7 @@ func main() {
 		}
 		cfg.ReleaseKey = k
 	}
+	cfg.ReleaseURL = fleet.ReleaseURL(cfg.ReleaseURL, *releaseKey)
 	cfg.FetchedDir = fleet.FetchedDir(cfg.DataDir, cfg.ReleaseURL, common.Version, cfg.ReleaseKey)
 	var err error
 	if cfg.TrustedProxies, err = proxies(*trusted); err != nil {

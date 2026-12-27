@@ -8,7 +8,8 @@ Code: `worker/daemon/cmd/release`, `worker/daemon/update/`. Releases are signed 
 (`release keygen`, keep it off the server). The daemon pins the release public key at install and never replaces it.
 It accepts only a manifest signed by that key, only newer versions, checks each binary's SHA-256, swaps when no work
 runs that would end with it, keeps the previous binary as `daemon.old`, and rolls back if the new one has not connected
-within 45 seconds; a version that failed is never tried again on that machine. The broker never signs: it checks the manifest against its
+within 45 seconds; a version that failed is never tried again on that machine, unless the daemon was stopped or the broker was
+away during the trial, which says nothing of the version. The broker never signs: it checks the manifest against its
 own copy of the release key and each binary against the manifest, and serves and relays only a release that checks
 ([run-a-broker.md](run-a-broker.md#daemon-downloads)). The install scripts check the first download against the same
 SHA-256s.
@@ -36,14 +37,17 @@ RELEASE_SIGNING_KEY=release.key mise run release:sign   # the newest version, or
 
 It downloads that version's binaries, checks them against `checksums.txt`, signs them and puts `release.json` and
 `release.json.sig` on the GitHub release (`tools/release/sign-daemons.sh`). The key is read there and sent nowhere. When the
-`daemon` job of a release is run again its binaries are new ones: sign them again.
+`daemon` job of a release is run again its binaries are new ones: sign them again. The checksums come from the same release, so
+they find a broken download and not a release that somebody changed as a whole ([gaps](../../engineering/gaps.md)).
 
 ### Workers follow the broker
 
 A broker that is a release looks for the signed daemons of its own version when it starts, and every 5 minutes until they
 are there (`fleet.Fetch`). It takes them from the version's GitHub release (`-release-url`, built in by `release.yml`), checks
 the signature, that the version is its own, and each SHA-256, and only then keeps them, in `daemon-release/<version>/` in its data
-folder. So an upgraded broker brings its workers along with nothing put in its downloads folder. It has the newer of that release
+folder. A fetch that broke off goes on with the binaries it has, and a release whose binaries are not the signed ones is
+downloaded again only once it is signed again, or after an hour. The address built in has releases signed with the key built in,
+so a broker with a `-release-key` of its own fetches nothing until it has a `-release-url` too. So an upgraded broker brings its workers along with nothing put in its downloads folder. It has the newer of that release
 and a signed one in the downloads folder, for updates and for installs alike. A broker that is no release (`dev`), one with no release
 key and one with `-release-url off` fetch nothing: their workers follow the signed release in the downloads folder.
 
@@ -51,6 +55,9 @@ A worker that is older than the signed release its broker has gets no new agents
 
 - What runs on it goes on. A new thread, and a scheduled script, goes to another worker, or waits and says so
   ([placement.md](placement.md#a-worker-that-is-too-old)). A project whose coordinator is on it keeps answering.
+- It is offered the release again every 5 minutes while it stays behind, so a download that failed is made up for.
+- A worker of a system that the release has no daemon for is not held back.
+- When a release is taken back, the workers it held back get agents again, and threads that waited for one start.
 - Its page says "It needs version 1.32.0" under Finish setup, with the command that installs it by hand. That stays when
   the update failed there, which is never tried again, and on a worker that updates never reach because it was installed
   from unsigned downloads.

@@ -35,7 +35,7 @@ struct RepositoryList: View {
                 results(list.owners)
             }
         } else if reach.failed {
-            Told("Couldn\u{2019}t load the repositories")
+            Told("Couldn\u{2019}t load the repositories", Fmt.nice(reach.why))
             Button("Try Again") { Task { await reach.load(client) } }.buttonStyle(.quiet).accessibilityIdentifier("try-again")
         } else {
             bones

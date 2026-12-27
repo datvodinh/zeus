@@ -20053,6 +20053,12 @@ impl serde::Serialize for HostFrame {
         if !self.error_message.is_empty() {
             len += 1;
         }
+        if !self.error_reason.is_empty() {
+            len += 1;
+        }
+        if !self.error_counts.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.HostFrame", len)?;
         if !self.kind.is_empty() {
             struct_ser.serialize_field("kind", &self.kind)?;
@@ -20080,6 +20086,12 @@ impl serde::Serialize for HostFrame {
         if !self.error_message.is_empty() {
             struct_ser.serialize_field("errorMessage", &self.error_message)?;
         }
+        if !self.error_reason.is_empty() {
+            struct_ser.serialize_field("errorReason", &self.error_reason)?;
+        }
+        if !self.error_counts.is_empty() {
+            struct_ser.serialize_field("errorCounts", &self.error_counts)?;
+        }
         struct_ser.end()
     }
 }
@@ -20100,6 +20112,10 @@ impl<'de> serde::Deserialize<'de> for HostFrame {
             "errorCode",
             "error_message",
             "errorMessage",
+            "error_reason",
+            "errorReason",
+            "error_counts",
+            "errorCounts",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -20112,6 +20128,8 @@ impl<'de> serde::Deserialize<'de> for HostFrame {
             Body,
             ErrorCode,
             ErrorMessage,
+            ErrorReason,
+            ErrorCounts,
             __SkipField__,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
@@ -20142,6 +20160,8 @@ impl<'de> serde::Deserialize<'de> for HostFrame {
                             "body" => Ok(GeneratedField::Body),
                             "errorCode" | "error_code" => Ok(GeneratedField::ErrorCode),
                             "errorMessage" | "error_message" => Ok(GeneratedField::ErrorMessage),
+                            "errorReason" | "error_reason" => Ok(GeneratedField::ErrorReason),
+                            "errorCounts" | "error_counts" => Ok(GeneratedField::ErrorCounts),
                             _ => Ok(GeneratedField::__SkipField__),
                         }
                     }
@@ -20169,6 +20189,8 @@ impl<'de> serde::Deserialize<'de> for HostFrame {
                 let mut body__ = None;
                 let mut error_code__ = None;
                 let mut error_message__ = None;
+                let mut error_reason__ = None;
+                let mut error_counts__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Kind => {
@@ -20221,6 +20243,21 @@ impl<'de> serde::Deserialize<'de> for HostFrame {
                             }
                             error_message__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::ErrorReason => {
+                            if error_reason__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("errorReason"));
+                            }
+                            error_reason__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::ErrorCounts => {
+                            if error_counts__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("errorCounts"));
+                            }
+                            error_counts__ = Some(
+                                map_.next_value::<std::collections::HashMap<_, ::pbjson::private::NumberDeserialize<i32>>>()?
+                                    .into_iter().map(|(k,v)| (k, v.0)).collect()
+                            );
+                        }
                         GeneratedField::__SkipField__ => {
                             let _ = map_.next_value::<serde::de::IgnoredAny>()?;
                         }
@@ -20235,6 +20272,8 @@ impl<'de> serde::Deserialize<'de> for HostFrame {
                     body: body__.unwrap_or_default(),
                     error_code: error_code__.unwrap_or_default(),
                     error_message: error_message__.unwrap_or_default(),
+                    error_reason: error_reason__.unwrap_or_default(),
+                    error_counts: error_counts__.unwrap_or_default(),
                 })
             }
         }
@@ -34051,6 +34090,9 @@ impl serde::Serialize for RelayReply {
         if !self.error_reason.is_empty() {
             len += 1;
         }
+        if !self.error_counts.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.RelayReply", len)?;
         if !self.id.is_empty() {
             struct_ser.serialize_field("id", &self.id)?;
@@ -34066,6 +34108,9 @@ impl serde::Serialize for RelayReply {
         }
         if !self.error_reason.is_empty() {
             struct_ser.serialize_field("errorReason", &self.error_reason)?;
+        }
+        if !self.error_counts.is_empty() {
+            struct_ser.serialize_field("errorCounts", &self.error_counts)?;
         }
         struct_ser.end()
     }
@@ -34085,6 +34130,8 @@ impl<'de> serde::Deserialize<'de> for RelayReply {
             "errorMessage",
             "error_reason",
             "errorReason",
+            "error_counts",
+            "errorCounts",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -34094,6 +34141,7 @@ impl<'de> serde::Deserialize<'de> for RelayReply {
             ErrorCode,
             ErrorMessage,
             ErrorReason,
+            ErrorCounts,
             __SkipField__,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
@@ -34121,6 +34169,7 @@ impl<'de> serde::Deserialize<'de> for RelayReply {
                             "errorCode" | "error_code" => Ok(GeneratedField::ErrorCode),
                             "errorMessage" | "error_message" => Ok(GeneratedField::ErrorMessage),
                             "errorReason" | "error_reason" => Ok(GeneratedField::ErrorReason),
+                            "errorCounts" | "error_counts" => Ok(GeneratedField::ErrorCounts),
                             _ => Ok(GeneratedField::__SkipField__),
                         }
                     }
@@ -34145,6 +34194,7 @@ impl<'de> serde::Deserialize<'de> for RelayReply {
                 let mut error_code__ = None;
                 let mut error_message__ = None;
                 let mut error_reason__ = None;
+                let mut error_counts__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Id => {
@@ -34177,6 +34227,15 @@ impl<'de> serde::Deserialize<'de> for RelayReply {
                             }
                             error_reason__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::ErrorCounts => {
+                            if error_counts__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("errorCounts"));
+                            }
+                            error_counts__ = Some(
+                                map_.next_value::<std::collections::HashMap<_, ::pbjson::private::NumberDeserialize<i32>>>()?
+                                    .into_iter().map(|(k,v)| (k, v.0)).collect()
+                            );
+                        }
                         GeneratedField::__SkipField__ => {
                             let _ = map_.next_value::<serde::de::IgnoredAny>()?;
                         }
@@ -34188,6 +34247,7 @@ impl<'de> serde::Deserialize<'de> for RelayReply {
                     error_code: error_code__.unwrap_or_default(),
                     error_message: error_message__.unwrap_or_default(),
                     error_reason: error_reason__.unwrap_or_default(),
+                    error_counts: error_counts__.unwrap_or_default(),
                 })
             }
         }

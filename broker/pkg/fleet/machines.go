@@ -180,7 +180,7 @@ func (s *Machines) Decide(ctx context.Context, who string, id, decision string) 
 func (s *Machines) approve(ctx context.Context, id string) (store.Machine, error) {
 	cur, err := s.q.GetMachine(ctx, id)
 	if err != nil {
-		return cur, wire.Errf("not_found", "no such machine")
+		return cur, wire.Missing(err, "no such machine")
 	}
 	if !approvable(cur.Status) {
 		return cur, wire.Errf("conflict", "this machine is not waiting for approval; run a new setup command on it")
@@ -220,7 +220,7 @@ func (s *Machines) Repos(ctx context.Context) (*pb.Repos, error) {
 func (s *Machines) Scope(ctx context.Context, who string, id string, harnesses []string, hostScripts *bool) error {
 	m, err := s.q.GetMachine(ctx, id)
 	if err != nil {
-		return wire.Errf("not_found", "no such machine")
+		return wire.Missing(err, "no such machine")
 	}
 	allowed := m.Allowed
 	if harnesses != nil {

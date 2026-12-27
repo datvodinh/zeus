@@ -30,7 +30,7 @@ const diffWait = 10 * time.Second
 func (s *Service) ThreadDiff(ctx context.Context, thread string) (*pb.ChangedFiles, error) {
 	t, err := s.q.GetThread(ctx, thread)
 	if err != nil {
-		return nil, wire.Errf("not_found", "no such thread")
+		return nil, wire.Missing(err, "no such thread")
 	}
 	repo := s.host.Repo(t)
 	machine := ""

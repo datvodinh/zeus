@@ -431,8 +431,8 @@ run. Four things: the face, the name, the code and where it runs.
   Picking one fills an empty name and moves the project to a machine that has it.
 - **Runs on** is the first machine that can hold a project; with several it is a menu, with none it is Add a Machine.
 - **Start Project** sends `project.create` and opens the new chat. A refusal stays on the page in words: "R belongs to
-  another project", "R already exists. Pick it under Code, or use another name.", "The GitHub App can’t push to R",
-  "This broker has no GitHub App".
+  another project", "R already exists. Pick it under Code, or use another name.", "This broker has no GitHub App". Any other
+  one says why in the broker’s words: "Couldn’t start the project: the GitHub App cannot push to R".
 - With no GitHub App the page says so and shows whoever runs the broker the command
   (`mise run configure --github-app`); on the web the owner also has Create the GitHub App. An App that is not on an
   account yet offers Install on GitHub.

@@ -4,12 +4,13 @@ import (
 	"bytes"
 	"context"
 	"crypto/ed25519"
-	"encoding/json"
 	"log/slog"
+	"maps"
 	"net/http"
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 
 	"google.golang.org/protobuf/proto"
@@ -38,14 +39,23 @@ type Installs struct {
 	online *computers.Online
 	logger *slog.Logger
 	cache  releaseCache
-	// offered is the signed manifest daemons were last offered (housekeeping goroutine only).
-	offered string
+	// ticked is the signed manifest of the last ReleaseTick (housekeeping goroutine only), and offers when each
+	// computer was last offered one.
+	ticked string
+	mu     sync.Mutex
+	offers map[string]time.Time
 	// Changed sends a computer's row to the apps.
 	Changed func(ctx context.Context, machines ...string)
+	// Freed is called when a computer that was held back no longer is, for the threads that wait for one.
+	Freed func(ctx context.Context)
 }
 
+// offerAgain is how long a computer that is held back has to take a release before it is offered it once more: its
+// download may have failed, and it asks for none by itself.
+const offerAgain = 5 * time.Minute
+
 func NewInstalls(cfg InstallConfig, q *store.Queries, online *computers.Online, logger *slog.Logger) *Installs {
-	return &Installs{cfg: cfg, q: q, online: online, logger: logger}
+	return &Installs{cfg: cfg, q: q, online: online, logger: logger, offers: map[string]time.Time{}}
 }
 
 var downloadName = regexp.MustCompile(`^daemon-[a-z]+-[a-z0-9]+(\.exe)?$`)
@@ -128,13 +138,25 @@ func (s *Installs) updateItem(to, osName string) *pb.SetupItem {
 	return it
 }
 
-// Behind is the signed release that a daemon on this version is too old for, or "". One that is newer than the release
-// is not held back: it takes no older one.
-func (s *Installs) Behind(running string) string {
-	if c := s.release(); c.signed && common.NewerVersion(c.version, running) {
+// Behind is the signed release that a computer's daemon is too old for, or "". One that is newer than the release is not
+// held back, since it takes no older one, nor is one of a system that the release has no daemon for.
+func (s *Installs) Behind(running, osName, arch string) string {
+	c := s.release()
+	if c.signed && c.files[downloadFor(osName, arch)] != "" && common.NewerVersion(c.version, running) {
 		return c.version
 	}
 	return ""
+}
+
+// downloadFor is the name of the binary of a computer, whose daemon calls darwin macos.
+func downloadFor(osName, arch string) string {
+	switch osName {
+	case "macos":
+		return "daemon-darwin-" + arch
+	case "windows":
+		return "daemon-windows-" + arch + ".exe"
+	}
+	return "daemon-" + osName + "-" + arch
 }
 
 // OfferUpdate tells a daemon about the signed release when it runs another version; the daemon decides.
@@ -143,39 +165,61 @@ func (s *Installs) OfferUpdate(ctx context.Context, d *computers.Machine, runnin
 	if !c.signed || c.version == running {
 		return
 	}
+	s.mu.Lock()
+	s.offers[d.ID] = time.Now()
+	s.mu.Unlock()
 	s.logger.Info("offering update", "machine", d.ID, "from", running, "to", c.version)
 	_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_DaemonUpdate{DaemonUpdate: &pb.DaemonUpdate{Manifest: c.manifest, Signature: c.sig}}})
 }
 
-// ReleaseTick tells every connected daemon of a signed release that is new here, and holds back the older ones.
+// ReleaseTick tells every connected daemon of a signed release that is new here, holds back the older ones, and offers
+// it again to one that stays behind. It looks at each computer every time: one may connect while a release comes.
 func (s *Installs) ReleaseTick(ctx context.Context) {
-	c := s.release()
-	if string(c.manifest) == s.offered {
-		return
-	}
-	s.offered = string(c.manifest)
+	manifest := string(s.release().manifest)
+	fresh := manifest != s.ticked
+	s.ticked = manifest
+	freed, online := false, map[string]bool{}
 	for _, d := range s.online.All() {
+		online[d.ID] = true
 		m, err := s.q.GetMachine(ctx, d.ID)
 		if err != nil {
 			continue
 		}
-		s.mark(ctx, &m)
-		s.OfferUpdate(ctx, d, m.Version)
+		to := s.Behind(m.Version, m.Os, m.Arch)
+		freed = s.mark(ctx, &m, to) && to == "" || freed
+		if fresh || to != "" && s.offeredBefore(d.ID, time.Now().Add(-offerAgain)) {
+			s.OfferUpdate(ctx, d, m.Version)
+		}
+	}
+	s.mu.Lock()
+	maps.DeleteFunc(s.offers, func(id string, _ time.Time) bool { return !online[id] })
+	s.mu.Unlock()
+	if freed && s.Freed != nil {
+		s.Freed(ctx)
 	}
 }
 
-// mark writes down which release a computer is too old for, for the project side to place no agent there.
-func (s *Installs) mark(ctx context.Context, m *store.Machine) {
-	to := s.Behind(m.Version)
+func (s *Installs) offeredBefore(machine string, t time.Time) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.offers[machine].Before(t)
+}
+
+// mark writes down which release a computer is too old for, for the project side to place no agent there, and says
+// whether that changed. A computer that said hello on another version meanwhile keeps what its hello wrote.
+func (s *Installs) mark(ctx context.Context, m *store.Machine, to string) bool {
 	if computers.FactsOf(*m).UpdateTo == to {
-		return
+		return false
 	}
-	patch, _ := json.Marshal(map[string]string{"updateTo": to})
-	if _, err := s.q.MergeMachineFacts(ctx, store.MergeMachineFactsParams{ID: m.ID, Patch: patch}); err != nil {
+	n, err := s.q.SetMachineUpdateTo(ctx, store.SetMachineUpdateToParams{ID: m.ID, Version: m.Version, UpdateTo: to})
+	if err != nil {
 		s.logger.Error("a computer's update is not written down", "machine", m.ID, "err", err)
-		return
+	}
+	if err != nil || n == 0 {
+		return false
 	}
 	if s.Changed != nil {
 		s.Changed(ctx, m.ID)
 	}
+	return true
 }

@@ -150,7 +150,7 @@ func (s *Service) Reply(ctx context.Context, t store.Thread, comment, text strin
 	}
 	c, err := s.q.GetArtifactComment(ctx, comment)
 	if err != nil || c.ProjectID != t.ProjectID {
-		return nil, wire.Errf("not_found", "no comment %s on this project's artifacts: artifact_comments lists them", comment)
+		return nil, wire.Missing(err, "no comment %s on this project's artifacts: artifact_comments lists them", comment)
 	}
 	if c.Author != "human" {
 		return nil, bad("%s is an answer: answer the person's comment it names, %s", comment, c.ReplyTo)

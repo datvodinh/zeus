@@ -80,7 +80,7 @@ func (s *Service) Get(ctx context.Context, project string, _ *store.Thread, args
 	}
 	e, err := s.q.GetMemory(ctx, id)
 	if err != nil || (e.ProjectID.Valid && e.ProjectID.String != project) {
-		return nil, wire.Errf("not_found", "no such memory entry")
+		return nil, wire.Missing(err, "no such memory entry")
 	}
 	out := memoryJSON(e)
 	if vs, err := s.q.MemoryVersions(ctx, id); err == nil && len(vs) > 0 {

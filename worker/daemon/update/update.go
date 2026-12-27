@@ -22,6 +22,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"example.com/app/shared/common"
@@ -223,8 +224,8 @@ type Release struct {
 }
 
 // Trial swaps in the new binary (keeping this one as .old), starts it and waits for its first good hello. If none
-// comes within HealthAfter, it stops the new one, puts this binary back and keeps running; that version is never
-// tried again here.
+// comes within HealthAfter, it stops the new one, puts this binary back and keeps running. That version is never tried
+// again here, unless this daemon was stopped or the broker was away meanwhile, which says nothing of the new one.
 func (d *Updater) Trial(ctx context.Context, u Release) error {
 	self, old := d.self, d.self+".old"
 	healthy := filepath.Join(d.dir, "update-healthy")
@@ -241,21 +242,27 @@ func (d *Updater) Trial(ctx context.Context, u Release) error {
 	cmd.Env = append(os.Environ(), trialEnv+"="+u.version)
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
 	procgroup.Own(cmd)
-	rollback := func(why string) error {
+	rollback := func(why string, failed bool) error {
 		_ = procgroup.Kill(cmd)
 		d.clear(self)
 		if err := os.Rename(old, self); err != nil {
 			return fmt.Errorf("roll back: %w", err)
 		}
-		refuse(d.dir, u.version)
+		if failed {
+			refuse(d.dir, u.version)
+		}
 		d.log.Warn("update rolled back", "version", u.version, "why", why)
 		return nil
 	}
 	if err := cmd.Start(); err != nil {
-		return rollback(err.Error())
+		return rollback(err.Error(), true)
 	}
 	exited := make(chan error, 1)
 	go func() { exited <- cmd.Wait() }()
+	var away atomic.Bool
+	watch, stop := context.WithCancel(ctx)
+	defer stop()
+	go d.watchBroker(watch, &away)
 	deadline := time.After(d.healthAfter)
 	tick := time.NewTicker(200 * time.Millisecond)
 	defer tick.Stop()
@@ -271,13 +278,51 @@ func (d *Updater) Trial(ctx context.Context, u Release) error {
 				return ErrRestart
 			}
 		case err := <-exited:
-			return rollback(fmt.Sprintf("the new version exited: %v", err))
+			return rollback(fmt.Sprintf("the new version exited: %v", err), true)
 		case <-deadline:
-			return rollback("no healthy connection within " + d.healthAfter.String())
+			why := "no healthy connection within " + d.healthAfter.String()
+			if away.Load() {
+				return rollback(why+", and the broker was away", false)
+			}
+			return rollback(why, true)
 		case <-ctx.Done():
-			return rollback("stopped")
+			return rollback("stopped", false)
 		}
 	}
+}
+
+// watchBroker notes in away when the broker did not answer once, until ctx ends.
+func (d *Updater) watchBroker(ctx context.Context, away *atomic.Bool) {
+	for ctx.Err() == nil {
+		if !d.brokerAnswers(ctx) && ctx.Err() == nil {
+			away.Store(true)
+			return
+		}
+		select {
+		case <-ctx.Done():
+		case <-time.After(time.Second):
+		}
+	}
+}
+
+// brokerAnswers asks for the small file of a download. Any answer will do but one of a proxy that has no broker behind it.
+func (d *Updater) brokerAnswers(ctx context.Context) bool {
+	c, base, err := d.link.HTTPClient()
+	if err != nil {
+		return false
+	}
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, base+"/v1/download/release.json", nil)
+	if err != nil {
+		return false
+	}
+	res, err := c.Do(req)
+	if err != nil {
+		return false
+	}
+	_ = res.Body.Close()
+	return res.StatusCode < http.StatusInternalServerError
 }
 
 // clear leaves nothing at path. Windows does not let go of the file of a program that runs, and an agent's keeper runs on

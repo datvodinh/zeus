@@ -182,10 +182,10 @@ test("an artifact the project no longer has says so, and Back goes to the files"
 });
 
 test("a file that can't be read says so, and Try Again asks again", async () => {
-  replies = () => new Response("down", { status: 503 });
+  replies = () => new Response("the project's machine did not answer: timeout", { status: 503 });
   show();
   expect((await screen.findByTestId("artifact-failed")).textContent).toContain(
-    "Couldn’t reach the project’s machine.",
+    "the project’s machine did not answer: timeout",
   );
   replies = () => new Response(doc);
   await userEvent.click(screen.getByTestId("try-again"));

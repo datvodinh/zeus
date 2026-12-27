@@ -1,15 +1,18 @@
 package fleet
 
 import (
+	"bytes"
 	"context"
 	"crypto/ed25519"
 	"errors"
 	"fmt"
 	"io"
 	"log/slog"
+	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -19,11 +22,23 @@ import (
 const (
 	// fetchAgain is how soon a broker looks again for a release that is not there or not signed yet.
 	fetchAgain = 5 * time.Minute
+	// wrongAgain is how long a release whose daemons are not the signed ones is not downloaded once more, unless it is
+	// signed again.
+	wrongAgain = time.Hour
 	// maxBinary is the most one daemon may weigh, and maxManifest the release that names them.
 	maxBinary, maxManifest = 512 << 20, 1 << 20
 	// fetchTakes is the most time all of a release may take.
 	fetchTakes = 30 * time.Minute
 )
+
+// ReleaseURL is where a broker that checks releases with key fetches its own from: the address given, else the one built
+// in. That one has releases signed with the key built in alone, so a broker with a key of its own has no use for it.
+func ReleaseURL(given, key string) string {
+	if given == "" && strings.TrimSpace(key) == common.ReleaseKey {
+		return common.ReleaseURL
+	}
+	return given
+}
 
 // FetchedDir is where in the broker's data folder the daemons of its own version go, or "" for a broker that fetches
 // none: one that is no release, or has no address to fetch from or no key to check with.
@@ -42,6 +57,9 @@ type Fetch struct {
 	again   time.Duration
 	client  *http.Client
 	logger  *slog.Logger
+	// wrong is a signed manifest whose binaries were not the ones there at wrongAt.
+	wrong   string
+	wrongAt time.Time
 }
 
 // NewFetch takes the release from url, with {version} in it, into cfg.FetchedDir.
@@ -100,28 +118,16 @@ func (f *Fetch) prune() {
 	}
 }
 
-// once fetches the release into a folder beside its own, which it becomes only as a whole and checked.
+// once fetches the release into a folder beside its own, which it becomes only as a whole and checked. What it has of a
+// release that broke off stays there for the next time.
 func (f *Fetch) once(ctx context.Context) error {
 	ctx, cancel := context.WithTimeout(ctx, fetchTakes)
 	defer cancel()
-	tmp := f.cfg.FetchedDir + ".part"
-	if err := os.RemoveAll(tmp); err != nil {
-		return err
-	}
-	if err := os.MkdirAll(tmp, 0o700); err != nil {
-		return err
-	}
-	defer func() { _ = os.RemoveAll(tmp) }()
-	for _, name := range []string{"release.json", "release.json.sig"} {
-		if err := f.get(ctx, tmp, name, maxManifest); err != nil {
-			return err
-		}
-	}
-	manifest, err := os.ReadFile(filepath.Join(tmp, "release.json"))
+	manifest, err := f.read(ctx, "release.json")
 	if err != nil {
 		return err
 	}
-	sig, err := os.ReadFile(filepath.Join(tmp, "release.json.sig"))
+	sig, err := f.read(ctx, "release.json.sig")
 	if err != nil {
 		return err
 	}
@@ -132,13 +138,26 @@ func (f *Fetch) once(ctx context.Context) error {
 	if strings.TrimPrefix(r.Version, "v") != f.version {
 		return fmt.Errorf("the release there is %s", r.Version)
 	}
-	for name := range r.Files {
-		if err := f.get(ctx, tmp, name, maxBinary); err != nil {
+	if string(manifest) == f.wrong && time.Since(f.wrongAt) < wrongAgain {
+		return errors.New("the daemons there do not match the signed release: sign them again")
+	}
+	tmp := f.cfg.FetchedDir + ".part"
+	if err := os.MkdirAll(tmp, 0o700); err != nil {
+		return err
+	}
+	for _, name := range slices.Sorted(maps.Keys(r.Files)) {
+		if err := f.binary(ctx, filepath.Join(tmp, name), name, r.Files[name]); err != nil {
+			if errors.Is(err, errOther) {
+				f.wrong, f.wrongAt = string(manifest), time.Now()
+				_ = os.RemoveAll(tmp)
+			}
 			return err
 		}
 	}
-	if c := checkSigned(tmp, f.cfg.ReleaseKey, manifest, sig); !c.signed {
-		return errors.New(c.why)
+	for name, b := range map[string][]byte{"release.json": manifest, "release.json.sig": sig} {
+		if err := os.WriteFile(filepath.Join(tmp, name), b, 0o600); err != nil {
+			return err
+		}
 	}
 	if err := os.RemoveAll(f.cfg.FetchedDir); err != nil {
 		return err
@@ -146,7 +165,39 @@ func (f *Fetch) once(ctx context.Context) error {
 	return os.Rename(tmp, f.cfg.FetchedDir)
 }
 
-func (f *Fetch) get(ctx context.Context, dir, name string, most int64) error {
+var errOther = errors.New("does not match the signed release")
+
+// binary puts one binary at path, unless it is there from before.
+func (f *Fetch) binary(ctx context.Context, path, name, sum string) error {
+	if got, err := fileSum(path); err == nil && strings.EqualFold(got, sum) {
+		return nil
+	}
+	out, err := os.OpenFile(path, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
+	if err != nil {
+		return err
+	}
+	err = f.get(ctx, out, name, maxBinary)
+	if cerr := out.Close(); err == nil {
+		err = cerr
+	}
+	if err != nil {
+		return err
+	}
+	if got, err := fileSum(path); err != nil {
+		return err
+	} else if !strings.EqualFold(got, sum) {
+		return fmt.Errorf("%s %w", name, errOther)
+	}
+	return nil
+}
+
+func (f *Fetch) read(ctx context.Context, name string) ([]byte, error) {
+	var b bytes.Buffer
+	err := f.get(ctx, &b, name, maxManifest)
+	return b.Bytes(), err
+}
+
+func (f *Fetch) get(ctx context.Context, out io.Writer, name string, most int64) error {
 	from := strings.TrimRight(strings.ReplaceAll(f.url, "{version}", f.version), "/") + "/" + name
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, from, nil)
 	if err != nil {
@@ -160,14 +211,7 @@ func (f *Fetch) get(ctx context.Context, dir, name string, most int64) error {
 	if res.StatusCode != http.StatusOK {
 		return fmt.Errorf("%s: %s", from, res.Status)
 	}
-	out, err := os.OpenFile(filepath.Join(dir, name), os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
-	if err != nil {
-		return err
-	}
 	n, err := io.Copy(out, io.LimitReader(res.Body, most+1))
-	if cerr := out.Close(); err == nil {
-		err = cerr
-	}
 	if err == nil && n > most {
 		err = fmt.Errorf("%s is larger than %d bytes", from, most)
 	}

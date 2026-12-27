@@ -818,10 +818,14 @@ public nonisolated struct Protocol_V1_HostFrame: Sendable {
   /// The message itself, in protobuf binary (a Request, Response, Event or StreamEvent, by kind).
   public var body: Data = Data()
 
-  /// Set on a reply instead of body when the other end refuses or fails: an ErrorInfo code and message.
+  /// Set on a reply instead of body when the other end refuses or fails: the whole of an ErrorInfo.
   public var errorCode: String = String()
 
   public var errorMessage: String = String()
+
+  public var errorReason: String = String()
+
+  public var errorCounts: Dictionary<String,Int32> = [:]
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -829,35 +833,53 @@ public nonisolated struct Protocol_V1_HostFrame: Sendable {
 }
 
 /// RelayReply is the computer's answer (a Request on the daemon socket). Only the computer that was asked may send it.
-public nonisolated struct Protocol_V1_RelayReply: Sendable {
+public nonisolated struct Protocol_V1_RelayReply: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  public var id: String = String()
+  public var id: String {
+    get {_storage._id}
+    set {_uniqueStorage()._id = newValue}
+  }
 
   public var result: Protocol_V1_RelayResult {
-    get {_result ?? Protocol_V1_RelayResult()}
-    set {_result = newValue}
+    get {_storage._result ?? Protocol_V1_RelayResult()}
+    set {_uniqueStorage()._result = newValue}
   }
   /// Returns true if `result` has been explicitly set.
-  public var hasResult: Bool {self._result != nil}
+  public var hasResult: Bool {_storage._result != nil}
   /// Clears the value of `result`. Subsequent reads from it will return its default value.
-  public mutating func clearResult() {self._result = nil}
+  public mutating func clearResult() {_uniqueStorage()._result = nil}
 
   /// Set instead of result when the computer refuses or fails: an ErrorInfo code and message.
-  public var errorCode: String = String()
+  public var errorCode: String {
+    get {_storage._errorCode}
+    set {_uniqueStorage()._errorCode = newValue}
+  }
 
-  public var errorMessage: String = String()
+  public var errorMessage: String {
+    get {_storage._errorMessage}
+    set {_uniqueStorage()._errorMessage = newValue}
+  }
 
   /// The ErrorInfo reason, for a refusal the apps act on (passkey: confirm and send again).
-  public var errorReason: String = String()
+  public var errorReason: String {
+    get {_storage._errorReason}
+    set {_uniqueStorage()._errorReason = newValue}
+  }
+
+  /// The ErrorInfo counts, the numbers behind the refusal.
+  public var errorCounts: Dictionary<String,Int32> {
+    get {_storage._errorCounts}
+    set {_uniqueStorage()._errorCounts = newValue}
+  }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
-  fileprivate var _result: Protocol_V1_RelayResult? = nil
+  fileprivate var _storage = _StorageClass.defaultInstance
 }
 
 /// EditorOpen asks for an editor on a computer that offers one (Machine.editor). It opens the thread's folder there,
@@ -2374,7 +2396,7 @@ nonisolated extension Protocol_V1_RelayRequest: SwiftProtobuf.Message, SwiftProt
 
 nonisolated extension Protocol_V1_HostFrame: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".HostFrame"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}id\0\u{1}machine\0\u{1}project\0\u{1}stream\0\u{1}body\0\u{3}error_code\0\u{3}error_message\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}id\0\u{1}machine\0\u{1}project\0\u{1}stream\0\u{1}body\0\u{3}error_code\0\u{3}error_message\0\u{3}error_reason\0\u{3}error_counts\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2390,6 +2412,8 @@ nonisolated extension Protocol_V1_HostFrame: SwiftProtobuf.Message, SwiftProtobu
       case 6: try { try decoder.decodeSingularBytesField(value: &self.body) }()
       case 7: try { try decoder.decodeSingularStringField(value: &self.errorCode) }()
       case 8: try { try decoder.decodeSingularStringField(value: &self.errorMessage) }()
+      case 9: try { try decoder.decodeSingularStringField(value: &self.errorReason) }()
+      case 10: try { try decoder.decodeMapField(fieldType: SwiftProtobuf._ProtobufMap<SwiftProtobuf.ProtobufString,SwiftProtobuf.ProtobufInt32>.self, value: &self.errorCounts) }()
       default: break
       }
     }
@@ -2420,6 +2444,12 @@ nonisolated extension Protocol_V1_HostFrame: SwiftProtobuf.Message, SwiftProtobu
     if !self.errorMessage.isEmpty {
       try visitor.visitSingularStringField(value: self.errorMessage, fieldNumber: 8)
     }
+    if !self.errorReason.isEmpty {
+      try visitor.visitSingularStringField(value: self.errorReason, fieldNumber: 9)
+    }
+    if !self.errorCounts.isEmpty {
+      try visitor.visitMapField(fieldType: SwiftProtobuf._ProtobufMap<SwiftProtobuf.ProtobufString,SwiftProtobuf.ProtobufInt32>.self, value: self.errorCounts, fieldNumber: 10)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -2432,6 +2462,8 @@ nonisolated extension Protocol_V1_HostFrame: SwiftProtobuf.Message, SwiftProtobu
     if lhs.body != rhs.body {return false}
     if lhs.errorCode != rhs.errorCode {return false}
     if lhs.errorMessage != rhs.errorMessage {return false}
+    if lhs.errorReason != rhs.errorReason {return false}
+    if lhs.errorCounts != rhs.errorCounts {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -2439,53 +2471,104 @@ nonisolated extension Protocol_V1_HostFrame: SwiftProtobuf.Message, SwiftProtobu
 
 nonisolated extension Protocol_V1_RelayReply: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".RelayReply"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}result\0\u{3}error_code\0\u{3}error_message\0\u{3}error_reason\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}result\0\u{3}error_code\0\u{3}error_message\0\u{3}error_reason\0\u{3}error_counts\0")
+
+  fileprivate class _StorageClass {
+    var _id: String = String()
+    var _result: Protocol_V1_RelayResult? = nil
+    var _errorCode: String = String()
+    var _errorMessage: String = String()
+    var _errorReason: String = String()
+    var _errorCounts: Dictionary<String,Int32> = [:]
+
+      // This property is used as the initial default value for new instances of the type.
+      // The type itself is protecting the reference to its storage via CoW semantics.
+      // This will force a copy to be made of this reference when the first mutation occurs;
+      // hence, it is safe to mark this as `nonisolated(unsafe)`.
+      static nonisolated(unsafe) let defaultInstance = _StorageClass()
+
+    private init() {}
+
+    init(copying source: _StorageClass) {
+      _id = source._id
+      _result = source._result
+      _errorCode = source._errorCode
+      _errorMessage = source._errorMessage
+      _errorReason = source._errorReason
+      _errorCounts = source._errorCounts
+    }
+  }
+
+  fileprivate mutating func _uniqueStorage() -> _StorageClass {
+    if !isKnownUniquelyReferenced(&_storage) {
+      _storage = _StorageClass(copying: _storage)
+    }
+    return _storage
+  }
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularStringField(value: &self.id) }()
-      case 2: try { try decoder.decodeSingularMessageField(value: &self._result) }()
-      case 3: try { try decoder.decodeSingularStringField(value: &self.errorCode) }()
-      case 4: try { try decoder.decodeSingularStringField(value: &self.errorMessage) }()
-      case 5: try { try decoder.decodeSingularStringField(value: &self.errorReason) }()
-      default: break
+    _ = _uniqueStorage()
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      while let fieldNumber = try decoder.nextFieldNumber() {
+        // The use of inline closures is to circumvent an issue where the compiler
+        // allocates stack space for every case branch when no optimizations are
+        // enabled. https://github.com/apple/swift-protobuf/issues/1034
+        switch fieldNumber {
+        case 1: try { try decoder.decodeSingularStringField(value: &_storage._id) }()
+        case 2: try { try decoder.decodeSingularMessageField(value: &_storage._result) }()
+        case 3: try { try decoder.decodeSingularStringField(value: &_storage._errorCode) }()
+        case 4: try { try decoder.decodeSingularStringField(value: &_storage._errorMessage) }()
+        case 5: try { try decoder.decodeSingularStringField(value: &_storage._errorReason) }()
+        case 6: try { try decoder.decodeMapField(fieldType: SwiftProtobuf._ProtobufMap<SwiftProtobuf.ProtobufString,SwiftProtobuf.ProtobufInt32>.self, value: &_storage._errorCounts) }()
+        default: break
+        }
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    // The use of inline closures is to circumvent an issue where the compiler
-    // allocates stack space for every if/case branch local when no optimizations
-    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-    // https://github.com/apple/swift-protobuf/issues/1182
-    if !self.id.isEmpty {
-      try visitor.visitSingularStringField(value: self.id, fieldNumber: 1)
-    }
-    try { if let v = self._result {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
-    } }()
-    if !self.errorCode.isEmpty {
-      try visitor.visitSingularStringField(value: self.errorCode, fieldNumber: 3)
-    }
-    if !self.errorMessage.isEmpty {
-      try visitor.visitSingularStringField(value: self.errorMessage, fieldNumber: 4)
-    }
-    if !self.errorReason.isEmpty {
-      try visitor.visitSingularStringField(value: self.errorReason, fieldNumber: 5)
+    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every if/case branch local when no optimizations
+      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+      // https://github.com/apple/swift-protobuf/issues/1182
+      if !_storage._id.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._id, fieldNumber: 1)
+      }
+      try { if let v = _storage._result {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+      } }()
+      if !_storage._errorCode.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._errorCode, fieldNumber: 3)
+      }
+      if !_storage._errorMessage.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._errorMessage, fieldNumber: 4)
+      }
+      if !_storage._errorReason.isEmpty {
+        try visitor.visitSingularStringField(value: _storage._errorReason, fieldNumber: 5)
+      }
+      if !_storage._errorCounts.isEmpty {
+        try visitor.visitMapField(fieldType: SwiftProtobuf._ProtobufMap<SwiftProtobuf.ProtobufString,SwiftProtobuf.ProtobufInt32>.self, value: _storage._errorCounts, fieldNumber: 6)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Protocol_V1_RelayReply, rhs: Protocol_V1_RelayReply) -> Bool {
-    if lhs.id != rhs.id {return false}
-    if lhs._result != rhs._result {return false}
-    if lhs.errorCode != rhs.errorCode {return false}
-    if lhs.errorMessage != rhs.errorMessage {return false}
-    if lhs.errorReason != rhs.errorReason {return false}
+    if lhs._storage !== rhs._storage {
+      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
+        let _storage = _args.0
+        let rhs_storage = _args.1
+        if _storage._id != rhs_storage._id {return false}
+        if _storage._result != rhs_storage._result {return false}
+        if _storage._errorCode != rhs_storage._errorCode {return false}
+        if _storage._errorMessage != rhs_storage._errorMessage {return false}
+        if _storage._errorReason != rhs_storage._errorReason {return false}
+        if _storage._errorCounts != rhs_storage._errorCounts {return false}
+        return true
+      }
+      if !storagesAreEqual {return false}
+    }
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

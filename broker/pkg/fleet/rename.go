@@ -44,7 +44,7 @@ func (s *Machines) Rename(ctx context.Context, who, id, name string) error {
 	}
 	m, err := s.q.GetMachine(ctx, id)
 	if err != nil || m.Status == "revoked" {
-		return wire.Errf("not_found", "no such machine")
+		return wire.Missing(err, "no such machine")
 	}
 	old := m.Name
 	if old == name {

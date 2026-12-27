@@ -1,3 +1,4 @@
+import AppRules
 import ClientKit
 import CoreFFI
 import DesignSystem
@@ -62,7 +63,7 @@ private struct PostLine: View {
     var body: some View {
         if post.state == .failed {
             Under {
-                Button("Not sent. Try Again") { client.outbox.retry(post.id) }
+                Button("\(Fmt.because("Not sent", post.why)). Try Again") { client.outbox.retry(post.id) }
                     .buttonStyle(.press)
                     .fontWeight(.semibold)
                     .foregroundStyle(Theme.danger)

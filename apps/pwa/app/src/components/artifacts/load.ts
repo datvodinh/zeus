@@ -1,8 +1,6 @@
 import { useEffect, useState } from "react";
+import { refusalOf, whyOf } from "../../lib/why.ts";
 import { openURL } from "./words.ts";
-
-const failed = (status: number) =>
-  new Error(status === 404 ? "It’s no longer there." : "Couldn’t reach the project’s machine.");
 
 const pages = new Map<string, { url: string; at: number }>();
 
@@ -13,7 +11,7 @@ export async function openPage(project: string, name: string, version: number): 
   const hit = pages.get(k);
   if (hit && Date.now() - hit.at < 60_000) return hit.url;
   const r = await fetch(openURL(project, name, version));
-  if (!r.ok) throw failed(r.status);
+  if (!r.ok) throw await refusalOf(r);
   const j = (await r.json()) as { url: string };
   pages.set(k, { url: j.url, at: Date.now() });
   return j.url;
@@ -35,7 +33,7 @@ export function usePage(project: string, name: string, version: number) {
     setErr("");
     openPage(project, name, version)
       .then((u) => live && setUrl(u))
-      .catch((e: Error) => live && setErr(e.message));
+      .catch((e: Error) => live && setErr(whyOf(e)));
     return () => {
       live = false;
     };
@@ -55,11 +53,11 @@ export function useText(url: string) {
     if (!url) return;
     fetch(url)
       .then(async (r) => {
-        if (!r.ok) throw failed(r.status);
+        if (!r.ok) throw await refusalOf(r);
         const t = await r.text();
         if (live) setText(t);
       })
-      .catch((e: Error) => live && setErr(e.message));
+      .catch((e: Error) => live && setErr(whyOf(e)));
     return () => {
       live = false;
     };

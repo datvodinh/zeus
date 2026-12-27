@@ -148,14 +148,14 @@ func (s *Messages) streamOwner(ctx context.Context, stream string) (project stri
 	if p, ok := strings.CutPrefix(stream, "chat:"); ok {
 		pr, err := s.q.GetProject(ctx, p)
 		if err != nil {
-			return "", nil, wire.Errf("not_found", "no such project")
+			return "", nil, wire.Missing(err, "no such project")
 		}
 		return pr.ID, nil, nil
 	}
 	if id, ok := strings.CutPrefix(stream, "thread:"); ok {
 		t, err := s.q.GetThread(ctx, id)
 		if err != nil {
-			return "", nil, wire.Errf("not_found", "no such thread")
+			return "", nil, wire.Missing(err, "no such thread")
 		}
 		return t.ProjectID, &t, nil
 	}

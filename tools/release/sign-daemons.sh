@@ -20,7 +20,8 @@ echo "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || die "$version is not a 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 gh release download "v$version" --dir "$work" --pattern 'daemon-*' --pattern checksums.txt
-# The key vouches for what the release built, so a download that is not that is never signed.
+# This finds a download that broke off or a release that was only half replaced. The checksums come from the same place
+# as the daemons, so it does not find a release that somebody with its rights changed as a whole.
 if command -v sha256sum >/dev/null; then sum="sha256sum"; else sum="shasum -a 256"; fi
 (cd "$work" && $sum -c checksums.txt >/dev/null) || die "the daemons of v$version do not match their checksums.txt"
 (cd worker/daemon && go run ./cmd/release sign -key "$key" -version "$version" "$work")
