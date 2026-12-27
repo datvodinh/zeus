@@ -51,7 +51,15 @@
         }
 
         fileprivate static func draws(_ pointer: NSCursor) -> Bool {
-            rest.draws(pointer, at: NSEvent.mouseLocation, down: NSEvent.pressedMouseButtons != 0, now: now)
+            let draws = rest.draws(pointer, at: NSEvent.mouseLocation, down: NSEvent.pressedMouseButtons != 0, now: now)
+            MacTrial.note(draws ? "pointer-draws" : "pointer-keeps")
+            MacTrial.line(String(format: "P %.1f ", MacTrial.now) + (draws ? "draws " : "keeps ") + name(pointer))
+            return draws
+        }
+
+        private static func name(_ pointer: NSCursor) -> String {
+            let known: [(NSCursor, String)] = [(.arrow, "arrow"), (.iBeam, "text"), (.pointingHand, "hand")]
+            return known.first { $0.0 == pointer }?.1 ?? "other \(UInt(bitPattern: ObjectIdentifier(pointer).hashValue) % 9973)"
         }
 
         /// Whether a page moves, or did just now.

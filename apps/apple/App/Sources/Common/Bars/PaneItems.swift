@@ -33,6 +33,7 @@ struct PaneRow<Title: View, Buttons: View>: View {
     let buttons: Buttons
 
     var body: some View {
+        let _ = noted("pane-row")
         let icons = CGFloat(beside.count + (hasButtons ? 1 : 0) + (back == nil ? 0 : 1))
         let taken = Kit.pick(10, pad: 10, mac: 20) + end + icons * Kit.pick(44, pad: 44, mac: 30)
         HStack(spacing: 0) {

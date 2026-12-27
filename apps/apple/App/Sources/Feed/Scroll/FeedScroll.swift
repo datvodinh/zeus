@@ -24,6 +24,7 @@ struct FeedScroll<Content: View>: View {
     @State private var opening = 0
 
     var body: some View {
+        let _ = noted("feed-scroll")
         ScrollViewReader { proxy in
             ScrollView {
                 page
@@ -47,6 +48,7 @@ struct FeedScroll<Content: View>: View {
             .onScrollGeometryChange(for: FeedGeometry.self) {
                 FeedGeometry($0)
             } action: { was, now in
+                noted("geometry")
                 stand.page = now.page
                 settle(proxy)
                 if was.wide > 0, was.wide != now.wide { hold(proxy) }
