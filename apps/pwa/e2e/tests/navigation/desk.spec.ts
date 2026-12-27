@@ -1,7 +1,10 @@
 // The wide window as a desk: the sidebar hides and drags, Inbox is a list beside its item, the window answers its
 // keys, and a message under the pointer shows its actions.
+import { MOVES } from "../../support/pictures.ts";
 import { coordinator, worker } from "../../support/scenarios.ts";
 import { expect, startThread, test } from "../../support/stack.ts";
+
+test.use(MOVES);
 
 test("the sidebar hides by its button and its key, stays hidden over a reload, and drags between 200 and 320", async ({
   app,

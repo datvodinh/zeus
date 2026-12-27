@@ -102,8 +102,8 @@ A new package with such tests, or in `e2e/go`, gets a line there: `mise run veri
 ## Integration tests on Postgres
 
 `dbtest.New(t)` (`shared/db/dbtest`) makes a database with a random name on the Postgres at `E2E_DATABASE_URL`
-(default: the one `e2e/compose.yaml` publishes on 127.0.0.1:54330), applies every migration and drops it when the
-test ends. That Postgres is in memory, and nothing waits for a disk. A test never shares a database with another, so they are safe side by
+(default: the one `e2e/compose.yaml` publishes on 127.0.0.1:54330), a copy of one with every migration applied, and
+drops it when the test ends. `dbtest.Empty(t)` has no migration applied. That Postgres is in memory, and nothing waits for a disk. A test never shares a database with another, so they are safe side by
 side and beside an end-to-end run.
 OpenBao and SeaweedFS are not started for these tests: a package that talks to one fakes it at its own
 boundary, and the real ones are driven by `e2e/go`.

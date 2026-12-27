@@ -120,7 +120,7 @@ func StartBroker(t testing.TB, o Options) *Broker {
 		o.ApprovalTTL = 2 * time.Minute
 	}
 	if o.DB == "" {
-		o.DB = FreshDB(t)
+		o.DB = migratedDB(t)
 	}
 	if o.DataDir == "" {
 		o.DataDir = t.TempDir()

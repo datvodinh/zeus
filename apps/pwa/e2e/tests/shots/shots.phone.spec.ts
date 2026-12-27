@@ -1,6 +1,9 @@
 // Pictures of every screen at an iPhone's size. Runs only with SHOTS=<dir>.
+import { MOVES } from "../../support/pictures.ts";
 import { coordinator, screenWorker, worker } from "../../support/scenarios.ts";
 import { expect, test } from "../../support/stack.ts";
+
+test.use(MOVES);
 
 const works = JSON.stringify({
   rules: [screenWorker, worker].flatMap((s) => (JSON.parse(s) as { rules: unknown[] }).rules),
