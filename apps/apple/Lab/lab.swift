@@ -94,7 +94,7 @@ struct Root: View {
                 let v = w.contentView?.superview?.hitTest(NSPoint(x: x, y: w.frame.height - 30))
                 say("hit \(n): " + (v.map { "\(type(of: $0))".prefix(60) } ?? "nil"))
             }
-            for round in 0..<1 {
+            for round in 0..<0 {
                 for (n, x) in [("search", 182.0), ("page", 454), ("side", model.edge - 22), ("side", 102), ("pane", 970), ("inpane", 814), ("pane", 970)] {
                     say("click \(n) \(round)"); model.steps = []
                     await click(w, x)
@@ -106,13 +106,32 @@ struct Root: View {
                 w.toggleFullScreen(nil); try? await Task.sleep(for: .seconds(4))
                 say("full \(w.styleMask.contains(.fullScreen)) frame \(w.frame) screen \(NSScreen.screens[0].frame) inset \(w.frame.height - w.contentLayoutRect.maxY)")
                 NSApp.windows.forEach { say("window \(type(of: $0)) \($0.frame) level \($0.level.rawValue) visible \($0.isVisible) mouse \(!$0.ignoresMouseEvents)") }
-                if mode == "fullpass" { NSApp.windows.filter { "\(type(of: $0))" == "NSToolbarFullScreenWindow" }.forEach { $0.ignoresMouseEvents = true } }
-                for y in [30.0] { for (n, x) in [("search", 182.0), ("page", 454), ("side", 218), ("side", 102), ("pane", w.frame.width - 30), ("pane", w.frame.width - 30)] {
-                    say("full click \(n) y \(y)"); await click(w, x, y: y); try? await Task.sleep(for: .seconds(0.9))
-                } }
-                CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: CGPoint(x: 500, y: 0), mouseButton: .left)?.post(tap: .cghidEventTap)
-                for _ in 0..<4 { try? await Task.sleep(for: .milliseconds(500)); NSApp.windows.forEach { say("top: window \(type(of: $0)) \($0.frame) mouse \(!$0.ignoresMouseEvents)") } }
-                say("light \(w.standardWindowButton(.closeButton)?.window.map { "\(type(of: $0))" } ?? "none") \(w.standardWindowButton(.closeButton)?.isHidden ?? true) inset \(w.frame.height - w.contentLayoutRect.maxY)")
+                func bar() -> NSWindow? { NSApp.windows.first { "\(type(of: $0))" == "NSToolbarFullScreenWindow" } }
+                func dump(_ v: NSView, _ n: Int) { say(String(repeating: "  ", count: n) + "\(type(of: v)) \(v.frame) hidden \(v.isHidden) alpha \(v.alphaValue) layer \(v.layer?.backgroundColor.map { "\($0)" } ?? "-")".prefix(230)); if n < 7 { v.subviews.forEach { dump($0, n + 1) } } }
+                func up() async { for y in stride(from: 120.0, through: 0, by: -6) { move(500, y); try? await Task.sleep(for: .milliseconds(20)) }; for x in 0..<20 { move(500 + Double(x), 0); try? await Task.sleep(for: .milliseconds(50)) } }
+                await up()
+                if let t = bar() { say("revealed \(t.frame) opaque \(t.isOpaque) color \(String(describing: t.backgroundColor)) ignores \(t.ignoresMouseEvents)"); if let f = t.contentView?.superview { dump(f, 0) } }
+                try? await Task.sleep(for: .seconds(1))
+                func hide(_ v: NSView) { let n = "\(type(of: v))"; if n.contains("Background") || n.contains("VisualEffect") || n.contains("Decoration") || n.contains("Backdrop") { v.isHidden = true; say("hid \(n)") }; v.subviews.forEach(hide) }
+                if let f = bar()?.contentView?.superview { hide(f) }
+                bar()?.isOpaque = false; bar()?.backgroundColor = .clear
+                try? await Task.sleep(for: .seconds(1)); say("frame \(bar().map { "\($0.frame)" } ?? "none")")
+                say("click pane while revealed"); await click(w, w.frame.width - 30, y: 30); try? await Task.sleep(for: .seconds(1))
+                say("frame after \(bar().map { "\($0.frame)" } ?? "none")")
+                await up()
+                say("click with monitor")
+                NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .leftMouseUp, .leftMouseDragged]) { e in
+                    guard let from = e.window, "\(type(of: from))" == "NSToolbarFullScreenWindow" else { return e }
+                    let hit = from.contentView?.superview?.hitTest(e.locationInWindow)
+                    say("monitor \(e.type.rawValue) hit \(hit.map { "\(type(of: $0))" } ?? "nil")")
+                    if hit is NSButton { return e }
+                    let at = w.convertPoint(fromScreen: from.convertPoint(toScreen: e.locationInWindow))
+                    if let n = NSEvent.mouseEvent(with: e.type, location: at, modifierFlags: e.modifierFlags, timestamp: e.timestamp, windowNumber: w.windowNumber, context: nil, eventNumber: e.eventNumber, clickCount: e.clickCount, pressure: e.pressure) { w.sendEvent(n) }
+                    return nil
+                }
+                await click(w, w.frame.width - 30, y: 30); try? await Task.sleep(for: .seconds(1))
+                await up(); if let t = bar(), let f = t.contentView?.superview { say("again \(t.frame)"); dump(f, 0) }
+                try? await Task.sleep(for: .seconds(1))
                 exit(0)
             }
             let was = w.frame.origin
@@ -121,6 +140,7 @@ struct Root: View {
             exit(0)
         }
     }
+    func move(_ x: Double, _ y: Double) { CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: CGPoint(x: x, y: y), mouseButton: .left)?.post(tap: .cghidEventTap) }
     func click(_ w: NSWindow, _ x: CGFloat, y: CGFloat = 30, drag: CGFloat = 0, count: Int = 1) async {
         let top = NSScreen.screens[0].frame.height
         var at = CGPoint(x: w.frame.minX + x, y: top - w.frame.maxY + y)
