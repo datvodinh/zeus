@@ -39,12 +39,14 @@ struct ChangePage: View {
                     if pull != nil || change.work != nil || thread != nil {
                         ChangeHead(change: change, pull: pull, title: pull?.title ?? thread?.title ?? "", justMerged: stage == .merged)
                     }
-                    if !change.loaded, !change.error.isEmpty {
-                        Trouble(words: change.error, place: .bare) { await change.again(client) }.padding(.top, 40)
-                    } else if !change.loaded {
-                        ChangeBones(head: pull == nil && thread == nil)
-                    } else if change.files.isEmpty {
-                        Note(change.work?.source == "none" ? "Nothing was saved" : "No changed files")
+                    switch change.stand {
+                    case .waits: ChangeBones(head: pull == nil && thread == nil)
+                    case .failed(let why):
+                        CantOpen("Couldn\u{2019}t load the changes", why: why, place: .bare) { Task { await change.readFiles(client, again: true) } }
+                            .padding(.top, 40)
+                            .region("change-failed")
+                    case .has where change.files.isEmpty: Note(change.work?.source == "none" ? "Nothing was saved" : "No changed files")
+                    case .has: EmptyView()
                     }
                     ForEach(change.files, id: \.path) { file in
                         let open = folds[file.path] ?? first.contains(file.path)
@@ -54,7 +56,7 @@ struct ChangePage: View {
                         .id(file.path)
                     }
                 }
-                .animation(.fade, value: change.loaded)
+                .animation(.fade, value: change.stand)
                 .overlayPreferenceValue(HeldLines.Key.self) { held in
                     if let held { LinesMenu(held: held, thread: change.thread(client)).onChange(of: stage) { _, _ in held.close() } }
                 }

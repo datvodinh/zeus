@@ -1,7 +1,9 @@
-import { Segmented, useDesk } from "@app/ui";
+import { Button, Segmented, useDesk } from "@app/ui";
 import { type MouseEvent, useEffect, useRef, useState } from "react";
+import { Gone } from "../../components/chrome/Gone.tsx";
 import { MoreMenu } from "../../components/chrome/MoreMenu.tsx";
 import { NavButton } from "../../components/chrome/NavButton.tsx";
+import { Nothing } from "../../components/chrome/Nothing.tsx";
 import { Page } from "../../components/chrome/Page.tsx";
 import { openMenu, toggles } from "../../components/menu/menu.ts";
 import { usePlace } from "../../hooks/page/usePlace.ts";
@@ -101,6 +103,23 @@ function Loading() {
   );
 }
 
+/** What stands where the files go when there are none. */
+function NoFiles({ change }: { change: Change }) {
+  if (change.loaded)
+    return (
+      <p className="note">{change.work?.source === "none" ? "Nothing was saved" : "No changed files"}</p>
+    );
+  if (!change.error) return <Loading />;
+  return (
+    <Nothing words="Couldn’t load the changes" mood="error" size={128} testId="change-failed">
+      <p className="t-sub t2">{change.error}</p>
+      <Button onClick={change.retry} testId="try-again">
+        Try Again
+      </Button>
+    </Nothing>
+  );
+}
+
 const views = ["Unified", "Split"] as const;
 
 export function ChangePage({ place, path }: { place: Place; path?: string }) {
@@ -147,6 +166,7 @@ export function ChangePage({ place, path }: { place: Place; path?: string }) {
     });
   };
 
+  if (change.gone) return <Gone what="Thread" home="/" />;
   const about = thread?.title || pull?.threadTitle || (pull ? `#${pull.number}` : "");
   return (
     <Page
@@ -183,15 +203,7 @@ export function ChangePage({ place, path }: { place: Place; path?: string }) {
       foot={pull && merge.stage !== "none" ? <MergeButton pull={pull} {...merge} /> : undefined}
     >
       <Head change={change} just={merge.stage === "merged"} />
-      {change.error && !change.loaded && (
-        <p className="note" role="alert">
-          {change.error}
-        </p>
-      )}
-      {!change.loaded && !change.error && <Loading />}
-      {change.loaded && !files.length && (
-        <p className="note">{change.work?.source === "none" ? "Nothing was saved" : "No changed files"}</p>
-      )}
+      {!files.length && <NoFiles change={change} />}
       <div className="diffs" ref={box} data-testid="files">
         {files.map((f) => (
           <FileDiff

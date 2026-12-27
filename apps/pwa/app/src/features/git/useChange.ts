@@ -18,9 +18,14 @@ export interface Change {
   additions: number;
   deletions: number;
   loaded: boolean;
+  /** Why there are no files. Without it, and not loaded, the question for them is on its way. */
   error: string;
+  /** The thread it was opened from is gone. */
+  gone: boolean;
   /** Asks again: after a merge from here, for a pull request no chat or thread streams. */
   reload: () => void;
+  /** Asks for everything again, after an error. */
+  retry: () => void;
 }
 
 const pullOf = (p: PullRequest): PullVm => ({ ...p, checkedMs: Number(p.checkedMs) });
@@ -48,13 +53,11 @@ async function allFiles(
 }
 
 export function useChange(target: Target, stream: string): Change {
-  const project = useView([stream], (c) =>
-    target.kind === "pull" && stream.startsWith("thread:")
-      ? (c.core.thread(stream.slice(7)).thread?.project ?? "")
-      : target.kind === "pull"
-        ? target.project
-        : "",
+  const from = useView([stream], (c) =>
+    stream.startsWith("thread:") ? c.core.thread(stream.slice(7)) : undefined,
   );
+  const project = target.kind === "work" ? "" : from ? (from.thread?.project ?? "") : target.project;
+  const gone = !!from?.loaded && !from.thread;
   const pull = target.kind === "pull" ? { project, repo: target.repo, number: target.number } : undefined;
   const key = pull ? `${pull.repo}#${pull.number}` : "";
   const live = useView([stream], (c) =>
@@ -81,7 +84,12 @@ export function useChange(target: Target, stream: string): Change {
   );
   const p = live && live.checkedMs >= (asked.data?.checkedMs ?? 0) ? live : asked.data;
   const sha = p?.headSha ?? "";
-  const files = useLoad((c) => (pull && sha ? allFiles(c, pull) : Promise.resolve(undefined)), [key, sha]);
+  // The files wait for the pull request's own answer, whatever it is: until then nobody knows which commit is the newest.
+  const settled = !!(sha || asked.data || asked.error);
+  const files = useLoad(
+    (c) => (pull?.project && settled ? allFiles(c, pull) : Promise.resolve(undefined)),
+    [key, project, sha, settled],
+  );
   const checks = useLoad(
     async (c) =>
       pull && sha
@@ -99,13 +107,18 @@ export function useChange(target: Target, stream: string): Change {
       pull: p,
       thread,
       files: files.data ?? [],
-      checks: checks.data?.checks ?? [],
-      denied: checks.data?.denied ?? false,
+      checks: checks.error ? [] : (checks.data?.checks ?? []),
+      denied: !checks.error && (checks.data?.denied ?? false),
       additions: p?.additions ?? 0,
       deletions: p?.deletions ?? 0,
       loaded: !!files.data,
-      error: asked.error || files.error,
+      error: files.error,
+      gone,
       reload: asked.reload,
+      retry: () => {
+        asked.reload();
+        files.reload();
+      },
     };
   return {
     thread,
@@ -117,6 +130,8 @@ export function useChange(target: Target, stream: string): Change {
     deletions: work.data?.deletions ?? 0,
     loaded: !!work.data,
     error: work.error,
+    gone,
     reload: work.reload,
+    retry: work.reload,
   };
 }
