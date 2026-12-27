@@ -8,3 +8,5 @@
 - Threads, Files and Schedules and the name of an open thread stand on glass.
 - The list of threads fills its column. Five of the done ones showed before, over an empty space.
 - On an iPad and a Mac a chat blurs softly as it goes under the bar, and nothing gets darker there.
+- Known in this version: on a Mac in full screen, while the menu bar is out, an empty grey band covers the project's
+  name and the buttons at the top. The next version repairs it.

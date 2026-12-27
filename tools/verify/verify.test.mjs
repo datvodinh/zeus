@@ -153,6 +153,8 @@ test("--list runs nothing and says what passed before, and a lane by name runs w
   const kept = join(tempDir(), "mise/task-artifacts/v2");
   mkdirSync(kept, { recursive: true });
   writeFileSync(join(kept, "known.json"), "{}");
+  // As in the checks of a release, which remembers them in a folder of its own.
+  process.env.MISE_TASK_CACHE_DIR = tempDir();
   const out = r.verify(["--list"], { KNOWN: SIDECAR, XDG_CACHE_HOME: join(kept, "../../..") });
   assert.deepEqual(out.ran, []);
   assert.match(out.stdout, /python, e2e-go, e2e-web: 1 passed before/);

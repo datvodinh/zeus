@@ -13,9 +13,12 @@ process.on("exit", () => {
   for (const dir of made) rmSync(dir, { recursive: true, force: true });
 });
 
-// A hook exports GIT_DIR and GIT_INDEX_FILE; a child that inherited them would act on the real repository.
+// A hook exports GIT_DIR and GIT_INDEX_FILE, a release the folder it remembers its checks in; a child that inherited
+// them would act on the real repository.
+const OUTER = /^(GIT_|MISE_TASK_CACHE_DIR$)/;
+
 function cleanEnv(extra) {
-  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_")));
+  const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !OUTER.test(k)));
   return {
     ...env,
     GIT_CONFIG_GLOBAL: "/dev/null",
