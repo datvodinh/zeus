@@ -24,12 +24,12 @@ Thanks for looking. A few rules here differ from most projects, so read these fi
   ([docs/engineering/structure.md](../docs/engineering/structure.md)).
 - **The tests run on your machine, not on GitHub.** `mise run verify` runs the ones your change needs, and the pre-push
   hook refuses a push until they pass ([docs/engineering/ci.md](../docs/engineering/ci.md)). Say in the pull request
-  what ran. A maintainer runs them again before the merge.
+  what ran and what you tried by hand. The end-to-end tests run once a day, on `main`.
 
 ```sh
 mise install            # every pinned tool, and the git hooks
 mise run verify --list  # the lanes your change touches
-mise run verify         # their lint, builds, unit, integration and end-to-end tests (needs Docker)
+mise run verify         # their lint, builds, unit and integration tests (needs Docker)
 ```
 
 ## Pull requests
