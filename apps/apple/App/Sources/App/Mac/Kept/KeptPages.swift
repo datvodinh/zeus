@@ -137,6 +137,20 @@
         }
     }
 
+    /// Tells a page that the pointer moves over it. AppKit tells it only to the views around the one that has the keys.
+    private final class Ears: NSResponder {
+        private weak var room: Room?
+
+        init(_ room: Room) {
+            self.room = room
+            super.init()
+        }
+
+        required init?(coder: NSCoder) { nil }
+
+        override func mouseMoved(with event: NSEvent) { room?.front?.mouseMoved(with: event) }
+    }
+
     /// Where the page stands. While another leaves over it, only the one that stays takes the pointer.
     final class Room: NSView {
         private static var rooms = 0
@@ -156,6 +170,16 @@
         required init?(coder: NSCoder) { nil }
 
         override var isFlipped: Bool { true }
+
+        private var ears: Ears?
+
+        override func updateTrackingAreas() {
+            super.updateTrackingAreas()
+            guard ears == nil, !without("alone") else { return }
+            let ears = Ears(self)
+            self.ears = ears
+            addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseMoved, .activeInKeyWindow, .inVisibleRect], owner: ears))
+        }
 
         override func hitTest(_ point: NSPoint) -> NSView? {
             if without("deaf"), ProcessInfo.processInfo.systemUptime - Self.began < 3 { return nil }

@@ -66,6 +66,9 @@ final class Pointed {
     }
 
     func row(_ on: Bool, in stand: FeedStand?) {
+        #if os(macOS)
+            MacHover.line("a row \(on ? "has" : "loses") the pointer, flows \(stand?.flows == true), pressed \(Self.pressed)")
+        #endif
         over = on
         turns(stand)
     }

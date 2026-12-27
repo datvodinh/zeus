@@ -136,6 +136,26 @@
     /// Trial only: the host of a page, which says how long it takes to lay itself out.
     final class PageHost<Page: KeptPage>: NSHostingView<Page> {
         private let word = MacLaunch.word(Page.self)
+        private var moved = 0.0
+
+        /// Each move of the pointer once, whoever tells it.
+        override func mouseMoved(with event: NSEvent) {
+            let again = event.timestamp == moved
+            MacHover.says("\(word) moved\(again ? " again" : "")", event, self)
+            guard !again || without("alone") else { return }
+            moved = event.timestamp
+            super.mouseMoved(with: event)
+        }
+
+        override func mouseEntered(with event: NSEvent) {
+            MacHover.says("\(word) entered", event, self)
+            super.mouseEntered(with: event)
+        }
+
+        override func mouseExited(with event: NSEvent) {
+            MacHover.says("\(word) exited", event, self)
+            super.mouseExited(with: event)
+        }
 
         override func layout() {
             let began = MacTrial.now
@@ -143,6 +163,25 @@
             let took = MacTrial.now - began
             if took > 0.1 { MacTrial.line(String(format: "L %.1f ", began) + word + String(format: " %.1f", took)) }
         }
+    }
+
+    /// Trial only: what a page hears of the pointer. Its lines in the log begin with H.
+    @MainActor
+    enum MacHover {
+        private static var told: Set<String> = []
+
+        static func says(_ what: String, _ event: NSEvent, _ view: NSView) {
+            guard MacTrial.logs else { return }
+            MacTrial.warms(400)
+            let (at, first) = (event.locationInWindow, view.window?.firstResponder)
+            let chain = (first as? NSView)?.isDescendant(of: view) == true
+            line("\(what) at \(Int(at.x)) \(Int(at.y)), first is \(first.map { MacFocus.name($0) } ?? "nobody")\(chain ? " in here" : "")")
+            let areas = view.trackingAreas.map { "\($0.options.rawValue) of \($0.owner.map { MacFocus.name($0) } ?? "nobody")" }.joined(separator: ", ")
+            let word = "\(MacFocus.name(view)) has \(areas), the window \(view.window?.acceptsMouseMovedEvents == true ? "takes" : "does not take") moves"
+            if told.insert(word).inserted { line(word) }
+        }
+
+        static func line(_ words: String) { MacTrial.line(String(format: "H %.1f ", MacTrial.now) + words) }
     }
 
     /// Trial only: who reads a page, and whether that is let in.
