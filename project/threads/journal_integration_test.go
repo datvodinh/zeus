@@ -11,6 +11,8 @@ import (
 
 	"example.com/app/project/journals"
 	"example.com/app/project/threads"
+	"example.com/app/shared/db/gen/store"
+	"example.com/app/shared/db/pgval"
 	"example.com/app/shared/eventlog"
 	pb "example.com/app/shared/gen/protocolv1"
 )
@@ -346,6 +348,41 @@ func TestAThreadGoesOnAtTheResetAlsoAfterARestart(t *testing.T) {
 		t.Fatalf("before the reset the thread is %s", th.State)
 	}
 	until(t, "the thread goes on", func() bool { return w.thread(th).InTurn && len(w.runs(th)) == 2 })
+}
+
+// A project's coordinator can meet a limit too. A thread that has to wait for that goes on at the reset like any other.
+func TestAThreadGoesOnAtTheResetOfALimitThatNoThreadMet(t *testing.T) {
+	w := projectWorld(t)
+	w.pc("m1")
+	w.side.Hub.UsageReport(w.ctx, &pb.UsageReport{Run: "cs_p1_1", Usage: &pb.Usage{
+		Login: "claude-code:subscription", Provider: "anthropic", Status: "limited", ResetsMs: time.Now().Add(time.Second).UnixMilli(),
+	}})
+	th := w.start("Make a page")
+	if th := w.thread(th); th.State != "paused" {
+		t.Fatalf("before the reset the thread is %s", th.State)
+	}
+	until(t, "the thread goes on", func() bool { return w.thread(th).InTurn })
+}
+
+func TestWhenALimitIsOver(t *testing.T) {
+	w := projectWorld(t)
+	w.pc("m1")
+	now := time.Now()
+	for _, c := range []struct {
+		name string
+		says int64 // the last report, in Unix milliseconds
+		in   time.Duration
+	}{
+		{"the agent does not say", 0, time.Hour},
+		{"it said so of an earlier one", now.Add(-time.Minute).UnixMilli(), time.Hour},
+		{"it says so", now.Add(3 * time.Hour).UnixMilli(), 3 * time.Hour},
+	} {
+		w.side.Hub.UsageReport(w.ctx, &pb.UsageReport{Usage: &pb.Usage{Login: "claude-code:subscription", Provider: "anthropic", Status: "limited", ResetsMs: c.says}})
+		over := w.side.Hub.ResetOf(w.ctx, store.Run{MachineID: pgval.PText("m1"), Harness: "claude-code"})
+		if in := over.Sub(now).Round(time.Minute); in != c.in {
+			t.Errorf("%s: the limit is over in %s, want %s", c.name, in, c.in)
+		}
+	}
 }
 
 func TestStopIsRefusedWhenNothingRuns(t *testing.T) {

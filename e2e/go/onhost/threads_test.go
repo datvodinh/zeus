@@ -132,8 +132,8 @@ const workerUsage = `{"rules":[
 ]}`
 
 // Usage is one across your projects, wherever each is kept: a key that projects on two of your computers run on is one
-// meter in the apps, with the fuller reading of its window and what both have cost. The daily limit is for both, and what
-// waits for it goes on once you raise it.
+// meter in the apps, with the fuller reading of its window and what both have cost. The daily limit is for both. What
+// waits for it, also the next message to an agent that has worked, goes on once you raise it.
 func TestUsageSpansProjectsOnTheirComputers(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
@@ -147,13 +147,14 @@ func TestUsageSpansProjectsOnTheirComputers(t *testing.T) {
 	if held := machine(t, app, "second").HostedProjects; !slices.Contains(held, here.Id) {
 		t.Fatalf("the second computer holds the other project: %v", held)
 	}
-	runsOn := func(project, text, harness string) {
+	runsOn := func(project, text, harness string) (thread string) {
 		t.Helper()
 		th := kit.StartThread(t, app, project, text)
 		kit.WaitFinished(t, app, th.Id, 1)
 		if on := kit.RunsOf(t, app, th.Id)[0].Harness; on != harness {
 			t.Fatalf("%q ran on %s, want %s", text, on, harness)
 		}
+		return th.Id
 	}
 	has := func(us []*pb.Usage, usd float64) bool {
 		return len(us) == 1 && us[0].GetLogin() == "claude-code:api_key" && math.Abs(us[0].SpendTodayUsd-usd) < 0.001 && math.Abs(us[0].Utilization-0.6) < 0.01
@@ -171,15 +172,20 @@ func TestUsageSpansProjectsOnTheirComputers(t *testing.T) {
 	stack.Eventually(t, 20*time.Second, "the second computer has heard of the limit, and of what the key has cost", func() bool {
 		return b.Strings(`SELECT value->>'dailySpendCapUsd' FROM ` + records + `.settings WHERE key = 'workspace'`)[0] == "0.02"
 	})
-	runsOn(here.Id, "start: here", "claude-code")
+	worked := runsOn(here.Id, "start: here", "claude-code")
 	shows(0.02)
 	if us := app.Do(&pb.Request_UsageList{UsageList: &pb.UsageList{}}).GetUsages().GetUsages(); !has(us, 0.02) {
 		t.Fatalf("the list of meters: %v", us)
 	}
 	runsOn(here.Id, "start: here once more", "codex")
+	app.Do(&pb.Request_ThreadSend{ThreadSend: &pb.ThreadSend{Thread: worked, Text: "start: here again"}})
+	if th := kit.WaitState(t, app, here.Id, worked, "paused"); th.Reason != "The API key has reached its daily limit" {
+		t.Fatalf("the thread waits: %s", th.Reason)
+	}
 	th := kit.StartThread(t, app, here.Id, "start: claude and nobody else")
 	kit.WaitState(t, app, here.Id, th.Id, "paused")
 	kit.SaveSettings(app, func(st *pb.Settings) { st.DailySpendCapUsd = 5 })
 	kit.WaitFinished(t, app, th.Id, 1)
-	shows(0.03)
+	kit.WaitFinished(t, app, worked, 2)
+	shows(0.04)
 }

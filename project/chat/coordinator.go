@@ -46,9 +46,6 @@ type Coordinator struct {
 	each sync.Map
 	// took is the time of each turn. Only Loop touches it.
 	took map[string]time.Duration
-	// mu guards resets: when the last limit of a project's host is over.
-	mu     sync.Mutex
-	resets map[string]int64
 	// unheard has the stays that heartbeats leave out.
 	unheard journals.Unheard
 	// across counts the messages each project's coordinator sent other projects (across.go).
@@ -96,7 +93,7 @@ type CoordinatorHost interface {
 func NewCoordinator(q *store.Queries, log *eventlog.Log, online *computers.Online, logger *slog.Logger, parts Parts, host CoordinatorHost) *Coordinator {
 	return &Coordinator{
 		q: q, log: log, online: online, logger: logger, host: host, Parts: parts,
-		wakeKick: make(chan struct{}, 1), resets: map[string]int64{},
+		wakeKick: make(chan struct{}, 1),
 	}
 }
 

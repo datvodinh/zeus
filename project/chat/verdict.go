@@ -15,8 +15,8 @@ type ending struct {
 	outcome string
 	took    time.Duration
 	reads   int32
-	// resets is when a limit is over, in Unix milliseconds, if the host said so.
-	resets int64
+	// resets is when a limit is over.
+	resets time.Time
 	// last: another try with the same host is of no use.
 	last bool
 	// on is the computer that its host is not signed in on.
@@ -78,13 +78,9 @@ func judge(w *store.Wake, r *store.CoordinatorAgent, cs *store.CoordinatorState,
 	v := verdict{state: "queued", host: &store.UpsertCoordinatorStateParams{ProjectID: w.ProjectID, HostIndex: int32(next)}}
 	switch e.outcome {
 	case "limit":
-		until := now.Add(time.Hour)
-		if e.resets > 0 {
-			until = time.UnixMilli(e.resets)
-		}
-		v.host.SwitchedUntil = pgval.Tsz(until)
+		v.host.SwitchedUntil = pgval.Tsz(e.resets)
 		if next > 0 {
-			v.shown = []*pb.StreamEvent{changed(hosts[next], "limit", until.UnixMilli())}
+			v.shown = []*pb.StreamEvent{changed(hosts[next], "limit", e.resets.UnixMilli())}
 		}
 		return v
 	case "error":

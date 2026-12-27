@@ -53,17 +53,19 @@ func stories(t *testing.T, more func(*story, map[string]func() func()) map[strin
 	})
 }
 
-// storyWorld has two computers. What it returns begins a story there, with a thread that has just been started.
+// storyWorld has two computers, m1 on a key. What it returns begins a story there, with a thread that was just started.
 func storyWorld(t *testing.T) func(rt *rapid.T) *story {
 	w := projectWorld(t)
 	w.inBetween()
 	w.models.listed = map[string]bool{"claude-code/m": true, "claude-code/n": true, "codex/m": true, "codex/n": true}
 	cs := []*pc{w.pc("m1"), w.pc("m2")}
+	w.onAKey()
 	return func(rt *rapid.T) *story {
 		for _, c := range cs {
 			*c = pc{w: w, id: c.id, d: c.d, l: c.l, read: len(c.l.events()), was: len(c.l.events()), fail: rt.Fatalf}
 			c.back()
 		}
+		w.someKeys(rt)
 		th, err := w.side.Hub.Start(w.ctx, threads.StartArgs{Project: "p1", Title: "Pages", Goal: "Make the first page", Harness: "claude-code"})
 		if err != nil {
 			rt.Fatal(err)
@@ -127,9 +129,8 @@ func (s *story) steps() map[string]func() func() {
 			lines, heard := 1+s.one("lines", 6), s.one("heard", 4) > 0
 			return func() { c.post(lines, heard) }
 		}),
-		"reset": func() func() {
-			return func() { s.w.side.Hub.ReplacePaused(s.w.ctx) }
-		},
+		"reset":    func() func() { return func() { s.w.side.Hub.ReplacePaused(s.w.ctx) } },
+		"limit":    s.limit,
 		"beat":     now(s.beat),
 		"away":     now((*pc).away),
 		"back":     now((*pc).back),
@@ -339,8 +340,9 @@ func (s *story) handed() {
 	s.beaten = nil
 }
 
-// end lets everything come to its end.
+// end lets everything come to its end, with room on the key.
 func (s *story) end() {
+	s.w.mayCost(0)
 	s.w.calm(s.stay()...)
 	s.over()
 }

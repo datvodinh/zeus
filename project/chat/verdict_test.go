@@ -15,7 +15,7 @@ func TestWhatBecomesOfAWake(t *testing.T) {
 	t.Parallel()
 	hosts := []*pb.CoordinatorHost{{Harness: "codex", Model: "a"}, {Harness: "claude-code", Model: "b"}, {Harness: "gemini-cli", Model: "c"}}
 	now := time.UnixMilli(1_000_000)
-	const hour, soon, signedIn = 1_000_000 + 3_600_000, 1_000_000 + 300_000, -1
+	const soon, signedIn = 1_000_000 + 300_000, -1
 	for _, c := range []struct {
 		name  string
 		kind  string
@@ -36,8 +36,7 @@ func TestWhatBecomesOfAWake(t *testing.T) {
 		{"no program starts", "chat.message", 1, 0, 0, ending{outcome: "error", last: true}, "queued", 1, soon, "Coordinator on Claude for now: Codex failed"},
 		{"an error of the next one", "chat.message", 3, 1, 1, ending{outcome: "error"}, "queued", 2, soon, "Coordinator on Gemini for now: Claude failed"},
 		{"an error, with nobody left", "chat.message", 4, 2, 2, ending{outcome: "error"}, "failed", 2, 0, "The coordinator can't answer right now: its turn failed on every host. Ask again in a moment"},
-		{"a limit", "chat.message", 1, 0, 0, ending{outcome: "limit", resets: 5_000_000}, "queued", 1, 5_000_000, "claude-code b: limit until 5000000"},
-		{"a limit that does not say when it is over", "chat.message", 1, 0, 0, ending{outcome: "limit"}, "queued", 1, hour, "claude-code b: limit until 4600000"},
+		{"a limit", "chat.message", 1, 0, 0, ending{outcome: "limit", resets: time.UnixMilli(5_000_000)}, "queued", 1, 5_000_000, "claude-code b: limit until 5000000"},
 		{"a limit, with nobody left", "thread.idle", 1, 2, 2, ending{outcome: "limit"}, "failed", 2, 0, "The coordinator can't answer right now: every host is at its limit"},
 		{"no sign-in", "chat.message", 1, 0, 0, ending{outcome: "no_login", on: "studio"}, "queued", 1, signedIn, "Coordinator on Claude for now: Codex is not signed in on studio"},
 		{"no sign-in, with nobody left", "chat.message", 1, 2, 2, ending{outcome: "no_login", on: "studio"}, "failed", 2, 0, "The coordinator can't answer right now: Gemini is not signed in on studio"},
@@ -49,10 +48,10 @@ func TestWhatBecomesOfAWake(t *testing.T) {
 		{"the first fails again", "chat.message", 1, 2, 0, ending{outcome: "error"}, "queued", 2, soon, ""},
 		{"the first ran out of time", "chat.message", 1, 1, 0, ending{outcome: "timed_out"}, "failed", 1, 0, "The coordinator ran out of time on this one. Ask again, or ask it to start a thread"},
 		{"the first is still not signed in", "chat.message", 1, 1, 0, ending{outcome: "no_login"}, "queued", 1, signedIn, ""},
-		{"the first is at its next limit", "chat.message", 1, 1, 0, ending{outcome: "limit", resets: 5_000_000}, "queued", 1, 5_000_000, "claude-code b: limit until 5000000"},
+		{"the first is at its next limit", "chat.message", 1, 1, 0, ending{outcome: "limit", resets: time.UnixMilli(5_000_000)}, "queued", 1, 5_000_000, "claude-code b: limit until 5000000"},
 
 		{"you put another one first meanwhile", "chat.message", 1, 0, 3, ending{outcome: "error"}, "queued", 0, soon, ""},
-		{"and the one before was at its limit", "chat.message", 1, 0, 3, ending{outcome: "limit"}, "queued", 0, hour, ""},
+		{"and the one before was at its limit", "chat.message", 1, 0, 3, ending{outcome: "limit", resets: time.UnixMilli(5_000_000)}, "queued", 0, 5_000_000, ""},
 		{"and the one before was done", "chat.message", 1, 1, 3, ending{outcome: "ok"}, "done", 1, 0, "completed in 0 ms with 0 reads"},
 	} {
 		w := &store.Wake{ID: "wk_1", ProjectID: "p1", Kind: c.kind, Attempts: c.tries}

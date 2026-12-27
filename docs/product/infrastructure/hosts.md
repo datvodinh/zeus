@@ -554,10 +554,9 @@ place in the list (`coordinator_state`), so a list in another order, or with ano
 again (`mirrorSettings` in `worker/daemon/host/mirror.go`). While the settings cannot be read, no wake is given.
 
 Sign-ins per wake: the host runs on what the coordinator's computer is signed in with, like a worker; the broker
-sends no sign-in and no key. Codex and Grok Build run on what a thread there runs on
+sends no sign-in and no key. Claude Code, Codex and Grok Build run on what a thread there runs on
 ([harnesses.md](harnesses.md#how-an-agent-signs-in-on-a-worker)): the sign-in made in an app or in a terminal, or the
-key in the daemon's environment (`asCoordinator` in `worker/daemon/workplace`). Claude Code runs on the computer's own
-sign-in, or on a key its CLI reads from the daemon's environment. Gemini CLI and OpenCode are in `Login` in
+key in the daemon's environment (`asCoordinator` in `worker/daemon/workplace`). Gemini CLI and OpenCode are in `Login` in
 `worker/daemon/coordinator/service.go`. Gemini CLI runs on `GEMINI_API_KEY` from the daemon's environment. OpenCode on an
 OpenAI model runs on the ChatGPT sign-in it keeps in the host's own folder, or starts that device sign-in (the Inbox row
 "… for the coordinator") and takes `OPENAI_API_KEY` meanwhile; on another provider it runs on that provider's key from the

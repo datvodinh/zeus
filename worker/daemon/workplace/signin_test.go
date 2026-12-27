@@ -3,6 +3,7 @@ package workplace
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"maps"
 	"os"
 	"path/filepath"
@@ -10,6 +11,7 @@ import (
 	"time"
 
 	pb "example.com/app/shared/gen/protocolv1"
+	"example.com/app/worker/daemon/coordinator"
 	"example.com/app/worker/daemon/harness"
 	"example.com/app/worker/daemon/link/linktest"
 	"example.com/app/worker/daemon/logins"
@@ -125,9 +127,9 @@ func TestAnOpenAIModelOnOpenCodeFallsBackToTheKeyOnceTheSignInIsKnownNotToWork(t
 	}
 }
 
-// Bug (2026-12-27): a coordinator on Codex did not find the sign-in that the daemon has for every thread. Property: whatever
-// this computer has for Codex or Grok Build, a coordinator gets what a thread gets. Where a thread waits until somebody
-// signs in, a coordinator says at once that nobody is.
+// Bug (2026-12-27): a coordinator on Codex did not find the sign-in that the daemon has for every thread. On a key of Claude
+// Code it said that it is on a plan. Property: whatever this computer has for one of these agents, a coordinator gets what
+// a thread gets. Where a thread waits until somebody signs in, a coordinator says at once that nobody is.
 func TestACoordinatorRunsOnWhatAThreadRunsOn(t *testing.T) {
 	keyless(t)
 	self, err := os.Executable()
@@ -137,7 +139,8 @@ func TestACoordinatorRunsOnWhatAThreadRunsOn(t *testing.T) {
 	const daemons, persons, key = 1, 2, 4
 	machine := t.TempDir()
 	t.Setenv("CODEX_HOME", machine)
-	for harness, variable := range map[string]string{"codex": "OPENAI_API_KEY", "grok-build": "XAI_API_KEY"} {
+	t.Setenv("CLAUDE_CONFIG_DIR", machine)
+	for harness, variable := range map[string]string{"claude-code": "ANTHROPIC_API_KEY", "codex": "OPENAI_API_KEY", "grok-build": "XAI_API_KEY"} {
 		for has := range 8 {
 			d := newPlaces(t, &linktest.Broker{}, Config{HarnessBins: map[string]string{harness: self}})
 			for bit, home := range map[int]string{daemons: d.logins.Home(harness), persons: machine} {
@@ -159,18 +162,39 @@ func TestACoordinatorRunsOnWhatAThreadRunsOn(t *testing.T) {
 			t.Setenv(variable, value)
 			a := assigned("cs_p1_1", harness)
 			a.Run.MachineName, a.Agent = "studio", &pb.AgentStay{Wake: "wk_1"}
-			got, err := d.Open(a, Stream{}).Program(t.Context(), "", "", "")
-			if has&^persons == 0 && (has == 0 || harness == "grok-build") {
+			its, threads := d.Open(a, Stream{}), d.Open(assigned("r1", harness), Stream{})
+			got, err := its.Program(t.Context(), "", "", "")
+			if has&^persons == 0 && (has == 0 && harness == "codex" || harness == "grok-build") {
 				if _, none := errors.AsType[NoLoginError](err); !none || err.Error() != harness+" is not signed in on studio" || len(d.logins.Flights()) > 0 {
 					t.Errorf("%s with %03b: %v, and %d sign-ins began", harness, has, err, len(d.logins.Flights()))
 				}
 				continue
 			}
 			env := map[string]string{}
-			home, signs := d.Open(assigned("r1", harness), Stream{}).signIn(t.Context(), env, "", "")
-			if err != nil || signs != nil || got.Home != home || !maps.Equal(got.Env, env) {
-				t.Errorf("%s with %03b: a coordinator has %q and %v (%v), a thread %q and %v (%v)", harness, has, got.Home, got.Env, err, home, env, signs)
+			home, signs := threads.signIn(t.Context(), env, "", "")
+			if err != nil || signs != nil || got.Home != home || !maps.Equal(got.Env, env) || its.Login() != threads.Login() {
+				t.Errorf("%s with %03b: a coordinator has %q, %v and %s (%v), a thread %q, %v and %s (%v)", harness, has, got.Home, got.Env, its.Login(), err, home, env, threads.Login(), signs)
 			}
+		}
+	}
+}
+
+func TestACoordinatorOnAProvidersKeySaysSo(t *testing.T) {
+	keyless(t)
+	t.Setenv("GEMINI_API_KEY", "a-key-of-this-computer")
+	t.Setenv("OPENROUTER_API_KEY", "another-one")
+	d := newPlaces(t, &linktest.Broker{}, Config{Coordinator: coordinator.New(coordinator.Config{Home: t.TempDir()}, slog.New(slog.DiscardHandler), nil)})
+	a := assigned("cs_p1_1", "opencode")
+	a.Agent = &pb.AgentStay{Wake: "wk_1"}
+	p := d.Open(a, Stream{})
+	for _, c := range []struct{ harness, model, on string }{
+		{"gemini-cli", "", "api_key"},
+		{"opencode", "openrouter/x/y", "api_key"},
+		{"opencode", "opencode/big-pickle", "subscription"},
+	} {
+		a.Run.Harness = c.harness
+		if _, err := p.Program(t.Context(), c.model, "", ""); err != nil || p.Login() != c.on {
+			t.Errorf("%s with %q is on %s (%v), want %s", c.harness, c.model, p.Login(), err, c.on)
 		}
 	}
 }

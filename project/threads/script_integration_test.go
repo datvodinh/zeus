@@ -81,9 +81,13 @@ func TestAScriptThatComesToNothing(t *testing.T) {
 			c.post(100, true)
 		}, none},
 		"its exit code is another one": {func(_ *world, c *pc, _ string) { c.began(); c.over("failed") }, ""},
-		"its schedule has it end": {func(_ *world, c *pc, _ string) {
+		"its schedule has it end": {func(w *world, c *pc, thread string) {
 			c.began()
-			c.leave("")
+			if err := w.side.Hub.End(w.ctx, thread, "replaced by a newer run"); err != nil {
+				w.t.Error(err)
+			}
+			for c.hear() {
+			}
 			c.post(100, true)
 			c.post(100, true)
 		}, ""},

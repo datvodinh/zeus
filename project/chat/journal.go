@@ -73,12 +73,7 @@ func (s *Coordinator) FromStay(ctx context.Context, d *computers.Machine, req *p
 		}
 		return &pb.Response{Result: &pb.Response_RunLinesAck{RunLinesAck: ack}}, true, nil
 	case *pb.Request_UsageReport:
-		// Of what it says of its limits only this is used: when the one that it met is over.
-		if u := p.UsageReport.Usage; u.GetStatus() == "limited" {
-			s.mu.Lock()
-			s.resets[project] = u.ResetsMs
-			s.mu.Unlock()
-		}
+		s.Hub.UsageReport(ctx, p.UsageReport)
 	case *pb.Request_RunFinish:
 		return nil, true, s.finished(ctx, d, p.RunFinish)
 	}
@@ -136,8 +131,7 @@ func (s *Coordinator) lines(ctx context.Context, d *computers.Machine, p *pb.Run
 		// They are stored: what follows from them does not end with the one who sent them.
 		ctx := context.WithoutCancel(ctx)
 		for _, l := range lines {
-			run := store.Run{ID: r.Stay, MachineID: pgval.PText(r.MachineID), Harness: r.Harness, Model: r.Model}
-			s.Hub.Cost(ctx, run, l.Event.GetTurnEnd().GetCostUsd())
+			s.Hub.Cost(ctx, runOf(&r), l.Event.GetTurnEnd().GetCostUsd())
 		}
 		s.follow(ctx, r.ProjectID, nil)
 	}
@@ -146,6 +140,11 @@ func (s *Coordinator) lines(ctx context.Context, d *computers.Machine, p *pb.Run
 		ack.Items = j.Mail
 	}
 	return ack, nil
+}
+
+// runOf is a coordinator's stay as the run that it is for the meter of what it uses.
+func runOf(r *store.CoordinatorAgent) store.Run {
+	return store.Run{ID: r.Stay, MachineID: pgval.PText(r.MachineID), Harness: r.Harness, Model: r.Model}
 }
 
 // shown is what the chat gets of the lines of a coordinator: what its host wrote and did, as that of the wake it has. An
@@ -228,10 +227,7 @@ func (s *Coordinator) follow(ctx context.Context, project string, broke *ending)
 	switch how {
 	case "":
 	case "limited":
-		s.mu.Lock()
-		e = &ending{outcome: "limit", resets: s.resets[project]}
-		delete(s.resets, project)
-		s.mu.Unlock()
+		e = &ending{outcome: "limit", resets: s.Hub.ResetOf(ctx, runOf(&r))}
 	case "error":
 		e = &ending{outcome: how}
 	default:

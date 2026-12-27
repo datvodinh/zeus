@@ -116,7 +116,7 @@ func (s *Hub) move(ctx context.Context, run, reason string) *store.Thread {
 	from := r
 	from.State = "handing_off" // so the apps show it, and no record says it: the one who moves it may be stopped
 	_ = s.q.SetRunSummary(ctx, store.SetRunSummaryParams{ID: r.ID, Summary: s.LastAgentText(ctx, t.ID, r.ID)})
-	waits, _ := s.waits(ctx, r)
+	_, waits, _ := s.waits(ctx, r)
 	goesOn, state := !rests(t.State) && (t.InTurn || waits), "finished"
 	if goesOn {
 		state = "failed"

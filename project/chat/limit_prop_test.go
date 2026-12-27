@@ -5,9 +5,11 @@ package chat_test
 import (
 	"context"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"pgregory.net/rapid"
 
@@ -162,4 +164,39 @@ func TestNoFailedReadIsRoomOnAKey(t *testing.T) {
 		}
 		o.paid(0)
 	}
+}
+
+// Bug: what a project's coordinator heard of its plan's limits reached no app, and threads began on a plan at its limit.
+// Property: whoever hears of a plan, a coordinator or a thread, the apps show the last word on each of its limits, and a
+// thread may begin on it unless it is at one.
+func TestTheAppsShowWhatWasHeardOfAPlanLast(t *testing.T) {
+	w, o := atWork(t)
+	rapid.Check(t, func(rt *rapid.T) {
+		set(t, w, `DELETE FROM usage_meters`)
+		want := map[string]float64{}
+		for range rapid.IntRange(1, 6).Draw(rt, "reports") {
+			u := &pb.Usage{Login: "claude-code:subscription", Provider: "anthropic", ResetsMs: time.Now().Add(time.Hour).UnixMilli()}
+			u.Status = rapid.SampledFrom([]string{"allowed", "limited"}).Draw(rt, "status")
+			for _, name := range rapid.SliceOfDistinct(rapid.SampledFrom([]string{"session", "week"}), rapid.ID[string]).Draw(rt, "limits") {
+				want[name] = float64(rapid.IntRange(0, 100).Draw(rt, name)) / 100
+				u.Windows = append(u.Windows, &pb.UsageWindow{Name: name, Utilization: want[name]})
+			}
+			o.ask(&pb.UsageReport{Run: rapid.SampledFrom([]string{o.run(), "r1"}).Draw(rt, "run"), Usage: u})
+			evs := w.Events(t, eventlog.FleetStream)
+			shown, got := evs[len(evs)-1].GetUsage().GetUsage(), map[string]float64{}
+			for _, l := range shown.GetWindows() {
+				got[l.Name] = l.Utilization
+			}
+			if !maps.Equal(got, want) || shown.GetStatus() != u.Status {
+				rt.Fatalf("the apps show %v, want it %s with %v", shown, u.Status, want)
+			}
+			ms, err := w.Side.Hub.Candidates(context.Background())
+			if err != nil {
+				rt.Fatal(err)
+			}
+			if takes := slices.Contains(ms[0].Harnesses, "claude-code"); takes != (u.Status == "allowed") {
+				rt.Fatalf("on a plan that is %s a thread may begin: %v", u.Status, takes)
+			}
+		}
+	})
 }

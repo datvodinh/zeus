@@ -134,9 +134,9 @@ func (s *Service) Office() (string, error) {
 	return dir, os.MkdirAll(dir, 0o700)
 }
 
-// Login settles what the host runs on for this wake, which is always this computer's own: the broker sends no sign-in
-// and no key. docs/product/infrastructure/hosts.md says what each host takes; Codex and Grok Build run on what the threads
-// here run on (workplace). A model with nothing to run on is an error, and the project passes over the host.
+// Login settles what Gemini CLI or OpenCode runs on for this wake, which is always this computer's own: a sign-in in its
+// home, or a key in env. The other hosts run on what the threads here run on (workplace). A model with nothing to run on is
+// an error, and the project passes over the host.
 func (s *Service) Login(wake string, host *pb.CoordinatorHost) (env map[string]string, home string, err error) {
 	env = map[string]string{}
 	key := func(provider, variable string) error {
@@ -146,12 +146,8 @@ func (s *Service) Login(wake string, host *pb.CoordinatorHost) (env map[string]s
 		}
 		return fmt.Errorf("No %s key on this machine: set %s in the daemon's environment", provider, variable) //nolint:staticcheck // ST1005: shown to the person as it is, a sentence of its own
 	}
-	switch host.Harness {
-	case "gemini-cli":
+	if host.Harness == "gemini-cli" {
 		return env, "", key("Gemini", "GEMINI_API_KEY")
-	case "opencode":
-	default:
-		return env, "", nil
 	}
 	home = filepath.Join(s.cfg.Home, "homes", host.Harness)
 	provider, _, _ := strings.Cut(host.Model, "/")

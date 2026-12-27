@@ -135,7 +135,7 @@ edit an artifact in the app; scripts and schedules publish. An artifact stays in
 | --- | --- | --- |
 | Meters per account | A meter per signed-in account, every window the provider reports, on the `fleet` stream | A meter per harness and kind of sign-in, one for all computers ([infrastructure/harnesses.md](../product/infrastructure/harnesses.md#usage-meters)) |
 | Usage records | A record per turn: tokens and cost by thread, project, agent, model, account; kept as long as the project | Spend today only |
-| No credit limit | Spend is shown, never capped | A $20 daily cap stops placing API-key runs |
+| No credit limit | Spend is shown, never capped | At a $20 daily cap no agent begins a turn on an API key |
 | Warnings | A notification at 80% of a window and at its reset | A thread's pause text at the limit |
 | A backup at a limit | Another account or harness with room, back after the reset | The thread pauses until the reset; only a worker running the same agent on its own key can take it sooner ([A limit without a fall-back](#sign-ins-on-each-worker-real-model-lists-contract-17-2026-12-06)) |
 | Pools | Several accounts of one provider on a worker, fill first or spread | One sign-in of a harness a worker |

@@ -138,6 +138,8 @@ func (o *office) ask(params any) (res *pb.Response, code string) {
 		req.Params = &pb.Request_RunFinish{RunFinish: p}
 	case *pb.AgentToolCall:
 		req.Params = &pb.Request_AgentTool{AgentTool: p}
+	case *pb.UsageReport:
+		req.Params = &pb.Request_UsageReport{UsageReport: p}
 	}
 	res, ok, err := o.w.Side.FromMachine(context.Background(), o.d, req)
 	switch {

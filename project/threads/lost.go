@@ -56,7 +56,7 @@ func (s *Hub) runLost(ctx context.Context, d *computers.Machine, r store.Run) {
 		return
 	}
 	_ = s.q.SetRunSummary(ctx, store.SetRunSummaryParams{ID: r.ID, Summary: s.LastAgentText(ctx, t.ID, r.ID)})
-	waits, _ := s.waits(ctx, r)
+	_, waits, _ := s.waits(ctx, r)
 	carryOn := (t.InTurn || waits) && !rests(t.State)
 	state := "finished"
 	if carryOn {

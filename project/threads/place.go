@@ -306,7 +306,7 @@ func (s *Hub) Candidates(ctx context.Context) ([]placement.Machine, error) {
 	}
 	as := s.Agents.List(ctx)
 	vault := s.Credentials.Scopes(ctx)
-	shut := map[string]bool{}
+	shut := map[string]string{}
 	var out []placement.Machine
 	for _, m := range rows {
 		f := computers.FactsOf(m)
@@ -322,12 +322,15 @@ func (s *Hub) Candidates(ctx context.Context) ([]placement.Machine, error) {
 		if capacity == 0 {
 			capacity = 4
 		}
-		has, noKey := s.signedIn(ctx, agents.Usable(m, f.Harnesses, as), f.SignIns, shut)
-		out = append(out, placement.Machine{
-			ID: m.ID, Name: m.Name, Role: m.Role, OS: m.Os, Apps: f.Apps, Harnesses: has, Repos: f.Repos,
+		c := placement.Machine{
+			ID: m.ID, Name: m.Name, Role: m.Role, OS: m.Os, Apps: f.Apps, Repos: f.Repos,
 			Secrets: f.Secrets, Online: online, Approved: m.Status == "approved", Running: int(busy), Capacity: capacity,
-			Sandbox: f.Sandbox, HostScripts: f.HostScripts, NoKey: noKey, Old: !f.AllAgents || f.UpdateTo != "",
-		})
+			Sandbox: f.Sandbox, HostScripts: f.HostScripts, Old: !f.AllAgents || f.UpdateTo != "",
+		}
+		if err := s.signedIn(ctx, &c, agents.Usable(m, f.Harnesses, as), f.SignIns, shut); err != nil {
+			return nil, err
+		}
+		out = append(out, c)
 	}
 	return out, nil
 }
@@ -336,47 +339,53 @@ func (s *Hub) Candidates(ctx context.Context) ([]placement.Machine, error) {
 // environment and nothing else.
 var keyOnly = []string{"gemini-cli", "computer-use"}
 
-// signedIn splits the harnesses a computer has into those a run can start on there and those that only lack a key.
-// The computer's daemon says which agents are signed in on it (rows); the broker holds no sign-in to send instead.
-// A harness with a device sign-in of its own (Claude Code, Codex, OpenCode, Grok Build) is placed whatever the row
-// says: the run raises the sign-in in the Inbox or fails in the CLI's own words. A key-only harness is placed only
-// where the row says yes; a computer whose daemon said nothing of a harness (an older one) is taken at its word.
-// A harness at its limit, or over the daily spend cap on a key, is left out until the reset. shut remembers what
-// was read for a harness and login during one pass.
-func (s *Hub) signedIn(ctx context.Context, has []string, rows []*pb.MachineSignIn, shut map[string]bool) (ok, noKey []string) {
+// signedIn sorts the harnesses that a computer has: a run can start on it there, it only lacks a key, or its key has cost
+// its day's limit. One at its provider's limit is left out until the reset. rows are what the computer says (harnesses.md,
+// What the broker sees), and shut remembers what was read for a login during one pass.
+func (s *Hub) signedIn(ctx context.Context, m *placement.Machine, has []string, rows []*pb.MachineSignIn, shut map[string]string) error {
 	for _, h := range has {
 		row := computers.SignIn(rows, h)
 		if slices.Contains(keyOnly, h) && row != nil && row.State != "yes" {
-			noKey = append(noKey, h)
+			m.NoKey = append(m.NoKey, h)
 			continue
 		}
 		login := h + ":subscription"
 		if row.GetKind() == "api_key" {
 			login = h + ":api_key"
 		}
-		closed, seen := shut[login]
-		if !seen {
-			closed = s.atLimit(ctx, login)
-			shut[login] = closed
+		if _, seen := shut[login]; !seen {
+			why, err := s.shut(ctx, login)
+			if err != nil {
+				return err
+			}
+			shut[login] = why
 		}
-		if !closed {
-			ok = append(ok, h)
+		switch shut[login] {
+		case "":
+			m.Harnesses = append(m.Harnesses, h)
+		case "spent":
+			m.Spent = append(m.Spent, h)
 		}
 	}
-	return ok, noKey
+	return nil
 }
 
-// atLimit says whether a login's meter stops new runs now: limited until a reset still to come, or, on a key, at
-// today's spend cap.
-func (s *Hub) atLimit(ctx context.Context, login string) bool {
-	if u, err := s.q.GetUsage(ctx, login); err == nil && u.Status == "limited" && u.ResetsAt.Valid && u.ResetsAt.Time.After(time.Now()) {
-		return true
+// shut is why a login takes no new run now: limited until a reset still to come or, on a key, spent for today.
+func (s *Hub) shut(ctx context.Context, login string) (why string, err error) {
+	u, err := s.q.GetUsage(ctx, login)
+	switch {
+	case err != nil && !errors.Is(err, pgx.ErrNoRows):
+		return "", err
+	case u.Status == "limited" && u.ResetsAt.Valid && u.ResetsAt.Time.After(time.Now()):
+		return "limited", nil
+	case !strings.HasSuffix(login, ":api_key"):
+		return "", nil
 	}
-	over := false
-	if strings.HasSuffix(login, ":api_key") {
-		over, _ = s.keyOver(ctx, login)
+	over, err := s.keyOver(ctx, login)
+	if over {
+		why = "spent"
 	}
-	return over
+	return why, err
 }
 
 // keyOver says whether a key has cost its day's limit, on all of your computers together.

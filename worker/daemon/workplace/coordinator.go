@@ -21,13 +21,16 @@ func (p *Place) asCoordinator(ctx context.Context, model string) (Program, error
 	prog := Program{Binary: p.d.cfg.HarnessBins[h], Brief: coordinator.Brief, Env: map[string]string{}, Allowed: coordinator.Allowed()}
 	var err error
 	switch h {
-	case "codex", "grok-build":
-		// What the threads here run on.
-		prog.Home, err = p.signIn(ctx, prog.Env, model, "")
-	default:
+	case "gemini-cli", "opencode":
+		p.on("subscription")
 		if prog.Env, prog.Home, err = p.d.cfg.Coordinator.Login(p.a.Agent.Wake, &pb.CoordinatorHost{Harness: h, Model: model}); err != nil {
 			err = NoLoginError{err}
+		} else if len(prog.Env) > 0 {
+			p.on("api_key") // a sign-in would be in its home
 		}
+	default:
+		// What the threads here run on.
+		prog.Home, err = p.signIn(ctx, prog.Env, model, "")
 	}
 	return prog, err
 }
