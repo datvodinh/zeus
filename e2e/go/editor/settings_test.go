@@ -122,8 +122,8 @@ func TestAnEditorTheWorkerLacksIsInstalledWhenYouChooseIt(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{Editor: true})
 	_, app := b.Owner()
 	app.Subscribe("fleet", "inbox")
-	// No editor of this computer's own is on the worker's PATH.
-	bare := "PATH=/usr/bin:/bin"
+	// Nothing is on the worker's PATH: an editor of this computer's own may be in any of its folders.
+	bare := "PATH=" + t.TempDir()
 	good := b.Pair(app, stack.MachineOpts{Name: "good-box", ExtraEnv: []string{bare, "DAEMON_EDITOR_DOWNLOADS=" + microsoft(t, false)}})
 	b.Pair(app, stack.MachineOpts{Name: "bad-box", ExtraEnv: []string{bare, "DAEMON_EDITOR_DOWNLOADS=" + microsoft(t, true)}})
 	b.Pair(app, stack.MachineOpts{Name: "never-box", ExtraEnv: []string{bare, "DAEMON_EDITOR_DOWNLOADS=off"}})
