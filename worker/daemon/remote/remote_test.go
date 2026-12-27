@@ -119,3 +119,48 @@ func TestAHelperThatExitsIsStartedAgainAndTheVideoGoesOn(t *testing.T) {
 	}
 	waitFor(t, stills, "a still")
 }
+
+// frameIn waits for video in codec, which the fake helper writes in each frame.
+func frameIn(t *testing.T, m *fakeMedia, codec string) {
+	t.Helper()
+	for {
+		if f := waitFor(t, m.video, codec+" video"); string(f.Payload) == codec {
+			return
+		}
+	}
+}
+
+func TestAWatchInAnotherCodecStartsTheHelperInIt(t *testing.T) {
+	stopped := filepath.Join(t.TempDir(), "stopped")
+	t.Setenv(fakeEnv, "1")
+	t.Setenv(fakeStoppedEnv, stopped)
+	p := newPKI(t)
+	first, second := newFakeMedia(t, p), newFakeMedia(t, p)
+	r := New(testConfig(t, p, nil))
+	r.On()
+	t.Cleanup(r.Off)
+	if err := r.Watch(t.Context(), Session{ID: "rs_1", Addr: first.addr()}); err != nil {
+		t.Fatal(err)
+	}
+	frameIn(t, first, "h264")
+	if err := r.Watch(t.Context(), Session{ID: "rs_2", Addr: second.addr(), Codec: "hevc"}); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, first.closed, "end of the first link")
+	if f := waitFor(t, second.video, "video"); string(f.Payload) != "hevc" || !f.Keyframe() {
+		t.Fatalf("the second session began with %q, keyframe %v", f.Payload, f.Keyframe())
+	}
+	if _, err := os.Stat(stopped); err != nil {
+		t.Fatalf("the helper before it was killed, not told to stop: %v", err)
+	}
+	// The broker's end of the first session can arrive after the second one began.
+	r.Leave("rs_1")
+	for len(second.video) > 0 {
+		<-second.video
+	}
+	for range 20 {
+		frameIn(t, second, "hevc")
+	}
+	r.Leave("rs_2")
+	waitFor(t, second.closed, "end of the second link")
+}

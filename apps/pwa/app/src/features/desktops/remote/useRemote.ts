@@ -1,7 +1,8 @@
-import type { RemoteState, RemoteView } from "@app/client";
+import type { RemoteCodec, RemoteState, RemoteView } from "@app/client";
 import { useEffect, useRef, useState } from "react";
 import { useClient } from "../../../hooks/useClient.ts";
 import { toast } from "../../../lib/toast.ts";
+import { keepCodec, pickedCodec } from "./codec.ts";
 
 /** How long you may be away from a computer you drive before it is handed back. */
 const AWAY_MS = 120_000;
@@ -15,7 +16,7 @@ export function useRemote(machine: string, driver: string | undefined) {
   const [view, setView] = useState<RemoteView | null>(null);
   const [state, setState] = useState<RemoteState | null>(null);
   useEffect(() => {
-    const v = c.openRemote(machine, setState);
+    const v = c.openRemote(machine, setState, pickedCodec(machine));
     setView(v);
     setState(v.state);
     return () => v.close();
@@ -53,5 +54,10 @@ export function useRemote(machine: string, driver: string | undefined) {
     take: () => void view?.take().catch(say),
     handBack: () => void view?.handBack().catch(say),
     retry: () => view?.open(),
+    /** Opens it again in `codec`, and from now on on this device. */
+    use: (codec: RemoteCodec) => {
+      keepCodec(machine, codec);
+      view?.use(codec);
+    },
   };
 }

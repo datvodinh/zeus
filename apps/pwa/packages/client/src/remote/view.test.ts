@@ -23,10 +23,10 @@ afterEach(() => {
 });
 
 const watches = (ws: FakeSocket) => ws.of("remoteWatch").map((r) => r.remoteWatch as { on?: boolean });
-const answerWatch = async (ws: FakeSocket, n = 0) => {
+const answerWatch = async (ws: FakeSocket, n = 0, codec = "h264") => {
   const turn = { urls: ["turn:media:3478"], username: "u", credential: "p" };
   ws.reply(ws.of("remoteWatch")[n]?.id ?? "", {
-    screenLive: { session: "s1", machine: "m1", offer: "offer", codec: "h264", iceServers: [turn] },
+    screenLive: { session: "s1", machine: "m1", offer: "offer", codec, iceServers: [turn] },
   });
   await settle();
 };
@@ -53,10 +53,10 @@ async function driving() {
   return r;
 }
 
-test("opening offers the codecs the browser has, answers with the TURN credentials it got, and is live with the first picture", async () => {
+test("opening in HEVC offers the codecs the browser has, answers with the TURN credentials it got, and is live with the first picture", async () => {
   codecs.push("video/H265");
   const { c, ws } = await opened();
-  const v = c.openRemote("m1", () => {});
+  const v = c.openRemote("m1", () => {}, "hevc");
   await settle();
   expect(watches(ws)).toEqual([{ machine: "m1", on: true, codecs: ["hevc", "h264"] }]);
   await answerWatch(ws);
@@ -170,4 +170,47 @@ test("pictures that stop coming are said to have stopped, until the next one", a
   peer().frames++;
   await pass(500);
   expect(v.state.stalled).toBe(false);
+});
+
+test("with no codec named it opens in H.264, also where the browser decodes HEVC", async () => {
+  codecs.push("video/H265");
+  const { ws } = await live();
+  expect(watches(ws)).toEqual([{ machine: "m1", on: true, codecs: ["h264"] }]);
+});
+
+test("another codec opens it again in that one, and a connection that ends comes back in it", async () => {
+  codecs.push("video/H265");
+  const { v, ws } = await driving();
+  v.use("h264");
+  await settle();
+  expect(v.state).toMatchObject({ phase: "connecting", driving: false });
+  expect(watches(ws)[1]).toEqual({ machine: "m1", on: true, codecs: ["h264"] });
+  await answerWatch(ws, 1);
+  peer().connect();
+  peer().frames = 1;
+  await pass(500);
+  peer().input.fire("close");
+  await settle();
+  expect(watches(ws)[2]).toEqual({ machine: "m1", on: true, codecs: ["h264"] });
+  v.use("hevc");
+  await answerWatch(ws, 2);
+  expect(watches(ws)[3]).toEqual({ machine: "m1", on: true, codecs: ["hevc", "h264"] });
+});
+
+test("connected in HEVC with no picture, it opens in H.264; with none in that either, it fails", async () => {
+  codecs.push("video/H265");
+  const { c, ws } = await opened();
+  const v = c.openRemote("m1", () => {}, "hevc");
+  await settle();
+  await answerWatch(ws, 0, "hevc");
+  peer().connect();
+  peer().connectionState = "connected";
+  await pass(10_000);
+  expect(v.state.phase).toBe("connecting");
+  expect(watches(ws)[1]).toEqual({ machine: "m1", on: true, codecs: ["h264"] });
+  await answerWatch(ws, 1);
+  peer().connect();
+  peer().connectionState = "connected";
+  await pass(10_000);
+  expect(v.state).toMatchObject({ phase: "failed", reason: "ports" });
 });

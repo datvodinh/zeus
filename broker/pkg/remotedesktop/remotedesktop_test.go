@@ -75,18 +75,26 @@ func TestAnAppThatStoppedOrLeftGetsNoStill(t *testing.T) {
 	}
 }
 
-func TestTheCodecIsTheAppsFirstTheComputerGives(t *testing.T) {
+func TestTheCodecIsTheAppsFirstThatEveryoneHas(t *testing.T) {
+	both, one := []string{"hevc", "h264"}, []string{"h264"}
 	for _, c := range []struct {
-		app, computer []string
-		want          string
+		app      []string
+		others   [][]string
+		computer []string
+		want     string
 	}{
-		{[]string{"hevc", "h264"}, []string{"h264", "hevc"}, "hevc"},
-		{[]string{"hevc", "h264"}, []string{"h264"}, "h264"},
-		{[]string{"hevc"}, []string{"h264"}, "h264"},
-		{nil, nil, "h264"},
+		{both, nil, both, "hevc"},
+		{both, nil, one, "h264"},
+		{[]string{"hevc"}, nil, one, "h264"},
+		{one, nil, both, "h264"},
+		{both, [][]string{both, both}, both, "hevc"},
+		{both, [][]string{both, one}, both, "h264"},
+		{both, [][]string{nil}, both, "h264"},
+		{one, [][]string{both}, both, "h264"},
+		{nil, nil, nil, "h264"},
 	} {
-		if got := pickCodec(c.app, c.computer); got != c.want {
-			t.Errorf("pickCodec(%v, %v) = %s, want %s", c.app, c.computer, got, c.want)
+		if got := pickCodec(c.app, c.others, c.computer); got != c.want {
+			t.Errorf("pickCodec(%v, %v, %v) = %s, want %s", c.app, c.others, c.computer, got, c.want)
 		}
 	}
 }

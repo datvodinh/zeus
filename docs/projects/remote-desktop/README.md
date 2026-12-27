@@ -167,8 +167,8 @@ The sidecar and Cua are not in this picture: they are the agent desktop's.
    machine certificate and opens the session's streams.
 4. The broker answers the app with the media process's SDP offer and TURN credentials. The app sends its answer;
    ICE connects to the media process's UDP port, over TURN when the app's network needs it.
-5. The first video frame a new viewer gets is a keyframe the media process asked for. HEVC is sent when the viewer's
-   answer accepts it and the encoder has it, H.264 otherwise (D13).
+5. The first video frame a new viewer gets is a keyframe the media process asked for. HEVC is sent when every viewer
+   picked it and the encoder has it, H.264 otherwise (D13).
 6. While the remote desktop is on, whether or not anyone watches, the helper stays running and takes a still of the
    screen every 30 seconds with the platform's screenshot call, with no Sunshine and no QUIC. The daemon sends it over
    the daemon socket (a `ScreenFrame` like a thread's cover); the broker keeps the newest in memory only and the
@@ -288,7 +288,7 @@ Every recommendation is the agent's; every answer is the owner's.
 | D10 | Does the default stack open UDP? | Yes on a domain, `doctor` checking; the operator opts in | Yes on a domain | 70% | Yes on a domain. A real deployment has a public address | Owner, 2026-12-09 |
 | D11 | One UDP port or two? | Two; one shared | Two | 65% | Two (plus TURN's, D17) | Owner, 2026-12-09 |
 | D12 | Do down and up input events ship with the first version (H4)? | Yes; video first with whole actions | Yes | 70% | Yes, with 60 fps video (D14) | Owner, 2026-12-09 |
-| D13 | Which codec? | H.264; H.264 and HEVC when the viewer can; H.264 and AV1 when the viewer can | H.264 | 80%: decoded everywhere | H.264, and HEVC when the viewer can | Owner, 2026-12-09 |
+| D13 | Which codec? | H.264; H.264 and HEVC when the viewer can; H.264 and AV1 when the viewer can | H.264 | 80%: decoded everywhere | H.264, and HEVC when the viewer can and picks it | Owner, 2026-12-09; H.264 the default, 2026-12-27 |
 | D14 | What picture does a viewer get by default? | 30 fps up to 1920 wide at about 4 Mb/s; 60 fps | 30 fps | 50% | 60 fps, lowered when the viewer reports loss | Owner, 2026-12-09 |
 | D15 | Which WebRTC library do the Apple apps link? | A prebuilt WebRTC framework; the LiveKit SDK's WebRTC only | A prebuilt framework | 60% | A prebuilt WebRTC package | Owner, 2026-12-09 |
 | D16 | Is sound carried? | No; the desktop's audio as Opus | Not in the first version | 65% | Yes, from the start | Owner, 2026-12-09 |

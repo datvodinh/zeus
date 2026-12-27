@@ -13,18 +13,24 @@ import (
 	"example.com/app/shared/media"
 )
 
+// stopWait is how long a helper told to stop has before it is killed.
+const stopWait = 3 * time.Second
+
 // helper runs the capture helper while the remote desktop is on and starts it again when it exits. The helper
 // starts with its video off, so started is called after each start for the caller to ask again.
 type helper struct {
 	cfg      Config
+	codec    string
 	onRecord func(media.Record)
 	started  func()
-	mu       sync.Mutex
-	stdin    io.WriteCloser
+	// done closes once run has ended and the process is gone.
+	done  chan struct{}
+	mu    sync.Mutex
+	stdin io.WriteCloser
 }
 
 func (h *helper) args() []string {
-	a := []string{"-sunshine", h.cfg.Sunshine, "-codec", h.cfg.Codec}
+	a := []string{"-sunshine", h.cfg.Sunshine, "-codec", h.codec}
 	if h.cfg.Display != "" {
 		a = append(a, "-display", h.cfg.Display)
 	}
@@ -36,6 +42,7 @@ func (h *helper) args() []string {
 
 // run keeps the helper running until ctx ends.
 func (h *helper) run(ctx context.Context) {
+	defer close(h.done)
 	backoff := h.cfg.MinBackoff
 	for ctx.Err() == nil {
 		began := time.Now()
@@ -65,6 +72,9 @@ func (h *helper) once(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	// Its input closing has the helper stop the encoder first: one killed outright would leave it capturing.
+	cmd.Cancel = stdin.Close
+	cmd.WaitDelay = stopWait
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
 		return err

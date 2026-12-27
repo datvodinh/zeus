@@ -14,6 +14,7 @@ import type { Input, Point } from "../control.ts";
 import { Hand } from "../Hand.tsx";
 import { KeyBar, type Mods, pasteFrom } from "../KeyBar.tsx";
 import { useFull } from "../useFull.ts";
+import { codecsOf } from "./codec.ts";
 import { changeMods, sendKeys } from "./phoneKeys.ts";
 import { RemotePicture, type Size } from "./RemotePicture.tsx";
 import { useRemote } from "./useRemote.ts";
@@ -70,6 +71,8 @@ export function RemotePage({ machine }: { machine: string }) {
     if (c && sendKeys(c, e, all(mods).size > 0)) spend();
   };
   const paste = () => void pasteFrom(keys).finally(() => box.current?.focus());
+  const codecs = codecsOf(m.screen?.remote);
+  const now = r.state.codec;
   const menu: MoreItem[] = [
     ...(byHand
       ? [{ label: "Right Click", onClick: () => click("right"), testId: "remote-right-click" }]
@@ -81,6 +84,17 @@ export function RemotePage({ machine }: { machine: string }) {
       testId: "remote-sound",
     },
     ...(!wide && full ? [{ label: "Full Screen", onClick: full.turn, testId: "remote-full" }] : []),
+    ...(codecs.length > 1
+      ? codecs.map((codec, i) => ({
+          label: codecName[codec] ?? codec,
+          on: codec === now,
+          divider: i === 0,
+          onClick: () => {
+            if (codec !== now) r.use(codec);
+          },
+          testId: `remote-codec-${codec}`,
+        }))
+      : []),
   ];
   const act = live && (
     <Button

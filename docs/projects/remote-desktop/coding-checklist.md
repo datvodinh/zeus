@@ -111,6 +111,11 @@ Pull requests: the contract with every platform's stub (P2.1), then one per task
       patched copy is released; `rateControlled` in `link.go` is where its switch goes. The
       helper is started with `cmd.Env` set, since Go gives a process started with another token that user's
       environment.
+      2026-12-27: HEVC beside H.264 (D13): the daemon offers both, starts the helper again in the codec a watch names,
+      and tells a helper to stop rather than killing it, so its encoder stops too; the broker opens the session in
+      the best codec everyone watching decodes, and again when that changes; the web app has the choice in the "…"
+      menu, H.264 until HEVC is picked (owner, 2026-12-27). Tests:
+      `TestAWatchInAnotherCodecStartsTheHelperInIt`, `TestRemoteDesktopSwitchesItsCodec`, `view.test.ts`, `RemotePage.test.tsx`. Not run: HEVC from a real encoder through the web app.
 - [ ] P2.6 Media process `broker/cmd/media`, `broker/pkg/media`: QUIC listener, sessions, fan-out, pion packetisers,
       keyframe asks, TURN, input from the driver only, the internal API. Tests: T.17 to T.22.
       2026-12-14: built, with every test in process (pion viewers, a fake computer over QUIC, a TURN client); the

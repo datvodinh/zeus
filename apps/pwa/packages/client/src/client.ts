@@ -4,7 +4,7 @@
 import { type Request, RequestSchema, type Response, ResponseSchema, StepsSchema } from "@app/protocol";
 import { create, fromJson, type MessageInitShape, toJson, toJsonString } from "@bufbuild/protobuf";
 import { Core, loadCore } from "./core.ts";
-import { type RemoteState, RemoteView } from "./remote/view.ts";
+import { type RemoteCodec, type RemoteState, RemoteView } from "./remote/view.ts";
 import { type ScreenFrame, Screens } from "./screens.ts";
 import { STEPS_PAGE } from "./types.ts";
 
@@ -305,7 +305,7 @@ export class Client {
   }
 
   /** Opens a computer's remote desktop as video, until the view is closed. */
-  openRemote(machine: string, changed: (s: RemoteState) => void): RemoteView {
+  openRemote(machine: string, changed: (s: RemoteState) => void, codec?: RemoteCodec): RemoteView {
     const inTurn = <T>(job: () => Promise<T>): Promise<T> => {
       const run = this.remotes.then(job);
       this.remotes = run.catch(() => {});
@@ -321,6 +321,7 @@ export class Client {
       },
       machine,
       changed,
+      codec,
     );
   }
 }

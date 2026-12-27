@@ -10,8 +10,9 @@ import (
 	"example.com/app/worker/daemon/remote"
 )
 
-// remoteCodec is the codec the capture helper encodes; HEVC waits for an encoder a codec (spec, D13).
-const remoteCodec = "h264"
+// remoteCodecs are the codecs the capture helper encodes, one at a time: the broker names a watch's. It cannot say
+// whether this computer's hardware has HEVC, so an app that gets no picture in it asks for H.264.
+func remoteCodecs() []string { return []string{"h264", "hevc"} }
 
 // newRemote is this computer's remote desktop, or nil when the daemon was given no capture helper.
 func (d *Daemon) newRemote() *remote.Remote {
@@ -19,7 +20,7 @@ func (d *Daemon) newRemote() *remote.Remote {
 		return nil
 	}
 	return remote.New(remote.Config{
-		Helper: d.cfg.RemoteHelper, Sunshine: d.cfg.RemoteSunshine, Codec: remoteCodec, StillEvery: 30 * time.Second,
+		Helper: d.cfg.RemoteHelper, Sunshine: d.cfg.RemoteSunshine, StillEvery: 30 * time.Second,
 		TLS: d.st.tlsConfig, OnStill: d.sendStill, Log: d.log,
 	})
 }
@@ -49,10 +50,10 @@ func (d *Daemon) remoteWatch(ctx context.Context, w *pb.ScreenWatch) {
 		return
 	}
 	if !w.On {
-		d.remote.Unwatch()
+		d.remote.Leave(w.Session)
 		return
 	}
-	if err := d.remote.Watch(ctx, remote.Session{ID: w.Session, Addr: w.MediaAddr}); err != nil {
+	if err := d.remote.Watch(ctx, remote.Session{ID: w.Session, Addr: w.MediaAddr, Codec: w.Codec}); err != nil {
 		d.log.Warn("remote: the watch did not start", "session", w.Session, "media", w.MediaAddr, "err", err)
 		d.reportRemote("unavailable", "quic")
 	}
@@ -70,7 +71,7 @@ func (d *Daemon) sendStill(s media.Still) {
 
 func (d *Daemon) reportRemote(state, reason string) {
 	_, _ = d.Call(d.Life(), &pb.Request{Params: &pb.Request_RemoteReport{RemoteReport: &pb.RemoteReport{
-		State: state, Reason: reason, Codecs: []string{remoteCodec},
+		State: state, Reason: reason, Codecs: remoteCodecs(),
 	}}})
 }
 
@@ -81,5 +82,5 @@ func remoteFacts(cfg Config) *pb.RemoteDesktop {
 	if cfg.RemoteHelper == "" {
 		return nil
 	}
-	return &pb.RemoteDesktop{State: "off", Codecs: []string{remoteCodec}}
+	return &pb.RemoteDesktop{State: "off", Codecs: remoteCodecs()}
 }

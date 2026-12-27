@@ -2,6 +2,7 @@ package remotedesktop
 
 import (
 	"context"
+	"maps"
 	"net/http"
 	"slices"
 
@@ -14,13 +15,13 @@ import (
 // session is one computer's remote desktop as video: one media session however many apps watch it.
 type session struct {
 	id, machine, codec string
-	viewers            map[string]string // viewer id -> its TURN username
-	driver             string            // the viewer whose input reaches the computer, "" for none
+	viewers            map[string][]string // viewer id -> the codecs it decodes, best first
+	driver             string              // the viewer whose input reaches the computer, "" for none
 }
 
-// Open has an app watch a computer's remote desktop as video: the computer's session on the media process,
-// opened and linked to the computer with its first viewer, and this app's offer with TURN credentials good for
-// this watch only. An app that opens it again starts its peer connection afresh.
+// Open has an app watch a computer's remote desktop as video, with an offer and TURN credentials for this watch only.
+// A computer encodes one codec at a time: when this app changes which one suits everyone watching, the session starts
+// again in it, and the other apps open it again by themselves.
 func (s *Service) Open(ctx context.Context, v Viewer, machine string, codecs []string) (*pb.ScreenLive, error) {
 	m, err := s.q.GetMachine(ctx, machine)
 	if err != nil {
@@ -40,15 +41,24 @@ func (s *Service) Open(ctx context.Context, v Viewer, machine string, codecs []s
 	defer s.host.Changed(ctx, machine)
 	s.sessMu.Lock()
 	defer s.sessMu.Unlock()
+	vid := v.ViewerID()
 	ss := s.sessions[machine]
+	var others [][]string
+	if ss != nil {
+		if _, ok := ss.viewers[vid]; ok {
+			s.drop(ctx, ss, vid)
+		}
+		others = slices.Collect(maps.Values(ss.viewers))
+	}
+	codec := pickCodec(codecs, others, f.RemoteCodecs)
+	if ss != nil && ss.codec != codec {
+		s.close(ctx, ss)
+		ss = nil
+	}
 	if ss == nil {
-		if ss, err = s.start(ctx, machine, pickCodec(codecs, f.RemoteCodecs)); err != nil {
+		if ss, err = s.start(ctx, machine, codec); err != nil {
 			return nil, err
 		}
-	}
-	vid := v.ViewerID()
-	if _, ok := ss.viewers[vid]; ok {
-		s.drop(ctx, ss, vid)
 	}
 	user, pass := randomID(), randomID()
 	var offer struct {
@@ -61,7 +71,7 @@ func (s *Service) Open(ctx context.Context, v Viewer, machine string, codecs []s
 		}
 		return nil, err
 	}
-	ss.viewers[vid] = user
+	ss.viewers[vid] = codecs
 	return &pb.ScreenLive{
 		Session: ss.id, Machine: machine, Offer: offer.SDP, Codec: ss.codec,
 		IceServers: []*pb.IceServer{{Urls: []string{s.Media.turn()}, Username: user, Credential: pass}},
@@ -70,7 +80,7 @@ func (s *Service) Open(ctx context.Context, v Viewer, machine string, codecs []s
 
 // start opens a computer's session on the media process and has the computer link to it.
 func (s *Service) start(ctx context.Context, machine, codec string) (*session, error) {
-	ss := &session{id: randomID(), machine: machine, codec: codec, viewers: map[string]string{}}
+	ss := &session{id: randomID(), machine: machine, codec: codec, viewers: map[string][]string{}}
 	if _, err := s.Media.call(ctx, http.MethodPut, []string{"sessions", ss.id},
 		map[string]string{"machine": machine, "workspace": s.Workspace, "codec": codec}, nil); err != nil {
 		return nil, err
@@ -100,6 +110,8 @@ func (s *Service) Answer(ctx context.Context, v Viewer, sessionID, sdp string) e
 	return err
 }
 
+var errNotOpen = wire.Errf("conflict", "open the remote desktop before you drive it")
+
 // Drive has an app take over a computer's remote desktop it watches (your passkey in the last minutes), its input then
 // reaching the computer, or hand it back. An app that does not drive has nothing to hand back.
 func (s *Service) Drive(ctx context.Context, id who.Identity, v Viewer, machine string, take bool) error {
@@ -110,8 +122,11 @@ func (s *Service) Drive(ctx context.Context, id who.Identity, v Viewer, machine 
 	s.sessMu.Lock()
 	defer s.sessMu.Unlock()
 	ss := s.sessions[machine]
-	if ss == nil || ss.viewers[v.ViewerID()] == "" {
-		return wire.Errf("conflict", "open the remote desktop before you drive it")
+	if ss == nil {
+		return errNotOpen
+	}
+	if _, ok := ss.viewers[v.ViewerID()]; !ok {
+		return errNotOpen
 	}
 	driver := ""
 	if take {
@@ -199,10 +214,12 @@ func (s *Service) tellWatch(ctx context.Context, ss *session, on bool) {
 	}
 }
 
-// pickCodec is the app's first codec the computer's encoder gives, else H.264, which every app decodes.
-func pickCodec(app, computer []string) string {
+// pickCodec is the app's first codec that the computer encodes and everyone else watching decodes, else H.264, which
+// every app decodes.
+func pickCodec(app []string, others [][]string, computer []string) string {
 	for _, c := range app {
-		if slices.Contains(computer, c) {
+		lacks := func(o []string) bool { return !slices.Contains(o, c) }
+		if slices.Contains(computer, c) && !slices.ContainsFunc(others, lacks) {
 			return c
 		}
 	}
