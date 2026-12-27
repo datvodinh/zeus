@@ -24,6 +24,7 @@
             guard let window else { return }
             hears(NSWindow.didEnterFullScreenNotification, window) { $0.begins() }
             hears(NSWindow.willExitFullScreenNotification, window) { $0.ends() }
+            if window.styleMask.contains(.fullScreen) { begins() }
         }
 
         private func hears(_ name: Notification.Name, _ window: NSWindow, _ then: @escaping @MainActor (MacFullScreen) -> Void) {
