@@ -83,7 +83,7 @@ jobs:
         run: |
           classes="" count=1 ui=true checks=true
           if [ "$NARROW" = true ]; then
-            [ "$BUILD_ONLY" = true ] || checks=false
+            [ "$BUILD_ONLY" = true ] || [ -n "$ONLY" ] || checks=false
             # Six names a part, like the classes below. The names of the Mac's pictures are one walk's flows.
             n=$(wc -w <<< "$ONLY")
             if [ "$n" -gt 6 ] && [ "$MAC_PICTURES" != true ]; then count=$(((n + 5) / 6)); fi
