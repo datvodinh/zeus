@@ -113,7 +113,7 @@ the same columns at a finger's sizes, and the web draws the same window in the b
 | The sidebar | `DeskSidebar.swift` | `MacSidebar.tsx` |
 | The main column | `DeskMain.swift` | `routes.tsx` |
 | The pane | `PaneColumn.swift` | `routes.tsx`, `paneMove.ts` |
-| Search | `DeskPalette.swift` | `Palette.tsx` |
+| Search, a button in the sidebar's bar, on the web its first row | `DeskPalette.swift`, `SearchButton` | `Palette.tsx` |
 | Keys | `App/Commands`, `DeskSidebarKeys.swift`, `Feed/Keyboard` | `keys.ts`, `lib/window/arrowKeys.ts` |
 
 - **The main column is a place**: the open project's chat, the Inbox, the Agenda, Machines, or the archived projects.
@@ -312,7 +312,8 @@ on a phone the button at the chat's top right opens it. Each tab keeps where you
 before you open it, so it is whole in its first frame: Files and Schedules with the Overview, the Agenda with the app.
 
 Threads are in three groups, each with its number: Needs you (they ask, or failed), Working, and Done, of which five
-show at first (`ThreadGroup` in `AppRules`, `features/threads/groups.ts`). A row is a mark in front, the name, and in
+show at first, on an iPad's and a Mac's desk as many as fill the column (`ThreadGroup` in `AppRules`,
+`features/threads/groups.ts`). A row is a mark in front, the name, and in
 two lines at most what happens or happened (`components/thread/ThreadRow.tsx`, `Common/Threads/ThreadRow.swift`). While
 it works its plan's count ("2/4") stands before the step; one that asks says "Waits for you", or which sign-in it needs.
 The groups are one list of lines (`ThreadGroup.lines`): a thread that goes from one to another stays the same row, and

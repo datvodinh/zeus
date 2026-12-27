@@ -225,8 +225,10 @@ menu's choices can be picked, the other that the app outlives a browser sign-in 
 real keys, so a message too is typed only there. `flows/runner.py` also notes what
 an open chat costs the processor, with Mochi in motion and with Mochi still. Motion is judged from films
 (`flows/films.py`, `F<name>.mov`): another project, another place, a thread that opens, a tab, a message you send, and
-the way down after a real wheel went up. `flows/folds.py` films a thread's steps as they unfold and fold in the pane. The
-films are of the whole screen, so they too are taken only there. After its boards `flows/desk.py` leaves the app in the
+the way down after a real wheel went up. `flows/bars.py` takes and films the bars, with a tree of each window that says
+where every button and title stands, to measure that they are on one line and a chat's title in the middle of its
+column. `flows/folds.py` films a thread's steps as they unfold and fold in the pane. The films are of the whole screen,
+so they too are taken only there. After its boards `flows/desk.py` leaves the app in the
 last project of the list and looks whether the next start opens that one. `flows/chats.py`
 checks where a chat stands: two long ones, opened in turn twelve times, each at its end by the value of its scroll bar,
 and after the round button led there from many screens up, past a message that came meanwhile (`Ffar.mov`). It also

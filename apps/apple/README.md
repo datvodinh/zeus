@@ -90,6 +90,13 @@ and a screen is built from the parts below.
     `MacColumnPin` keeps the sidebar's width. The pane's title and buttons are one toolbar item as wide as the pane
     (`PaneItems`), so they stand over it, and the Inbox's open item does the same. While the sidebar is hidden its
     button and the page's title are one item too (`BarLead`).
+  - **One line for all bars** (`BarLine`): the side, the inset and the gap of a button. An iPad's bars are laid out from it.
+    On the Mac an item stands where AppKit puts it, 26 under the window's top, so `OnTheLine` moves what is in it down to 30,
+    `BarEdge` moves the last button to its place at the edge, and `MacLights` brings the window's lights to the same line.
+    A change there needs the pictures and trees of `flows/bars.py`, which say where everything stands.
+  - A chat's title is in the middle of its column. An iPad's bar does that itself. On the Mac the title is an item from the
+    first button to the last (`InTheMiddle`), and `PageRoom` tells it how wide the page is, so a step of the pane's edge
+    lays out only what is in that item.
   - The pane slides in and out in `PageAndPane`, a view that reads `Nav` itself. The split view draws its column in an
     update of its own, so an animation whose value is read outside the column finds nothing that moves, and the pane
     jumps. The toolbar puts its items in place without any animation: the pane's title row slides in with it by an
@@ -124,6 +131,9 @@ and a screen is built from the parts below.
     one view for all chats, one for the threads and one for the lists of all projects (`PanePages`): made anew it costs as
     much as the page itself, most of it for the bar. So going to another project or thread may not start what only a change
     within one should, like an animation or a face that changes its hat.
+  - How many done threads show is counted from the room the column has (`ThreadGroup.fits`), with the height a row has at the
+    chosen text size (`ThreadLines.high`), before the list is drawn. A row that gets another height changes both.
+  - The word Zeus in an iPad's sidebar is a drawing (`Brand/wordmark` in the assets), so it needs no font in the app.
   - A view of the window that reads what changes with the open project is drawn again on every switch, with all it
     holds. So `DeskRoot`, its columns and what a row draws (`ThreadRow`) read none of it, and each part that does is a
     small view of its own.
@@ -150,6 +160,11 @@ and a screen is built from the parts below.
   as high as the page over the box: on the Mac because macOS draws a line above content that ends below the bar, on an
   iPhone and an iPad so that the system takes it along with the keyboard like a long one (`FeedFloor`). While its page
   opens or closes, `TopDim` darkens what lies under the bar; at rest the system does.
+- On an iPad and a Mac `TopBlur` blurs what goes under the bar of a chat and of a page in the pane. The system does all of
+  it (`Softened`, a filter of its compositor), and the app does nothing at a scroll but tell whether something lies above
+  the page. The filter has no public name. It is looked up by its name, and where a system no longer has it the page
+  scrolls under the bar without a blur. Nothing public blurs by a slope without a tint of its own: the system's edge
+  effect darkens, and a material turns white gray.
 - What an agent did between its words is one line (`Calls/Steps.swift`) that unfolds in place; its words are
   `CallWords`. The last line, Mochi and what is done now, is `Tail`.
 - A question (`Question/`) is one view for the chat, the thread, the Inbox and the menu bar; an answer waits in
