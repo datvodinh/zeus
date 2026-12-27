@@ -327,6 +327,7 @@ display showed, counted as above without a recording of the screen, while the ed
 | The sidebar's edge | 58 | 118 | 77 to 83 |
 | The same with a thread beside the chat | 19 | 79 | 52 to 55 |
 | The pane's edge | 30 | 74 | 68 |
+| The window's own edge, counted in the messages | 43 | 68 | 42 |
 | A column opens or closes | 56 to 75 | 93 to 115 | It is there at once |
 
 What a step had cost, the largest first:
