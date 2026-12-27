@@ -51,6 +51,8 @@
         private func ends() {
             if let presses { NSEvent.removeMonitor(presses) }
             presses = nil
+            tokens.dropFirst(2).forEach(NotificationCenter.default.removeObserver)
+            tokens = Array(tokens.prefix(2))
             band?.contentView?.superview?.layer?.mask = nil
             cut = nil
             edge.drop = 0
@@ -59,7 +61,7 @@
         /// Some part of the band paints a ground, and says neither which nor how to leave it out. So of the whole band only the
         /// lights are drawn.
         func cuts() {
-            guard let all = band?.contentView?.superview, let layer = all.layer else { return }
+            guard presses != nil, let all = band?.contentView?.superview, let layer = all.layer else { return }
             let path = CGMutablePath()
             for light in lights { path.addEllipse(in: light.convert(light.bounds, to: all).insetBy(dx: -1, dy: -1)) }
             let mask = cut ?? CAShapeLayer()
