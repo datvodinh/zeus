@@ -5,13 +5,17 @@ import time
 
 from app import boards
 from flows.desk import billing, overview
-from flows.films import film, wheel
+from flows.films import film, key, mouse, wheel
 from tool import HOSTED, look, note
+
+# Keys as the keyboard numbers them, and the two that are held with them.
+ESCAPE, FULL = 53, 3
+CONTROL, COMMAND = 1 << 18, 1 << 20
 
 
 def bars(broker):
     boards(broker, billing, (("barsClosed", closed), ("barsList", listed), ("barsUnder", under), ("barsThread", thread), ("barsHidden", hidden),
-                             ("barsMove", move)))
+                             ("barsMove", move), ("barsClicks", clicks)))
 
 
 def taken(app, name):
@@ -66,3 +70,30 @@ def hidden(app):
 def move(app):
     if look[0] == "dark" and HOSTED:
         film(app, "bars", 9, ("open-threads", ""), ("open-threads", ""), ("hide-sidebar", ""), ("show-sidebar", ""))
+
+
+def clicks(app):
+    """The bars lie under the window's title bar, which macOS makes a window of its own in full screen. A click has to reach
+    the buttons through both."""
+    if look[0] != "dark" or not HOSTED:
+        return
+    for place in ("window", "full screen"):
+        if place == "full screen":
+            key(FULL, CONTROL | COMMAND)
+            time.sleep(4)
+            app.shot("barsFull", 1)
+            app.tree("barsFull")
+        for id, then in (("hide-sidebar", "show-sidebar"), ("show-sidebar", "hide-sidebar"), ("side-search", "palette-field")):
+            mouse(app, id)
+            app.see(then, 10)
+            time.sleep(1)
+        key(ESCAPE)
+        time.sleep(1)
+        says = lambda: [m.get("name") for m in app.matches("open-threads")]
+        before = says()
+        mouse(app, "open-threads")
+        app.until("the pane to turn", 10, lambda: says() != before)
+        time.sleep(1)
+        note(f"bars: a click reaches every button in the {place}")
+    key(FULL, CONTROL | COMMAND)
+    time.sleep(3)
