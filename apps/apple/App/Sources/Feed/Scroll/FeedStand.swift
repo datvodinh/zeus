@@ -9,12 +9,15 @@ import SwiftUI
 @MainActor
 final class FeedStand {
     nonisolated static let column = "feed-column"
+    /// No feed is wider, whatever its page is.
+    nonisolated static let widest: CGFloat = 776
     static var gap: CGFloat { Kit.pick(12, pad: 14, mac: 14) }
 
     var near = true
     /// At its very end, not only near it.
     private(set) var ends = true
-    var holds = false
+    /// It changes its width, and keeps to its end until that is over.
+    private(set) var holds = false
     var touched = false
     var settled = 0
     /// What the feed shows of it. None of these may hold the stand, or a page you left stays in memory for good.
@@ -34,6 +37,8 @@ final class FeedStand {
     private var led = Date.distantPast
     private var went = Date.distantPast
     private var alone = Date.distantPast
+    private var until = Date.distantPast
+    private var holding: Task<Void, Never>?
     private var stray: Task<Void, Never>?
     weak var glide: Glide?
     /// The message whose tools show.
@@ -76,6 +81,7 @@ final class FeedStand {
     func leaves() {
         moving = false
         quiet.moves(false)
+        lets()
     }
 
     func ticks() { sinceOpenMs += FeedLaying.tickMs }
@@ -94,6 +100,27 @@ final class FeedStand {
                 folds -= 1
             }
         }
+    }
+
+    /// Its width changes, now and perhaps some more. No state of the feed says so: all of it would be gone through for
+    /// each step of an edge that is dragged.
+    func holds(_ over: @escaping @MainActor () -> Void) {
+        until = Date().addingTimeInterval(Double(FeedLaying.holdMs) / 1000)
+        guard !holds else { return }
+        holds = true
+        holding = Task { [weak self] in
+            while let left = self?.until.timeIntervalSinceNow, left > 0 {
+                try? await Task.sleep(for: .seconds(left))
+                if Task.isCancelled { return }
+            }
+            self?.holds = false
+            over()
+        }
+    }
+
+    func lets() {
+        holding?.cancel()
+        holds = false
     }
 
     /// There is more or less to read in it than before.

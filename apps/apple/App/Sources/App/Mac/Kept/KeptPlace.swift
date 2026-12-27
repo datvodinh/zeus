@@ -81,6 +81,7 @@
 
     struct MacChat: KeptPage {
         static let covers = true
+        static let widest = FeedStand.widest
         let id: String
         var around: Around
 
@@ -90,6 +91,7 @@
     /// A thread in the pane.
     struct MacThread: KeptPage {
         static let covers = false
+        static let widest = CGFloat.infinity
         let id: String
         var around: Around
 

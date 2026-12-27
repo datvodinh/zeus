@@ -11,6 +11,8 @@
         var around: Around { get set }
         /// Whether it has a ground of its own. The page of before shows through one that has none, so nothing fades there.
         static var covers: Bool { get }
+        /// No more of its width than this has anything on it, in the middle.
+        static var widest: CGFloat { get }
     }
 
     /// The pages you were in last, each in a view of its own. Only the one you are in is in the window. The others keep all
@@ -45,6 +47,7 @@
 
         func shows(_ next: Page, in room: Room, from: CGFloat) {
             let (old, today) = (room.front, Calendar.current.startOfDay(for: Date()))
+            room.widest = Page.widest
             last.forgets { all[$0]?.page.around.client !== next.around.client || all[$0]?.day != today }
             last.goes(to: next.id)
             guard let one = all[next.id], one.page.around.client === next.around.client, one.day == today || one.host === old else {
@@ -115,6 +118,8 @@
     /// Where the page stands. While another leaves over it, only the one that stays takes the pointer.
     final class Room: NSView {
         private(set) weak var front: NSView?
+        var widest = CGFloat.infinity
+        private var resting: Task<Void, Never>?
 
         override var isFlipped: Bool { true }
 
@@ -127,7 +132,26 @@
 
         override func setFrameSize(_ size: NSSize) {
             super.setFrameSize(size)
-            for view in subviews { view.frame = bounds }
+            for view in subviews { view.frame = place(of: view) }
+        }
+
+        /// While the room gets wider or narrower, a page that is wide enough only moves. It is laid out once, when that is over.
+        private func place(of page: NSView) -> NSRect {
+            let wide = page.frame.width
+            guard min(wide, bounds.width) >= widest, wide != bounds.width else { return bounds }
+            clipsToBounds = true
+            resting?.cancel()
+            resting = Task { [weak self] in
+                try? await Task.sleep(for: .milliseconds(150))
+                if !Task.isCancelled { self?.rests() }
+            }
+            let scale = window?.backingScaleFactor ?? 2
+            return NSRect(x: ((bounds.width - wide) / 2 * scale).rounded() / scale, y: 0, width: wide, height: bounds.height)
+        }
+
+        private func rests() {
+            clipsToBounds = false
+            for page in subviews { page.frame = bounds }
         }
 
         /// A new room has no size yet. A page that comes back keeps its own until then, or it would be laid out twice.

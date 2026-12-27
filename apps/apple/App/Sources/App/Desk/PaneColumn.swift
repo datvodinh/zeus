@@ -61,6 +61,7 @@ private struct PanePages: View {
             ForEach(layers) { layer in
                 let under = layer.id != layers.last?.id
                 RouteView(route: layer.route)
+                    .modifier(KeepsWidth(least: under ? 1 : .infinity))
                     .offset(x: under ? -24 : 0)
                     .opacity(under ? 0 : 1)
                     .allowsHitTesting(!under)

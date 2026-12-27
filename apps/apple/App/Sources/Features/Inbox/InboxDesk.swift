@@ -14,23 +14,24 @@ struct InboxDesk: View {
     let picked: Bool
     let ask: (InboxItem, AskHead) -> ItemAsk
     let remove: (InboxItem) -> Void
-    @State private var width: CGFloat = 900
+    @State private var tight = false
+    @State private var room = PaneRoom(less: 0)
     @FocusState private var focused: Bool
 
     var body: some View {
-        let tight = width < 620
         HStack(spacing: 0) {
             if !tight || !picked { list.frame(maxWidth: tight ? .infinity : Self.list) }
             if !tight || picked {
                 OpenItem(item: shown, ask: AnyView(ask(shown, AskHead())), remove: { remove(shown) }, back: tight ? { nav.inboxItem = nil } : nil)
-                    .environment(\.paneRoom, width - (tight ? 8 : Self.list) - Kit.pick(8, pad: 8, mac: 20))
+                    .environment(\.paneRoom, room)
                     .padding(.leading, tight ? 8 : 0)
             }
         }
         .onGeometryChange(for: CGFloat.self) {
             $0.size.width
         } action: {
-            width = $0
+            tight = $0 < 620
+            room.width = $0 - ($0 < 620 ? 8 : Self.list) - Kit.pick(8, pad: 8, mac: 20)
         }
     }
 
@@ -57,7 +58,7 @@ struct InboxDesk: View {
         .onAppear { focused = Kit.pointer }
         .modifier(TopFade())
         .region("inbox-list")
-        .bar(BarName(name: "Inbox", plain: true, shares: width >= 620, lead: 12))
+        .bar(BarName(name: "Inbox", plain: true, shares: !tight, lead: 12))
     }
 
     private func row(_ item: InboxItem) -> some View {

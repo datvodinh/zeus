@@ -144,7 +144,7 @@ struct DeskSidebar: View {
 struct SideBack: View {
     static let edge: CGFloat = 8
 
-    var body: some View { Color.clear.panel(Kit.pick(26, pad: 26, mac: 18)) }
+    var body: some View { PanelBack(Kit.pick(26, pad: 26, mac: 18)) }
 }
 
 private struct SidePanel: ViewModifier {

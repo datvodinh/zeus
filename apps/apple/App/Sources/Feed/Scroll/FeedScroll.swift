@@ -21,7 +21,6 @@ struct FeedScroll<Content: View>: View {
     @State private var fresh = false
     @State private var unfolding = 0
     @State private var room: CGFloat = 0
-    @State private var held: Date?
     @State private var opening = 0
 
     var body: some View {
@@ -43,29 +42,21 @@ struct FeedScroll<Content: View>: View {
             .scrollDismissesKeyboard(.immediately)
             .onScrollPhaseChange { _, now in
                 if stand.moves(now), stand.left > 1 { proxy.scrollTo("bottom", anchor: .bottom) }
-                if now == .interacting { held = nil }
+                if now == .interacting { stand.lets() }
             }
             .onScrollGeometryChange(for: FeedGeometry.self) {
                 FeedGeometry($0)
             } action: { was, now in
                 stand.page = now.page
                 settle(proxy)
-                if was.wide > 0, was.wide != now.wide { hold() }
-                if held.map({ $0 > Date() }) ?? false {
-                    proxy.scrollTo("bottom", anchor: .bottom)
+                if was.wide > 0, was.wide != now.wide { hold(proxy) }
+                if stand.holds {
+                    if now.left > 1 { proxy.scrollTo("bottom", anchor: .bottom) }
                 } else if was.low != now.low, stand.follows, reveal == nil {
                     follows(now, proxy)
                 } else {
                     stands(now, rose: now.rose(from: was), proxy)
                 }
-            }
-            .task(id: held) {
-                stand.holds = held != nil
-                guard let until = held else { return }
-                try? await Task.sleep(for: .seconds(max(0, until.timeIntervalSinceNow)))
-                guard !Task.isCancelled else { return }
-                held = nil
-                proxy.scrollTo("bottom", anchor: .bottom)
             }
             .onScrollGeometryChange(for: Bool.self) { g in
                 FeedLaying.adrift(content: g.contentSize.height, top: g.visibleRect.minY, bottom: g.visibleRect.maxY)
@@ -124,6 +115,7 @@ struct FeedScroll<Content: View>: View {
                 }
             }
         }
+        .modifier(OnlyMoves(on: !slim))
     }
 
     @ViewBuilder private var page: some View {
@@ -148,7 +140,7 @@ struct FeedScroll<Content: View>: View {
             Color.clear.frame(height: 1).id("bottom")
         }
         .background(ScrollHook(stand: stand).frame(width: 0, height: 0).accessibilityHidden(true))
-        .frame(maxWidth: Kit.wide && !slim ? 776 : .infinity)
+        .frame(maxWidth: Kit.wide && !slim ? FeedStand.widest : .infinity)
         .frame(maxWidth: .infinity)
         .contentShape(Rectangle())
         .modifier(TouchClosesKeyboard())
@@ -173,10 +165,9 @@ struct FeedScroll<Content: View>: View {
         proxy.scrollTo("bottom", anchor: .bottom)
     }
 
-    private func hold() {
+    private func hold(_ proxy: ScrollViewProxy) {
         guard FeedLaying.holds(near: stand.near, moving: stand.moving, revealing: reveal != nil, unfolding: stand.unfolding) else { return }
-        stand.holds = true
-        held = Date().addingTimeInterval(Double(FeedLaying.holdMs) / 1000)
+        stand.holds { proxy.scrollTo("bottom", anchor: .bottom) }
     }
 
     private func follows(_ now: FeedGeometry, _ proxy: ScrollViewProxy) {
@@ -213,5 +204,18 @@ struct FeedScroll<Content: View>: View {
             }
             glide?.runs(stand)
         }
+    }
+}
+
+/// Beside its column a wide page has nothing. On a Mac all of it moves as one (`Room`).
+private struct OnlyMoves: ViewModifier {
+    let on: Bool
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+            if on, Kit.wide { content.modifier(KeepsWidth(least: FeedStand.widest)) } else { content }
+        #else
+            content
+        #endif
     }
 }

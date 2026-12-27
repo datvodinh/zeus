@@ -36,7 +36,7 @@ struct ThreadScreen: View {
                 .transaction(value: id) { $0.animation = nil }
                 .animation(.settle, value: details)
                 .onGeometryChange(for: CGFloat.self) {
-                    $0.size.width
+                    Kit.wide ? 0 : $0.size.width
                 } action: {
                     wide = $0
                 }

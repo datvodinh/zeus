@@ -50,7 +50,9 @@
             Pointed.pressed = false
         }
 
-        fileprivate static func draws(_ pointer: NSCursor) -> Bool { rest.draws(pointer, at: NSEvent.mouseLocation, now: now) }
+        fileprivate static func draws(_ pointer: NSCursor) -> Bool {
+            rest.draws(pointer, at: NSEvent.mouseLocation, down: NSEvent.pressedMouseButtons != 0, now: now)
+        }
 
         /// Whether a page moves, or did just now.
         static var moves: Bool { rest.left(now: now) > 0 || Quiet.now != nil }

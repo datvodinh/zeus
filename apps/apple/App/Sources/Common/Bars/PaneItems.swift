@@ -1,14 +1,30 @@
 import DesignSystem
 import SwiftUI
 
+/// How wide a pane is, and with it the bar over it. An object, because everything in the pane is gone through for a change
+/// of the environment itself, at each step of its edge.
+@MainActor
+@Observable
+final class PaneRoom {
+    /// What the pane keeps free beside its bar.
+    let less: CGFloat
+    var width: CGFloat = 400
+    /// Its width while you drag its edge.
+    var dragged: Double?
+
+    init(less: CGFloat = 20) { self.less = less }
+
+    var bar: CGFloat { (dragged.map { CGFloat($0) } ?? width) - less }
+}
+
 extension EnvironmentValues {
-    @Entry var paneRoom: CGFloat = 380
+    @Entry var paneRoom: PaneRoom?
     @Entry var titleRoom: CGFloat = 360
     @Entry var paneArrives = false
 }
 
 struct PaneRow<Title: View, Buttons: View>: View {
-    let room: CGFloat
+    let room: PaneRoom?
     let end: CGFloat
     let back: (() -> Void)?
     let hasButtons: Bool
@@ -26,7 +42,7 @@ struct PaneRow<Title: View, Buttons: View>: View {
                     .accessibilityLabel("Back")
                     .accessibilityIdentifier("pane-back")
             }
-            title.environment(\.titleRoom, max(60, room - taken)).layoutPriority(1)
+            title.environment(\.titleRoom, max(60, (room?.bar ?? 380) - taken)).layoutPriority(1)
             Spacer(minLength: 0)
             HStack(spacing: Kit.pick(0, pad: 0, mac: 2)) {
                 ForEach(beside.indices, id: \.self) { beside[$0] }
@@ -41,7 +57,7 @@ struct PaneRow<Title: View, Buttons: View>: View {
 
 #if os(macOS)
     struct PaneItems<Title: View, Buttons: View>: ToolbarContent {
-        let room: CGFloat
+        let room: PaneRoom?
         var toggles = true
         let back: (() -> Void)?
         let hasButtons: Bool
@@ -53,11 +69,11 @@ struct PaneRow<Title: View, Buttons: View>: View {
             let end: CGFloat = toggles ? 32 : 0
             ToolbarItem(placement: .primaryAction) {
                 PaneRow(room: room, end: end, back: back, hasButtons: hasButtons, title: title, beside: beside, buttons: buttons)
-                    .modifier(WithThePane(by: room))
+                    .modifier(WithThePane(room: room))
                     .mask { Rectangle().padding(.trailing, end).padding([.leading, .vertical], -20) }
                     .overlay(alignment: .trailing) { if toggles { PaneToggle().buttonStyle(BarIcon(on: true)) } }
                     .padding(.trailing, 8)
-                    .frame(width: room, height: 40)
+                    .modifier(AsWide(room: room))
                     .modifier(PanelTools())
                     .offset(x: -2)
                     .padding(.leading, 15)
@@ -67,14 +83,20 @@ struct PaneRow<Title: View, Buttons: View>: View {
         }
     }
 
+    private struct AsWide: ViewModifier {
+        let room: PaneRoom?
+
+        func body(content: Content) -> some View { content.frame(width: room?.bar ?? 380, height: 40) }
+    }
+
     private struct WithThePane: ViewModifier {
         @Environment(\.paneArrives) private var arrives
         @State private var here = false
-        let by: CGFloat
+        let room: PaneRoom?
 
         func body(content: Content) -> some View {
             content
-                .offset(x: here || !arrives ? 0 : by)
+                .offset(x: here || !arrives ? 0 : room?.bar ?? 380)
                 .transaction(value: here) {
                     $0.disablesAnimations = false
                     $0.animation = .travel

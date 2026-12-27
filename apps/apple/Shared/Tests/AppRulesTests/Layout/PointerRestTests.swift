@@ -12,8 +12,8 @@ private final class Screen<Pointer: Equatable> {
 
     init(under: Pointer) { self.under = under }
 
-    func asks(_ pointer: Pointer, now: Double) {
-        if rest.draws(pointer, at: x, now: now) { drawn.append(pointer) }
+    func asks(_ pointer: Pointer, down: Bool = false, now: Double) {
+        if rest.draws(pointer, at: x, down: down, now: now) { drawn.append(pointer) }
     }
 
     /// What the app does from now on: it waits, looks, and draws what was asked for.
@@ -46,6 +46,19 @@ struct PointerRestTests {
         screen.x += 1
         screen.asks("text", now: 1)
         #expect(screen.drawn == ["arrow", "text", "text"], "it came by another window, which may have changed it")
+    }
+
+    @Test func anEdgeThatIsDraggedDrawsItsPointerOnce() {
+        let screen = Screen(under: "edge")
+        for step in 0..<9 {
+            screen.x += 2
+            screen.asks("edge", down: true, now: Double(step) / 120)
+        }
+        #expect(screen.drawn == ["edge"])
+        screen.asks("end", down: true, now: 1)
+        screen.x += 2
+        screen.asks("edge", now: 2)
+        #expect(screen.drawn == ["edge", "end", "edge"], "the edge goes no further, and then you let go")
     }
 
     @Test func aPageThatMovesLeavesThePointerAlone() {

@@ -1,6 +1,6 @@
-/// When the pointer has to be drawn: only when that shows something new. It stays as it is while a page moves under it.
-/// Nobody asks for a new shape when a page has come to rest, so the app has to look then for what lies under the pointer,
-/// and what that asks for last is drawn.
+/// When the pointer has to be drawn: only when that shows something new, never while a page moves under it, nor again while a
+/// button of the mouse is `down`. Nobody asks for a new shape when a page has come to rest, so the app has to look then for
+/// what lies under the pointer, and what that asks for last is drawn.
 public struct PointerRest<Pointer: Equatable, Spot: Equatable> {
     private let pause: Double
     private var shown: Pointer?
@@ -12,9 +12,9 @@ public struct PointerRest<Pointer: Equatable, Spot: Equatable> {
     /// `pause` is how long a page stands still before it counts as resting, if it does not say so itself.
     public init(pause: Double = 0.15) { self.pause = pause }
 
-    public mutating func draws(_ pointer: Pointer, at spot: Spot, now: Double) -> Bool {
+    public mutating func draws(_ pointer: Pointer, at spot: Spot, down: Bool = false, now: Double) -> Bool {
         waiting = now < until ? pointer : nil
-        if waiting != nil || pointer == shown && spot == self.spot { return false }
+        if waiting != nil || pointer == shown && (down || spot == self.spot) { return false }
         shown = pointer
         self.spot = spot
         return true
