@@ -127,11 +127,13 @@ func TestARunOfAProjectOnItsComputerMovesWhenAMachineDies(t *testing.T) {
 
 const workerUsage = `{"rules":[
  {"match":["start: there"],"steps":[{"usage":0.6},{"text":"Done there."}]},
- {"match":["start: here"],"steps":[{"usage":0.3},{"text":"Done here."}]}
+ {"match":["start: here"],"steps":[{"usage":0.3},{"text":"Done here."}]},
+ {"match":["start: claude"],"steps":[{"text":"Done at last."}]}
 ]}`
 
 // Usage is one across your projects, wherever each is kept: a key that projects on two of your computers run on is one
-// meter in the apps, with the fuller reading of its window and what both have cost. The daily limit is for both.
+// meter in the apps, with the fuller reading of its window and what both have cost. The daily limit is for both, and what
+// waits for it goes on once you raise it.
 func TestUsageSpansProjectsOnTheirComputers(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
@@ -175,4 +177,9 @@ func TestUsageSpansProjectsOnTheirComputers(t *testing.T) {
 		t.Fatalf("the list of meters: %v", us)
 	}
 	runsOn(here.Id, "start: here once more", "codex")
+	th := kit.StartThread(t, app, here.Id, "start: claude and nobody else")
+	kit.WaitState(t, app, here.Id, th.Id, "paused")
+	kit.SaveSettings(app, func(st *pb.Settings) { st.DailySpendCapUsd = 5 })
+	kit.WaitFinished(t, app, th.Id, 1)
+	shows(0.03)
 }

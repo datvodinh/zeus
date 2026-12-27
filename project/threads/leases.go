@@ -168,6 +168,15 @@ func (s *Hub) EndSpendDay(ctx context.Context) {
 	}
 }
 
+// SettingsChanged shows each meter with the limits that you have set by now. The threads that waited for one go on.
+func (s *Hub) SettingsChanged(ctx context.Context) {
+	us, _ := s.q.ListUsage(ctx)
+	for _, u := range us {
+		s.showUsage(ctx, u.Login)
+	}
+	s.ReplacePaused(ctx)
+}
+
 func (s *Hub) today(ctx context.Context) pgtype.Date {
 	return pgtype.Date{Time: time.Now().In(s.host.TimeZone(ctx)), Valid: true}
 }

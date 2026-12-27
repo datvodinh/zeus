@@ -97,6 +97,7 @@ func TestTheAgentYouPutFirstIsTheFirstToBeAsked(t *testing.T) {
 		passedOver     bool // still, once the settings are these
 	}{
 		{"the first ones", `{"coordinatorHosts": [{"harness": "codex"}, {"harness": "claude-code"}]}`, false},
+		{"the same", `{"coordinatorHosts": [{"harness": "codex"}, {"harness": "claude-code"}]}`, true},
 		{"only other hours", `{"coordinatorHosts": [{"harness": "codex"}, {"harness": "claude-code"}], "quietHours": "22:00-07:00"}`, true},
 		{"another one first", `{"coordinatorHosts": [{"harness": "claude-code"}, {"harness": "codex"}]}`, false},
 		{"another model", `{"coordinatorHosts": [{"harness": "claude-code", "model": "opus"}, {"harness": "codex"}]}`, false},
@@ -109,8 +110,15 @@ func TestTheAgentYouPutFirstIsTheFirstToBeAsked(t *testing.T) {
 		if c.settings != "" {
 			settings["workspace"] = structpb.NewStringValue(c.settings)
 		}
-		if err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error { return mirrorSettings(ctx, tx, settings) }); err != nil {
+		var others bool
+		if err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) (err error) {
+			others, err = mirrorSettings(ctx, tx, settings)
+			return err
+		}); err != nil {
 			t.Fatal(err)
+		}
+		if others != (c.name != "the same" && c.settings != "") {
+			t.Errorf("%s: your settings are others: %v", c.name, others)
 		}
 		var passedOver bool
 		var stored int

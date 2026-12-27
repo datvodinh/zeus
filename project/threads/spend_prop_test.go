@@ -48,8 +48,8 @@ func (c *pc) paid(usd float64) {
 }
 
 // Bug: the apps heard late or never what a key had cost, and at its limit it took no thread on later days either.
-// Property: whatever turns, reports, restarts and new days come, the apps show what the key has cost since the owner's day
-// began, and it takes threads for as long as that is under the limit, with what your other computers have spent.
+// Property: whatever turns, reports, restarts, new days and new limits come, the apps show the limit and what the key has cost
+// since the owner's day began, and it takes threads while that and what your other computers have spent is under the limit.
 func TestTheAppsShowWhatAKeyCostToday(t *testing.T) {
 	w := projectWorld(t)
 	_, c := w.agentAtWork()
@@ -63,7 +63,8 @@ func TestTheAppsShowWhatAKeyCostToday(t *testing.T) {
 		}
 		// over: the day has ended, and nothing happened since that takes note of it.
 		on, cost, known, over := aKey, 0.0, false, false
-		elsewhere := 0.0
+		elsewhere, limit := 0.0, 5.0
+		w.exec(`UPDATE settings SET value = value || '{"dailySpendCapUsd": 5}' WHERE key = 'workspace'`)
 		steps := map[string]func(*rapid.T){
 			"a turn": func(rt *rapid.T) {
 				usd := float64(rapid.IntRange(0, 12).Draw(rt, "quarters")) / 4
@@ -93,6 +94,11 @@ func TestTheAppsShowWhatAKeyCostToday(t *testing.T) {
 					rt.Fatalf("%v after %v dollars elsewhere: what waited may go on: %v", elsewhere, was, less)
 				}
 			},
+			"another limit": func(rt *rapid.T) {
+				limit = float64(rapid.IntRange(0, 9).Draw(rt, "dollars"))
+				w.exec(`UPDATE settings SET value = value || jsonb_build_object('dailySpendCapUsd', $1::float8) WHERE key = 'workspace'`, limit)
+				w.side.Hub.SettingsChanged(w.ctx)
+			},
 			"the day ends": func(*rapid.T) {
 				w.exec(`UPDATE usage_meters SET spend_day = spend_day - 1`)
 				over = cost > 0
@@ -117,8 +123,8 @@ func TestTheAppsShowWhatAKeyCostToday(t *testing.T) {
 						shown = ev.GetUsage().GetUsage()
 					}
 				}
-				if (shown != nil) != known || shown.GetSpendTodayUsd() != cost {
-					rt.Fatalf("the apps show %v, want %v dollars", shown, cost)
+				if (shown != nil) != known || shown.GetSpendTodayUsd() != cost || known && shown.SpendCapUsd != limit {
+					rt.Fatalf("the apps show %v, want %v dollars of %v", shown, cost, limit)
 				}
 				if cost > 0 && w.count(`SELECT count(*) FROM usage_meters WHERE spend_day = $1::text::date`, today()) != 1 {
 					rt.Fatalf("the cost is not of %s, the owner's day", today())
@@ -127,8 +133,8 @@ func TestTheAppsShowWhatAKeyCostToday(t *testing.T) {
 				if err != nil {
 					rt.Fatal(err)
 				}
-				if takes := slices.Contains(cs[0].Harnesses, "claude-code"); on == aKey && takes != (cost+elsewhere < 5) {
-					rt.Fatalf("at %v and %v dollars of 5 the key takes a thread: %v", cost, elsewhere, takes)
+				if takes := slices.Contains(cs[0].Harnesses, "claude-code"); on == aKey && takes != (limit == 0 || cost+elsewhere < limit) {
+					rt.Fatalf("at %v and %v dollars of %v the key takes a thread: %v", cost, elsewhere, limit, takes)
 				}
 			},
 		}

@@ -18,6 +18,8 @@ const CoordStart = `{"rules":[
    {"mcp":"start_thread","args":{"title":"{{env.text}}","goal":"{{env.text}}","needs":{"kind":"computer","apps":["Figma"]}}}]},
  {"match":["chat.message","start: screen"],"steps":[
    {"mcp":"start_thread","args":{"title":"{{env.text}}","goal":"{{env.text}}","needs":{"kind":"computer"}}}]},
+ {"match":["chat.message","start: claude"],"steps":[
+   {"mcp":"start_thread","args":{"title":"{{env.text}}","goal":"{{env.text}}","needs":{"kind":"code"},"harness":"claude-code"}}]},
  {"match":["chat.message","start: openai"],"steps":[
    {"mcp":"start_thread","args":{"title":"{{env.text}}","goal":"{{env.text}}","needs":{"kind":"code"},"harness":"codex"}}]},
  {"match":["chat.message","start:"],"steps":[
