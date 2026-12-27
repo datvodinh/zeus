@@ -100,7 +100,7 @@ private struct AgentTable: View {
                 } else {
                     columns {
                         AgentName(a: a)
-                        Used(limit: a.session)
+                        Used(limit: a.session, none: a.unread ? "No data yet" : "")
                         if week { Used(limit: a.week) }
                         if !narrow { Text(a.on.isEmpty ? "" : Fmt.model(chosen(a))).words(.body).foregroundStyle(Theme.text2).lineLimit(1) }
                     }
@@ -134,6 +134,7 @@ private struct AgentName: View {
 
 private struct Used: View {
     let limit: Limit?
+    var none = ""
 
     var body: some View {
         HStack(spacing: 9) {
@@ -144,6 +145,8 @@ private struct Used: View {
                     .monospacedDigit()
                     .foregroundStyle(Theme.text2)
                     .frame(width: Kit.pick(34, pad: 34, mac: 30), alignment: .leading)
+            } else if !none.isEmpty {
+                Text(none).words(.small).foregroundStyle(Theme.text3).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .frame(maxWidth: .infinity)

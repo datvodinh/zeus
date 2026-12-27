@@ -24,6 +24,8 @@ struct AgentFacts: Identifiable {
     var id: String { harness }
     var name: String { Fmt.harness(harness) }
     var isHost: Bool { place.host != nil }
+    /// It is on a machine, and nothing says yet what it has used.
+    var unread: Bool { !on.isEmpty && session == nil && week == nil && key == nil }
 }
 
 extension AppModel {

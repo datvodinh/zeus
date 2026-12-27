@@ -17,6 +17,7 @@ export interface Now {
 const RECENT = 24;
 const LEAST = 900;
 const FADE = 180;
+const LONG = 60_000;
 
 const kinds: Record<string, Work> = {
   execute: "run",
@@ -51,12 +52,15 @@ export interface ChatIs {
   working: boolean;
   sends: boolean;
   listens: boolean;
+  /** How long the coordinator has been at it. */
+  ms?: number;
 }
 
-export function chatNow({ items, working, sends, listens }: ChatIs): Now {
+export function chatNow({ items, working, sends, listens, ms = 0 }: ChatIs): Now {
   const last = items.at(-1);
   if (!working && !sends) return says("", last?.type === "message" && last.author === "human" ? 4000 : 700);
   const now = working ? inHand(items) : doing("think");
+  if (working && ms >= LONG) now.words = `${now.words}, ${took(ms)}`;
   return listens ? { ...now, mood: "listen", item: "" } : now;
 }
 

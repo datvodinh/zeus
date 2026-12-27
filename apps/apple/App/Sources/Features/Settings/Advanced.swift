@@ -15,7 +15,7 @@ struct Advanced: View {
                     selection: Binding(get: { most }, set: { v in model.changeSettings { $0.maxParallelPerSubscription = Int32(v) } }),
                     options: SettingsWords.numbers([1, 2, 3, 4, 5, 8], with: most), id: "threads-at-once")
                 PickCell(
-                    "API keys, a day",
+                    "Daily API key limit",
                     selection: Binding(get: { spend }, set: { v in model.changeSettings { $0.dailySpendCapUsd = Double(v) } }),
                     options: SettingsWords.numbers([0, 5, 10, 20, 50, 100], with: spend) { $0 == 0 ? "None" : "$\($0)" }, id: "key-spend")
                 ModelCell(label: "New threads use", harness: "claude-code", model: s.defaultWorkerModel, id: "worker-model") { picked in

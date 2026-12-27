@@ -223,5 +223,6 @@ reads the push's commands before anything reaches GitHub and refuses the whole p
 permit: git reports each ref as `pushes go only to thread/<id>`. A delete of the thread's own branch is a ref it may
 update, so it passes. The project's computer audits each permit it asks for and each it refuses
 (`git.push_permit`, `git.push_refused`), and the gate each push it passes or refuses (`git.push`,
-`git.push_refused`). Policy still asks before a push to the default branch: a remote over SSH, or a credential of
+`git.push_refused`). When a repository gets no sign-in, git's output says to try again if it is the
+project's own, and that a project reaches no other. Policy still asks before a push to the default branch: a remote over SSH, or a credential of
 the person's own on the computer, is not the App's and does not pass the gate.

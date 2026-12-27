@@ -13,6 +13,7 @@ struct ChatScreen: View {
     let project: String
     var inbox: InInbox?
     @State private var listens = false
+    @State private var time = Fmt.nowMs()
 
     var body: some View {
         let chat = client.chat(project)
@@ -70,6 +71,12 @@ struct ChatScreen: View {
         .onChange(of: chat.working) { was, now in if was, !now { model.haptic(.turnDone) } }
         .onChange(of: found == .drop, initial: true) { _, drop in if drop { nav.found = nil } }
         .onChange(of: chat.items.count) { _, _ in model.markRead(project) }
+        .task(id: chat.working) {
+            while chat.working, !Task.isCancelled {
+                time = Fmt.nowMs()
+                try? await Task.sleep(for: .seconds(30))
+            }
+        }
         .task(id: project) {
             if inbox == nil { nav.lastProject = project }
             model.markRead(project)
@@ -87,7 +94,7 @@ struct ChatScreen: View {
     private func now(_ chat: ChatView, _ facts: ChatFacts, _ posts: [Outbox.Item]) -> Now {
         if let trouble = facts.trouble, online { return Now(words: trouble.words) }
         let sends = online && posts.contains { $0.state == .sent || $0.state != .failed && $0.files.isEmpty }
-        return .chat(chat, sends: sends, listens: listens)
+        return .chat(chat, sends: sends, listens: listens, ms: chat.workingSinceMs > 0 ? time - chat.workingSinceMs : 0)
     }
 
     private func last(_ chat: ChatView, _ posts: [Outbox.Item]) -> String {

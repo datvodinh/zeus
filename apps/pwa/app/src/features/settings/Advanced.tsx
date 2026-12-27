@@ -34,10 +34,10 @@ export function Advanced() {
         }
       />
       <Row
-        label="API keys, a day"
+        label="Daily API key limit"
         right={
           <Popup
-            label="API keys, a day"
+            label="Daily API key limit"
             value={String(s.dailySpendCapUsd)}
             onChange={(v) => save({ dailySpendCapUsd: Number(v) })}
             options={keySpend(s.dailySpendCapUsd)}

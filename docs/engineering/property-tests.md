@@ -222,6 +222,8 @@ keeps the rule from breaking another way. They run with the unit tests ([testing
 | An agent that took over a talk of more than 200,000 characters could guess what it was not told, though the file that has all of it was named (Codex's smallest model) | `core/old-core-goes` | The rule is what a model does with a sentence | `e2e/go/real` `TestALongTalk`; where the sentence stands: `agent.TestTheNoteTellsWhatTheSessionDoesNotKnow` |
 | A coordinator's next host was told 40,000 characters of the journal, not 40,000 tokens | `core/old-core-goes` | One constant | |
 | Once the rclone of a computer was killed, its agents could not read the project's files any more, also after the daemon was started again: the dead mount stayed, and could neither be read nor mounted over | `core/live-finds` | Only a real mount can be dead | `e2e/go/files` `TestAWorkerReachesTheBucketThroughTheBroker` kills a real one |
+| "What changed" said that files were deleted which no agent touched, and a thread that moved lost them: each file of the repository that looks like a secret was left out of the checkpoint's commit | `fix/ui-review-findings` | Whatever the repository holds and whatever is written or removed, the changes are the files that differ and hold no secret, and a file with a secret stands in the commit as the base has it or not at all | `checkpoint.TestOnlyWhatTheAgentChangedIsAChange` |
+| An agent asked, again and again, to have more repositories connected to its project in the app, which cannot be done | `fix/ui-review-findings` | The rule is a sentence of the briefs | |
 | A project's agent said that a thread cannot change its agent, though you can do that in the app | `core/live-finds` | The rule is a sentence of its brief | |
 
 ## Rules that never broke

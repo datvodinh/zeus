@@ -6,10 +6,11 @@ extension MachineVm {
     func line(_ threads: [ThreadVm] = []) -> String {
         if status == "pending" { return "Wants to join" }
         if !online { return Fmt.offSince(lastSeenMs) }
+        let runs = "Runs \(Fmt.count(hostedProjects.count, "project"))"
         switch role {
         case "capability": return Fmt.count(commands.count, "command")
-        case "coordinator": return "Runs \(Fmt.count(hostedProjects.count, "project"))"
-        default: return threads.first?.title ?? (activity == "work" ? "Working" : "Free")
+        case "coordinator": return runs
+        default: return threads.first?.title ?? (activity == "work" ? "Working" : hostedProjects.isEmpty ? "Free" : runs)
         }
     }
 

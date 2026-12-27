@@ -67,7 +67,7 @@ func (a *across) allow(from, to string, byPerson bool) error {
 	return nil
 }
 
-// listProjects is the list_projects tool: your other projects, by id and name.
+// listProjects is the list_projects tool: your other projects, by id, name and repository.
 func (s *Coordinator) listProjects(ctx context.Context, project string) (string, error) {
 	all, err := s.host.Projects(ctx)
 	if err != nil {

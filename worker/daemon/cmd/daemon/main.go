@@ -81,6 +81,10 @@ const exitRestart = 75
 // notPaired is what `daemon paired` says on a computer that has not paired.
 const notPaired = "This computer is not paired yet: pair it with the command from Machines, then run this again"
 
+// noSignIn is what git's user reads when the broker gives no sign-in for a repository.
+const noSignIn = "The app gave no sign-in for this repository. If it is the project's own, try again in a minute. If it is another: a " +
+	"project reaches only its own repository and nothing in the app adds a second, so that change is work for the project that has it."
+
 func main() {
 	if len(os.Args) < 2 {
 		usage()
@@ -227,7 +231,12 @@ func main() {
 			return
 		}
 		var c pb.GitCredential
-		if json.Unmarshal([]byte(res.Text), &c) != nil || c.Password == "" {
+		if json.Unmarshal([]byte(res.Text), &c) != nil {
+			return
+		}
+		if c.Password == "" {
+			// git shows this above its own words, which only say that there is no password.
+			fmt.Fprintln(os.Stderr, noSignIn)
 			return
 		}
 		fmt.Printf("username=%s\npassword=%s\n", c.Username, c.Password)

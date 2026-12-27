@@ -76,7 +76,8 @@ has the same name on both sides.
 ## Mochi in a line
 
 While an agent works the end of the conversation is one line: Mochi with the mood and the tool of what happens now, and
-beside it the words of the step ("Running the checkout tests"). When the work ends Mochi leaves. In a thread the words
+beside it the words of the step ("Running the checkout tests"), in a chat with how long the coordinator has been at it
+once that is a minute ("Thinking, 8 min"). When the work ends Mochi leaves. In a thread the words
 that say how it stands remain ("Done in 4 min", "Paused"); in a chat the line goes. The conversation above it keeps its
 place while it comes and goes. Its look and moods are in [mascot.md](../mascot.md).
 
@@ -192,7 +193,7 @@ project's Mochi at it while the thread works, what is to come has an empty ring.
 | Project | Face, name (bold while it asks), its last news or its repository, the time |
 | Thread | Name and what is happening or happened, the plan's count ("2/4") before the step while it works, "Waits for you" while it asks. In a project's Threads its Mochi stands in front while it works, else a plain bubble, and the time at the end. In a chat the Mochi stands at the end while it works, else the time. A failed thread's line is red |
 | Machine | A tile: the live picture or the machine drawn in grays with Mochi on it, the name, what it does |
-| Agent | Its own mark, name, what it is for ("Runs your projects", "On 2 machines"), and its limits as two lines on its page |
+| Agent | Its own mark, name, what it is for ("Runs your projects", "On 2 machines"), and its limits as two lines on its page. The desk's table shows what is used, "No data yet" while nothing says |
 | Connection | Its mark or first letters, name, where it goes, in how many projects it is allowed |
 | Schedule | Name, when it runs in words, how the last run went |
 | Agenda | Today by time with what ran, a line for now, what is due; then the days |

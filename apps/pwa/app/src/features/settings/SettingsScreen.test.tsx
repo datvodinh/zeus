@@ -163,7 +163,7 @@ describe("what a page saves", () => {
   test("Advanced sends one change at a time and keeps the rest", async () => {
     const client = show("advanced");
     const page = within(await screen.findByTestId("settings-advanced"));
-    await userEvent.selectOptions(await page.findByLabelText("API keys, a day"), "None");
+    await userEvent.selectOptions(await page.findByLabelText("Daily API key limit"), "None");
     await userEvent.selectOptions(page.getByLabelText("Threads at once"), "5");
     await userEvent.selectOptions(page.getByLabelText("Time zone"), "Asia/Tokyo");
     const model = await page.findByLabelText<HTMLSelectElement>("New threads use");

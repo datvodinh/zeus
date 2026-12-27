@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -125,10 +126,7 @@ func (h controlHost) SaveRule(ctx context.Context, rule []byte) error {
 
 // Projects are all your projects, on your computers.
 func (h controlHost) Projects(ctx context.Context) ([]seam.ProjectName, error) {
-	var out []seam.ProjectName
-	for id, name := range h.s.homes.Names(ctx) {
-		out = append(out, seam.ProjectName{ID: id, Name: name})
-	}
+	out := slices.Collect(maps.Values(h.s.homes.Names(ctx)))
 	slices.SortFunc(out, func(a, b seam.ProjectName) int { return cmp.Compare(a.Name+a.ID, b.Name+b.ID) })
 	return out, nil
 }

@@ -109,3 +109,12 @@ func TestOpenCodeOnChatGPTNotSignedInTakesTheKeyAndStartsTheSignInOnce(t *testin
 		t.Fatalf("a sign-in that cannot work was started again (signing %v, %d reports)", signing, len(b.all()))
 	}
 }
+
+func TestTheBriefSendsWorkInAnotherRepositoryToItsProject(t *testing.T) {
+	t.Parallel()
+	for _, want := range []string{"A project has one repository", "never tell the\n  person to connect another", "has none yet takes one", "message_project", "New Project, then Code"} {
+		if !strings.Contains(Brief, want) {
+			t.Errorf("the brief does not say %q", want)
+		}
+	}
+}

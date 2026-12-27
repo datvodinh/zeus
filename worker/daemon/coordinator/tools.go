@@ -73,7 +73,7 @@ func Tools() []m.Tool {
 			Schema: m.Obj(map[string]any{"thread": m.Str("thread id"), "since": m.Num("only after this seq")}, "thread"),
 		},
 		{
-			Name: "list_projects", Description: "List the person's other projects by id and name, to find the one a message is for.",
+			Name: "list_projects", Description: "List the person's other projects by id, name and repository, to find the one a message is for.",
 			Schema: m.Obj(map[string]any{}),
 		},
 		{

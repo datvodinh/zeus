@@ -11,6 +11,8 @@ test.each([
   [{ online: false, lastSeenMs: at(2020, 3, 4, 9, 5) }, "Offline since Mar 4 9:05"],
   [{ role: "capability", commands: [{ name: "q", signature: "q(sql)", write: false }] }, "1 command"],
   [{ role: "coordinator", hostedProjects: ["p1", "p2"] }, "Runs 2 projects"],
+  [{ hostedProjects: ["p1"] }, "Runs 1 project"],
+  [{ hostedProjects: ["p1"], activity: "work" as const }, "Working"],
   [{ activity: "work" as const }, "Working"],
   [{}, "Free"],
 ])("a machine that is %j says %s", (over, want) => {
@@ -18,7 +20,7 @@ test.each([
 });
 
 test("a machine at work names its first thread", () => {
-  expect(lineOf(machineVm(), [threadVm({ title: "Ship it" })])).toBe("Ship it");
+  expect(lineOf(machineVm({ hostedProjects: ["p1"] }), [threadVm({ title: "Ship it" })])).toBe("Ship it");
 });
 
 test.each([

@@ -241,7 +241,7 @@ Defined in `worker/daemon/coordinator/tools.go`, executed by the project side in
 | `react` | React to a message (default your latest) with 👍 ❤️ ⚠️ 🎉 or 👀, in place of a reply that would only say OK |
 | `message_thread` | Send a thread of this project a message (a thread of another project is refused as unknown); wakes an idle one, reopens a resolved one; `steer` interrupts the running turn. The chat keeps it as a relay line |
 | `list_threads`, `read_thread` | Every thread and how it stands ([What it sees](#what-it-sees)); one thread's messages, tools, checklist and what it published as artifacts (since a seq) |
-| `list_projects`, `message_project` | Your other projects by id and name; a message to the coordinator of one, wherever that project is kept. It shows in that project's chat under this project's name and wakes its coordinator as information, never as your word or an approval. At most 4,000 characters, 10 a minute, and 5 to one project until you speak in this chat again. When that project's computer is away the answer says `held`: the message goes when the computer is back, within 7 days |
+| `list_projects`, `message_project` | Your other projects by id, name and repository; a message to the coordinator of one, wherever that project is kept. It shows in that project's chat under this project's name and wakes its coordinator as information, never as your word or an approval. At most 4,000 characters, 10 a minute, and 5 to one project until you speak in this chat again. When that project's computer is away the answer says `held`: the message goes when the computer is back, within 7 days |
 | `request_decision` | A question from the coordinator (2 to 4 options and a recommendation) in the chat and the Inbox ([approvals.md](approvals.md#questions)); your answer comes back as `decision.answered` |
 | `request_machine` | Ask you to let the project use 1 to 4 computers whose access is `ask` (`machines`, by name): a prompt in the chat and the Inbox with Allow Once, Always Allow and Don't Allow ([approvals.md](approvals.md#a-project-asks-to-use-a-machine)). The answer says which were asked and which were skipped and why; yours comes back as `decision.answered`. A machine you refused is not asked for again until you write in the chat |
 | `pull_request_files` | What a pull request of the project changes (`number`, optional `repo`, `page`): each file with its status, line counts and patch (4 KB a file, 64 KB in all), `.zeus/` files marked, with a note to have them proposed instead |
@@ -266,7 +266,9 @@ Defined in `worker/daemon/coordinator/tools.go`, executed by the project side in
 Code: `project/chat/across.go`, `controlHost.MessageProject` in `broker/internal/server/seam_host.go`.
 
 Why: a project has one repository and keeps its state on its own computer, so work that spans repositories spans
-projects, and a project cannot read another's chat or memory. A message between coordinators is the bridge. Only
+projects, and a project cannot read another's chat or memory. A message between coordinators is the bridge. When no
+project has the repository, the coordinator says that a new project with it can do the work; its brief tells it that
+no second repository can be added to a project. Only
 the coordinator crosses it: no other agent or thread can list or message another project (`list_projects` and
 `message_project` are coordinator tools; sessions are found only inside the project). Other agents keep their
 context on their own project, and the coordinator carries across only what matters, in a message complete on its
