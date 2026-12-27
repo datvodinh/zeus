@@ -370,10 +370,9 @@ func TestCoordinatorOnOpenCode(t *testing.T) {
 		t.Fatal(err)
 	}
 	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: "hello chatgpt again"}})
-	hc := app.Wait("chat:"+pr.Id, 30*time.Second, "host passed over", func(ev *pb.StreamEvent) bool { return ev.GetHostChanged() != nil }).GetHostChanged()
-	if hc.Harness != "claude-code" || hc.Reason != "no_login" || hc.SkippedModel != "openai/gpt-5.5" {
-		t.Fatalf("host changed %v", hc)
-	}
+	app.Wait("chat:"+pr.Id, 30*time.Second, "why Claude answers", func(ev *pb.StreamEvent) bool {
+		return ev.GetQuietLine().GetText() == "Coordinator on Claude for now: OpenCode is not signed in on "+c.Name
+	})
 	answer("Answered on Claude.")
 	if n := len(kit.Calls(c.Calls(), "acp_launch")); n != len(launches) {
 		t.Fatalf("OpenCode started with no login: %d launches", n)
@@ -398,12 +397,12 @@ func TestCoordinatorOnOpenCode(t *testing.T) {
 		l := ev.GetLoginRequired()
 		return l != nil && l.Machine == "coordinator" && l.Code == "" && l.ExpiresMs == 1
 	})
-	app.Wait("chat:"+pr.Id, 30*time.Second, "back on the signed-in host", func(ev *pb.StreamEvent) bool {
-		h := ev.GetHostChanged()
-		return h != nil && h.Reason == "signed_in" && h.Harness == "opencode" && h.Model == "openai/gpt-5.5"
-	})
 	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: "signed in now"}})
 	answer("Answered on ChatGPT after signing in.")
+	app.Wait("chat:"+pr.Id, 30*time.Second, "back on the signed-in host", func(ev *pb.StreamEvent) bool {
+		h := ev.GetHostChanged()
+		return h.GetReason() == "back" && h.Harness == "opencode" && h.Model == "openai/gpt-5.5"
+	})
 	if l := kit.Calls(c.Calls(), "acp_launch"); l[len(l)-1]["chatgpt"] != true {
 		t.Fatalf("not on the new sign-in: %v", l[len(l)-1])
 	}

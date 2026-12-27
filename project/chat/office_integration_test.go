@@ -222,7 +222,7 @@ func (o *office) assigned(a *pb.RunAssigned) {
 	}
 	o.stay, o.agent, o.stored = a, a.Thread.Id, after+len(theirs)
 	o.accepted, o.left, o.finished, o.broken, o.noLogin = false, false, false, "", false
-	o.write(&pb.AgentLine{Body: []byte("stay")})
+	o.write(&pb.AgentLine{Body: []byte("stay " + a.Run.Harness)})
 	o.take(a.Agent.Items)
 }
 
@@ -308,11 +308,30 @@ func offices(t *testing.T) *sidetest.World {
 	w := sidetest.New(t)
 	w.Again(t)
 	for _, id := range []string{"m1", "m2"} {
-		w.Machine(t, id, id, "claude-code", "codex")
+		w.Machine(t, id, id, "claude-code", "codex", "opencode")
 	}
 	set(t, w, `INSERT INTO settings (key, value) VALUES ('workspace', $1)`,
-		`{"coordinatorHosts": [{"harness": "claude-code", "model": "a"}, {"harness": "claude-code", "model": "b"}, {"harness": "codex", "model": "c"}]}`)
+		`{"coordinatorHosts": [{"harness": "claude-code", "model": "a"}, {"harness": "codex", "model": "b"}, {"harness": "opencode", "model": "c"}]}`)
 	return w
+}
+
+// signedIn has the computers say whether the first host is signed in there.
+func signedIn(t *testing.T, w *sidetest.World, state string) {
+	t.Helper()
+	set(t, w, `UPDATE machines SET facts = facts || jsonb_build_object('signIns', jsonb_build_array(jsonb_build_object('harness', 'claude-code', 'state', $1::text)))`, state)
+}
+
+// told is what a chat says of who the coordinator runs on, each time that changed.
+func told(evs []*pb.StreamEvent) []string {
+	var out []string
+	for _, ev := range evs {
+		if h := ev.GetHostChanged(); h != nil {
+			out = append(out, h.Harness+": "+h.Reason)
+		} else if text := ev.GetQuietLine().GetText(); strings.HasPrefix(text, "Coordinator on ") {
+			out = append(out, text)
+		}
+	}
+	return out
 }
 
 // hosted adds a project with its coordinator on m1.
@@ -347,16 +366,17 @@ func words(log []*pb.AgentLine) []string {
 	return out
 }
 
-// tried is what a journal has of a wake: whether a turn that took it came to its end, and how many tries at it there were at
-// most until then. What the agent did by itself after that is none.
+// tried is what a journal has of a wake: whether a turn that took it came to its end, on which host, and how many tries at
+// it there were at most until then. What the agent did by itself after that is none.
 type tried struct {
 	took, done bool
+	by         string
 	most       int
 }
 
 // tries are the wakes in a journal. One that is in it twice is an error.
 func tries(log []*pb.AgentLine) (map[string]*tried, error) {
-	all, now, before := map[string]*tried{}, &tried{done: true}, 0
+	all, now, before, host := map[string]*tried{}, &tried{done: true}, 0, ""
 	for _, l := range log {
 		if id, _, ok := strings.Cut(l.Got, ":"); ok && strings.HasPrefix(id, "wk_") {
 			if all[id] != nil {
@@ -365,11 +385,16 @@ func tries(log []*pb.AgentLine) (map[string]*tried, error) {
 			now, before = &tried{most: 1 + before}, 0
 			all[id] = now
 		}
+		if on, ok := strings.CutPrefix(string(l.Body), "stay "); ok {
+			host = on
+		}
 		switch what := string(l.Body); what {
 		case "turn":
 			now.took = true
 		case "end completed":
-			now.done = now.done || now.took
+			if now.took && !now.done {
+				now.done, now.by = true, host
+			}
 		case "end error", "end limited", "broken":
 			if !now.done {
 				now.most++

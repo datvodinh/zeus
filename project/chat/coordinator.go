@@ -79,7 +79,8 @@ type CoordinatorHost interface {
 	Host
 	// EmitAll stores events of a stream and what also writes, all of it or nothing.
 	EmitAll(ctx context.Context, stream string, evs []*pb.StreamEvent, also func(*store.Queries) error) error
-	Settings(ctx context.Context) *pb.Settings
+	// Hosts are the ones that coordinators run on, in your order.
+	Hosts(ctx context.Context) ([]*pb.CoordinatorHost, error)
 	Usages(ctx context.Context) ([]*pb.Usage, error)
 	// Connections are the outside systems agents may use, without their values.
 	Connections(ctx context.Context) []*pb.CredentialInfo
@@ -174,38 +175,31 @@ func (s *Coordinator) QueueWake(ctx context.Context, q *store.Queries, project, 
 	return err
 }
 
-// hostOf is the host that runs a project's coordinator now: the first one again, once the limit that had it passed over
-// has reset.
-func (s *Coordinator) hostOf(ctx context.Context, project string) (*pb.CoordinatorHost, store.CoordinatorState, error) {
-	hosts := s.host.Settings(ctx).CoordinatorHosts
-	cs, err := s.stateOf(ctx, project)
+// hostsOf are the hosts of a project's coordinator in your order, and which of them it has. One that has never worked has
+// the first.
+func (s *Coordinator) hostsOf(ctx context.Context, project string) ([]*pb.CoordinatorHost, store.CoordinatorState, error) {
+	hosts, err := s.host.Hosts(ctx)
 	if err != nil {
-		return nil, cs, err
+		return nil, store.CoordinatorState{}, err
 	}
-	if cs.HostIndex > 0 && cs.SwitchedUntil.Valid && time.Now().After(cs.SwitchedUntil.Time) {
-		cs = store.CoordinatorState{ProjectID: project}
-		back := &pb.StreamEvent{Body: &pb.StreamEvent_HostChanged{HostChanged: &pb.HostChanged{
-			Harness: hosts[0].Harness, Model: hosts[0].Model, Reason: "limit reset",
-		}}}
-		if err := s.host.EmitAll(ctx, eventlog.ChatStream(project), []*pb.StreamEvent{back}, func(q *store.Queries) error {
-			return q.UpsertCoordinatorState(ctx, store.UpsertCoordinatorStateParams{ProjectID: project})
-		}); err != nil {
-			return nil, cs, err
-		}
-	}
-	if int(cs.HostIndex) >= len(hosts) {
-		return hosts[0], cs, nil
-	}
-	return hosts[cs.HostIndex], cs, nil
-}
-
-// stateOf is which host a project's coordinator has, and its session. One that has never worked has the first.
-func (s *Coordinator) stateOf(ctx context.Context, project string) (store.CoordinatorState, error) {
 	cs, err := s.q.GetCoordinatorState(ctx, project)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return store.CoordinatorState{ProjectID: project}, nil
+		cs, err = store.CoordinatorState{ProjectID: project}, nil
 	}
-	return cs, err
+	if int(cs.HostIndex) >= len(hosts) {
+		cs.HostIndex = 0
+	}
+	return hosts, cs, err
+}
+
+// triesFirst says whether the first host has the next wake, though another one stands in for it: the time that it was
+// passed over for is up, or it was not signed in on d, and d does not say so any more.
+func (s *Coordinator) triesFirst(ctx context.Context, first *pb.CoordinatorHost, cs *store.CoordinatorState, d *computers.Machine) bool {
+	if cs.HostIndex == 0 || cs.SwitchedUntil.Valid {
+		return cs.HostIndex > 0 && time.Now().After(cs.SwitchedUntil.Time)
+	}
+	m, err := s.q.GetMachine(ctx, d.ID)
+	return err == nil && computers.SignInState(computers.FactsOf(m).SignIns, first.Harness) != "no"
 }
 
 // contextPack: project instructions, memory, files threads proposed, how its machines and threads stand, items waiting on

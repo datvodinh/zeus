@@ -3474,16 +3474,18 @@ pub struct ModelsUpdated {
     #[prost(string, tag="1")]
     pub harness: ::prost::alloc::string::String,
 }
-/// HostChanged is coordinator.host_changed.
+/// HostChanged is coordinator.host_changed: another host has the coordinator while the first is at its limit (limit), or the
+/// first has it again (back). For any other reason the chat has a quiet line.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct HostChanged {
     #[prost(string, tag="1")]
     pub harness: ::prost::alloc::string::String,
     #[prost(string, tag="2")]
     pub model: ::prost::alloc::string::String,
+    /// When the limit is over.
     #[prost(int64, tag="3")]
     pub until_ms: i64,
-    /// limit | error | limit reset | no_login
+    /// limit | back. Older chats also have error, no_login, limit reset and signed_in.
     #[prost(string, tag="4")]
     pub reason: ::prost::alloc::string::String,
     /// The host passed over, for no_login.

@@ -1,6 +1,8 @@
 package workplace
 
 import (
+	"context"
+
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/worker/daemon/coordinator"
 	"example.com/app/worker/daemon/doors"
@@ -14,13 +16,20 @@ type NoLoginError struct{ error }
 // own tools, which the project's side carries out: no shell, no files, no desktop, and nothing of the connections.
 func (p *Place) coordinates() bool { return p.a.GetAgent().GetWake() != "" }
 
-func (p *Place) asCoordinator(model string) (Program, error) {
+func (p *Place) asCoordinator(ctx context.Context, model string) (Program, error) {
 	h := p.a.Run.Harness
-	env, home, err := p.d.cfg.Coordinator.Login(p.a.Agent.Wake, &pb.CoordinatorHost{Harness: h, Model: model})
-	if err != nil {
-		return Program{}, NoLoginError{err}
+	prog := Program{Binary: p.d.cfg.HarnessBins[h], Brief: coordinator.Brief, Env: map[string]string{}, Allowed: coordinator.Allowed()}
+	var err error
+	switch h {
+	case "codex", "grok-build":
+		// What the threads here run on.
+		prog.Home, err = p.signIn(ctx, prog.Env, model, "")
+	default:
+		if prog.Env, prog.Home, err = p.d.cfg.Coordinator.Login(p.a.Agent.Wake, &pb.CoordinatorHost{Harness: h, Model: model}); err != nil {
+			err = NoLoginError{err}
+		}
 	}
-	return Program{Binary: p.d.cfg.HarnessBins[h], Home: home, Brief: coordinator.Brief, Env: env, Allowed: coordinator.Allowed()}, nil
+	return prog, err
 }
 
 func (p *Place) itsTools(id string) doors.Config {

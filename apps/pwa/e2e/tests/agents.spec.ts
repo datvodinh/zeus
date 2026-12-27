@@ -167,7 +167,7 @@ test("the coordinator asks in the Inbox for its own ChatGPT sign-in in OpenCode"
   await broker.do({ chatSend: { project: p, text: "hello" } });
   await app.goto(`${broker.url}/p/${p}`);
   await expect(
-    app.getByText("Coordinator on Claude: no machine is signed in for openai/gpt-5"),
+    app.getByText("Coordinator on Claude for now: OpenCode is not signed in on coordinator"),
   ).toBeVisible();
   await app.goto(`${broker.url}/inbox`);
   const row = app.getByTestId("inbox-row").filter({ hasText: "for the coordinator" });

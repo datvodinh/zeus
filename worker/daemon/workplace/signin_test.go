@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/worker/daemon/harness"
 	"example.com/app/worker/daemon/link/linktest"
 	"example.com/app/worker/daemon/logins"
@@ -121,6 +122,56 @@ func TestAnOpenAIModelOnOpenCodeFallsBackToTheKeyOnceTheSignInIsKnownNotToWork(t
 	t.Setenv("OPENAI_API_KEY", "sk-openai-1")
 	if err := p.openCodeSignIn(t.Context(), env, p.a.Run.Model); err != nil || env["OPENAI_API_KEY"] != "sk-openai-1" {
 		t.Fatalf("with the key: %v, env %v", err, env)
+	}
+}
+
+// Bug (2026-12-27): a coordinator on Codex did not find the sign-in that the daemon has for every thread. Property: whatever
+// this computer has for Codex or Grok Build, a coordinator gets what a thread gets. Where a thread waits until somebody
+// signs in, a coordinator says at once that nobody is.
+func TestACoordinatorRunsOnWhatAThreadRunsOn(t *testing.T) {
+	keyless(t)
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	const daemons, persons, key = 1, 2, 4
+	machine := t.TempDir()
+	t.Setenv("CODEX_HOME", machine)
+	for harness, variable := range map[string]string{"codex": "OPENAI_API_KEY", "grok-build": "XAI_API_KEY"} {
+		for has := range 8 {
+			d := newPlaces(t, &linktest.Broker{}, Config{HarnessBins: map[string]string{harness: self}})
+			for bit, home := range map[int]string{daemons: d.logins.Home(harness), persons: machine} {
+				auth := filepath.Join(home, "auth.json")
+				if err := errors.Join(os.MkdirAll(home, 0o700), os.RemoveAll(auth)); err != nil {
+					t.Fatal(err)
+				}
+				if has&bit == 0 {
+					continue
+				}
+				if err := os.WriteFile(auth, []byte(`{"a sign-in": {"key": "k", "refresh_token": "r"}}`), 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			value := ""
+			if has&key > 0 {
+				value = "a-key-of-this-computer"
+			}
+			t.Setenv(variable, value)
+			a := assigned("cs_p1_1", harness)
+			a.Run.MachineName, a.Agent = "studio", &pb.AgentStay{Wake: "wk_1"}
+			got, err := d.Open(a, Stream{}).Program(t.Context(), "", "", "")
+			if has&^persons == 0 && (has == 0 || harness == "grok-build") {
+				if _, none := errors.AsType[NoLoginError](err); !none || err.Error() != harness+" is not signed in on studio" || len(d.logins.Flights()) > 0 {
+					t.Errorf("%s with %03b: %v, and %d sign-ins began", harness, has, err, len(d.logins.Flights()))
+				}
+				continue
+			}
+			env := map[string]string{}
+			home, signs := d.Open(assigned("r1", harness), Stream{}).signIn(t.Context(), env, "", "")
+			if err != nil || signs != nil || got.Home != home || !maps.Equal(got.Env, env) {
+				t.Errorf("%s with %03b: a coordinator has %q and %v (%v), a thread %q and %v (%v)", harness, has, got.Home, got.Env, err, home, env, signs)
+			}
+		}
 	}
 }
 
