@@ -33,7 +33,7 @@ func (s *Service) sideCall(ctx context.Context, body []byte) ([]byte, error) {
 	case tunnel.SideThread:
 		t, err := q.GetThread(ctx, c.Thread)
 		if err != nil {
-			return nil, wire.Errf("not_found", "no such thread")
+			return nil, wire.Missing(err, "no such thread")
 		}
 		out.Thread = &t
 	case tunnel.SideThreadState:
@@ -42,14 +42,14 @@ func (s *Service) sideCall(ctx context.Context, body []byte) ([]byte, error) {
 	case tunnel.SideThreadSignIn:
 		t, err := q.SetThreadSignIn(ctx, store.SetThreadSignInParams{ID: c.Thread, SignIn: c.SignIn})
 		if err != nil {
-			return nil, wire.Errf("not_found", "no such thread")
+			return nil, wire.Missing(err, "no such thread")
 		}
 		sd.Hub.EmitState(ctx, t)
 		out.Thread = &t
 	case tunnel.SideCancelRevoked:
 		r, err := q.GetRun(ctx, c.Run)
 		if err != nil {
-			return nil, wire.Errf("not_found", "no such run")
+			return nil, wire.Missing(err, "no such run")
 		}
 		if d := s.online.Get(pgval.Text(r.MachineID)); d != nil {
 			sd.Hub.ReleaseWhenStopped(r.ID)

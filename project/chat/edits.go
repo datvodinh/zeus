@@ -165,7 +165,7 @@ func (s *Messages) Forward(ctx context.Context, name string, req *pb.MessageForw
 	}
 	target, err := s.q.GetThread(ctx, req.Thread)
 	if err != nil || target.ProjectID != project {
-		return "", wire.Errf("not_found", "no such thread in this project")
+		return "", wire.Missing(err, "no such thread in this project")
 	}
 	had, err := s.pass(ctx, &target, ev, copied(ev, name, text, placeOf(from)))
 	if err != nil {

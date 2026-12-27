@@ -17,6 +17,8 @@ public final class Outbox {
         public let files: [String]
         public let at: Int64
         public var state: State
+        /// Why it was not sent, in the words of whatever refused it.
+        public internal(set) var why = ""
         public var replyTo = ""
         var after = ""
         var accepted = ""
@@ -57,6 +59,7 @@ public final class Outbox {
         guard let i = items.firstIndex(where: { $0.id == id }) else { return }
         client?.attachments.retryFailed(items[i].files)
         items[i].state = .queued
+        items[i].why = ""
         pump()
     }
 
@@ -86,7 +89,9 @@ public final class Outbox {
                 while client.attachments.uploading(next.files) {
                     try? await Task.sleep(for: .milliseconds(200))
                 }
-                let sent = client.attachments.failed(next.files) ? false : await deliver(next, client)
+                let stuck = client.attachments.failure(next.files)
+                if let stuck { say(next.id, stuck) }
+                let sent = stuck == nil ? await deliver(next, client) : false
                 guard sent else {
                     set(next.id, .failed)
                     continue
@@ -105,7 +110,8 @@ public final class Outbox {
                 try? await Task.sleep(for: .seconds(Double(1 << (attempt - 1))))
                 if arrived(post.id, client) != nil { return true }
             }
-            let answer = try? await client.send(
+            let answer = await tell(
+                post.id, client,
                 .chatSend(
                     .with {
                         $0.project = post.project
@@ -119,6 +125,19 @@ public final class Outbox {
             return true
         }
         return arrived(post.id, client) != nil
+    }
+
+    private func tell(_ id: String, _ client: Client, _ params: Params) async -> Response? {
+        do {
+            return try await client.send(params)
+        } catch {
+            say(id, error.localizedDescription)
+            return nil
+        }
+    }
+
+    private func say(_ id: String, _ why: String) {
+        if let i = items.firstIndex(where: { $0.id == id }) { items[i].why = why }
     }
 
     private func land(_ id: String, _ client: Client) async {

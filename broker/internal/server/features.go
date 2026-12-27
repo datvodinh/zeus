@@ -171,7 +171,7 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 		Backup: func(ctx context.Context, project string) error { return s.backups.Forget(ctx, project) },
 		Audit:  s.audit,
 	}, s.logger).Delete
-	parts := gateway.Parts{Credentials: f.credentials, Logins: f.logins, Models: f.models, Relay: f.relay, Homes: f.homes, Project: routed, Editor: s.editors}
+	parts := gateway.Parts{Credentials: f.credentials, Logins: f.logins, Models: f.models, Relay: f.relay, Homes: f.homes, Project: routed, Editor: s.editors, Logger: s.logger}
 	f.gateway = gateway.New(q, gateway.RoutedStreams{Local: s.log, Homes: f.homes}, cfg.PublicURL, parts, gatewayHost{controlHost{s}})
 	f.daemons = gateway.NewDaemons(gateway.DaemonConfig{HeartbeatEvery: cfg.HeartbeatEvery, OfflineAfter: cfg.OfflineAfter},
 		q, s.ca, online, pair, f.installs, s.logger, parts, daemonsHost{s})

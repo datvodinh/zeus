@@ -32,3 +32,11 @@ test("names come first, then the lines with the word marked, and a line opens th
   const { result } = renderHook(() => useOpenedFile("p1", "memory/knowledge.md"));
   expect(result.current?.line).toBe(4);
 });
+
+test("a search that failed says why, not that nothing was found", async () => {
+  const c = new FakeClient().fail("filesSearch", "unavailable", "Mini is offline", "away");
+  renderScreen(<FileSearch project="p1" q="acct" artifacts={[]} />, { client: c });
+  const said = await screen.findByTestId("files-search-failed", {}, { timeout: 2000 });
+  expect(said.textContent).toBe("Couldn’t search the files: Mini is offline");
+  expect(screen.queryByTestId("files-none")).toBeNull();
+});

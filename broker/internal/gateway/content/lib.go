@@ -58,7 +58,7 @@ func (l *Lib) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	f, err := l.open(r.Context(), p, sum)
 	if err != nil {
-		http.Error(w, "the library could not be fetched: try again later", http.StatusServiceUnavailable)
+		http.Error(w, "the library could not be fetched, try again later: "+err.Error(), http.StatusServiceUnavailable)
 		return
 	}
 	defer func() { _ = f.Close() }()

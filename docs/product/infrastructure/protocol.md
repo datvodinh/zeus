@@ -105,6 +105,13 @@ session can resolve an approval.
 
 Error codes: `bad_request`, `unauthorized`, `forbidden`, `not_found`, `conflict`, `unavailable`, `internal`.
 
+An error says exactly what went wrong, wherever it happened. Its code, message, reason and counts pass whole from a
+computer to the app (`RelayReply`, `HostFrame`). `not_found` means that the thing is not there: a lookup that failed for
+another reason answers with that reason (`wire.Missing`). When a daemon older than the broker calls a request bad, the
+broker adds both versions to the message, since the daemon may only not know the request yet
+(`broker/internal/gateway/relay/refusal.go`). The broker logs each app request that failed, with its method, code,
+reason and message.
+
 Compatibility rules: `buf lint` and `buf breaking` against `main` on every pull request, checked per package
 (`PACKAGE` in `proto/buf.yaml`), so a message may move between files of `protocol.v1`; a breaking change
 is a new `protocol.v2` beside v1. An app may be older than its broker (a tab left open, an app not updated yet), so

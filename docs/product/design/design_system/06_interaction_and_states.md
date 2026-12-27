@@ -185,6 +185,8 @@ ended while you watch, a failure.
 - A question is a sentence with a question mark, and its answers are "Don’t Allow" and "Allow" or the choices
   themselves. Nothing is marked as recommended.
 - What failed is one line ("Couldn’t load the Inbox"), said with what helps.
+- What was refused is said with why: "Couldn’t start the project: Mini is offline". An app words a refusal itself only
+  when its words say as much as the broker’s; every other one shows the broker’s message. No refusal is only "failed".
 - A computer that runs agents is a **machine**. An agent is named by its product, a model by its name.
 - Apostrophes are curly. An ellipsis ends the name of a command that asks for more before it is done (Move…,
   Forward…, New Thread…, Remove…); one that acts at once has none.

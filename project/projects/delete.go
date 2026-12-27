@@ -31,7 +31,7 @@ const sharedOfProject = `stream IN ('` + eventlog.InboxStream + `', '` + Stream 
 func (s *Service) Deletable(ctx context.Context, id string) error {
 	p, err := s.q.GetProject(ctx, id)
 	if err != nil {
-		return wire.Errf("not_found", "no such project")
+		return wire.Missing(err, "no such project")
 	}
 	if !p.Archived {
 		return &wire.Error{Code: "conflict", Message: "archive the project before you delete it", Reason: "not_archived"}

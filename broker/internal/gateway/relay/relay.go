@@ -111,7 +111,7 @@ func (s *Service) To(ctx context.Context, user, machine, project string, call *p
 		Stepped: ctx.Value(stepped{}) != nil,
 	})
 	if err != nil {
-		return nil, &wire.Error{Code: "unavailable", Message: "the broker could not sign the call for the project's machine", Reason: "signer"}
+		return nil, &wire.Error{Code: "unavailable", Message: "the broker could not sign the call for " + named(d) + ": " + err.Error(), Reason: "signer"}
 	}
 	w := waiter{machine: d.ID, answer: make(chan *pb.RelayReply, 1)}
 	s.mu.Lock()
@@ -123,21 +123,21 @@ func (s *Service) To(ctx context.Context, user, machine, project string, call *p
 		s.mu.Unlock()
 	}()
 	if err := d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RelayRequest{RelayRequest: &pb.RelayRequest{Id: id, Token: token, Call: body}}}); err != nil {
-		return nil, &wire.Error{Code: "unavailable", Message: "the project's machine is offline", Reason: "away"}
+		return nil, &wire.Error{Code: "unavailable", Message: named(d) + " went offline: " + err.Error(), Reason: "away"}
 	}
 	t := time.NewTimer(s.timeout)
 	defer t.Stop()
 	select {
 	case r := <-w.answer:
 		if r.ErrorCode != "" {
-			return nil, &wire.Error{Code: r.ErrorCode, Message: r.ErrorMessage, Reason: r.ErrorReason}
+			return nil, refusal(d, r)
 		}
 		if r.Result == nil {
 			return nil, wire.Errf("internal", "the project's machine sent no answer")
 		}
 		return r.Result, nil
 	case <-t.C:
-		return nil, &wire.Error{Code: "unavailable", Message: "the project's machine did not answer", Reason: "timeout"}
+		return nil, &wire.Error{Code: "unavailable", Message: named(d) + " did not answer within " + s.timeout.String(), Reason: "timeout"}
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}

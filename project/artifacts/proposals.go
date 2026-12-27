@@ -83,7 +83,7 @@ func (s *Service) Review(ctx context.Context, project string, args map[string]an
 	str := func(k string) string { v, _ := args[k].(string); return strings.TrimSpace(v) }
 	pr, err := s.q.GetArtifactProposal(ctx, str("proposal"))
 	if err != nil || pr.ProjectID != project {
-		return nil, wire.Errf("not_found", "no proposal %q in this project", str("proposal"))
+		return nil, wire.Missing(err, "no proposal %q in this project", str("proposal"))
 	}
 	action := str("action")
 	if action != "show" && pr.State != "pending" {

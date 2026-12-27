@@ -130,6 +130,7 @@ func (s *Daemons) hello(ctx context.Context, d *computers.Machine, pub ed25519.P
 		d.Box = &pb.BoxKey{Machine: d.ID, Cert: blk.Bytes, Key: h.BoxKey, Sig: h.BoxSig}
 	}
 	d.SetSetup(checkedSetup(f.Setup))
+	d.Version = h.Version
 	if prev := s.online.Add(d); prev != nil {
 		// A line that died without a word takes many seconds to end.
 		go prev.Conn.Close("replaced")

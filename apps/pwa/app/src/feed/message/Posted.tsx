@@ -4,6 +4,7 @@ import type { MenuContent } from "../../components/menu/menu.ts";
 import { outbox, type Post } from "../../components/upload/outbox.ts";
 import { uploads } from "../../components/upload/uploads.ts";
 import { ClientContext, useClient, useConnection } from "../../hooks/useClient.ts";
+import { because } from "../../lib/why.ts";
 
 const none: never[] = [];
 
@@ -60,11 +61,10 @@ export function PostLine({ p }: { p: Post }) {
       <button
         type="button"
         className="under red"
-        title={p.why}
         onClick={() => outbox.retry(c, p.id)}
         data-testid="post-failed"
       >
-        Not sent. Try Again
+        {because("Not sent", p.why)}. Try Again
       </button>
     );
   const rises = uploads.of(p.files).some((it) => it.state === "uploading");

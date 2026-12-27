@@ -57,7 +57,7 @@ func checkedLabels(in []string) ([]string, error) {
 func (s *Machines) Describe(ctx context.Context, who, id string, description *string, labels *pb.MachineLabels) error {
 	m, err := s.q.GetMachine(ctx, id)
 	if err != nil {
-		return wire.Errf("not_found", "no such machine")
+		return wire.Missing(err, "no such machine")
 	}
 	wrote := map[string]any{}
 	if description != nil {

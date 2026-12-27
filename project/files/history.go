@@ -23,7 +23,7 @@ func (s *Service) Versions(ctx context.Context, req *pb.FileVersions) (*pb.FileV
 	}
 	cur, err := s.q.GetFile(ctx, store.GetFileParams{ProjectID: req.Project, Path: req.Path})
 	if err != nil {
-		return nil, wire.Errf("not_found", "no such file")
+		return nil, wire.Missing(err, "no such file")
 	}
 	tt := &titles{s: s}
 	out := &pb.FileVersionList{Versions: []*pb.FileVersion{{
@@ -87,7 +87,7 @@ func (s *Service) ConflictResolve(ctx context.Context, req *pb.ConflictResolve) 
 	}
 	cp, err := s.q.GetFile(ctx, store.GetFileParams{ProjectID: req.Project, Path: req.CopyPath})
 	if err != nil || cp.ConflictOf == "" {
-		return nil, wire.Errf("not_found", "no such conflict copy")
+		return nil, wire.Missing(err, "no such conflict copy")
 	}
 	switch req.Keep {
 	case "original":

@@ -30,7 +30,7 @@ func (s *Service) Write(ctx context.Context, project string, args map[string]any
 	if id != "" {
 		e, err := s.q.GetMemory(ctx, id)
 		if err != nil || (e.ProjectID.Valid && e.ProjectID.String != project) {
-			return nil, wire.Errf("not_found", "no such memory entry")
+			return nil, wire.Missing(err, "no such memory entry")
 		}
 		cur = &e
 	} else if subject != "" && kind == "" {
@@ -195,7 +195,7 @@ func (s *Service) Review(ctx context.Context, project string, args map[string]an
 	action, _ := args["action"].(string)
 	e, err := s.q.GetMemory(ctx, id)
 	if err != nil || !e.ProjectID.Valid || e.ProjectID.String != project {
-		return nil, wire.Errf("not_found", "no such memory entry")
+		return nil, wire.Missing(err, "no such memory entry")
 	}
 	if e.Status != "proposed" {
 		return nil, bad("entry is %s, not proposed", e.Status)
@@ -242,7 +242,7 @@ func (s *Service) Supersede(ctx context.Context, project string, args map[string
 	text, _ := args["text"].(string)
 	old, err := s.q.GetMemory(ctx, id)
 	if err != nil || (old.ProjectID.Valid && old.ProjectID.String != project) {
-		return nil, wire.Errf("not_found", "no such memory entry")
+		return nil, wire.Missing(err, "no such memory entry")
 	}
 	if old.Status != "active" {
 		return nil, bad("entry is %s", old.Status)

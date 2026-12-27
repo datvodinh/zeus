@@ -84,7 +84,7 @@ func (d *Daemon) relay(req *pb.RelayRequest) {
 	if err != nil {
 		reply.ErrorCode, reply.ErrorMessage = "forbidden", err.Error()
 		if we, ok := errors.AsType[*wire.Error](err); ok {
-			reply.ErrorCode, reply.ErrorMessage, reply.ErrorReason = we.Code, we.Message, we.Reason
+			reply.ErrorCode, reply.ErrorMessage, reply.ErrorReason, reply.ErrorCounts = we.Code, we.Message, we.Reason, we.Counts
 		}
 		d.log.Warn("relayed call refused", "err", err)
 	} else {

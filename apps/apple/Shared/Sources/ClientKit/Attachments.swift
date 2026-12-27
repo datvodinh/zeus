@@ -102,8 +102,9 @@ public final class Attachments {
         items(ids).contains { if case .uploading = $0.state { true } else { false } }
     }
 
-    func failed(_ ids: [String]) -> Bool {
-        items(ids).contains { if case .failed = $0.state { true } else { false } }
+    /// Why the first of these that could not be uploaded failed; nil when none did.
+    func failure(_ ids: [String]) -> String? {
+        items(ids).lazy.compactMap { if case .failed(let why) = $0.state { why } else { nil } }.first
     }
 
     func retryFailed(_ ids: [String]) {

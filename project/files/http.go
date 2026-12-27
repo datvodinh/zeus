@@ -70,7 +70,7 @@ func (s *Service) fileBytes(ctx context.Context, project, p string, v int) ([]by
 		if cur, err := s.q.GetFile(ctx, store.GetFileParams{ProjectID: project, Path: p}); err == nil && int(cur.Version) != v {
 			old, err := s.q.GetFileVersion(ctx, store.GetFileVersionParams{ProjectID: project, Path: p, Version: int32(v)})
 			if err != nil {
-				return nil, time.Time{}, wire.Errf("not_found", "no such version")
+				return nil, time.Time{}, wire.Missing(err, "no such version")
 			}
 			err = s.blobs.Get(project, old.Blob, &buf)
 			return buf.Bytes(), old.UpdatedAt.Time, err

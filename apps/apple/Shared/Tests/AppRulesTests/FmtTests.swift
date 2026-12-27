@@ -24,6 +24,11 @@ struct FmtTests {
         #expect(Fmt.clock(0).isEmpty)
     }
 
+    @Test func whatFailedIsSaidWithWhy() {
+        #expect(Fmt.because("Not sent", "Mini isn't here") == "Not sent: Mini isn\u{2019}t here")
+        #expect(Fmt.because("Not sent", "") == "Not sent")
+    }
+
     @Test func aSpanLeavesOutTheMinutesOfAFullHour() {
         let said = Fmt.span("22:00-07:30", Locale(identifier: "en_US")).replacing(/\s/, with: " ")
         #expect(said == "10 PM to 7:30 AM")

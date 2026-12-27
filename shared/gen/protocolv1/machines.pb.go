@@ -2031,9 +2031,11 @@ type HostFrame struct {
 	Stream string `protobuf:"bytes,5,opt,name=stream,proto3" json:"stream,omitempty"`
 	// The message itself, in protobuf binary (a Request, Response, Event or StreamEvent, by kind).
 	Body []byte `protobuf:"bytes,6,opt,name=body,proto3" json:"body,omitempty"`
-	// Set on a reply instead of body when the other end refuses or fails: an ErrorInfo code and message.
-	ErrorCode     string `protobuf:"bytes,7,opt,name=error_code,json=errorCode,proto3" json:"error_code,omitempty"`
-	ErrorMessage  string `protobuf:"bytes,8,opt,name=error_message,json=errorMessage,proto3" json:"error_message,omitempty"`
+	// Set on a reply instead of body when the other end refuses or fails: the whole of an ErrorInfo.
+	ErrorCode     string           `protobuf:"bytes,7,opt,name=error_code,json=errorCode,proto3" json:"error_code,omitempty"`
+	ErrorMessage  string           `protobuf:"bytes,8,opt,name=error_message,json=errorMessage,proto3" json:"error_message,omitempty"`
+	ErrorReason   string           `protobuf:"bytes,9,opt,name=error_reason,json=errorReason,proto3" json:"error_reason,omitempty"`
+	ErrorCounts   map[string]int32 `protobuf:"bytes,10,rep,name=error_counts,json=errorCounts,proto3" json:"error_counts,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"varint,2,opt,name=value"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2124,6 +2126,20 @@ func (x *HostFrame) GetErrorMessage() string {
 	return ""
 }
 
+func (x *HostFrame) GetErrorReason() string {
+	if x != nil {
+		return x.ErrorReason
+	}
+	return ""
+}
+
+func (x *HostFrame) GetErrorCounts() map[string]int32 {
+	if x != nil {
+		return x.ErrorCounts
+	}
+	return nil
+}
+
 // RelayReply is the computer's answer (a Request on the daemon socket). Only the computer that was asked may send it.
 type RelayReply struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
@@ -2133,7 +2149,9 @@ type RelayReply struct {
 	ErrorCode    string `protobuf:"bytes,3,opt,name=error_code,json=errorCode,proto3" json:"error_code,omitempty"`
 	ErrorMessage string `protobuf:"bytes,4,opt,name=error_message,json=errorMessage,proto3" json:"error_message,omitempty"`
 	// The ErrorInfo reason, for a refusal the apps act on (passkey: confirm and send again).
-	ErrorReason   string `protobuf:"bytes,5,opt,name=error_reason,json=errorReason,proto3" json:"error_reason,omitempty"`
+	ErrorReason string `protobuf:"bytes,5,opt,name=error_reason,json=errorReason,proto3" json:"error_reason,omitempty"`
+	// The ErrorInfo counts, the numbers behind the refusal.
+	ErrorCounts   map[string]int32 `protobuf:"bytes,6,rep,name=error_counts,json=errorCounts,proto3" json:"error_counts,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"varint,2,opt,name=value"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2201,6 +2219,13 @@ func (x *RelayReply) GetErrorReason() string {
 		return x.ErrorReason
 	}
 	return ""
+}
+
+func (x *RelayReply) GetErrorCounts() map[string]int32 {
+	if x != nil {
+		return x.ErrorCounts
+	}
+	return nil
 }
 
 // EditorOpen asks for an editor on a computer that offers one (Machine.editor). It opens the thread's folder there,
@@ -3086,7 +3111,7 @@ const file_protocol_v1_machines_proto_rawDesc = "" +
 	"\fRelayRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05token\x18\x02 \x01(\tR\x05token\x12\x12\n" +
-	"\x04call\x18\x03 \x01(\fR\x04call\"\xd3\x01\n" +
+	"\x04call\x18\x03 \x01(\fR\x04call\"\x82\x03\n" +
 	"\tHostFrame\x12\x12\n" +
 	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x0e\n" +
 	"\x02id\x18\x02 \x01(\tR\x02id\x12\x18\n" +
@@ -3096,7 +3121,13 @@ const file_protocol_v1_machines_proto_rawDesc = "" +
 	"\x04body\x18\x06 \x01(\fR\x04body\x12\x1d\n" +
 	"\n" +
 	"error_code\x18\a \x01(\tR\terrorCode\x12#\n" +
-	"\rerror_message\x18\b \x01(\tR\ferrorMessage\"\xb5\x01\n" +
+	"\rerror_message\x18\b \x01(\tR\ferrorMessage\x12!\n" +
+	"\ferror_reason\x18\t \x01(\tR\verrorReason\x12J\n" +
+	"\ferror_counts\x18\n" +
+	" \x03(\v2'.protocol.v1.HostFrame.ErrorCountsEntryR\verrorCounts\x1a>\n" +
+	"\x10ErrorCountsEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\x05R\x05value:\x028\x01\"\xc2\x02\n" +
 	"\n" +
 	"RelayReply\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x120\n" +
@@ -3104,7 +3135,11 @@ const file_protocol_v1_machines_proto_rawDesc = "" +
 	"\n" +
 	"error_code\x18\x03 \x01(\tR\terrorCode\x12#\n" +
 	"\rerror_message\x18\x04 \x01(\tR\ferrorMessage\x12!\n" +
-	"\ferror_reason\x18\x05 \x01(\tR\verrorReason\"r\n" +
+	"\ferror_reason\x18\x05 \x01(\tR\verrorReason\x12K\n" +
+	"\ferror_counts\x18\x06 \x03(\v2(.protocol.v1.RelayReply.ErrorCountsEntryR\verrorCounts\x1a>\n" +
+	"\x10ErrorCountsEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\x05R\x05value:\x028\x01\"r\n" +
 	"\n" +
 	"EditorOpen\x12\x18\n" +
 	"\amachine\x18\x01 \x01(\tR\amachine\x12\x18\n" +
@@ -3172,7 +3207,7 @@ func file_protocol_v1_machines_proto_rawDescGZIP() []byte {
 	return file_protocol_v1_machines_proto_rawDescData
 }
 
-var file_protocol_v1_machines_proto_msgTypes = make([]protoimpl.MessageInfo, 44)
+var file_protocol_v1_machines_proto_msgTypes = make([]protoimpl.MessageInfo, 46)
 var file_protocol_v1_machines_proto_goTypes = []any{
 	(*SetupCodeCreate)(nil),    // 0: protocol.v1.SetupCodeCreate
 	(*MachineList)(nil),        // 1: protocol.v1.MachineList
@@ -3218,40 +3253,44 @@ var file_protocol_v1_machines_proto_goTypes = []any{
 	(*EditorStop)(nil),         // 41: protocol.v1.EditorStop
 	(*QuestionMachine)(nil),    // 42: protocol.v1.QuestionMachine
 	nil,                        // 43: protocol.v1.CapabilityRun.ArgsEntry
-	(*MachineSettings)(nil),    // 44: protocol.v1.MachineSettings
-	(*Machine)(nil),            // 45: protocol.v1.Machine
-	(*MachineLoad)(nil),        // 46: protocol.v1.MachineLoad
-	(*SetupItem)(nil),          // 47: protocol.v1.SetupItem
-	(*MachineSignIn)(nil),      // 48: protocol.v1.MachineSignIn
-	(*CapabilityCallInfo)(nil), // 49: protocol.v1.CapabilityCallInfo
+	nil,                        // 44: protocol.v1.HostFrame.ErrorCountsEntry
+	nil,                        // 45: protocol.v1.RelayReply.ErrorCountsEntry
+	(*MachineSettings)(nil),    // 46: protocol.v1.MachineSettings
+	(*Machine)(nil),            // 47: protocol.v1.Machine
+	(*MachineLoad)(nil),        // 48: protocol.v1.MachineLoad
+	(*SetupItem)(nil),          // 49: protocol.v1.SetupItem
+	(*MachineSignIn)(nil),      // 50: protocol.v1.MachineSignIn
+	(*CapabilityCallInfo)(nil), // 51: protocol.v1.CapabilityCallInfo
 }
 var file_protocol_v1_machines_proto_depIdxs = []int32{
 	3,  // 0: protocol.v1.MachineDecide.labels:type_name -> protocol.v1.MachineLabels
-	44, // 1: protocol.v1.MachineDecide.settings:type_name -> protocol.v1.MachineSettings
-	45, // 2: protocol.v1.PairJoin.facts:type_name -> protocol.v1.Machine
-	45, // 3: protocol.v1.DaemonHello.facts:type_name -> protocol.v1.Machine
-	45, // 4: protocol.v1.HelloResult.machine:type_name -> protocol.v1.Machine
-	46, // 5: protocol.v1.Heartbeat.load:type_name -> protocol.v1.MachineLoad
+	46, // 1: protocol.v1.MachineDecide.settings:type_name -> protocol.v1.MachineSettings
+	47, // 2: protocol.v1.PairJoin.facts:type_name -> protocol.v1.Machine
+	47, // 3: protocol.v1.DaemonHello.facts:type_name -> protocol.v1.Machine
+	47, // 4: protocol.v1.HelloResult.machine:type_name -> protocol.v1.Machine
+	48, // 5: protocol.v1.Heartbeat.load:type_name -> protocol.v1.MachineLoad
 	14, // 6: protocol.v1.Heartbeat.sign_ins:type_name -> protocol.v1.MachineSignIns
 	13, // 7: protocol.v1.Heartbeat.setup:type_name -> protocol.v1.MachineSetup
 	11, // 8: protocol.v1.Heartbeat.wakes:type_name -> protocol.v1.MachineWakes
 	12, // 9: protocol.v1.MachineWakes.wakes:type_name -> protocol.v1.RunningWake
-	47, // 10: protocol.v1.MachineSetup.items:type_name -> protocol.v1.SetupItem
-	48, // 11: protocol.v1.MachineSignIns.sign_ins:type_name -> protocol.v1.MachineSignIn
-	45, // 12: protocol.v1.Machines.machines:type_name -> protocol.v1.Machine
+	49, // 10: protocol.v1.MachineSetup.items:type_name -> protocol.v1.SetupItem
+	50, // 11: protocol.v1.MachineSignIns.sign_ins:type_name -> protocol.v1.MachineSignIn
+	47, // 12: protocol.v1.Machines.machines:type_name -> protocol.v1.Machine
 	43, // 13: protocol.v1.CapabilityRun.args:type_name -> protocol.v1.CapabilityRun.ArgsEntry
-	49, // 14: protocol.v1.NodeCallList.calls:type_name -> protocol.v1.CapabilityCallInfo
+	51, // 14: protocol.v1.NodeCallList.calls:type_name -> protocol.v1.CapabilityCallInfo
 	25, // 15: protocol.v1.RelayCall.host_info:type_name -> protocol.v1.HostInfoGet
 	27, // 16: protocol.v1.RelayResult.host_info:type_name -> protocol.v1.HostInfo
 	28, // 17: protocol.v1.HostInfo.records:type_name -> protocol.v1.Records
-	26, // 18: protocol.v1.RelayReply.result:type_name -> protocol.v1.RelayResult
-	33, // 19: protocol.v1.EditorTrees.trees:type_name -> protocol.v1.EditorTree
-	33, // 20: protocol.v1.EditorStart.trees:type_name -> protocol.v1.EditorTree
-	21, // [21:21] is the sub-list for method output_type
-	21, // [21:21] is the sub-list for method input_type
-	21, // [21:21] is the sub-list for extension type_name
-	21, // [21:21] is the sub-list for extension extendee
-	0,  // [0:21] is the sub-list for field type_name
+	44, // 18: protocol.v1.HostFrame.error_counts:type_name -> protocol.v1.HostFrame.ErrorCountsEntry
+	26, // 19: protocol.v1.RelayReply.result:type_name -> protocol.v1.RelayResult
+	45, // 20: protocol.v1.RelayReply.error_counts:type_name -> protocol.v1.RelayReply.ErrorCountsEntry
+	33, // 21: protocol.v1.EditorTrees.trees:type_name -> protocol.v1.EditorTree
+	33, // 22: protocol.v1.EditorStart.trees:type_name -> protocol.v1.EditorTree
+	23, // [23:23] is the sub-list for method output_type
+	23, // [23:23] is the sub-list for method input_type
+	23, // [23:23] is the sub-list for extension type_name
+	23, // [23:23] is the sub-list for extension extendee
+	0,  // [0:23] is the sub-list for field type_name
 }
 
 func init() { file_protocol_v1_machines_proto_init() }
@@ -3275,7 +3314,7 @@ func file_protocol_v1_machines_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_protocol_v1_machines_proto_rawDesc), len(file_protocol_v1_machines_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   44,
+			NumMessages:   46,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

@@ -54,9 +54,8 @@ struct DeleteProjectSheet: View {
     }
 
     private static func words(_ error: any Error) -> String {
-        guard let e = error as? BrokerError else { return "Couldn\u{2019}t delete the project" }
-        if e.reason == "update_computer" { return Fmt.nice(e.message) }
-        if e.code == "forbidden" { return "Confirm with your passkey to delete this project." }
-        return e.message.isEmpty ? "Couldn\u{2019}t delete the project" : Fmt.nice(e.message)
+        if BrokerError.needsPasskey(error) { return "Confirm with your passkey to delete this project." }
+        if let e = error as? BrokerError, e.reason == "update_computer" { return Fmt.nice(e.message) }
+        return Fmt.because("Couldn\u{2019}t delete the project", error.localizedDescription)
     }
 }

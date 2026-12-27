@@ -97,7 +97,7 @@ func (s *Service) Forget(thread string) {
 // Page pages a thread's steps, oldest first.
 func (s *Service) Page(ctx context.Context, q *pb.ThreadSteps) (*pb.Steps, error) {
 	if _, err := s.q.GetThread(ctx, q.Thread); err != nil {
-		return nil, wire.Errf("not_found", "no such thread")
+		return nil, wire.Missing(err, "no such thread")
 	}
 	limit := int(q.Limit)
 	if limit <= 0 {

@@ -118,12 +118,12 @@ func (s *Checkpoints) Put(w http.ResponseWriter, r *http.Request) {
 	}
 	if err != nil {
 		s.logger.Error("checkpoint put", "run", run.ID, "err", err)
-		http.Error(w, "could not keep the checkpoint", http.StatusInternalServerError)
+		http.Error(w, "could not keep the checkpoint: "+err.Error(), http.StatusInternalServerError)
 		return
 	}
 	if _, err := s.q.AddCheckpoint(ctx, store.AddCheckpointParams{ID: id, ThreadID: t.ID, RunID: run.ID, MachineID: pgval.PText(mid), Size: n, Meta: raw}); err != nil {
 		_ = s.blobs.Delete(id)
-		http.Error(w, "could not keep the checkpoint", http.StatusInternalServerError)
+		http.Error(w, "could not keep the checkpoint: "+err.Error(), http.StatusInternalServerError)
 		return
 	}
 	rows, _ := s.q.ListCheckpoints(ctx, t.ID)
@@ -190,7 +190,7 @@ func (s *Checkpoints) Get(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, os.ErrNotExist):
 			http.Error(w, "the checkpoint is not there any more", http.StatusNotFound)
 		default:
-			http.Error(w, "could not read the checkpoint", http.StatusInternalServerError)
+			http.Error(w, "could not read the checkpoint: "+err.Error(), http.StatusInternalServerError)
 		}
 		return
 	}

@@ -24,7 +24,7 @@ type session struct {
 func (s *Service) Open(ctx context.Context, v Viewer, machine string, codecs []string) (*pb.ScreenLive, error) {
 	m, err := s.q.GetMachine(ctx, machine)
 	if err != nil {
-		return nil, wire.Errf("not_found", "no such machine")
+		return nil, wire.Missing(err, "no such machine")
 	}
 	f := computers.FactsOf(m)
 	switch {
