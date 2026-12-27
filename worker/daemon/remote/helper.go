@@ -122,6 +122,13 @@ func (h *helper) control(op media.Op) {
 	h.send(media.Record{Kind: media.KindControl, Control: media.Control{Op: op}})
 }
 
+// unwatched stops the video once a link has ended, and lets go of what its driver held: the media process cannot say so
+// on a link that is gone.
+func (h *helper) unwatched() {
+	h.send(media.Record{Kind: media.KindInput, Input: media.Input{Op: media.InputReleaseAll}})
+	h.control(media.OpVideoStop)
+}
+
 // logLines logs what the helper prints, a line a record.
 type logLines struct{ cfg Config }
 

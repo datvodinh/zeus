@@ -15,6 +15,8 @@ export interface RemoteState {
   /** Live, and no new picture for a while: a Windows computer that locked sends none. */
   stalled: boolean;
   driving: boolean;
+  /** HEVC was asked for and showed nothing, so this is H.264. */
+  fellBack: boolean;
   /** Why it failed: media | helper | away | off | ports | browser; empty with only a message. */
   reason: string;
   message: string;
@@ -33,6 +35,8 @@ const POLL_MS = 500;
 const GATHER_MS = 2000;
 /** Pointer moves waiting to go out beyond this are late already. */
 const LATE_BYTES = 4096;
+/** How often a session that another app starts again is followed before there is a picture. */
+const FOLLOWS = 3;
 
 const start: RemoteState = {
   phase: "connecting",
@@ -41,6 +45,7 @@ const start: RemoteState = {
   fps: 0,
   stalled: false,
   driving: false,
+  fellBack: false,
   reason: "",
   message: "",
 };
@@ -77,6 +82,7 @@ export class RemoteView {
   private closed = false;
   /** The codec the broker opened the session in. */
   private sent = "";
+  private follows = 0;
   private limit: ReturnType<typeof setTimeout> | undefined;
   private poll: ReturnType<typeof setInterval> | undefined;
   private offConnection: () => void;
@@ -102,21 +108,35 @@ export class RemoteView {
     this.open();
   }
 
-  /** Connects afresh in `codec`, or in H.264 when the browser, the computer or another app that watches lacks it. */
+  /** Wants `codec` from now on, and connects afresh for it unless the video is in it. It is H.264 when the browser, the
+   * computer or another app that watches lacks the other. */
   use(codec: RemoteCodec): void {
     this.codec = codec;
-    this.open();
+    if (codec !== this.state.codec) this.open();
   }
 
   /** Connects, afresh when it was connected or had failed. */
   open(): void {
+    this.follows = 0;
+    this.connect();
+  }
+
+  /** Another app had the session started again before this one had a picture: joins the new one. */
+  private follow(): void {
+    if (this.follows++ < FOLLOWS) this.connect();
+    else this.fail("ports", "");
+  }
+
+  private connect(): void {
     if (this.closed) return;
     this.hangUp();
     this.set(start);
     this.limit = setTimeout(() => {
       // Connected with nothing to show: the computer has no HEVC encoder, or this browser says it decodes what it cannot.
-      if (this.pc?.connectionState === "connected" && this.sent === "hevc") this.use("h264");
-      else this.fail("ports", "");
+      if (this.pc?.connectionState !== "connected" || this.sent !== "hevc") return this.fail("ports", "");
+      this.codec = "h264";
+      this.open();
+      this.set({ fellBack: true });
     }, FIRST_PICTURE_MS);
     const turn = this.turn;
     this.join(turn).catch((e: unknown) => {
@@ -153,14 +173,20 @@ export class RemoteView {
     await gathered(pc);
     if (turn !== this.turn) return;
     const sdp = pc.localDescription?.sdp ?? "";
-    await this.host.request("remoteAnswer", { session: live.session, sdp });
+    try {
+      await this.host.request("remoteAnswer", { session: live.session, sdp });
+    } catch (e) {
+      if (turn !== this.turn || !(e instanceof RequestError) || e.code !== "not_found") throw e;
+      this.follow();
+    }
   }
 
   private listen(pc: RTCPeerConnection, turn: number, codec: string) {
     const lost = () => {
       if (turn !== this.turn) return;
       if (this.state.phase === "live") this.open();
-      else this.fail("ports", "");
+      else if (pc.connectionState === "failed") this.fail("ports", "");
+      else this.follow();
     };
     pc.addEventListener("track", (e) => {
       if (turn === this.turn && e.streams[0]) this.set({ stream: e.streams[0], codec });

@@ -816,7 +816,7 @@ A machine's own screen as video, with its sound, mouse and keyboard
   machine). It also has the codec when the machine offers both and the browser decodes both: H.264 until you pick
   HEVC. Picking one opens the video again in it, watching, and is kept for that machine on this device
   (`remote/codec.ts`). The video is in HEVC only while every app that watches has it picked, and HEVC that gives no
-  picture in 10 seconds becomes H.264 by itself.
+  picture in 10 seconds becomes H.264 by itself, and the choice with it.
 - **Driving on a desk:** the picture takes the pointer and every key the browser gives, Escape too. Keys and buttons
   stay down for as long as you hold them, and all are let go when the picture loses the keyboard. In Full Screen the
   browser also hands over its own shortcuts, if it can.

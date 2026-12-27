@@ -33,19 +33,19 @@ const answerWatch = async (ws: FakeSocket, n = 0, codec = "h264") => {
 const peer = () => FakePeer.all.at(-1) as FakePeer;
 const read = (ch: FakeChannel) => ch.sent.map((b) => fromBinary(RemoteInputSchema, b));
 
-async function live() {
+async function live(codec: "h264" | "hevc" = "h264") {
   const { c, ws } = await opened();
-  const v = c.openRemote("m1", () => {});
+  const v = c.openRemote("m1", () => {}, codec);
   await settle();
-  await answerWatch(ws);
+  await answerWatch(ws, 0, codec);
   peer().connect();
   peer().frames = 1;
   await pass(500);
   return { c, ws, v };
 }
 
-async function driving() {
-  const r = await live();
+async function driving(codec: "h264" | "hevc" = "h264") {
+  const r = await live(codec);
   const took = r.v.take();
   await settle();
   r.ws.reply(r.ws.of("screenControl")[0]?.id ?? "");
@@ -178,9 +178,33 @@ test("with no codec named it opens in H.264, also where the browser decodes HEVC
   expect(watches(ws)).toEqual([{ machine: "m1", on: true, codecs: ["h264"] }]);
 });
 
+test("a session another app starts again before there is a picture is followed, a few times", async () => {
+  const { c, ws } = await opened();
+  const v = c.openRemote("m1", () => {});
+  await settle();
+  await answerWatch(ws);
+  ws.refuse(ws.of("remoteAnswer")[0]?.id ?? "", { code: "not_found", message: "no such session" });
+  await settle();
+  expect(v.state.phase).toBe("connecting");
+  const startedAgain = async (n: number) => {
+    expect(watches(ws).filter((w) => w.on)).toHaveLength(n + 1);
+    await answerWatch(ws, n);
+    peer().connect();
+    peer().input.fire("close");
+    await settle();
+  };
+  await startedAgain(1);
+  await startedAgain(2);
+  await startedAgain(3);
+  expect(v.state).toMatchObject({ phase: "failed", reason: "ports" });
+});
+
 test("another codec opens it again in that one, and a connection that ends comes back in it", async () => {
   codecs.push("video/H265");
-  const { v, ws } = await driving();
+  const { v, ws } = await driving("hevc");
+  v.use("hevc");
+  await settle();
+  expect(watches(ws)).toHaveLength(1);
   v.use("h264");
   await settle();
   expect(v.state).toMatchObject({ phase: "connecting", driving: false });
@@ -206,7 +230,7 @@ test("connected in HEVC with no picture, it opens in H.264; with none in that ei
   peer().connect();
   peer().connectionState = "connected";
   await pass(10_000);
-  expect(v.state.phase).toBe("connecting");
+  expect(v.state).toMatchObject({ phase: "connecting", fellBack: true });
   expect(watches(ws)[1]).toEqual({ machine: "m1", on: true, codecs: ["h264"] });
   await answerWatch(ws, 1);
   peer().connect();
