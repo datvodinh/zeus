@@ -42,16 +42,19 @@
         }
 
         /// A press or a new swipe has to find what lies under the pointer, also on a page that still moves. A press may be
-        /// the first of a drag over words, which can be selected only once the pointer has met them.
+        /// the first of a drag over words, which can be selected only once the pointer has met them, and after you typed no
+        /// move may have said so: the first one only shows the pointer again.
         private static func finds(for event: NSEvent) {
-            guard moves, let window = event.window else { return }
+            guard moves || event.type == .leftMouseDown && !without("before"), let window = event.window else { return }
             Quiet.now?.moves(false)
             window.contentView?.layoutSubtreeIfNeeded()
             guard event.type == .leftMouseDown, let look = look(in: window, at: event.locationInWindow) else { return }
+            let began = MacTrial.now
             Pointed.pressed = true
             NSApp.sendEvent(look)
             window.contentView?.layoutSubtreeIfNeeded()
             Pointed.pressed = false
+            MacFocus.says(String(format: "looked before the press, took %.1f ms", MacTrial.now - began))
         }
 
         fileprivate static func draws(_ pointer: NSCursor) -> Bool {
