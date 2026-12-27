@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 )
 
 // Pull is a pull request on the fake GitHub; a test changes it as a person on GitHub would.
@@ -23,6 +24,8 @@ type Pull struct {
 	Runs       []map[string]any `json:"runs"`
 	Statuses   []map[string]any `json:"statuses"`
 	MergeError int              `json:"mergeError"`
+	SlowMS     int              `json:"slowMs"`
+	NoPage     int              `json:"noPage"`
 }
 
 // Pulls answers GitHub's pull request, files, checks and merge calls.
@@ -102,6 +105,11 @@ func addPulls(g *Host, mux *http.ServeMux) *Pulls {
 		}
 		per, _ := strconv.Atoi(r.URL.Query().Get("per_page"))
 		page, _ := strconv.Atoi(r.URL.Query().Get("page"))
+		time.Sleep(time.Duration(f.SlowMS) * time.Millisecond)
+		if page == f.NoPage {
+			http.Error(w, `{"message":"Server Error"}`, http.StatusBadGateway)
+			return
+		}
 		from := min((page-1)*per, len(files))
 		_ = json.NewEncoder(w).Encode(files[from:min(from+per, len(files))])
 	})
