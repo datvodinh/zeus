@@ -107,9 +107,9 @@ Error codes: `bad_request`, `unauthorized`, `forbidden`, `not_found`, `conflict`
 
 An error says exactly what went wrong, wherever it happened. Its code, message, reason and counts pass whole from a
 computer to the app (`RelayReply`, `HostFrame`). `not_found` means that the thing is not there: a lookup that failed for
-another reason answers with that reason (`wire.Missing`). When a daemon older than the broker calls a request bad, the
-broker adds both versions to the message, since the daemon may only not know the request yet
-(`broker/internal/gateway/relay/refusal.go`). The broker logs each app request that failed, with its method, code,
+another reason answers with that reason (`wire.Missing`). When a daemon older than the broker refuses
+a request or a value because it does not know it, the broker adds both versions to the message, and only then: an update
+does not help with a name left empty (`broker/internal/gateway/relay/refusal.go`). The broker logs each app request that failed, with its method, code,
 reason and message.
 
 Compatibility rules: `buf lint` and `buf breaking` against `main` on every pull request, checked per package

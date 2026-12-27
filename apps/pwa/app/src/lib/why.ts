@@ -15,11 +15,15 @@ export function because(what: string, e: unknown): string {
   return why ? `${what}: ${why}` : what;
 }
 
-/** Why an HTTP request failed. The broker answers in plain text; a page from whatever stands before it is not shown. */
+/** Why an HTTP request failed. */
 export async function refusalOf(r: Response): Promise<Error> {
-  const plain = r.headers.get("content-type")?.startsWith("text/plain");
-  const said = plain ? (await r.text().catch(() => "")).trim() : "";
-  if (r.status === 404)
+  return refusedWith(r.status, r.statusText, r.headers.get("content-type"), await r.text().catch(() => ""));
+}
+
+/** The broker answers in plain text; a page from whatever stands before it is not shown. */
+export function refusedWith(status: number, name: string, type: string | null, body: string): Error {
+  const said = type?.startsWith("text/plain") ? body.trim() : "";
+  if (status === 404)
     return new Error(because("It’s no longer there", said === "404 page not found" ? "" : said));
-  return new Error(nice(said) || `The server answered ${[r.status, r.statusText].filter(Boolean).join(" ")}`);
+  return new Error(nice(said) || `The server answered ${[status, name].filter(Boolean).join(" ")}`);
 }

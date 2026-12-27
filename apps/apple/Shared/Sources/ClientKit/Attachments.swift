@@ -127,12 +127,15 @@ public final class Attachments {
         guard Int64(data.count) <= Self.maxBytes else { throw BrokerError(Self.tooBig) }
         guard let client, let req = Self.request(client, project: project, name: name, mime: mime) else { return "" }
         let (out, res) = try await client.session.upload(for: req, from: data)
-        let code = (res as? HTTPURLResponse)?.statusCode ?? 0
-        guard code == 200 else {
-            let why = String(data: out, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            throw BrokerError(code == 413 ? Self.tooBig : why.isEmpty ? "Upload failed" : why)
-        }
+        try Self.taken(res, out)
         return (try? JSONDecoder().decode(Uploaded.self, from: out))?.path ?? ""
+    }
+
+    private static func taken(_ answer: URLResponse, _ data: Data) throws {
+        let code = (answer as? HTTPURLResponse)?.statusCode ?? 0
+        if code == 413 { throw BrokerError(tooBig) }
+        try Answer.check(answer, data)
+        guard code == 200 else { throw BrokerError("Upload failed") }
     }
 
     private static func request(_ client: Client, project: String, name: String, mime: String) -> URLRequest? {
@@ -161,11 +164,7 @@ public final class Attachments {
         tasks[id] = Task { [weak self] in
             do {
                 let (data, res) = try await session.upload(for: req, from: body, delegate: progress)
-                let code = (res as? HTTPURLResponse)?.statusCode ?? 0
-                guard code == 200 else {
-                    let why = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-                    throw BrokerError(code == 413 ? Self.tooBig : why.isEmpty ? "Upload failed" : why)
-                }
+                try Self.taken(res, data)
                 let out = try JSONDecoder().decode(Uploaded.self, from: data)
                 self?.set(id) {
                     $0.path = out.path

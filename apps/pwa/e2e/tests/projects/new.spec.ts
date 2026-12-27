@@ -31,8 +31,8 @@ test("New Project is refused while the chosen machine is offline", async ({ app,
   expect(list.projects.projects.map((p) => p.name)).toEqual(["Ledger"]);
 });
 
-// The project's machine refuses a repository the GitHub App cannot reach. The broker passes the refusal on with its
-// code, and the sheet says it in words rather than the general line.
+// The project's machine refuses a repository the GitHub App cannot reach. The broker passes the refusal on whole, and
+// the sheet says what the machine said rather than only that it failed.
 test("New Project says when the GitHub App cannot reach the repository", async ({ app, broker }) => {
   await broker.project("Ledger");
   const linux = await broker.machine("linux-01");
@@ -41,9 +41,12 @@ test("New Project says when the GitHub App cannot reach the repository", async (
   await broker.githubAway(true);
   await sheet.getByTestId("sheet-primary").click();
 
-  await expect(sheet.getByTestId("create-failed")).toHaveText(/^The GitHub App can’t push to \S+\/website$/, {
-    timeout: 40000,
-  });
+  await expect(sheet.getByTestId("create-failed")).toHaveText(
+    /^Couldn’t start the project: could not make \S+\/website: .+/,
+    {
+      timeout: 40000,
+    },
+  );
   await expect(sheet.getByTestId("sheet-primary")).toBeEnabled();
   await broker.githubAway(false);
 });

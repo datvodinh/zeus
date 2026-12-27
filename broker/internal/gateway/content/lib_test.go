@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync/atomic"
 	"testing"
 
@@ -84,8 +85,8 @@ func TestLibRefusesWhatIsNotPinned(t *testing.T) {
 		}
 	}
 	srv.Close()
-	if rec := libGet(l, "x@1/x.js"); rec.Code != http.StatusServiceUnavailable {
-		t.Fatalf("a source that does not answer: %d", rec.Code)
+	if rec := libGet(l, "x@1/x.js"); rec.Code != http.StatusServiceUnavailable || strings.Contains(rec.Body.String(), srv.URL) || strings.Contains(rec.Body.String(), "dial") {
+		t.Fatalf("a source that does not answer, told to anyone: %d %q", rec.Code, rec.Body)
 	}
 }
 

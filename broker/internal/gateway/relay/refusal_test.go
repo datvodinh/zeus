@@ -1,6 +1,7 @@
 package relay
 
 import (
+	"strings"
 	"testing"
 
 	"example.com/app/shared/common"
@@ -28,6 +29,26 @@ func TestARequestAnOlderDaemonCallsBadNamesBothVersions(t *testing.T) {
 	want := "bad_request: unknown project avatar cap.green. Mini runs daemon 1.14.1 and this broker is " + common.Version + ": update the daemon and try again"
 	if got != want {
 		t.Errorf("err = %q, want %q", got, want)
+	}
+}
+
+func TestOnlyWhatADaemonDoesNotKnowIsBlamedOnItsVersion(t *testing.T) {
+	t.Parallel()
+	for said, want := range map[string]bool{
+		"unknown project look cap.green.none":    true,
+		"this computer does not know that call":  true,
+		"this computer does not know \"thing\"":  true,
+		"editor.trees is not about a project":    true,
+		"a schedule needs a name":                false,
+		"name is the file's name":                false,
+		"the coordinator's model is not a model": false,
+	} {
+		d := computers.NewMachine("m_1", "Mini", nil)
+		d.Version = "1.14.1"
+		got := refusal(d, &pb.RelayReply{ErrorCode: "bad_request", ErrorMessage: said}).Error()
+		if strings.Contains(got, "update the daemon") != want || !strings.HasPrefix(got, "bad_request: "+said) {
+			t.Errorf("%q became %q", said, got)
+		}
 	}
 }
 
