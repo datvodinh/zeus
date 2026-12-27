@@ -57,6 +57,7 @@ struct Rides: ViewModifier {
     }
 
     private func moved(_ now: FeedRide.Place) {
+        noted("rides")
         let was = way.place
         way.place = now
         guard let stand, !stand.fills, was?.below != now.below else { return }

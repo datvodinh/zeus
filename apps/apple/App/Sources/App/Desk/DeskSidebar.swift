@@ -13,6 +13,7 @@ struct DeskSidebar: View {
     static var edge: CGFloat { Kit.pick(8, pad: 12, mac: 8) }
 
     var body: some View {
+        let _ = noted("sidebar")
         VStack(spacing: 0) {
             #if os(iOS)
                 HStack(spacing: 0) {
