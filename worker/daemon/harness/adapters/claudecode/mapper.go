@@ -22,6 +22,7 @@ type mapper struct {
 	queued  map[string][]string // msgID+type -> streamed item ids not yet confirmed by an assistant line
 	pending []*pb.StreamEvent   // coalesced deltas
 	tools   map[string]toolUse  // tool_use id -> call
+	cost    float64             // of its program's turns so far, or since a /clear
 	started time.Time
 }
 
@@ -182,7 +183,7 @@ func (m *mapper) line(raw []byte) {
 		}
 		m.send(m.ev(fmt.Sprintf("turn:%d", m.turn), &pb.TurnEnd{
 			InputTokens: l.Usage.Input + l.Usage.CacheCreate + l.Usage.CacheRead, OutputTokens: l.Usage.Output,
-			CostUsd: l.CostUSD, DurationMs: l.DurationMs, Reason: reason,
+			CostUsd: m.costOfTurn(l.CostUSD), DurationMs: l.DurationMs, Reason: reason,
 		}))
 		m.send(m.ev("state", &pb.SessionState{State: "idle"}))
 		// Each turn opens with its own init line.
@@ -193,6 +194,15 @@ func (m *mapper) line(raw []byte) {
 			m.send(m.ev("", &pb.Other{Harness: "claude-code", RawJson: truncate(string(raw), 4000)}))
 		}
 	}
+}
+
+func (m *mapper) costOfTurn(total float64) float64 {
+	cost := total
+	if total >= m.cost {
+		cost -= m.cost
+	}
+	m.cost = total
+	return cost
 }
 
 var windowNames = map[string]string{"five_hour": "session", "seven_day": "week"}

@@ -274,6 +274,7 @@ func (s *Side) Tick(ctx context.Context) {
 		s.lastStrays = time.Now()
 		go func() {
 			s.leaveAway(ctx)
+			s.Hub.EndSpendDay(ctx)
 			s.Hub.PlaceStrays(ctx)
 		}()
 	}

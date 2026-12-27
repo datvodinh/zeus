@@ -55,7 +55,7 @@ func newWorld(t *testing.T) *world {
 		t: t, ctx: context.Background(), pool: pool, q: store.New(pool), log: eventlog.New(pool), blobs: blobs,
 		online: computers.NewOnline(), its: pool, models: &models{}, ctl: &control{},
 	}
-	w.build(side.Config{})
+	w.build()
 	return w
 }
 
@@ -68,8 +68,8 @@ func projectWorld(t *testing.T) *world {
 }
 
 // build makes the project side over the world's records and computers; built again, it is a restarted one.
-func (w *world) build(cfg side.Config) {
-	w.side = side.New(cfg.WithDefaults(), side.Deps{
+func (w *world) build() {
+	w.side = side.New(side.Config{}.WithDefaults(), side.Deps{
 		Pool: w.its, Q: store.New(w.its), Log: eventlog.New(w.its), Blobs: w.blobs, Online: w.online,
 		Logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
 		Leases: leases{}, Logins: logins{}, Credentials: credentials{}, Models: w.models, StepUp: stepUp{}, GitHub: gitHub{},
@@ -82,7 +82,7 @@ func (w *world) inBetween() *sidetest.Hook {
 	w.t.Helper()
 	w.hook = &sidetest.Hook{}
 	w.its = w.hook.Pool(w.t, w.pool)
-	w.build(side.Config{})
+	w.build()
 	return w.hook
 }
 

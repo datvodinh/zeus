@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"sync"
 	"testing"
+	"time"
 
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/computers"
@@ -59,6 +60,8 @@ func (h *fakeHost) Settings(context.Context) *pb.Settings {
 	}
 	return &pb.Settings{}
 }
+
+func (h *fakeHost) TimeZone(context.Context) *time.Location { return time.UTC }
 
 func (h *fakeHost) QueueWake(context.Context, *store.Queries, string, string, string) error {
 	return nil

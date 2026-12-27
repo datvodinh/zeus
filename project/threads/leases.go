@@ -90,13 +90,7 @@ func (s *Hub) UsageReport(ctx context.Context, u *pb.UsageReport) {
 	if err != nil {
 		return
 	}
-	st := s.host.Settings(ctx)
-	n, _ := s.q.CountActiveRunsByHarness(ctx, harnessOfLogin(login))
-	kind := "usage.updated"
-	if m.Status == "limited" {
-		kind = "usage.limit"
-	}
-	s.host.Emit(ctx, eventlog.FleetStream, &pb.StreamEvent{Id: "usage:" + login, Kind: kind, Body: &pb.StreamEvent_Usage{Usage: &pb.UsageUpdated{Usage: UsagePB(m, int32(n), st.MaxParallelPerSubscription, st.DailySpendCapUsd)}}})
+	s.showUsage(ctx, login)
 	if m.Status == "limited" && prev.Status != "limited" && u.Run != "" {
 		if r, err := s.q.GetRun(ctx, u.Run); err == nil {
 			until := ""
@@ -107,6 +101,46 @@ func (s *Hub) UsageReport(ctx context.Context, u *pb.UsageReport) {
 			s.host.Emit(ctx, eventlog.ThreadStream(r.ThreadID), &pb.StreamEvent{Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{Text: line}}})
 		}
 	}
+}
+
+// showUsage shows the apps a meter as it is by now, so that the last they are shown is the last there is.
+func (s *Hub) showUsage(ctx context.Context, login string) {
+	s.usageMu.Lock()
+	defer s.usageMu.Unlock()
+	m, err := s.q.GetUsage(ctx, login)
+	if err != nil {
+		return
+	}
+	st := s.host.Settings(ctx)
+	n, _ := s.q.CountActiveRunsByHarness(ctx, harnessOfLogin(login))
+	kind := "usage.updated"
+	if m.Status == "limited" {
+		kind = "usage.limit"
+	}
+	s.host.Emit(ctx, eventlog.FleetStream, &pb.StreamEvent{Id: "usage:" + login, Kind: kind, Body: &pb.StreamEvent_Usage{Usage: &pb.UsageUpdated{Usage: UsagePB(m, int32(n), st.MaxParallelPerSubscription, st.DailySpendCapUsd)}}})
+}
+
+// addSpend adds what a turn has cost to its key's day.
+func (s *Hub) addSpend(ctx context.Context, harness, model string, usd float64) {
+	login := harness + ":api_key"
+	if s.q.AddSpend(ctx, store.AddSpendParams{Login: login, Provider: ProviderOf(harness, model), Today: s.today(ctx), Usd: usd}) == nil {
+		s.showUsage(ctx, login)
+	}
+}
+
+// EndSpendDay has every key begin a new day at nothing. The threads that waited for that go on.
+func (s *Hub) EndSpendDay(ctx context.Context) {
+	logins, _ := s.q.EndSpendDay(ctx, s.today(ctx))
+	for _, login := range logins {
+		s.showUsage(ctx, login)
+	}
+	if len(logins) > 0 {
+		s.ReplacePaused(ctx)
+	}
+}
+
+func (s *Hub) today(ctx context.Context) pgtype.Date {
+	return pgtype.Date{Time: time.Now().In(s.host.TimeZone(ctx)), Valid: true}
 }
 
 // limited: the sign-in or key the run was on ran out mid-turn. The thread pauses until the reset and then resumes

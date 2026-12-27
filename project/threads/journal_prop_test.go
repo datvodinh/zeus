@@ -13,7 +13,6 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 	"pgregory.net/rapid"
 
-	"example.com/app/project/side"
 	"example.com/app/project/threads"
 	"example.com/app/shared/db/gen/store"
 	"example.com/app/shared/eventlog"
@@ -164,7 +163,7 @@ func (s *story) steps() map[string]func() func() {
 		}),
 		"restart": func() func() {
 			return func() {
-				s.w.build(side.Config{})
+				s.w.build()
 				s.again()
 			}
 		},

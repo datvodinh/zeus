@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"example.com/app/shared/seam"
 
@@ -50,6 +51,7 @@ type Hub struct {
 	unheard  journals.Unheard // the runs that heartbeats leave out (lost.go)
 	runLogin sync.Map         // run id -> subscription | api_key (what its computer said with its usage)
 	stateMu  sync.Mutex       // one thread record goes out at a time
+	usageMu  sync.Mutex       // one usage meter goes out at a time
 	placeMu  sync.Mutex       // one re-placement pass at a time
 	threads  sync.Map         // thread id -> *sync.Mutex (alone)
 }
@@ -80,6 +82,7 @@ type Host interface {
 	EmitWith(ctx context.Context, stream string, ev *pb.StreamEvent, also func(*store.Queries) error) error
 	Audit(ctx context.Context, actor, action string, detail any)
 	Settings(ctx context.Context) *pb.Settings
+	TimeZone(ctx context.Context) *time.Location
 	// QueueWake has q store a wake for the project's coordinator, and KickWakes has it begin once that is so. Envelope is
 	// the text it reads.
 	QueueWake(ctx context.Context, q *store.Queries, project, kind, env string) error

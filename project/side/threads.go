@@ -3,6 +3,7 @@ package side
 import (
 	"context"
 	"io"
+	"time"
 
 	"example.com/app/project/threads"
 	"example.com/app/shared/computers"
@@ -50,6 +51,8 @@ func (h forgeHost) Ask(ctx context.Context, d *computers.Machine, a *pb.Approval
 type hubHost struct{ threadsHost }
 
 func (h hubHost) Settings(ctx context.Context) *pb.Settings { return h.s.Settings(ctx) }
+
+func (h hubHost) TimeZone(ctx context.Context) *time.Location { return h.s.workspaceTZ(ctx) }
 
 func (h hubHost) Wake(ctx context.Context, project, kind, env string) {
 	h.s.wake(ctx, project, kind, env)
