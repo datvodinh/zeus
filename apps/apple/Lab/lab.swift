@@ -82,7 +82,7 @@ struct Root: View {
         .navigationSplitViewStyle(.balanced)
         .background { Look().frame(width: 0, height: 0) }
         .overlay(alignment: .top) { Over(model: model) }
-        .frame(width: 1000, height: 640)
+        .frame(minWidth: 1000, minHeight: 640)
         .task {
             NSApp.activate(ignoringOtherApps: true)
             try? await Task.sleep(for: .seconds(3))
@@ -94,7 +94,7 @@ struct Root: View {
                 let v = w.contentView?.superview?.hitTest(NSPoint(x: x, y: w.frame.height - 30))
                 say("hit \(n): " + (v.map { "\(type(of: $0))".prefix(60) } ?? "nil"))
             }
-            for round in 0..<2 {
+            for round in 0..<1 {
                 for (n, x) in [("search", 182.0), ("page", 454), ("side", model.edge - 22), ("side", 102), ("pane", 970), ("inpane", 814), ("pane", 970)] {
                     say("click \(n) \(round)"); model.steps = []
                     await click(w, x)
@@ -102,15 +102,24 @@ struct Root: View {
                     if n == "side" { say("edge " + model.steps.joined(separator: " ")) }
                 }
             }
+            if mode == "full" {
+                w.toggleFullScreen(nil); try? await Task.sleep(for: .seconds(4))
+                say("full \(w.styleMask.contains(.fullScreen)) frame \(w.frame) screen \(NSScreen.screens[0].frame) inset \(w.frame.height - w.contentLayoutRect.maxY)")
+                NSApp.windows.forEach { say("window \(type(of: $0)) \($0.frame) level \($0.level.rawValue) visible \($0.isVisible) mouse \(!$0.ignoresMouseEvents)") }
+                for y in [30.0, 62] { for (n, x) in [("search", 182.0), ("page", 454), ("side", 218), ("side", 102), ("pane", w.frame.width - 30), ("pane", w.frame.width - 30)] {
+                    say("full click \(n) y \(y)"); await click(w, x, y: y); try? await Task.sleep(for: .seconds(0.9))
+                } }
+                exit(0)
+            }
             let was = w.frame.origin
             await click(w, 700, drag: 60); try? await Task.sleep(for: .seconds(1)); say("window moved \(w.frame.origin.x - was.x)")
             await click(w, 700, count: 2); try? await Task.sleep(for: .seconds(1)); say("frame after double \(w.frame)")
             exit(0)
         }
     }
-    func click(_ w: NSWindow, _ x: CGFloat, drag: CGFloat = 0, count: Int = 1) async {
+    func click(_ w: NSWindow, _ x: CGFloat, y: CGFloat = 30, drag: CGFloat = 0, count: Int = 1) async {
         let top = NSScreen.screens[0].frame.height
-        var at = CGPoint(x: w.frame.minX + x, y: top - w.frame.maxY + 30)
+        var at = CGPoint(x: w.frame.minX + x, y: top - w.frame.maxY + y)
         func post(_ t: CGEventType, _ n: Int = 1) { let e = CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: at, mouseButton: .left); e?.setIntegerValueField(.mouseEventClickState, value: Int64(n)); e?.post(tap: .cghidEventTap) }
         post(.mouseMoved); try? await Task.sleep(for: .milliseconds(150))
         for n in 1...count {
