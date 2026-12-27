@@ -45,6 +45,7 @@ struct OverviewLists: View {
     let project: String
 
     var body: some View {
+        let _ = noted("lists")
         Turning(key: nav.overview(of: project), keys: OverviewTab.allCases) { tab in
             switch tab {
             case .threads: ThreadsList(project: project)

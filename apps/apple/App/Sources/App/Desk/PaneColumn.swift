@@ -6,6 +6,7 @@ struct PaneColumn: View {
     @Environment(Nav.self) private var nav
 
     var body: some View {
+        let _ = noted("pane-column")
         PanePages()
             .modifier(TopFade())
             .environment(\.barPlace, .pane)
@@ -46,6 +47,7 @@ private struct PanePages: View {
     private var place: String { nav.tab == .projects && Kit.pointer ? "projects" : nav.home }
 
     var body: some View {
+        let _ = noted("pane-pages")
         ZStack { pages(layers).id(place).transition(Takeover()) }
             .animation(stands ? .settle : nil, value: place)
             .task(id: nav.paneShown) {

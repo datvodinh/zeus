@@ -13,21 +13,6 @@
   inherits: true;
   initial-value: 0;
 }
-/* Only the columns read these. Handed down, they would have all of both pages styled anew at each step of an edge. */
-@property --side-w {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
-}
-@property --pane-w {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
-}
-.window > * {
-  --side-w: inherit;
-  --pane-w: inherit;
-}
 .phone,
 .window {
   position: fixed;
