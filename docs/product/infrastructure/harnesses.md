@@ -191,18 +191,22 @@ uses the rows in four places:
 
 ### Usage meters
 
-Each adapter reports rate-limit samples (`UsageReport`). The meter is named by what the run was on, as its computer
-reports: `<harness>:subscription`, or `<harness>:api_key` when the daemon ran the agent on a key from its own
-environment. It keeps, for each limit the provider reports, how full it is and when it starts again (`Usage.windows`:
-this session and this week), and for a key what it has cost today. An agent's page shows both limits and that cost, and
-the desk's list of agents what is left of the limits ([apps.md](../apps.md#agents)).
+Each adapter reports rate-limit samples (`UsageReport`), whether a thread or a coordinator has the turn. The meter is
+named by what the run was on, as its computer reports: `<harness>:subscription`, or `<harness>:api_key` when the daemon
+ran the agent on a key from its own environment. It keeps, for each limit the provider reports, how full it is and when
+it starts again (`Usage.windows`: this session and this week), and for a key what it has cost today. An agent's page
+shows both limits and that cost, and the desk's list of agents what is left of the limits
+([apps.md](../apps.md#agents)).
 
 **What a key costs.** Claude Code and the computer-use agent say it at each turn's end (`TurnEnd.cost_usd`), and the
 project side adds that to the key's meter and shows it to the apps at once (`Hub.Cost`), whether a thread or a
 coordinator had the turn. The day ends at midnight in the owner's time zone (`EndSpendDay`). At the daily cap
-(`daily_spend_cap_usd`, default 20, 0 for none) that agent is not placed on computers whose row says `api_key`. A thread
-that waits for it goes on the next day, or as soon as you raise the cap, which the apps then show too
-(`Hub.SettingsChanged`). A coordinator's next message goes to the next host ([hosts.md](hosts.md#hosts-and-failover)).
+(`daily_spend_cap_usd`, default 20, 0 for none) that agent is not placed on computers whose row says `api_key`. One that
+is at work there ends its turn and leaves (`Hub.keyHolds`), and its thread is placed like a new one when something waits
+for it: on a computer where the same agent is on a plan, else it is paused with "The API key has reached its daily
+limit", fix "It goes on tomorrow, or when you raise the limit in the settings under Advanced". A thread that waits for
+that goes on the next day, or as soon as you raise the cap, which the apps then show too (`Hub.SettingsChanged`). A
+coordinator's next message goes to the next host ([hosts.md](hosts.md#hosts-and-failover)).
 Claude Code's own number is what all turns of its program have cost so far, so the adapter takes the earlier ones off.
 The daemon kills the program, and the next one counts from nothing. Only when it ended in good order, as when its
 machine was shut down, does the CLI bring the old number back with the session, and the next turn counts those turns
@@ -222,10 +226,11 @@ with "No agent login has room right now", fix "It starts when a limit resets".
 
 **At a limit.** When a run's turn ends `limited`, the project side ends the run and pauses the thread:
 "Waiting for the limit reset at 16:40", fix "It goes on by itself when the limit resets". It is placed again after
-the reset (one hour if the harness reported none) and goes on with what it had open, in the same session. Today nothing is tried in its
-place: no key, no other provider, and a move to another computer keeps the harness. The design is a backup at a
-limit, another account or harness with room and back after the reset ([model.md](../model.md#usage-designed)). One
-way round it is open today: a thread paused
+the reset (one hour if the harness reported none) and goes on with what it had open, in the same session. The meter is
+at its limit until then, so no other thread begins on that plan, also when it was a coordinator that met the limit.
+Today nothing is tried in its place: no key, no other provider, and a move to another computer keeps the harness. The
+design is a backup at a limit, another account or harness with room and back after the reset
+([model.md](../model.md#usage-designed)). One way round it is open today: a thread paused
 at a limit can be placed at once on another worker that runs the same agent on its own key, because that worker's
 meter is `<harness>:api_key` and has room ([gaps.md](../../engineering/gaps.md)).
 

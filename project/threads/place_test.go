@@ -5,80 +5,75 @@ import (
 	"reflect"
 	"testing"
 
+	"example.com/app/project/placement"
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
 // shut carries what each login's meter said, so these cases never read a meter.
 func TestSignedInSplitsWhatCanStartFromWhatOnlyLacksAKey(t *testing.T) {
 	t.Parallel()
-	open := func(logins ...string) map[string]bool {
-		m := map[string]bool{}
+	open := func(logins ...string) map[string]string {
+		m := map[string]string{}
 		for _, l := range logins {
-			m[l] = false
+			m[l] = ""
 		}
 		return m
 	}
 	cases := []struct {
-		name      string
-		has       []string
-		rows      []*pb.MachineSignIn
-		shut      map[string]bool
-		ok, noKey []string
+		name string
+		has  []string
+		rows []*pb.MachineSignIn
+		shut map[string]string
+		want placement.Machine
 	}{
-		{"nothing installed", nil, nil, open(), nil, nil},
+		{name: "nothing installed", shut: open()},
 		{
-			"a device sign-in harness is placed whatever its row says",
-			[]string{"claude-code", "codex"},
-			[]*pb.MachineSignIn{{Harness: "claude-code", State: "no"}, {Harness: "codex", State: "unknown"}},
-			open("claude-code:subscription", "codex:subscription"),
-			[]string{"claude-code", "codex"},
-			nil,
+			name: "a device sign-in harness is placed whatever its row says",
+			has:  []string{"claude-code", "codex"},
+			rows: []*pb.MachineSignIn{{Harness: "claude-code", State: "no"}, {Harness: "codex", State: "unknown"}},
+			shut: open("claude-code:subscription", "codex:subscription"),
+			want: placement.Machine{Harnesses: []string{"claude-code", "codex"}},
 		},
 		{
-			"a key-only harness without its key is left out",
-			[]string{"gemini-cli", "computer-use"},
-			[]*pb.MachineSignIn{{Harness: "gemini-cli", State: "no"}, {Harness: "computer-use", State: "unknown"}},
-			open(), nil,
-			[]string{"gemini-cli", "computer-use"},
+			name: "a key-only harness without its key is left out",
+			has:  []string{"gemini-cli", "computer-use"},
+			rows: []*pb.MachineSignIn{{Harness: "gemini-cli", State: "no"}, {Harness: "computer-use", State: "unknown"}},
+			shut: open(),
+			want: placement.Machine{NoKey: []string{"gemini-cli", "computer-use"}},
 		},
 		{
-			"a key-only harness with its key is placed",
-			[]string{"gemini-cli"},
-			[]*pb.MachineSignIn{{Harness: "gemini-cli", State: "yes", Kind: "api_key"}},
-			open("gemini-cli:api_key"),
-			[]string{"gemini-cli"},
-			nil,
+			name: "a key-only harness with its key is placed",
+			has:  []string{"gemini-cli"},
+			rows: []*pb.MachineSignIn{{Harness: "gemini-cli", State: "yes", Kind: "api_key"}},
+			shut: open("gemini-cli:api_key"),
+			want: placement.Machine{Harnesses: []string{"gemini-cli"}},
 		},
 		{
-			"an older daemon that said nothing is taken at its word",
-			[]string{"gemini-cli"},
-			nil,
-			open("gemini-cli:subscription"),
-			[]string{"gemini-cli"},
-			nil,
+			name: "an older daemon that said nothing is taken at its word",
+			has:  []string{"gemini-cli"},
+			shut: open("gemini-cli:subscription"),
+			want: placement.Machine{Harnesses: []string{"gemini-cli"}},
 		},
 		{
-			"a harness at its limit is left out, and not as lacking a key",
-			[]string{"claude-code", "codex"},
-			nil,
-			map[string]bool{"claude-code:subscription": true, "codex:subscription": false},
-			[]string{"codex"},
-			nil,
+			name: "a harness at its limit is left out, and not as lacking a key",
+			has:  []string{"claude-code", "codex"},
+			shut: map[string]string{"claude-code:subscription": "limited", "codex:subscription": ""},
+			want: placement.Machine{Harnesses: []string{"codex"}},
 		},
 		{
-			"the key's meter is the one asked when the harness runs on a key",
-			[]string{"codex"},
-			[]*pb.MachineSignIn{{Harness: "codex", State: "yes", Kind: "api_key"}},
-			map[string]bool{"codex:api_key": true, "codex:subscription": false},
-			nil, nil,
+			name: "the key's meter is the one asked when the harness runs on a key",
+			has:  []string{"codex"},
+			rows: []*pb.MachineSignIn{{Harness: "codex", State: "yes", Kind: "api_key"}},
+			shut: map[string]string{"codex:api_key": "spent", "codex:subscription": ""},
+			want: placement.Machine{Spent: []string{"codex"}},
 		},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			t.Parallel()
-			ok, noKey := newTestHub(&fakeHost{}, nil).signedIn(context.Background(), c.has, c.rows, c.shut)
-			if !reflect.DeepEqual(ok, c.ok) || !reflect.DeepEqual(noKey, c.noKey) {
-				t.Fatalf("signedIn = ok %v, noKey %v; want ok %v, noKey %v", ok, noKey, c.ok, c.noKey)
+			var got placement.Machine
+			if err := newTestHub(&fakeHost{}, nil).signedIn(context.Background(), &got, c.has, c.rows, c.shut); err != nil || !reflect.DeepEqual(got, c.want) {
+				t.Fatalf("signedIn = %+v, %v; want %+v", got, err, c.want)
 			}
 		})
 	}

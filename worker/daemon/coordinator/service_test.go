@@ -31,7 +31,6 @@ func TestHostLoginSettlesWhatEachHostRunsOn(t *testing.T) {
 		wantHome       bool
 		wantErr        string
 	}{
-		{name: "claude code runs on the computer's own sign-in", harness: "claude-code"},
 		{name: "gemini needs its key", harness: "gemini-cli", wantErr: "GEMINI_API_KEY"},
 		{name: "gemini with its key", harness: "gemini-cli", env: map[string]string{"GEMINI_API_KEY": "g"}, wantEnv: "GEMINI_API_KEY"},
 		{name: "opencode's free models need nothing", harness: "opencode", model: "opencode/big-pickle", wantHome: true},

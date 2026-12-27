@@ -40,6 +40,8 @@ type Machine struct {
 	// NoKey are the harnesses the computer has but cannot run: they run on a provider key only, and its daemon says
 	// there is none in its environment. They are not in Harnesses.
 	NoKey []string
+	// Spent are the harnesses whose key has cost its day's limit. They are not in Harnesses either.
+	Spent []string
 	// Old: its daemon is older than the broker has it be, and gets no agent until it has updated itself.
 	Old bool
 }
@@ -91,9 +93,11 @@ func Place(req Request, machines []Machine) Decision {
 		case !containsAll(m.Secrets, n.Secrets):
 			reasons["secrets"]++
 		case kind != "capability" && pickHarness(req, m) == "":
-			if h := lacksKey(req, m); h != "" {
+			if h := oneOf(req, m.NoKey); h != "" {
 				reasons["nokey"]++
 				noKey = h
+			} else if oneOf(req, m.Spent) != "" {
+				reasons["spent"]++
 			} else {
 				reasons["harness"]++
 			}
@@ -206,9 +210,9 @@ func containsAll(have, want []string) bool {
 	return true
 }
 
-// lacksKey names the harness the request could run on this computer if its daemon had the provider's key.
-func lacksKey(req Request, m Machine) string {
-	for _, h := range m.NoKey {
+// oneOf names the first of these harnesses, which a computer has but cannot run now, that the request could run on.
+func oneOf(req Request, harnesses []string) string {
+	for _, h := range harnesses {
 		if req.Harness != "" && req.Harness != h {
 			continue
 		}
@@ -239,6 +243,9 @@ func paused(req Request, reasons map[string]int, noKey string) Decision {
 	case reasons["old"] > 0:
 		d.Reason = "Every " + what + " that fits has an older version of the app"
 		d.Fix = "It starts when one has updated itself"
+	case reasons["spent"] > 0 && reasons["busy"] == 0:
+		d.Reason = "The API key has reached its daily limit"
+		d.Fix = "It goes on tomorrow, or when you raise the limit in the settings under Advanced"
 	case reasons["offline"] > 0 && reasons["os"] == 0 && reasons["apps"] == 0:
 		d.Reason = "No " + what + " is online"
 		d.Fix = "Turn on a paired " + what + ", and the thread starts by itself"

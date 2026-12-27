@@ -274,7 +274,7 @@ func (s *Hub) finished(ctx context.Context, d *computers.Machine, f *pb.RunFinis
 	if err != nil {
 		return tell, err
 	}
-	waits, err := s.waits(ctx, r)
+	j, waits, err := s.waits(ctx, r)
 	if err != nil {
 		return tell, err
 	}
@@ -282,13 +282,9 @@ func (s *Hub) finished(ctx context.Context, d *computers.Machine, f *pb.RunFinis
 	if failed {
 		end.state = "failed"
 	}
-	s.mu.Lock()
-	again := s.release[r.ID] && t.State == "working" && !failed
-	delete(s.release, r.ID)
-	s.mu.Unlock()
-	// What the agent has not heard yet starts its next stay. One that failed before it could hear anything is not
-	// tried again by itself.
-	goesOn := again || !rests(t.State) && (!failed || s.Journals.Began(ctx, t.ID, r.ID)) && waits
+	// What the agent has not heard yet, or had to leave open, starts its next stay. One that failed is not tried again by
+	// itself, unless what waits came too late for it.
+	goesOn := !rests(t.State) && (!failed && (waits || !j.Idle) || failed && waits && s.Journals.Began(ctx, t.ID, r.ID))
 	fails := failed && !rests(t.State)
 	ends := !failed && !goesOn && t.InTurn && (t.State == "working" || t.State == "needs_you")
 	var n news

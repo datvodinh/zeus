@@ -138,8 +138,12 @@ func (s *Hub) tell(ctx context.Context, run store.Run, t store.Thread, do string
 	return nil
 }
 
+// sendMail sends an agent what waits for it. One that is between turns would begin the next one with that.
 func (s *Hub) sendMail(ctx context.Context, run store.Run) {
-	s.Journals.Send(ctx, s.online.Get(pgval.Text(run.MachineID)), run.ThreadID, run.ID)
+	j, err := s.Journals.Read(ctx, run.ThreadID)
+	if err == nil && (isOver(run) || !j.Idle || !j.Wants() || !s.keyHolds(ctx, run)) {
+		s.Journals.Send(ctx, s.online.Get(pgval.Text(run.MachineID)), run.ThreadID, run.ID)
+	}
 }
 
 // settle says that a thread's work is over: nothing that was said before goes on when it is opened again. A computer that
@@ -157,12 +161,12 @@ func settle(ctx context.Context, q *store.Queries, t store.Thread) error {
 
 // waits says whether something waits that a run's agent has a turn for. Who ends the run need not mind the error: a thread
 // with something to do and no run is found (PlaceStrays).
-func (s *Hub) waits(ctx context.Context, r store.Run) (bool, error) {
-	j, err := s.Journals.Read(ctx, r.ThreadID)
-	if err != nil || j.Wants() {
-		return err == nil, err
+func (s *Hub) waits(ctx context.Context, r store.Run) (j *journals.Journal, waits bool, err error) {
+	if j, err = s.Journals.Read(ctx, r.ThreadID); err != nil || j.Wants() {
+		return j, err == nil, err
 	}
-	return s.q.AnswerWaits(ctx, r.ThreadID)
+	waits, err = s.q.AnswerWaits(ctx, r.ThreadID)
+	return j, waits, err
 }
 
 // Answered: a call of a thread's agent has its answer. An agent that no run has by now gets one, and hears it there.
@@ -245,7 +249,7 @@ func (s *Hub) upto(ctx context.Context, r store.Run, j *journals.Journal) *pb.Ru
 	if len(j.Mail) == 0 {
 		return ack
 	}
-	if cur, err := s.q.GetRun(ctx, r.ID); err == nil && cur.State != "finished" && cur.State != "failed" {
+	if cur, err := s.q.GetRun(ctx, r.ID); err == nil && !isOver(cur) && (!j.Idle || !j.Wants() || !s.keyHolds(ctx, cur)) {
 		ack.Items = j.Mail
 	}
 	return ack
@@ -328,8 +332,9 @@ func (s *Hub) follows(ctx context.Context, r store.Run, t store.Thread, j *journ
 		return tell // the project side ended the stay, and said then how the thread stands
 	}
 	if !j.Idle {
-		// It works again by itself, on an answer that came late.
+		// It goes on by itself, with what was said in its turn or on an answer that came late.
 		s.works(ctx, t.ID)
+		s.keyHolds(ctx, r)
 		return tell
 	}
 	// A stay can begin with lines that the one before it did not send any more, and end a turn of that.
@@ -343,7 +348,7 @@ func (s *Hub) follows(ctx context.Context, r store.Run, t store.Thread, j *journ
 		return tell
 	}
 	// A message can have come since the journal was read: whoever said it saw a thread in a turn.
-	if waits, err := s.waits(ctx, r); err != nil || waits {
+	if _, waits, err := s.waits(ctx, r); err != nil || waits {
 		return tell
 	}
 	return s.turnDone(ctx, r, t, by, reason)

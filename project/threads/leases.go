@@ -67,7 +67,7 @@ func (s *Hub) noteAllowed(ctx context.Context, t store.Thread, names []string) {
 	}
 }
 
-// UsageReport updates one meter and, on a limit, notes it in the thread.
+// UsageReport updates one meter, as an agent of a thread or a coordinator heard of its limits, and notes one in the thread.
 func (s *Hub) UsageReport(ctx context.Context, u *pb.UsageReport) {
 	if u.Usage == nil {
 		return
@@ -91,6 +91,9 @@ func (s *Hub) UsageReport(ctx context.Context, u *pb.UsageReport) {
 		return
 	}
 	s.showUsage(ctx, login)
+	if m.Status == "limited" && m.ResetsAt.Valid && !m.ResetsAt.Time.Equal(prev.ResetsAt.Time) {
+		s.replaceAt(m.ResetsAt.Time) // threads wait for that too when none of them met it
+	}
 	if m.Status == "limited" && prev.Status != "limited" && u.Run != "" {
 		if r, err := s.q.GetRun(ctx, u.Run); err == nil {
 			until := ""
@@ -139,6 +142,20 @@ func (s *Hub) KeySpent(ctx context.Context, m store.Machine, harness string) (bo
 	return s.keyOver(ctx, harness+":api_key")
 }
 
+// keyHolds keeps a run's agent from its next turn when its key has reached the daily limit: it has to leave, and its thread
+// is placed as a new one is (finished). It also holds when nobody can tell: what waits is sent with the next heartbeat.
+func (s *Hub) keyHolds(ctx context.Context, r store.Run) bool {
+	m, err := s.q.GetMachine(ctx, pgval.Text(r.MachineID))
+	if err != nil {
+		return true
+	}
+	spent, err := s.KeySpent(ctx, m, r.Harness)
+	if spent {
+		s.StopRun(ctx, m.ID, r.ID, "limit")
+	}
+	return spent || err != nil
+}
+
 // SpentElsewhere takes what each key has cost today on your other computers, for a daily limit is for all of them. It says
 // whether one has cost less than before, as after midnight: what waited may go on.
 func (s *Hub) SpentElsewhere(usd map[string]float64) (less bool) {
@@ -184,10 +201,7 @@ func (s *Hub) today(ctx context.Context) pgtype.Date {
 // limited: the sign-in or key the run was on ran out mid-turn. The thread pauses until the reset and then resumes
 // in the same session; nothing else is tried in its place.
 func (s *Hub) limited(ctx context.Context, r store.Run, t store.Thread) {
-	reset := time.Now().Add(time.Hour)
-	if u, err := s.q.GetUsage(ctx, r.Harness+":"+s.runOn(ctx, r)); err == nil && u.ResetsAt.Valid {
-		reset = u.ResetsAt.Time
-	}
+	reset := s.ResetOf(ctx, r)
 	paused := store.MoveThreadParams{
 		ID: t.ID, State: "paused", InTurn: pgtype.Bool{Valid: true},
 		Reason: "Waiting for the limit reset at " + reset.Format("15:04"), Fix: "It goes on by itself when the limit resets",
@@ -202,11 +216,18 @@ func (s *Hub) limited(ctx context.Context, r store.Run, t store.Thread) {
 	if err != nil {
 		return
 	}
-	if d := s.online.Get(pgval.Text(r.MachineID)); d != nil {
-		_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: r.ID, Reason: "limit"}}})
-	}
+	s.StopRun(ctx, pgval.Text(r.MachineID), r.ID, "limit")
 	s.EmitState(ctx, t)
 	s.replaceAt(reset)
+}
+
+// ResetOf is when the limit that a run met is over, as its meter says, or in an hour when that does not say.
+func (s *Hub) ResetOf(ctx context.Context, r store.Run) time.Time {
+	now := time.Now()
+	if u, err := s.q.GetUsage(ctx, r.Harness+":"+s.runOn(ctx, r)); err == nil && u.ResetsAt.Valid && u.ResetsAt.Time.After(now) {
+		return u.ResetsAt.Time
+	}
+	return now.Add(time.Hour)
 }
 
 func (s *Hub) replaceAt(reset time.Time) {

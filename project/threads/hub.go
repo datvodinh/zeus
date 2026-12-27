@@ -46,7 +46,6 @@ type Hub struct {
 	mu           sync.Mutex
 	screens      map[string]bool    // run -> live screen announced
 	lastActivity map[string]string  // machine -> activity last sent to the fleet
-	release      map[string]bool    // run -> place the thread again when it stops (its credential was revoked)
 	elsewhere    map[string]float64 // login -> what it has cost today on your other computers (SpentElsewhere)
 
 	unheard  journals.Unheard // the runs that heartbeats leave out (lost.go)
@@ -102,7 +101,7 @@ type Host interface {
 func NewHub(q *store.Queries, pool *pgxpool.Pool, log *eventlog.Log, online *computers.Online, logger *slog.Logger, parts Parts, host Host) *Hub {
 	return &Hub{
 		q: q, pool: pool, log: log, online: online, logger: logger, host: host, Parts: parts,
-		screens: map[string]bool{}, lastActivity: map[string]string{}, release: map[string]bool{},
+		screens: map[string]bool{}, lastActivity: map[string]string{},
 	}
 }
 
@@ -112,13 +111,6 @@ func (s *Hub) alone(thread string) (free func()) {
 	mu, _ := s.threads.LoadOrStore(thread, &sync.Mutex{})
 	mu.(*sync.Mutex).Lock()
 	return mu.(*sync.Mutex).Unlock
-}
-
-// ReleaseWhenStopped marks a run whose thread is placed again when the run stops (its credential was revoked).
-func (s *Hub) ReleaseWhenStopped(run string) {
-	s.mu.Lock()
-	s.release[run] = true
-	s.mu.Unlock()
 }
 
 var jsonOut = protojson.MarshalOptions{}

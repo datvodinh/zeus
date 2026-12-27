@@ -36,6 +36,8 @@ func TestPlaceFiltersEachUnfitMachineAndSaysWhy(t *testing.T) {
 		{"none of the available harnesses", Request{Available: []string{"codex"}}, nil, "No agent login has room right now", "limit resets"},
 		{"harness without its key", Request{Harness: "gemini-cli"}, func(m *Machine) { m.NoKey = []string{"gemini-cli"} }, "No machine has a Gemini key", "Set GEMINI_API_KEY"},
 		{"unknown harness without its key", Request{Harness: "other"}, func(m *Machine) { m.NoKey = []string{"other"} }, "No machine has a key for other", "Set its provider's key"},
+		{"a key at its daily limit", Request{Harness: "claude-code"}, func(m *Machine) { m.Harnesses, m.Spent = nil, []string{"claude-code"} }, "The API key has reached its daily limit", "raise the limit"},
+		{"another agent's key", Request{Harness: "codex"}, func(m *Machine) { m.Harnesses, m.Spent = nil, []string{"claude-code"} }, "No agent login has room right now", "limit resets"},
 		{"script needs a sandbox", Request{Needs: Needs{Script: true, Runtime: "sandbox"}}, func(m *Machine) { m.HostScripts = true }, "No machine can run this script in a sandbox", "bubblewrap"},
 		{"script needs the host", Request{Needs: Needs{Script: true, Runtime: "host"}}, func(m *Machine) { m.Sandbox = true }, "No machine allows scripts outside a sandbox", "Allow host scripts"},
 		{"script with neither", Request{Needs: Needs{Script: true}}, nil, "No machine can run this script in a sandbox", "bubblewrap"},

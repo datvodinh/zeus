@@ -8,7 +8,6 @@ import (
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/db/gen/store"
 	"example.com/app/shared/db/pgval"
-	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/shared/seam"
 )
 
@@ -51,20 +50,14 @@ func (s *Service) sideCall(ctx context.Context, body []byte) ([]byte, error) {
 		if err != nil {
 			return nil, wire.Missing(err, "no such run")
 		}
-		if d := s.online.Get(pgval.Text(r.MachineID)); d != nil {
-			sd.Hub.ReleaseWhenStopped(r.ID)
-			_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: r.ID, Reason: "credential revoked"}}})
-		}
+		sd.Hub.StopRun(ctx, pgval.Text(r.MachineID), r.ID, "credential revoked")
 	case tunnel.SideConnectionDisallow:
 		if err := sd.Inbox.Disallow(ctx, c.Thread, c.Text); err != nil {
 			return nil, err
 		}
 		// Its run stops and its file goes; the thread goes on in a new run, which asks again.
 		if r, err := q.ActiveRunForThread(ctx, c.Thread); err == nil {
-			if d := s.online.Get(pgval.Text(r.MachineID)); d != nil {
-				sd.Hub.ReleaseWhenStopped(r.ID)
-				_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_RunCancel{RunCancel: &pb.RunCancel{Run: r.ID, Reason: "connection revoked"}}})
-			}
+			sd.Hub.StopRun(ctx, pgval.Text(r.MachineID), r.ID, "connection revoked")
 		}
 	case tunnel.SideScheduleDropConnection:
 		if err := sd.Schedules.DropConnection(ctx, c.Project, c.Text); err != nil {

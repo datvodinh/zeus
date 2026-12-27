@@ -45,10 +45,11 @@ again with the paused ones.
 
 **Nothing fits:** the thread is `paused` with the most common reason and its fix. Paused threads are tried again
 whenever a place may have opened: a machine joins or changes scope, a turn ends, a run ends or is lost, a thread is
-paused or resolved, a computer's sign-in rows change, or a limit resets (also one that the project's machine was
-restarted before). Reasons and fixes include "No machine has a Gemini key" ("Set GEMINI_API_KEY where a machine's
-daemon runs"), "No agent login has room right now" ("It starts when a limit resets") and, for a missing secret, "Add
-\<names\> in Connections".
+paused or resolved, a computer's sign-in rows change, a limit resets (also one that the project's machine was
+restarted before), or a key has room again: on the next day, or when you raise the daily limit. Reasons and fixes
+include "No machine has a Gemini key" ("Set GEMINI_API_KEY where a machine's daemon runs"), "No agent login has room
+right now" ("It starts when a limit resets"), "The API key has reached its daily limit" ("It goes on tomorrow, or when
+you raise the limit in the settings under Advanced") and, for a missing secret, "Add \<names\> in Connections".
 
 ```mermaid
 flowchart LR
@@ -74,12 +75,15 @@ When moves happen today:
   back and leaving again starts the wait over. From then on the broker names it in every
   [mirror](workers.md#records), so its runs move also when the broker or the project's computer was off in that
   minute, and a project that comes to another computer later has its runs moved there;
-- you remove (revoke) the machine;
-- a credential the run holds is revoked (a connection included).
+- you remove (revoke) the machine.
 
 In the middle of a turn the run is marked `failed` and the thread is placed again, avoiding that machine. Its agent is told
 what was said and done, word for word, and that its turn was cut off because its computer went away, and goes on where
 it stopped. Between turns the run just closes, and the next message starts one on another computer.
+
+An agent also has to leave its machine when a credential that its run holds is revoked (a connection included), and
+at the end of a turn when its API key has reached the daily limit ([usage meters](harnesses.md#usage-meters)). The run
+is `finished`, and the thread is placed again, on that machine or another one, if a turn was open or something waits.
 
 ```mermaid
 sequenceDiagram
@@ -114,13 +118,15 @@ for itself meanwhile (`Hub.alone`). How a run begins or ends and what becomes of
 
 **A thread that was left behind.** The project's computer can be stopped at any point, also right before a thread gets
 its next run. Every 20 seconds the project side looks for threads that have something to do and no run, and places
-them (`Hub.PlaceStrays`). When it starts, it shows the apps each thread that they were last shown otherwise than it is
+them (`Hub.PlaceStrays`). One whose limits could not be read waits for that look too: a failed read never counts as
+room. When the project side starts, it shows the apps each thread that they were last shown otherwise than it is
 (`Hub.ShowThreads`).
 
 **What is said to an agent** waits in the project's records until a line of its journal shows it (`agent_mail`): a message
-of yours, the coordinator's or another thread's, a new model, a stop. The run that is there gets it at once, else the next
-one gets it, and it is read once whatever is away or restarts. A pause keeps what waits. When a thread is resolved nothing
-that was said before goes on: opened again, it waits for what you say next.
+of yours, the coordinator's or another thread's, a new model, a stop. The run that is there gets it at once, unless it
+would begin a turn on a key at its daily limit. Else the next one gets it, and it is read once whatever is away or
+restarts. A pause keeps what waits. When a thread is resolved nothing that was said before goes on: opened again, it
+waits for what you say next.
 
 **A restart of the daemon** ends no run: the next daemon goes on with its agents
 ([workers.md](workers.md#agents-that-outlive-the-daemon)). A computer that has lost their journals is given the same runs

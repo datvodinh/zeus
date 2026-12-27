@@ -105,12 +105,13 @@ func TestAThreadThatWaitsForYouWorksOnceItsAgentBeginsATurn(t *testing.T) {
 }
 
 // A run that ends because its connection was taken away has another one at once, with all that its agent did.
-func TestARunReleasedWhenItStopsIsPlacedAgain(t *testing.T) {
+func TestAnAgentThatHasToLeaveGoesOnInAnotherRun(t *testing.T) {
 	w := projectWorld(t)
 	th, c := w.agentAtWork()
 	was := c.run
-	w.side.Hub.ReleaseWhenStopped(was)
-	c.leave("")
+	w.side.Hub.StopRun(w.ctx, c.id, was, "connection revoked")
+	for c.hear() {
+	}
 	c.post(100, true)
 	c.post(100, true)
 	next, as := w.activeRun(th), c.l.assigned()

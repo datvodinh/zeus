@@ -327,8 +327,8 @@ func (c *pc) beat() {
 	for c.read < c.was {
 		c.hear()
 	}
-	c.was = len(c.l.events())
 	c.w.side.Hub.ReconcileRuns(c.w.ctx, c.d, c.runs())
+	c.was = len(c.l.events())
 }
 
 // away drops its connection. What was on its way to it is lost.

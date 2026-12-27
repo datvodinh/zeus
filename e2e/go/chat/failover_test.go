@@ -1,6 +1,7 @@
 package chat
 
 import (
+	"math"
 	"os"
 	"path/filepath"
 	"testing"
@@ -100,7 +101,7 @@ func TestTheSignInYouMakeIsTheCoordinatorsToo(t *testing.T) {
 }
 
 // On an API key a coordinator keeps to your daily limit: once its turns have cost that much the next agent in your order
-// answers, and the chat says why.
+// answers, and the chat says why. The apps show what it has used of that and of its other limits.
 func TestACoordinatorStopsAtTheDailyLimitOfItsKey(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
@@ -111,14 +112,14 @@ func TestACoordinatorStopsAtTheDailyLimitOfItsKey(t *testing.T) {
 		st.DailySpendCapUsd = 0.01
 	})
 	b.StartCoordinator(`{"rules":[
-	 {"match":["hello"],"model":"opus","steps":[{"mcp":"post_message","args":{"text":"From Claude."}}]},
+	 {"match":["hello"],"model":"opus","steps":[{"usage":0.4},{"mcp":"post_message","args":{"text":"From Claude."}}]},
 	 {"match":["hello"],"model":"gpt-5.5","steps":[{"mcp":"post_message","args":{"text":"From Codex."}}]}
 	]}`, "ANTHROPIC_API_KEY=sk-ant-e2e-daily-limit-0001")
 	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: "hello"}})
 	kit.ChatSays(t, app, pr.Id, "From Claude.")
-	app.Wait("fleet", 20*time.Second, "what its turn has cost", func(ev *pb.StreamEvent) bool {
+	app.Wait("fleet", 20*time.Second, "what its turn has cost, and how full its limit is", func(ev *pb.StreamEvent) bool {
 		u := ev.GetUsage().GetUsage()
-		return u.GetLogin() == "claude-code:api_key" && u.SpendTodayUsd > 0.009
+		return u.GetLogin() == "claude-code:api_key" && u.SpendTodayUsd > 0.009 && math.Abs(u.Utilization-0.4) < 0.01
 	})
 	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: "hello again"}})
 	kit.ChatSays(t, app, pr.Id, "From Codex.")
