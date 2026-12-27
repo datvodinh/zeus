@@ -18,6 +18,8 @@ final class PaneRoom {
     init(less: CGFloat = 24) { self.less = less }
 
     private var now: CGFloat { dragged.map { CGFloat($0) } ?? width }
+    /// The pane slides in from this far.
+    var all: CGFloat { now }
     var bar: CGFloat { now - less }
     var item: CGFloat { (stood ?? now) - less }
 }
@@ -74,6 +76,7 @@ struct PaneRow<Title: View, Buttons: View>: View {
                 PaneRow(room: room, end: end, back: back, hasButtons: hasButtons, title: title, beside: beside, buttons: buttons)
                     .modifier(WithThePane(room: room))
                     .overlay(alignment: .trailing) { if toggles { PaneToggle().buttonStyle(BarIcon()) } }
+                    .accessibilityElement(children: .contain)
                     .modifier(AsWide(room: room))
                     .modifier(BarEdge())
                     .modifier(OnTheLine())
@@ -99,7 +102,7 @@ struct PaneRow<Title: View, Buttons: View>: View {
 
         func body(content: Content) -> some View {
             content
-                .offset(x: here || !arrives ? 0 : room?.bar ?? 380)
+                .offset(x: here || !arrives ? 0 : room?.all ?? 404)
                 .transaction(value: here) {
                     $0.disablesAnimations = false
                     $0.animation = .travel

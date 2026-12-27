@@ -3,46 +3,45 @@
     import SwiftUI
 
     /// Puts the window's three buttons on the line of the bar's own. AppKit sets them back whenever it lays out the title
-    /// bar, so they are moved again right then, before anything is drawn. It also makes one anew now and then, which nothing
-    /// tells but the window's next update.
+    /// bar, so they are moved again right then, before anything is drawn. It also moves one without saying so, as the sidebar
+    /// comes or goes, which is looked for before the app waits for what comes next.
     struct MacLights: NSViewRepresentable {
         func makeNSView(context: Context) -> NSView { Probe() }
         func updateNSView(_ view: NSView, context: Context) {}
 
         private final class Probe: NSView {
             private static let kinds: [NSWindow.ButtonType] = [.closeButton, .miniaturizeButton, .zoomButton]
-            private var tokens: [NSObjectProtocol] = []
             private var known: [NSButton] = []
+            private var tokens: [NSObjectProtocol] = []
+            private var looks: CFRunLoopObserver?
             private var second = 0.0
             private var spent = 0
 
             override func viewDidMoveToWindow() {
                 super.viewDidMoveToWindow()
-                known = []
+                if let looks { CFRunLoopObserverInvalidate(looks) }
+                looks = nil
                 follow()
+                guard window != nil else { return }
+                looks = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.beforeWaiting.rawValue, true, CFIndex.max) { [weak self] _, _ in
+                    MainActor.assumeIsolated { self?.look() }
+                }
+                CFRunLoopAddObserver(CFRunLoopGetMain(), looks, .commonModes)
             }
 
             private func follow() {
                 tokens.forEach(NotificationCenter.default.removeObserver)
-                tokens = []
-                guard let window else { return }
-                known = buttons(of: window)
-                for button in known {
+                known = window.map(buttons) ?? []
+                tokens = known.map { button in
                     button.postsFrameChangedNotifications = true
-                    listen(NSView.frameDidChangeNotification, of: button) { $0.lower() }
+                    return NotificationCenter.default.addObserver(forName: NSView.frameDidChangeNotification, object: button, queue: nil) { [weak self] _ in
+                        MainActor.assumeIsolated { self?.lower() }
+                    }
                 }
-                listen(NSWindow.didUpdateNotification, of: window) { $0.looks() }
                 lower()
             }
 
-            private func listen(_ name: Notification.Name, of object: AnyObject, then act: @escaping @MainActor (Probe) -> Void) {
-                tokens.append(
-                    NotificationCenter.default.addObserver(forName: name, object: object, queue: nil) { [weak self] _ in
-                        MainActor.assumeIsolated { if let self { act(self) } }
-                    })
-            }
-
-            private func looks() {
+            private func look() {
                 guard let window else { return }
                 if buttons(of: window) == known { lower() } else { follow() }
             }
@@ -60,6 +59,7 @@
                 let y = middle - button.frame.height / 2
                 guard abs(button.frame.minY - y) > 0.25, mayAgain() else { return }
                 button.setFrameOrigin(NSPoint(x: button.frame.minX, y: y))
+                CFRunLoopWakeUp(CFRunLoopGetMain())
             }
 
             /// Were AppKit to answer each move with one of its own, the two would never end.

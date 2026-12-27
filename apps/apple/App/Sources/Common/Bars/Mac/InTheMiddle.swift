@@ -12,12 +12,23 @@
         fileprivate private(set) var title: CGFloat = 360
         private var width: CGFloat = 640
         private var lead: CGFloat = 7
+        private var rested: Columns?
         @ObservationIgnored fileprivate weak var page: NSView?
         @ObservationIgnored fileprivate weak var bar: NSView?
         @ObservationIgnored private var wide: CGFloat = 640
         @ObservationIgnored private var resting: Task<Void, Never>?
 
-        fileprivate var middle: CGFloat { width / 2 - lead }
+        /// Which columns show. While one comes or goes the toolbar holds the old items and the new, and with one as wide as
+        /// half the page they would not fit.
+        fileprivate struct Columns: Equatable {
+            let side, pane, wide: Bool
+
+            init(_ nav: Nav) { (side, pane, wide) = (nav.sideShown, nav.paneShown, nav.paneWide) }
+        }
+
+        @ObservationIgnored fileprivate var columns: Columns? { didSet { if columns != oldValue { looksAgain() } } }
+
+        fileprivate func middle(_ columns: Columns) -> CGFloat { rested == columns ? width / 2 - lead : 0 }
 
         fileprivate func names(_ wide: CGFloat) { if name != wide { name = wide } }
 
@@ -34,9 +45,10 @@
         fileprivate func looksAgain() {
             resting?.cancel()
             resting = Task { [weak self] in
-                try? await Task.sleep(for: .milliseconds(200))
+                try? await Task.sleep(for: .milliseconds(350))
                 guard !Task.isCancelled, let self, !Edges.shared.moves else { return }
                 if width != wide { width = wide }
+                if rested != columns { rested = columns }
                 guard let page, let bar, page.window != nil, page.window === bar.window else { return }
                 let now = bar.convert(NSPoint.zero, to: nil).x - page.convert(NSPoint.zero, to: nil).x
                 if now >= 0, now < width / 2, abs(now - lead) > 0.25 { lead = now }
@@ -80,11 +92,12 @@
     /// The toolbar begins an item where it likes, so this one reaches from there to the title's end.
     struct PressesTitle: View {
         @Environment(\.pageRoom) private var room
+        @Environment(Nav.self) private var nav
         let title: BarName
         let action: () -> Void
 
         var body: some View {
-            Middle(at: room?.middle ?? 0) {
+            Middle(at: room?.middle(PageRoom.Columns(nav)) ?? 0) {
                 Button(action: action) { Color.clear.frame(width: room?.name ?? 0, height: 40).contentShape(Capsule()) }
                     .buttonStyle(Tells(room: room))
                     .accessibilityLabel(title.said)
@@ -118,7 +131,7 @@
                 } action: {
                     room.takes($0)
                 }
-                .onChange(of: nav.sideShown) { _, _ in room.looksAgain() }
+                .onChange(of: PageRoom.Columns(nav), initial: true) { _, now in room.columns = now }
                 .onChange(of: Edges.shared.moves) { _, _ in room.looksAgain() }
         }
     }
