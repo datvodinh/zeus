@@ -1,8 +1,11 @@
 // Message actions on a wide window: right-click a message for its menu, then react, reply, edit and delete; the button
 // that goes back down; a project's menu. With SHOTS=<dir> it saves pictures.
 import type { Page } from "@playwright/test";
+import { MOVES } from "../../support/pictures.ts";
 import { coordinator } from "../../support/scenarios.ts";
 import { expect, test } from "../../support/stack.ts";
+
+test.use(MOVES);
 
 const shot = async (app: Page, name: string) => {
   if (!process.env.SHOTS) return;

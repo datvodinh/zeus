@@ -1,5 +1,8 @@
 import type { Page } from "@playwright/test";
+import { MOVES } from "../../../support/pictures.ts";
 import { expect, test } from "../../../support/stack.ts";
+
+test.use(MOVES);
 
 /** The color in the middle of the video: the stand-in computer is blue, and green while a button is held. */
 const shown = (page: Page) =>

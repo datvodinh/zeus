@@ -1,5 +1,9 @@
+# Each check is remembered while no file of its `sources` changes (docs/engineering/ci.md, What is remembered).
 [tasks.check]
-run = ["uv sync --frozen", "uv run ruff check .", "uv run ruff format --check .", "uv run pytest"]
+outputs = []
+cache = { enabled = true }
+sources = ["pyproject.toml", "uv.lock", "{src,tests}/**", "../../proto/**", "../../{product.json,.gitignore}", "!**/{__pycache__,.pytest_cache,.ruff_cache}/**"]
+run = ["uv sync --frozen", "uv run ruff check .", "uv run ruff format --check .", "uv run pytest", "uv build"]
 
 [tasks.test]
 description = "Unit and integration tests of the sidecar, on pytest (docs/engineering/testing.md)"

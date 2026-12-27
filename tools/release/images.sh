@@ -5,6 +5,7 @@
 set -eu
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 
+again="$root/tools/release/again.sh"
 say() { echo "images: $*" >&2; }
 die() { echo "images: $*" >&2 && exit 1; }
 
@@ -53,9 +54,9 @@ dockerfile() {
 sign() {
   ref="$1" && set --
   [ -z "${COSIGN_KEY:-}" ] || set -- --key "$COSIGN_KEY"
-  cosign sign --yes "$@" "$ref" >&2
-  syft scan "registry:$ref" -o "spdx-json=$work/sbom.json" >&2
-  cosign attest --yes "$@" --type spdxjson --predicate "$work/sbom.json" "$ref" >&2
+  "$again" cosign sign --yes "$@" "$ref" >&2
+  "$again" syft scan "registry:$ref" -o "spdx-json=$work/sbom.json" >&2
+  "$again" cosign attest --yes "$@" --type spdxjson --predicate "$work/sbom.json" "$ref" >&2
 }
 
 # Several platforms in one push need a builder of the docker-container kind: made once, before the builds share it.

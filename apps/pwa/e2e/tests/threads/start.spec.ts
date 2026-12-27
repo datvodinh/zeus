@@ -1,5 +1,8 @@
+import { MOVES } from "../../support/pictures.ts";
 import { coordinator, worker } from "../../support/scenarios.ts";
 import { expect, test } from "../../support/stack.ts";
+
+test.use(MOVES);
 
 test("a thread opens on your own message and the coordinator's brief; in the chat it is a row with its state", async ({
   app,

@@ -1,8 +1,19 @@
 [tasks.install]
 run = "pnpm install --frozen-lockfile=false"
 
+# Remembered while no file of its `sources` changes (docs/engineering/ci.md, What is remembered). The tests read the
+# scripts of the whole repository, so its sources are wide.
 [tasks.check]
 depends = ["install"]
+outputs = []
+cache = { enabled = true }
+sources = [
+  "**", ".oxlintrc.json", "../apps/pwa/{.oxlintrc.json,biome.json,package.json}", "../{.github,.githooks,changes,deploy,design}/**",
+  "../{compose.yaml,.env.example,.gitignore,product.json,mise.toml,CHANGELOG.md}", "../e2e/compose.yaml",
+  "../{shared,project,broker,proto}/mise.toml", "../{worker,apps}/*/mise.toml", "../apps/pwa/desktop/mise.toml", "../e2e/go/mise.toml",
+  "../{e2e/go,project,shared,broker}/**/*_test.go", "../worker/daemon/**/*_test.go",
+  "../apps/apple/{Project.swift,mac-release.sh}", "../docs/engineering/formal/**", "!**/node_modules/**",
+]
 run = ["pnpm lint", "node --test"]
 
 [tasks.test]

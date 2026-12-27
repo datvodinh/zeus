@@ -1,7 +1,9 @@
 // A chat that fits on the page: what comes, goes or grows moves the others as one page, picture by picture. In 1.30.0
 // every new message, Delete and Undo threw them to their new place at once.
-import { faults, pictures } from "../../support/pictures.ts";
+import { faults, MOVES, pictures } from "../../support/pictures.ts";
 import { expect, test } from "../../support/stack.ts";
+
+test.use(MOVES);
 
 const lines = (count: number) =>
   Array.from({ length: count }, (_, i) => `Line ${i + 1} of the answer: it says what was found.`).join(

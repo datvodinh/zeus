@@ -19,9 +19,9 @@ import (
 // DefaultAdminURL is the Postgres of e2e/compose.yaml.
 //
 //nolint:gosec // the local test stack's password, written in e2e/compose.yaml too
-const DefaultAdminURL = "postgres://app:app-dev@127.0.0.1:54329/app?sslmode=disable"
+const DefaultAdminURL = "postgres://app:app-dev@127.0.0.1:54330/app?sslmode=disable"
 
-const startHint = "docker compose -f e2e/compose.yaml up -d --wait postgres"
+const startHint = "docker compose -f e2e/compose.yaml up -d --wait database"
 
 func adminURL() string {
 	if v := os.Getenv("E2E_DATABASE_URL"); v != "" {
@@ -30,19 +30,26 @@ func adminURL() string {
 	return DefaultAdminURL
 }
 
-// New creates a database with a random name, applies every migration, drops it when the test ends, and returns
+// New creates a database with a random name and every migration applied, drops it when the test ends, and returns
 // its DSN. It fails the test when Postgres cannot be reached.
 func New(t testing.TB) string {
 	t.Helper()
-	dsn := Empty(t)
-	if _, err := db.Up(dsn); err != nil {
-		t.Fatalf("dbtest: migrate: %v", err)
-	}
-	return dsn
+	return create(t, func(ctx context.Context, c *pgx.Conn) (string, error) {
+		name, err := Ready(ctx, c, adminURL(), "records", func(dsn string) error {
+			_, err := db.Up(dsn)
+			return err
+		})
+		return " TEMPLATE " + name, err
+	})
 }
 
 // Empty is New with no migration applied.
 func Empty(t testing.TB) string {
+	t.Helper()
+	return create(t, func(context.Context, *pgx.Conn) (string, error) { return "", nil })
+}
+
+func create(t testing.TB, from func(context.Context, *pgx.Conn) (string, error)) string {
 	t.Helper()
 	admin := adminURL()
 	u, err := url.Parse(admin)
@@ -53,14 +60,18 @@ func Empty(t testing.TB) string {
 	_, _ = rand.Read(b)
 	name := "t_" + hex.EncodeToString(b)
 
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	c, err := pgx.Connect(ctx, admin)
 	if err != nil {
 		t.Fatalf("dbtest: Postgres is not reachable at %s (%v). Start it with: %s", u.Host, err, startHint)
 	}
 	defer func() { _ = c.Close(context.Background()) }()
-	if _, err := c.Exec(ctx, "CREATE DATABASE "+name); err != nil {
+	template, err := from(ctx, c)
+	if err != nil {
+		t.Fatalf("dbtest: migrate: %v", err)
+	}
+	if _, err := c.Exec(ctx, "CREATE DATABASE "+name+template); err != nil {
 		t.Fatalf("dbtest: create database: %v", err)
 	}
 	t.Cleanup(func() { drop(admin, name) })

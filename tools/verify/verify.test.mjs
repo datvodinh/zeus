@@ -1,56 +1,56 @@
 import assert from "node:assert/strict";
-import { chmodSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { test } from "node:test";
 import { repo, tempDir } from "../testkit/fixture.mjs";
-import { parseArgs, pushed, stepsOf } from "./verify.mjs";
+import { MISE } from "../testkit/mise.mjs";
+import { parseArgs, pushed } from "./verify.mjs";
 
-const RULES = /^(node tools\/|tools\/lint\/)/;
 const ZERO = "0".repeat(40);
 const refs = (sha) => `refs/heads/a ${sha} refs/heads/a ${ZERO}\n`;
 
-// A repository with a main to compare with, and a `mise` that writes down each command, failing those that hold $BREAK.
+// A repository with a main to compare with, and that `mise`.
 function seeded() {
   const r = repo({ "README.md": "# repo\n" });
   r.commit("first");
   r.git("update-ref", "refs/remotes/origin/main", "HEAD");
   const bin = tempDir();
   const ran = join(bin, "ran");
-  const stub = `#!/bin/sh\nshift 4\necho "$1" >> ${ran}\neval "$DURING"\n[ -z "$BREAK" ] || case "$1" in *"$BREAK"*) echo broken; exit 1 ;; esac\n`;
-  r.run("sh", ["-c", `cat > ${join(bin, "mise")} <<'EOF'\n${stub}EOF`]);
-  chmodSync(join(bin, "mise"), 0o755);
-  const env = { PATH: `${bin}${delimiter}${process.env.PATH}`, XDG_CACHE_HOME: bin, E2E: "" };
+  writeFileSync(join(bin, "mise"), MISE, { mode: 0o755 });
+  const env = {
+    PATH: `${bin}${delimiter}${process.env.PATH}`,
+    XDG_CACHE_HOME: bin,
+    E2E: "",
+    RAN: ran,
+    E2E_DATABASE_URL: "postgres://none",
+  };
   return Object.assign(r, {
-    // The commands one run of verify started, and how it ended.
+    // The tasks one run of verify started, and how it ended.
     verify: (args = [], more = {}, input = "") => {
-      r.run("sh", ["-c", `: > ${ran}`]);
+      writeFileSync(ran, "");
       const line = `printf '%s' "$REFS" | "$NODE" "$VERIFY" "$@"`;
       const file = new URL("verify.mjs", import.meta.url).pathname;
       const out = r.run("sh", ["-c", line, "sh", ...args], {
         env: { ...env, REFS: input, NODE: process.execPath, VERIFY: file, ...more },
       });
-      return {
-        ...out,
-        ran: r
-          .run("cat", [ran])
-          .stdout.split("\n")
-          .filter((l) => l && !RULES.test(l)),
-      };
+      const lines = readFileSync(ran, "utf8").split("\n").filter(Boolean);
+      return { ...out, ran: lines.filter((l) => !l.startsWith("rule ")) };
     },
     head: () => r.git("rev-parse", "HEAD").trim(),
   });
 }
 
-const SIDECAR = "mise run //worker/sandbox:check && cd worker/sandbox && uv build";
-const CORE = ["mise run e2e:go", "tools/verify/sandbox.sh", "mise run e2e:web"];
+const SIDECAR = "//worker/sandbox:check";
+const GO_SUITE = ["//e2e/go:group:*", "//e2e/go:sandbox"];
+const PROGRAMS = [...GO_SUITE, "//apps/pwa:e2e:*"];
 
-test("the lanes a change touches run once, and again only when a file that feeds them changed", () => {
+test("a change runs the tasks of the lanes it touches", () => {
   const r = seeded();
   r.write({ "worker/sandbox/a.py": "x\n" });
   r.commit();
-  assert.deepEqual(r.verify().ran, [SIDECAR, ...CORE]);
-  assert.deepEqual(r.verify().ran, []);
+  assert.deepEqual(r.verify().ran, [SIDECAR, ...PROGRAMS]);
 
+  r.git("update-ref", "refs/remotes/origin/main", "HEAD");
   r.write({ "docs/a.md": "x\n", "apps/apple/a.swift": "x\n" });
   r.commit();
   const other = r.verify();
@@ -59,52 +59,48 @@ test("the lanes a change touches run once, and again only when a file that feeds
 
   r.write({ "e2e/go/inbox/a_test.go": "x\n" });
   r.commit();
-  assert.deepEqual(r.verify().ran, CORE.slice(0, 2));
+  assert.deepEqual(r.verify().ran, GO_SUITE);
 });
 
-test("what failed is not remembered, and the end-to-end suites wait until the rest passes", () => {
+test("the end-to-end suites wait until the rest passes", () => {
   const r = seeded();
   r.write({ "worker/sandbox/a.py": "x\n" });
   r.commit();
-  const out = r.verify([], { BREAK: "sandbox:check" });
+  const out = r.verify([], { BREAK: SIDECAR });
   assert.equal(out.code, 1);
   assert.deepEqual(out.ran, [SIDECAR]);
-  assert.match(out.stderr, /broken[\s\S]*failed: python, e2e-go, e2e-web/);
-
-  assert.equal(r.verify([], { BREAK: "e2e:web" }).code, 1);
-  assert.deepEqual(r.verify().ran, ["mise run e2e:web"]);
+  assert.match(out.stderr, /sandbox:check FAILED\n--- FAIL: TestBroken[\s\S]*end-to-end\]: not run/);
 });
 
-test("a change that breaks a quick rule runs nothing else, also when its tests passed before", () => {
+test("a group that failed runs once more by itself, and what passed only then is named", () => {
+  const r = seeded();
+  r.write({ "worker/sandbox/a.py": "x\n" });
+  r.commit();
+  const web = "//apps/pwa:e2e:*";
+  const stalled = r.verify([], { ONCE: web });
+  assert.equal(stalled.code, 0, stalled.out);
+  assert.deepEqual(stalled.ran, [SIDECAR, ...PROGRAMS, web]);
+  assert.match(stalled.stdout, /Passed on the second try: .*TestBroken/);
+
+  assert.equal(r.verify([], { BREAK: web }).code, 1);
+});
+
+test("a change that breaks a quick rule runs nothing else", () => {
   const r = seeded();
   r.write({ "worker/sandbox/a.py": "x\n" });
   r.commit();
   const out = r.verify([], { BREAK: "lint.sh" });
   assert.equal(out.code, 1);
   assert.deepEqual(out.ran, []);
-  assert.equal(r.verify().code, 0);
-  assert.equal(r.verify([], { BREAK: "lint.sh" }).code, 1);
 });
 
-test("a change that is not committed is tested and not remembered", () => {
-  const r = seeded();
-  r.write({ "worker/sandbox/a.py": "x\n" });
-  assert.equal(r.verify().ran.length, 4);
-  assert.equal(r.verify().ran.length, 4);
-
-  r.commit();
-  const during = `touch worker/sandbox/late.py`;
-  assert.match(r.verify([], { DURING: during }).stdout, /python\]: not remembered/);
-});
-
-test("E2E=0 leaves the end-to-end suites out and does not count them as passed", () => {
+test("E2E=0 leaves the end-to-end suites out", () => {
   const r = seeded();
   r.write({ "worker/sandbox/a.py": "x\n" });
   r.commit();
   const out = r.verify([], { E2E: "0" });
   assert.deepEqual(out.ran, [SIDECAR]);
   assert.match(out.stdout, /E2E=0 leaves out e2e-go, e2e-web/);
-  assert.deepEqual(r.verify().ran, CORE);
 });
 
 test("a push is tested as it is committed: loose files of its lanes and another branch's commit stop it", () => {
@@ -123,8 +119,21 @@ test("a push is tested as it is committed: loose files of its lanes and another 
   assert.match(r.verify(["--push"], {}, refs(first)).stderr, /check out/);
 
   r.write({ "notes.txt": "x\n" });
-  assert.equal(r.verify(["--push"], {}, refs(r.head())).code, 0);
-  assert.deepEqual(r.verify(["--push"], {}, refs(r.head())).ran, []);
+  const last = refs(r.head());
+  assert.equal(r.verify(["--push"], { E2E: "0" }, last).code, 0);
+  assert.deepEqual(r.verify(["--push"], {}, last).ran, [SIDECAR, ...PROGRAMS]);
+  r.write({ "worker/sandbox/next.py": "x\n" });
+  const passed = r.verify(["--push"], {}, last);
+  assert.deepEqual([passed.code, passed.ran], [0, []]);
+});
+
+test("a commit counts as passed only when the folder held it from the start to the end", () => {
+  const r = seeded();
+  r.write({ "worker/sandbox/a.py": "x\n" });
+  r.commit();
+  const during = `echo y > ${r.dir}/worker/sandbox/a.py`;
+  assert.equal(r.verify([], { DURING: during }).code, 0);
+  assert.match(r.verify(["--push"], {}, refs(r.head())).stderr, /worker\/sandbox\/a\.py/);
 });
 
 test("a branch that shares nothing with main has nothing to test", () => {
@@ -137,25 +146,19 @@ test("a branch that shares nothing with main has nothing to test", () => {
   assert.deepEqual(out.ran, []);
 });
 
-test("--list runs nothing, and a lane by name runs whatever changed", () => {
+test("--list runs nothing and says what passed before, and a lane by name runs whatever changed", () => {
   const r = seeded();
   r.write({ "worker/sandbox/a.py": "x\n" });
   r.commit();
-  const out = r.verify(["--list"]);
+  const kept = join(tempDir(), "mise/task-artifacts/v2");
+  mkdirSync(kept, { recursive: true });
+  writeFileSync(join(kept, "known.json"), "{}");
+  const out = r.verify(["--list"], { KNOWN: SIDECAR, XDG_CACHE_HOME: join(kept, "../../..") });
   assert.deepEqual(out.ran, []);
-  assert.match(out.stdout, /to run: python, e2e-go, e2e-web/);
-  assert.deepEqual(r.verify(["formal"]).ran, ["mise run formal"]);
+  assert.match(out.stdout, /python, e2e-go, e2e-web: 1 passed before/);
+  assert.match(out.stdout, /to run: \/\/e2e\/go:group/);
+  assert.deepEqual(r.verify(["formal"]).ran, ["//:formal"]);
   assert.throws(() => parseArgs(["e2e"]), /not a lane/);
-});
-
-test("a contract change runs both end-to-end suites at once, under the OpenAPI check", () => {
-  const steps = new Map(stepsOf(["e2e-web", "e2e-go"], ["proto", "e2e-go", "e2e-web"]));
-  assert.deepEqual(
-    steps.get("e2e-go").map(([, command]) => command),
-    ["mise run e2e:openapi", "tools/verify/sandbox.sh"],
-  );
-  assert.deepEqual(steps.get("e2e-web"), []);
-  assert.equal(new Map(stepsOf(["e2e-web"], ["proto", "e2e-go", "e2e-web"])).get("e2e-web").length, 1);
 });
 
 test("a push of a tag or of a deleted branch carries no commit to test", () => {

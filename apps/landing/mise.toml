@@ -1,8 +1,12 @@
 [tasks.install]
 run = "pnpm install --frozen-lockfile=false"
 
+# Remembered while no file of its `sources` changes (docs/engineering/ci.md, What is remembered).
 [tasks.check]
 depends = ["install"]
+outputs = []
+cache = { enabled = true }
+sources = ["**", ".oxlintrc.json", "../pwa/{.oxlintrc.json,biome.json,package.json,tsconfig.base.json}", "../../{product.json,.gitignore}", "!{node_modules,dist,.wrangler,.vite}/**", "!**/*.{md,tsbuildinfo}"]
 run = ["pnpm lint", "pnpm typecheck"]
 
 [tasks.dev]

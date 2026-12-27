@@ -14,7 +14,7 @@ tests live beside the code they test (`docs/engineering/testing.md`).
   (`go/threads`, `go/chat`, `go/inbox`, …) on the shared `go/stack`, with helpers several features use in `go/kit`.
   Every broker the tests start checks its plain HTTP, and its clients', against `proto/openapi`, and a violation
   fails the test (`docs/engineering/openapi.md`); `mise run e2e:openapi` also checks that the suite drives every
-  operation. Run `mise run e2e:go`, or one feature with `cd go && go test -count=1 ./inbox`. `go/perf` holds the speed tests
+  operation. Run `mise run e2e:go`, which skips the groups that passed for these files, or one feature with `cd go && go test -count=1 ./inbox`. `go/perf` holds the speed tests
   (`mise run perf`, skipped without `PERF=1`; `docs/engineering/performance.md`), and `go/real` drives the agents' own
   programs, signed in as you are (`mise run e2e:real`, skipped without `REAL`; `docs/engineering/testing.md`).
 - `apps/pwa/e2e` (package `e2e-web`, outside this folder): Playwright against the built web app on real brokers (started by `go/webstack` TestWebStack), at Mac width
@@ -37,13 +37,13 @@ tests live beside the code they test (`docs/engineering/testing.md`).
 `mise run verify` runs `go/` and the web suite before a push that needs them, on the computer the change is made on
 (`docs/engineering/ci.md`).
 
-Postgres comes from `e2e/compose.yaml`, started by the tests themselves; each test creates and drops its own database.
+Postgres comes from `e2e/compose.yaml` (`database`, kept in memory), started by the tests themselves; each test creates and drops its own database.
 The tests of the vault's keys in OpenBao (`go/logins/openbao_test.go`) and of blobs in a bucket (`go/files/bucket_test.go`)
 start OpenBao and SeaweedFS from the same file (`go/kit/devstack.go`); a bucket is made for one test and removed after it.
 Every broker keeps its keys in that OpenBao; on a computer without Docker (the Mac runner) the stack uses the one
 already answering on 127.0.0.1:8210.
 Set `E2E_LOGS=1` to print every process log. A web test that fails keeps its broker's logs as `stack-logs.txt` in its
-`test-results` folder. A broker that did not start for a web test says why, with its log, once the web suite ends.
+`test-results/<part>` folder (the suite runs in four parts). A broker that did not start for a web test says why, with its log, once the web suite ends.
 
 Scheduled scripts run in a bubblewrap sandbox, and agents in a network namespace whose only way out is the egress
 proxy, where the computer can make one. Where unprivileged user namespaces are blocked (Ubuntu's default AppArmor
