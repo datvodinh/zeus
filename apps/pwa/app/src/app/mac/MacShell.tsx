@@ -1,5 +1,5 @@
 import { Badge, cx, Icon, IconButton } from "@app/ui";
-import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import { GettingStarted } from "../../features/getting-started/index.ts";
 import { useInboxCount } from "../../features/inbox/index.ts";
 import { PlaceContext } from "../../hooks/page/usePlace.ts";
@@ -52,7 +52,6 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
   const [sideW, setSideW] = useState(sideWidth);
   const [hidden, setHidden] = useState(sideHidden);
   const [dragging, setDragging] = useState<"pane" | "side">();
-  const root = useRef<HTMLDivElement>(null);
   const winW = useWindowWidth();
   const count = useInboxCount();
   const fallback = projects.find((p) => p.id === lastProject())?.id ?? projects[0]?.id;
@@ -96,29 +95,18 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
   const side = tucked ? (slid ? "over" : "tucked") : hidden ? "hidden" : undefined;
   const main: ReactNode =
     r.main ?? (projects.length === 0 ? <FirstRun onNewProject={onNewProject} start={start} /> : null);
-  /** A step of an edge only moves the columns. A render of the window would go through both of its pages each time. */
-  const lay = (sideTo: number, paneTo: number) => {
-    const style = root.current?.style;
-    style?.setProperty("--side-w", `${sideTo}px`);
-    style?.setProperty("--pane-w", `${clampPane(paneTo, winW, tucked || hidden ? 0 : sideTo)}px`);
-  };
   const resize = (w: number, done: boolean) => {
     setDragging(done ? undefined : "pane");
-    lay(sideW, w);
-    if (!done) return;
     setPaneW((was) => ({ ...was, [wide ? "wide" : "base"]: fit(w) }));
-    setPaneWidth(fit(w), wide);
+    if (done) setPaneWidth(fit(w), wide);
   };
   const resizeSide = (w: number, done: boolean) => {
     setDragging(done ? undefined : "side");
-    lay(clampSide(w), wide ? paneW.wide : paneW.base);
-    if (!done) return;
     setSideW(clampSide(w));
-    setSideWidth(w);
+    if (done) setSideWidth(w);
   };
   return (
     <div
-      ref={root}
       className="window"
       data-pane={r.pane ? "open" : undefined}
       data-moving={moving}

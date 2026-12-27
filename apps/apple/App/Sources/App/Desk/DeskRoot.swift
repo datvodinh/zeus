@@ -25,9 +25,9 @@ struct DeskRoot: View {
             .modifier(LoadsSchedules())
     }
 
-    private var columns: some View {
+    @ViewBuilder private var columns: some View {
         #if os(macOS)
-            MacColumns(width: width).steady()
+            if without("root") { MacColumns(width: width) } else { MacColumns(width: width).steady() }
         #else
             PadColumns(width: width)
         #endif

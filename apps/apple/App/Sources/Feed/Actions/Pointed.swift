@@ -100,6 +100,7 @@ struct Selects: ViewModifier {
     @Environment(\.selects) private var said
 
     func body(content: Content) -> some View {
+        let _ = noted(said ?? true ? "words-on" : "words-off")
         if said ?? true { content.textSelection(.enabled) } else { content }
     }
 }

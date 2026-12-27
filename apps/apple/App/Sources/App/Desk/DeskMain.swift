@@ -12,6 +12,7 @@ struct DeskMain: View {
     #endif
 
     var body: some View {
+        let _ = noted("main")
         let way = way.turned(to: at)
         ZStack {
             page(from: way.sign * 10).modifier(ComesAsOne()).zIndex(-Double(way.turns)).id(key).transition(Takeover(from: way.sign * 10, covers: true))
