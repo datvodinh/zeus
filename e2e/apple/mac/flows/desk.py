@@ -104,10 +104,15 @@ def failed(app):
 
 
 def files(app):
+    """A project keeps the list it has open, whichever another one shows meanwhile."""
     overview(app)
     app.click("overview-files")
     app.see("files-root")
     app.shot("files", 2)
+    app.click("project-row", "Docs site")
+    app.until("the other project's list", 10, lambda: not app.matches("files-root"))
+    app.click("project-row", "Billing web")
+    app.see("files-root", 5)
 
 
 def outputs(app):
