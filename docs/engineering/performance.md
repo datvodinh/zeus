@@ -275,7 +275,9 @@ What had cost the time to a chat:
 
 - **All of it was built again.** The last nine chats stay as they were, each in a view of its own that leaves the window
   (`KeptPages`), and so do the last nine threads in the pane. It takes memory, which was the choice: speed first.
-- **What a page reads** was thrown away when anything changed anywhere, also what had not changed (`Reads`).
+- **What a page reads** was thrown away when anything changed anywhere, also what had not changed (`Reads`). It stays now
+  until a stream that tells of it has changed. `ViewKey.isOld` names those streams for each view, and one that is missing
+  there leaves a page as it was.
 - **What stands around a thread in the pane** was made anew on each switch, its bar above all, and the page was laid out
   twice: 80 ms. It is one view for the threads of all projects now (`PanePages`).
 - **What a thread says in one line** was worked out from all of its last message, for every thread of the project at each
