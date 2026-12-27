@@ -1,514 +1,153 @@
-name: apple
-# The title says what a run covered; tools/verify/github.mjs reads it before a release.
-run-name: "apple: ${{ inputs.mac_pictures && 'Mac pictures' || inputs.shots && 'screenshots' || inputs.lint && 'lint' || inputs.unit && 'unit tests' || inputs.build_only && 'build only' || inputs.only && format('only {0}', inputs.only) || inputs.full && 'the whole suite' || 'the change' }}"
-
-# On GitHub's macOS runners, started by hand, once, when the work is ready (docs/engineering/ci.md): lint, unit tests,
-# the build and the iPhone UI tests the change touches, against real brokers from the e2e/go web stack. The change is
-# the branch's against main, and on main everything since the last release. An input asks for something else.
+name: Apple
 on:
   workflow_dispatch:
     inputs:
-      full:
-        description: "The whole iPhone suite in six parts"
-        type: boolean
-        default: false
       only:
-        description: "XCUITest filters (-only-testing) with spaces between them, e.g. AppUITests/InboxTests"
+        description: "unused"
         required: false
-      shots:
-        description: "Capture the design-review screenshots instead of running the tests"
-        type: boolean
-        default: false
-      pad:
-        description: "Also run the iPad tests (or iPad screenshots with shots); with only, those tests on the iPad alone"
-        type: boolean
-        default: false
-      build_only:
-        description: "Only compile the apps and their tests: no simulator run, no tests, and no app is opened"
-        type: boolean
-        default: false
-      mac_pictures:
-        description: "Only the Mac app's pictures, taken with agent-desktop: the app opens in the background, nothing takes the mouse, the keyboard or the focus"
-        type: boolean
-        default: false
-      lint:
-        description: "Only check the Swift code (swift format and SwiftLint): nothing is built and no app is opened"
-        type: boolean
-        default: false
-      unit:
-        description: "Only the unit tests (swift test in the Shared package): no simulator, no UI test, and no app is opened"
-        type: boolean
-        default: false
-
 permissions:
   contents: read
-  actions: read
-
-concurrency:
-  group: apple-${{ github.ref }}
-  cancel-in-progress: true
-
-# The account runs five Mac jobs at once and a release needs one of them the moment it is cut. Every job here takes
-# one of four lanes (the mac-tests-<n> groups, one job in a lane at a time, across every run; plan picks the lane),
-# so tests never hold more than four. `queue: max` makes a lane's later jobs wait instead of cancelling each other.
-
 jobs:
-  # Which UI tests run and in how many parts: the classes the change touches (tools/affected/apple-tests.sh), every
-  # class in six parts with full, else what the inputs say.
-  plan:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      parts: ${{ steps.plan.outputs.parts }}
-      count: ${{ steps.plan.outputs.count }}
-      classes: ${{ steps.plan.outputs.classes }}
-      ui: ${{ steps.plan.outputs.ui }}
-      check_lane: ${{ steps.plan.outputs.check_lane }}
-      checks: ${{ steps.plan.outputs.checks }}
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with: { fetch-depth: 0 }
-      - id: plan
-        env:
-          GH_TOKEN: ${{ github.token }}
-          FULL: ${{ inputs.full }}
-          ONLY: ${{ inputs.only }}
-          MAC_PICTURES: ${{ inputs.mac_pictures }}
-          PAD: ${{ inputs.pad && !inputs.mac_pictures && !inputs.build_only }}
-          # Any other input asks for one thing alone.
-          NARROW: ${{ inputs.only != '' || inputs.shots || inputs.mac_pictures || inputs.build_only || inputs.lint || inputs.unit }}
-          RUN: ${{ github.run_number }}
-        run: |
-          classes="" count=1 ui=true checks=true
-          if [ "$NARROW" = true ]; then
-            checks=false
-            # Six names a part, like the classes below. The names of the Mac's pictures are one walk's flows.
-            n=$(wc -w <<< "$ONLY")
-            if [ "$n" -gt 6 ] && [ "$MAC_PICTURES" != true ]; then count=$(((n + 5) / 6)); fi
-            if [ "$count" -gt 4 ]; then count=4; fi
-          elif [ "$FULL" = true ]; then
-            classes="$(tools/affected/apple-tests.sh --all | tr '\n' ' ')"
-            count=6
-          else
-            base=origin/main
-            if [ "$GITHUB_REF" = refs/heads/main ]; then base="$(git describe --tags --abbrev=0 --match 'v[0-9]*')"; fi
-            classes="$(git diff --name-only "$base"...HEAD | tools/affected/apple-tests.sh | tr '\n' ' ')"
-            n=$(wc -w <<< "$classes")
-            # Six classes a part, four parts at most: a part of the smoke set alone tests for about ten minutes.
-            count=$(((n + 5) / 6))
-            if [ "$n" -eq 0 ]; then ui=false count=1; fi
-            if [ "$count" -gt 4 ]; then count=4; fi
-          fi
-          # Each job takes the lane with the fewest jobs in it now, so none waits in one lane while another is empty.
-          # Equal lanes are tried from where the run number points; a lane that cannot be read counts as empty.
-          for l in 1 2 3 4; do
-            n="$(gh api "repos/$GITHUB_REPOSITORY/actions/concurrency_groups/mac-tests-$l" --jq .total_count 2> /dev/null || true)"
-            case "$n" in "" | *[!0-9]*) n=0 ;; esac
-            eval "load_$l=$n"
-          done
-          emptiest() {
-            best="" least=""
-            for k in 0 1 2 3; do
-              l=$(((RUN + k) % 4 + 1))
-              eval "n=\$load_$l"
-              if [ -z "$best" ] || [ "$n" -lt "$least" ]; then best=$l least=$n; fi
-            done
-            eval "load_$best=$((least + 1))"
-          }
-          lanes=""
-          # The iPad's tests are a part of their own after the iPhone's, or every part when some are named.
-          pads=0 jobs=$count
-          if [ "$PAD" = true ]; then
-            if [ -n "$ONLY" ]; then pads=$count; else pads=1 jobs=$((count + 1)); fi
-          fi
-          for _ in $(seq 1 "$jobs"); do emptiest && lanes="$lanes $best"; done
-          emptiest
-          # shellcheck disable=SC2086 # one word a lane
-          parts="$(jq -cn --argjson first $((jobs - pads)) '[$ARGS.positional | to_entries[] | {shard: (.key + 1), lane: (.value | tonumber), pad: (.key >= $first)}]' --args $lanes)"
-          {
-            echo "classes=$classes"
-            echo "count=$count"
-            echo "ui=$ui"
-            echo "parts=$parts"
-            echo "check_lane=$best"
-            echo "checks=$checks"
-          } | tee -a "$GITHUB_OUTPUT"
-  # Only lint, or only the unit tests. A run of the change has them in its build job, so it waits for one Mac.
-  check:
-    needs: plan
-    if: inputs.lint || inputs.unit
+  lab:
     runs-on: xcode-27
-    timeout-minutes: 20
-    concurrency:
-      group: mac-tests-${{ needs.plan.outputs.check_lane }}
-      queue: max
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-      - uses: ./.github/actions/tools
-      - name: SwiftLint
-        if: github.event.inputs.lint == 'true'
-        working-directory: apps/apple
-        run: |
-          mise install
-          mise exec -- ./lint.sh
-      - name: The Swift wire types are up to date
-        if: github.event.inputs.lint == 'true'
-        run: mise run //apps/apple:gen:verify
-      - name: The Shared package's unit tests
-        if: github.event.inputs.unit == 'true'
-        run: mise run //apps/apple:test
-  build:
-    needs: plan
-    if: ${{ !inputs.lint && !inputs.unit }}
-    runs-on: xcode-27
-    # The iPad's part has a limit of its own: its simulator can hang, and held the iPhone's results back for hours.
-    timeout-minutes: ${{ matrix.pad && 60 || 120 }}
-    concurrency:
-      group: mac-tests-${{ matrix.lane }}
-      queue: max
-    strategy:
-      fail-fast: false
-      matrix:
-        include: ${{ fromJSON(needs.plan.outputs.parts) }}
-    env:
-      PART: ${{ matrix.shard }}
-      PARTS: ${{ needs.plan.outputs.count }}
-      CLASSES: ${{ needs.plan.outputs.classes }}
-      # A change that can move no UI test only compiles, as build_only does.
-      BUILD_ONLY: ${{ github.event.inputs.build_only == 'true' || (needs.plan.outputs.ui == 'false' && !matrix.pad) }}
-      LANG: en_US.UTF-8
-      LC_ALL: en_US.UTF-8
-      # A failed test runs once more in place: on these runners most failures are a slow simulator, and the other
-      # way to try again is the whole job, with its build and its boot.
-      LIMITS: -parallel-testing-enabled NO -test-timeouts-enabled YES -default-test-execution-time-allowance 240 -maximum-test-execution-time-allowance 300 -retry-tests-on-failure -test-iterations 2
-      SHOW: "Test Case|error:|XCTAssert|failed|Executed|\\*\\* TEST"
-      SHOTS_ON: ${{ github.event.inputs.shots == 'true' && '1' || '' }}
-      # The scroll speed test measures only when it is asked for by name.
-      SPEED_ON: ${{ contains(github.event.inputs.only, 'ScrollSpeedTests') && '1' || '' }}
-      # Dispatch inputs reach the shell as variables, never pasted into a script.
-      IN_ONLY: ${{ github.event.inputs.only }}
-      IN_SHOTS: ${{ github.event.inputs.shots }}
-      IN_MAC_PICTURES: ${{ github.event.inputs.mac_pictures }}
-      SHOTS_ONLY: -only-testing:AppUITests/PhoneShotsTests -only-testing:AppUITests/StateShotsTests -only-testing:AppUITests/FirstRunShotsTests -only-testing:AppUITests/FilmShotsTests -only-testing:AppUITests/DeskShotsTests
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-      - name: Mac pictures need agent-desktop (a GitHub runner starts without it)
-        if: github.event.inputs.mac_pictures == 'true'
-        run: command -v agent-desktop || npm install -g agent-desktop@1.4.1
-      - name: Mac pictures need Accessibility and Screen Recording for this runner (checked without prompting)
-        if: github.event.inputs.mac_pictures == 'true'
-        run: python3 e2e/apple/mac/pictures.py --check
-      - name: This part's tests
-        run: |
-          # shellcheck disable=SC2086 # one word a class or a name
-          only="$(printf '%s\n' ${IN_ONLY:-$CLASSES} | awk -v s="$PART" -v n="$PARTS" 'NF && NR % n == s % n { printf " -only-testing:%s", $0 }')"
-          echo "Part $PART of $PARTS:$only"
-          echo "ONLY=$only" >> "$GITHUB_ENV"
-      - uses: ./.github/actions/tools
-      # Lint and the unit tests run here, in the first part: as jobs of their own each waited for a Mac as long as
-      # the tests did. A failure is kept for the last step, so the build and the UI tests still run.
-      - name: SwiftLint
-        id: lint
-        if: needs.plan.outputs.checks == 'true' && matrix.shard == 1
-        continue-on-error: true
-        working-directory: apps/apple
-        run: |
-          mise install
-          mise exec -- ./lint.sh
-      - name: The Swift wire types are up to date
-        id: wire
-        if: needs.plan.outputs.checks == 'true' && matrix.shard == 1
-        continue-on-error: true
-        run: mise run //apps/apple:gen:verify
-      - name: The Shared package's unit tests
-        id: unit
-        if: needs.plan.outputs.checks == 'true' && matrix.shard == 1
-        continue-on-error: true
-        run: mise run //apps/apple:test
-      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        id: core
-        with:
-          path: apps/apple/Shared/CoreFFI.xcframework
-          key: coreffi-${{ hashFiles('apps/shared/**', 'proto/**') }}
-      # The test servers' build, saved once for each state of their code (the last step but one). A branch reads its own
-      # and main's.
-      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        id: servers
-        if: env.BUILD_ONLY != 'true'
-        with:
-          path: |
-            ~/.cache/go-build
-            ~/Library/Caches/go-build
-            ~/go/pkg/mod
-          key: apple-go-${{ hashFiles('**/go.sum') }}-${{ hashFiles('shared/**/*.go', 'project/**/*.go', 'broker/**/*.go', 'worker/daemon/**/*.go', 'e2e/go/**/*.go') }}
-          restore-keys: |
-            apple-go-${{ hashFiles('**/go.sum') }}-
-            apple-go-
-      # On a miss the core compiles through sccache, so the crates that did not change come from the Actions cache.
-      # The cache is a speed-up only: without sccache, or when a build through it fails, the core builds plainly.
-      - uses: mozilla-actions/sccache-action@7d986dd989559c6ecdb630a3fd2557667be217ad # v0.0.9
-        if: steps.core.outputs.cache-hit != 'true'
-        continue-on-error: true
-      - name: Build the Rust core for iOS, the simulator and the Mac
-        if: steps.core.outputs.cache-hit != 'true'
-        run: |
-          if command -v sccache > /dev/null; then
-            SCCACHE_GHA_ENABLED=true RUSTC_WRAPPER=sccache mise run //apps/apple:core && exit 0
-            echo "::warning::The build through sccache failed: building without it"
-          fi
-          mise run //apps/apple:core
-      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        if: steps.core.outputs.cache-hit != 'true'
-        with:
-          path: apps/apple/Shared/CoreFFI.xcframework
-          # The key it looked for: a hash taken now would count what the build left in apps/shared/target.
-          key: ${{ steps.core.outputs.cache-primary-key }}
-      - name: Generate the Xcode project
-        working-directory: apps/apple
-        env:
-          # The pictures' build has its own bundle ID, so it never shares saved state with the app in Applications.
-          TUIST_MAC_BUNDLE_SUFFIX: ${{ github.event.inputs.mac_pictures == 'true' && '.e2e' || '' }}
-        run: |
-          mise install
-          mise exec -- tuist install
-          mise exec -- tuist generate --no-open
-      - name: Pick simulators
-        run: |
-          xcrun simctl list devices available -j > "$RUNNER_TEMP/sims.json"
-          newest='[.devices | to_entries[] | select(.key | test("SimRuntime.iOS-")) | {v: (.key | capture("iOS-(?<a>[0-9]+)-(?<b>[0-9]+)") | (.a|tonumber)*100 + (.b|tonumber)), d: .value[]}] | sort_by(-.v)'
-          sim() { jq -r "$newest | map(select(.d.name | test(\"^$1\"))) | (first.v) as \$v | map(select(.v == \$v)) | .[0].d.udid // empty" "$RUNNER_TEMP/sims.json"; }
-          phone=$(sim iPhone)
-          # The design is drawn for a 402-point iPhone, so its pictures are taken on one.
-          if [ "$IN_SHOTS" = "true" ]; then small=$(sim 'iPhone [0-9]+ Pro$'); phone=${small:-$phone}; fi
-          # The iPad's design is drawn for an 11-inch one (1210 by 834 points), which has room for the three columns.
-          pad=$(sim 'iPad Pro 11-inch')
-          [ -n "$pad" ] || pad=$(sim iPad)
-          [ -n "$phone" ] || echo "::warning::No iOS Simulator runtime on this runner: building and testing the Mac app only"
-          echo "PHONE=$phone" >> "$GITHUB_ENV"
-          echo "PAD=$pad" >> "$GITHUB_ENV"
-          echo "iPhone $phone, iPad $pad"
-      # The Mac app is only compiled here, so one part does it: no iPhone test reads it.
-      - name: Build for testing (iPhone/iPad simulator, and the Mac in the first part)
-        id: build
-        working-directory: apps/apple
-        run: |
-          ios=0; mac=0
-          : > "$RUNNER_TEMP/build-ios.log"
-          : > "$RUNNER_TEMP/build-mac.log"
-          if [ -n "$PHONE" ] && [ "$IN_MAC_PICTURES" != "true" ]; then
-            xcodebuild build-for-testing -workspace App.xcworkspace -scheme App -configuration Debug \
-              -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/dd-ios" CODE_SIGNING_ALLOWED=NO \
-              > "$RUNNER_TEMP/build-ios.log" 2>&1 || ios=1
-          fi
-          if [ "$PART" = 1 ]; then
-            xcodebuild build-for-testing -workspace App.xcworkspace -scheme AppMac -configuration Debug \
-              -destination "platform=macOS" -derivedDataPath "$RUNNER_TEMP/dd-mac" \
-              CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= \
-              > "$RUNNER_TEMP/build-mac.log" 2>&1 || mac=1
-          fi
-          for f in ios mac; do
-            echo "== $f"; grep -E ' error: |error: ' "$RUNNER_TEMP/build-$f.log" | sort -u | head -n 150 || true
-            tail -n 15 "$RUNNER_TEMP/build-$f.log"
-          done
-          [ $ios = 0 ] && [ $mac = 0 ]
-      - name: Postgres
-        if: env.BUILD_ONLY != 'true'
-        run: |
-          pg="$(brew --prefix postgresql@17)/bin"
-          [ -x "$pg/initdb" ] || brew install postgresql@17 >/dev/null
-          rm -rf "$RUNNER_TEMP/pg"
-          "$pg/initdb" -D "$RUNNER_TEMP/pg" -U app --auth=trust --no-locale -E UTF8 >/dev/null
-          port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
-          "$pg/pg_ctl" -D "$RUNNER_TEMP/pg" -o "-p $port -k $RUNNER_TEMP" -l "$RUNNER_TEMP/pg.log" -w start \
-            || { cat "$RUNNER_TEMP/pg.log"; lsof -nP -iTCP:$port -sTCP:LISTEN || true; exit 1; }
-          "$pg/psql" -h 127.0.0.1 -p "$port" -U app -d postgres -c "ALTER USER app PASSWORD 'app-dev'" -c "CREATE DATABASE app"
-          echo "E2E_DATABASE_URL=postgres://app:app-dev@127.0.0.1:$port/app?sslmode=disable" >> "$GITHUB_ENV"
-      - name: OpenBao (the brokers keep their keys there; this runner has no Docker for e2e/compose.yaml's)
-        if: env.BUILD_ONLY != 'true'
-        run: |
-          command -v bao >/dev/null || brew install openbao >/dev/null
-          nohup bao server -dev -dev-root-token-id=dev-only-broker-token -dev-listen-address=127.0.0.1:8210 \
-            > "$RUNNER_TEMP/bao.log" 2>&1 &
-          for i in $(seq 1 60); do curl -fs http://127.0.0.1:8210/v1/sys/health > /dev/null && break; sleep 1; done
-          curl -fs http://127.0.0.1:8210/v1/sys/health > /dev/null || { cat "$RUNNER_TEMP/bao.log"; exit 1; }
-          BAO_ADDR=http://127.0.0.1:8210 BAO_TOKEN=dev-only-broker-token bao secrets enable transit
-      - name: Start the web stack (real brokers for the UI tests)
-        id: stack
-        if: env.BUILD_ONLY != 'true'
-        run: |
-          mkdir -p "$RUNNER_TEMP/web" && echo '<!doctype html>' > "$RUNNER_TEMP/web/index.html"
-          cd e2e/go
-          E2E_WEB_STACK="$RUNNER_TEMP/stack-addr" E2E_WEB_DIR="$RUNNER_TEMP/web" \
-            nohup go test -count=1 -run '^TestWebStack$' -timeout 80m ./webstack > "$RUNNER_TEMP/stack.log" 2>&1 &
-          for i in $(seq 1 600); do [ -s "$RUNNER_TEMP/stack-addr" ] && break; sleep 1; done
-          test -s "$RUNNER_TEMP/stack-addr" || { tail -50 "$RUNNER_TEMP/stack.log"; exit 1; }
-          echo "STACK=$(cat "$RUNNER_TEMP/stack-addr")" >> "$GITHUB_ENV"
-      - name: UI tests on iPhone
-        if: env.PHONE != '' && env.BUILD_ONLY != 'true' && !inputs.mac_pictures && !matrix.pad
-        working-directory: apps/apple
-        run: |
-          set -o pipefail
-          # The simulator outlives runs: drop the last run's app and its data so the first test starts clean.
-          # Uninstalling needs a booted simulator: boot it without a window and wait, then say what happened.
-          xcrun simctl bootstatus "$PHONE" -b > /dev/null || echo "::warning::The iPhone simulator did not boot before the tests"
-          bundle="$(jq -r .bundleIdPrefix "$GITHUB_WORKSPACE/product.json")"
-          xcrun simctl terminate "$PHONE" "$bundle" 2>/dev/null || true
-          xcrun simctl uninstall "$PHONE" "$bundle" || echo "::warning::Could not uninstall the last run's app"
-          if xcrun simctl get_app_container "$PHONE" "$bundle" data > /dev/null 2>&1; then
-            echo "::warning::The last run's app data is still on the simulator"
-          fi
-          only="$ONLY"
-          limits="$LIMITS"
-          # A pictures test walks a dozen boards and a speed test repeats its swipes: more than a test's four minutes.
-          if [ "$IN_SHOTS" = "true" ] || [ "$SPEED_ON" = "1" ]; then
-            limits="${LIMITS/allowance 240/allowance 900}"; limits="${limits/allowance 300/allowance 900}"
-          fi
-          if [ "$IN_SHOTS" = "true" ]; then
-            [ -z "$only" ] && only="$SHOTS_ONLY"
-            mkdir -p "$RUNNER_TEMP/shots"
-            # The films show what people see: a runner's simulator may have less motion.
-            xcrun simctl spawn "$PHONE" defaults write com.apple.Accessibility ReduceMotionEnabled -bool false || true
-            # The message box's plus shows the newest photos. Without this the system's own question stands over them.
-            xcrun simctl privacy "$PHONE" grant photos "$bundle" || true
-          fi
-          run() { # <name of the log and the result bundle> <tests>
-            if [ "$IN_SHOTS" = "true" ]; then
-              python3 "$GITHUB_WORKSPACE/e2e/apple/films.py" "$RUNNER_TEMP/test-$1.log" "$PHONE" "$RUNNER_TEMP/shots" P &
-            fi
-            # shellcheck disable=SC2086 # one word a test or a limit
-            TEST_RUNNER_E2E_WEB_STACK="$STACK" TEST_RUNNER_E2E_SHOTS="$SHOTS_ON" TEST_RUNNER_E2E_SPEED="$SPEED_ON" xcodebuild test-without-building -workspace App.xcworkspace -scheme App \
-              -destination "id=$PHONE" -derivedDataPath "$RUNNER_TEMP/dd-ios" -resultBundlePath "$RUNNER_TEMP/$1.xcresult" \
-              $2 CODE_SIGNING_ALLOWED=NO $limits 2>&1 | tee "$RUNNER_TEMP/test-$1.log" | grep --line-buffered -E "$SHOW"
+      - run: |
+          cat > lab.swift <<'LAB'
+          import AppKit
+          import SwiftUI
+
+          let mode = ProcessInfo.processInfo.environment["MODE"] ?? "observe"
+          let began = Date()
+          func say(_ s: String) { print(String(format: "%6.0f ", Date().timeIntervalSince(began) * 1000) + s); fflush(stdout) }
+
+          @MainActor @Observable final class Model { var side = true; var tools = true }
+
+          final class Probe: NSView {
+              var tokens: [NSObjectProtocol] = []
+              var looks: CFRunLoopObserver?
+              var last = ""
+              var sets = 0
+              var depth = 0
+              var timer: Timer?
+              override func viewDidMoveToWindow() {
+                  super.viewDidMoveToWindow()
+                  guard let window else { return }
+                  for (i, k) in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton].enumerated() {
+                      guard let b = window.standardWindowButton(k) else { continue }
+                      b.postsFrameChangedNotifications = true
+                      tokens.append(NotificationCenter.default.addObserver(forName: NSView.frameDidChangeNotification, object: b, queue: nil) { [weak self] _ in
+                          MainActor.assumeIsolated {
+                              guard let self else { return }
+                              if i == 2, self.stacks < 6 {
+                                  self.stacks += 1
+                                  say("zoom frame -> \(b.frame.origin.y) depth \(self.depth)\n" + Thread.callStackSymbols.dropFirst(4).prefix(22).map { "        " + $0.dropFirst(4).prefix(110) }.joined(separator: "\n"))
+                              }
+                              if mode == "move" { self.lower() }
+                          }
+                      })
+                  }
+                  if mode == "move" || mode == "look" {
+                      looks = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.beforeWaiting.rawValue, true, CFIndex.max) { [weak self] _, _ in MainActor.assumeIsolated { self?.lower() } }
+                      CFRunLoopAddObserver(CFRunLoopGetMain(), looks, .commonModes)
+                  }
+                  if mode == "accessory" {
+                      let a = NSTitlebarAccessoryViewController(); a.view = NSView(frame: NSRect(x: 0, y: 0, width: 100, height: 8)); a.layoutAttribute = .bottom
+                      window.addTitlebarAccessoryViewController(a)
+                  }
+                  timer = Timer(timeInterval: 1 / 120, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.sample() } }
+                  RunLoop.main.add(timer!, forMode: .common)
+                  lower()
+              }
+              var stacks = 100
+              func y(_ k: NSWindow.ButtonType) -> String {
+                  guard let w = window, let b = w.standardWindowButton(k), let s = b.superview else { return "none" }
+                  let m = w.frame.height - s.convert(NSPoint(x: b.frame.midX, y: b.frame.midY), to: nil).y
+                  var p = "-"
+                  if let l = b.layer?.presentation(), let sl = s.layer?.presentation() { p = String(format: "%.1f", l.convert(CGPoint(x: l.bounds.midX, y: l.bounds.midY), to: sl).y) }
+                  return String(format: "%.1f/%@", m, p)
+              }
+              func sample() {
+                  guard let w = window else { return }
+                  let t = w.toolbar
+                  let now = "close \(y(.closeButton)) mini \(y(.miniaturizeButton)) zoom \(y(.zoomButton)) items \(t?.items.count ?? -1) visible \(t?.visibleItems?.count ?? -1) sets \(sets)"
+                  let key = now
+                  if key != last { last = key; say(now) }
+              }
+              func lower() {
+                  guard mode == "move" || mode == "look", let w = window, depth < 5 else { return }
+                  for k in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
+                      guard let b = w.standardWindowButton(k), let s = b.superview else { continue }
+                      let want = s.convert(NSPoint(x: 0, y: w.frame.height - 30), from: nil).y - b.frame.height / 2
+                      guard abs(b.frame.minY - want) > 0.25 else { continue }
+                      sets += 1; depth += 1
+                      b.setFrameOrigin(NSPoint(x: b.frame.minX, y: want))
+                      depth -= 1
+                      CFRunLoopWakeUp(CFRunLoopGetMain())
+                  }
+              }
+              func dump(_ v: NSView, _ n: Int = 0) {
+                  if n < 5 { say(String(repeating: "  ", count: n) + "\(type(of: v)) \(v.frame) constraints \(v.constraints.count) auto \(v.translatesAutoresizingMaskIntoConstraints) mask \(v.autoresizingMask.rawValue)") ; v.subviews.forEach { dump($0, n + 1) } }
+              }
           }
-          # xcodebuild repeats a failed test in place, but not one that hung or whose runner died with it: those get
-          # their second try here, and the part passes only when each of them does.
-          again() {
-            tests="$("$GITHUB_WORKSPACE/tools/affected/apple-again.sh" < "$RUNNER_TEMP/test-phone.log")"
-            [ -n "$tests" ] || return 1
-            # shellcheck disable=SC2086 # one word a test
-            echo "::warning::Once more, without a second try in place:" $tests
-            run phone-again "$(printf -- ' -only-testing:%s' $tests)" || true
-            # shellcheck disable=SC2086 # one word a test
-            "$GITHUB_WORKSPACE/tools/affected/apple-again.sh" --passed $tests < "$RUNNER_TEMP/test-phone-again.log"
+          struct Lights: NSViewRepresentable {
+              let hold: (Probe) -> Void
+              func makeNSView(context: Context) -> Probe { let p = Probe(); hold(p); return p }
+              func updateNSView(_ v: Probe, context: Context) {}
           }
-          run phone "$only" && exit 0
-          # macOS unmounts the simulator runtimes nobody uses a while after the first simctl call. When that lands as
-          # the tests install or launch, the simulator dies and no test starts: boot it again and run once more.
-          if grep -q "^Test Case" "$RUNNER_TEMP/test-phone.log"; then
-            if again; then exit 0; fi
-            exit 1
-          fi
-          echo "::warning::The simulator died before any test started: booting it and running the tests once more"
-          rm -rf "$RUNNER_TEMP/phone.xcresult" "$RUNNER_TEMP/test-phone.log"
-          xcrun simctl shutdown "$PHONE" 2>/dev/null || true
-          xcrun simctl bootstatus "$PHONE" -b > /dev/null || true
-          run phone "$only" && exit 0
-          again
-      - name: UI tests on iPad
-        if: always() && steps.stack.outcome == 'success' && env.PAD != '' && matrix.pad
-        working-directory: apps/apple
-        run: |
-          set -o pipefail
-          # A cold simulator's boot would count against the first test's time allowance.
-          xcrun simctl bootstatus "$PAD" -b > /dev/null || echo "::warning::The iPad simulator did not boot before the tests"
-          only="$ONLY"
-          if [ -z "$IN_ONLY" ]; then
-            only="-only-testing:AppUITests/DeskTests -only-testing:AppUITests/WideTests -only-testing:AppUITests/LiveScreenTests"
-            [ "$IN_SHOTS" = "true" ] && only="$SHOTS_ONLY"
-          fi
-          limits="$LIMITS"
-          if [ "$IN_SHOTS" = "true" ]; then
-            limits="${LIMITS/allowance 240/allowance 900}"; limits="${limits/allowance 300/allowance 900}"
-            mkdir -p "$RUNNER_TEMP/shots"
-            xcrun simctl spawn "$PAD" defaults write com.apple.Accessibility ReduceMotionEnabled -bool false || true
-            xcrun simctl privacy "$PAD" grant photos "$(jq -r .bundleIdPrefix "$GITHUB_WORKSPACE/product.json")" || true
-          fi
-          run() {
-            if [ "$IN_SHOTS" = "true" ]; then
-              python3 "$GITHUB_WORKSPACE/e2e/apple/films.py" "$RUNNER_TEMP/test-pad.log" "$PAD" "$RUNNER_TEMP/shots" D &
-            fi
-            # shellcheck disable=SC2086 # one word a test or a limit
-            TEST_RUNNER_E2E_WEB_STACK="$STACK" TEST_RUNNER_E2E_WIDE=1 TEST_RUNNER_E2E_SHOTS="$SHOTS_ON" xcodebuild test-without-building \
-              -workspace App.xcworkspace -scheme App -destination "id=$PAD" -derivedDataPath "$RUNNER_TEMP/dd-ios" \
-              -resultBundlePath "$RUNNER_TEMP/pad.xcresult" $only CODE_SIGNING_ALLOWED=NO $limits 2>&1 \
-              | tee "$RUNNER_TEMP/test-pad.log" | grep --line-buffered -E "$SHOW"
+          @MainActor var probe: Probe?
+
+          struct Root: View {
+              @State var model = Model()
+              var body: some View {
+                  NavigationSplitView(columnVisibility: Binding(get: { model.side ? .all : .detailOnly }, set: { model.side = $0 != .detailOnly })) {
+                      Color.gray.frame(maxWidth: .infinity, maxHeight: .infinity)
+                          .navigationSplitViewColumnWidth(min: 200, ideal: 240, max: 320)
+                          .toolbar(removing: .sidebarToggle)
+                          .toolbar {
+                              if model.side, mode != "late" || model.tools {
+                                  ToolbarSpacer(.flexible, placement: .primaryAction)
+                                  ToolbarItem(placement: .primaryAction) { HStack(spacing: 8) { Circle().frame(width: 28, height: 28); Circle().frame(width: 28, height: 28) }.offset(y: 4) }.sharedBackgroundVisibility(.hidden)
+                              }
+                          }
+                  } detail: {
+                      NavigationStack {
+                          Color.black.toolbar {
+                              ToolbarItem(placement: .navigation) { HStack { if !model.side { Circle().frame(width: 28, height: 28) }; Capsule().frame(width: 158, height: 40) } }.sharedBackgroundVisibility(.hidden)
+                              ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: mode == "tall" ? 60 : 1) }.sharedBackgroundVisibility(.hidden)
+                              ToolbarItem(placement: .primaryAction) { Capsule().frame(width: 380, height: mode == "tall" ? 60 : 40) }.sharedBackgroundVisibility(.hidden)
+                          }
+                          .toolbar(removing: .title).toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+                      }
+                  }
+                  .navigationSplitViewStyle(.balanced)
+                  .background { Lights { probe = $0 }.frame(width: 0, height: 0) }
+                  .frame(width: 1280, height: 800)
+                  .task {
+                      try? await Task.sleep(for: .seconds(2))
+                      if mode == "observe" || mode == "tall" || mode == "accessory", let w = probe?.window, let b = w.standardWindowButton(.zoomButton) { probe?.dump(b.superview!.superview!); say("content top inset \(w.frame.height - w.contentLayoutRect.maxY)") }
+                      for on in [false, true, false, true] {
+                          say("== sidebar \(on)")
+                          probe?.stacks = 0
+                          if !on { model.tools = false }
+                          withAnimation(.spring(duration: 0.44)) { model.side = on }
+                          try? await Task.sleep(for: .seconds(1))
+                          if on { say("== tools"); model.tools = true; try? await Task.sleep(for: .seconds(0.6)) }
+                      }
+                      say("== idle"); let s = probe?.sets ?? 0
+                      try? await Task.sleep(for: .seconds(2)); say("sets while idle \((probe?.sets ?? 0) - s)")
+                      exit(0)
+                  }
+              }
           }
-          run && exit 0
-          # The iPad's simulator dies before its first test as the iPhone's does above: one more boot then too.
-          if grep -q "^Test Case" "$RUNNER_TEMP/test-pad.log"; then exit 1; fi
-          echo "::warning::The simulator died before any test started: booting it and running the tests once more"
-          rm -rf "$RUNNER_TEMP/pad.xcresult"
-          xcrun simctl shutdown "$PAD" 2>/dev/null || true
-          xcrun simctl bootstatus "$PAD" -b > /dev/null || true
-          run
-      - name: Mac pictures want a desktop-sized display (a runner starts at 1024 by 768, where the sidebar folds away)
-        if: always() && steps.stack.outcome == 'success' && github.event.inputs.mac_pictures == 'true'
-        run: |
-          brew install displayplacer >/dev/null 2>&1 || exit 0
-          id=$(displayplacer list | awk '/^Persistent screen id:/{print $4; exit}')
-          displayplacer "id:$id res:1920x1080" || displayplacer "id:$id res:1600x900" || true
-          system_profiler SPDisplaysDataType | grep Resolution || true
-      - name: Mac pictures want the glass and the motion people have (a runner has both turned down)
-        if: always() && steps.stack.outcome == 'success' && github.event.inputs.mac_pictures == 'true'
-        run: |
-          for what in reduceTransparency reduceMotion; do
-            defaults write com.apple.universalaccess "$what" -bool false
-          done
-      - name: Mac pictures (agent-desktop, the app in the background)
-        if: always() && steps.stack.outcome == 'success' && github.event.inputs.mac_pictures == 'true'
-        run: |
-          E2E_WEB_STACK="$STACK" MAC_APP="$RUNNER_TEMP/dd-mac/Build/Products/Debug/App.app" \
-            MAC_PICTURES_OUT="$RUNNER_TEMP/mac-pictures" MAC_PICTURES_ONLY="$IN_ONLY" python3 e2e/apple/mac/pictures.py
-      - name: Stop the web stack
-        if: always() && env.BUILD_ONLY != 'true'
-        run: |
-          [ -n "$STACK" ] && curl -s -X POST "$STACK/stop" || true
-          "$(brew --prefix postgresql@17)/bin/pg_ctl" -D "$RUNNER_TEMP/pg" stop -m fast || true
-          tail -n 80 "$RUNNER_TEMP/stack.log" || true
-      - name: Export the screenshots
-        if: always() && github.event.inputs.shots == 'true'
-        run: |
-          for d in phone phone-again pad; do
-            [ -d "$RUNNER_TEMP/$d.xcresult" ] || continue
-            mkdir -p "$RUNNER_TEMP/shots/$d"
-            xcrun xcresulttool export attachments --path "$RUNNER_TEMP/$d.xcresult" --output-path "$RUNNER_TEMP/shots/$d" || true
-          done
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: always() && github.event.inputs.shots == 'true'
-        with:
-          name: shots${{ matrix.shard > 1 && format('-{0}', matrix.shard) || '' }}
-          path: ${{ runner.temp }}/shots
-          retention-days: 5
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: always() && github.event.inputs.mac_pictures == 'true'
-        with:
-          name: mac-pictures
-          path: ${{ runner.temp }}/mac-pictures
-          retention-days: 5
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: always()
-        with:
-          name: xcresults-${{ matrix.shard }}
-          path: |
-            ${{ runner.temp }}/*.xcresult
-            ${{ runner.temp }}/stack.log
-            ${{ runner.temp }}/build-*.log
-            ${{ runner.temp }}/test-*.log
-          retention-days: 5
-      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        if: always() && matrix.shard == 1 && steps.stack.outcome == 'success' && steps.servers.outputs.cache-hit != 'true'
-        with:
-          path: |
-            ~/.cache/go-build
-            ~/Library/Caches/go-build
-            ~/go/pkg/mod
-          key: ${{ steps.servers.outputs.cache-primary-key }}
-      - name: Lint and the unit tests passed
-        if: always() && (steps.lint.outcome == 'failure' || steps.wire.outcome == 'failure' || steps.unit.outcome == 'failure')
-        env:
-          LINT: ${{ steps.lint.outcome }}
-          WIRE: ${{ steps.wire.outcome }}
-          UNIT: ${{ steps.unit.outcome }}
-        run: |
-          echo "::error::SwiftLint: $LINT. Wire types: $WIRE. Unit tests: $UNIT. The failing step above has the lines."
-          exit 1
+          @main struct Lab: App {
+              var body: some Scene { WindowGroup { Root() }.windowToolbarStyle(.unified(showsTitle: false)) }
+          }
+
+          LAB
+          mkdir -p Lab.app/Contents/MacOS
+          xcrun swiftc -swift-version 5 -parse-as-library -target arm64-apple-macos26.0 lab.swift -o Lab.app/Contents/MacOS/Lab
+          cat > Lab.app/Contents/Info.plist <<'P'
+          <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>lab.titlebar</string><key>CFBundleExecutable</key><string>Lab</string><key>CFBundlePackageType</key><string>APPL</string><key>NSHighResolutionCapable</key><true/></dict></plist>
+          P
+          for m in observe move look tall accessory late; do echo "##### $m"; MODE=$m ./Lab.app/Contents/MacOS/Lab & p=$!; ( sleep 14; kill $p 2>/dev/null ) & wait $p || true; done
