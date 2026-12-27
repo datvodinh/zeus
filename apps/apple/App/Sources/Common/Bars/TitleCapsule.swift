@@ -66,6 +66,7 @@ struct TitleCapsule: View {
                 .foregroundStyle(Theme.text)
                 .lineLimit(1)
                 .truncationMode(title.closes ? .middle : .tail)
+                .layoutPriority(1)
             if title.width != nil { Spacer(minLength: 0).padding(.trailing, -8) }
             if !title.extra.isEmpty, !connecting {
                 Text(title.extra)
