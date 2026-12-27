@@ -289,7 +289,7 @@ What had cost the time to a chat:
   in another order each time (`inOrder`). Both cost every app.
 - **The row waited for the button to come up.** It opens as you press.
 - **The first chat was built twice** as the app started, because SwiftUI makes the window's columns twice then. What is
-  kept stands above them now (`Kept`).
+  kept stands above them now (`AllKept`).
 
 What did not help:
 
