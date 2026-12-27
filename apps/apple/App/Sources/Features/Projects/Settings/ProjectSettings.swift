@@ -49,7 +49,7 @@ struct ProjectMachinesPage: View {
 
     var body: some View {
         if let p = model.project(project) {
-            Page { ProjectAccess(project: p, edits: edits) }
+            Page { RunsOn(project: p.id, edits: edits) }
                 .titled("Machines")
                 .region("project-machine-list")
                 .task(id: "fleet") { await client.watching([Streams.fleet]) }
@@ -62,10 +62,11 @@ struct ProjectMachinesPage: View {
 struct RunsOnPage: View {
     @Environment(AppModel.self) private var model
     let project: String
+    @State private var edits = ProjectEdits()
 
     var body: some View {
         if model.project(project) != nil {
-            Page { RunsOn(project: project) }.titled("Runs on").region("coordinator-page")
+            Page { RunsOn(project: project, edits: edits) }.titled("Machines").region("coordinator-page")
         } else {
             Gone(what: .project)
         }
@@ -98,8 +99,7 @@ struct ProjectSettingsPopover: View {
                     case .look:
                         LookPicker(look: Binding(get: { edits.look(p) }, set: { edits.wear(p, $0, model: model) }), place: .popover)
                     case .code: RepositoryChoices(project: p, choice: choice)
-                    case .machines: ProjectAccess(project: p, edits: edits)
-                    case .runsOn: RunsOn(project: project)
+                    case .machines, .runsOn: RunsOn(project: project, edits: edits)
                     }
                 }
                 .id(part)
@@ -146,7 +146,7 @@ struct ProjectSettingsPopover: View {
         case .look: "Look"
         case .code: "Choose a Repository"
         case .machines: "Machines"
-        case .runsOn: "Runs on"
+        case .runsOn: "Machines"
         }
     }
 

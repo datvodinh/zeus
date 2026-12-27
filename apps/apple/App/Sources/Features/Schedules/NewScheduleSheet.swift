@@ -90,7 +90,7 @@ struct NewScheduleSheet: View {
                 if !fixed, model.projects.count > 1 {
                     PickCell("Project", selection: $draft.project, options: model.projects.map { ($0.id, $0.name) }, id: "schedule-project")
                 }
-                PickCell("Tell me", selection: $draft.notify, options: Schedule.tells, id: "schedule-tell")
+                PickCell("Notify me", selection: $draft.notify, options: Schedule.tells, id: "schedule-tell")
                 if !more {
                     Cell("More", chevron: true) { withAnimation(.settle) { more = true } }.accessibilityIdentifier("schedule-advanced")
                 }
@@ -121,9 +121,9 @@ struct NewScheduleSheet: View {
     private func rest(_ script: Bool) -> some View {
         Rows {
             InputRow(label: "Name", text: $draft.name, prompt: ScheduleName.from(draft.words).isEmpty ? "From the words" : ScheduleName.from(draft.words), id: "schedule-name")
-            PickCell("Runs", selection: $draft.kind, options: [("agent", "An agent"), ("script", "A script")], id: "schedule-kind")
+            PickCell("Done by", selection: $draft.kind, options: [("agent", "An agent"), ("script", "A script")], id: "schedule-kind")
             PickCell("Runs on", selection: $draft.machine, options: machines, id: "schedule-machine")
-            PickCell("Stops after", selection: $draft.limit, options: limits.map { ($0, "\($0 / 60) min") }, id: "schedule-limit")
+            PickCell("Time limit", selection: $draft.limit, options: limits.map { ($0, "\($0 / 60) min") }, id: "schedule-limit")
         }
     }
 
