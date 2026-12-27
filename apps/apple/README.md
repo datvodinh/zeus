@@ -124,7 +124,9 @@ and a screen is built from the parts below.
     - What a column stands on is plain fills one over the other (`PanelBack`). A line with more than one color is painted
       by the processor, at each step as large as the column.
   - On the Mac a chat, and in the pane a thread and a project's lists, is the root of an `NSHostingView` of its own
-    (`KeptPlace`), and the last nine of each are kept (`KeptPages`, `LastPages`). One that is not open is out of the window,
+    (`KeptPlace`), and the last nine of each are kept (`KeptPages`, `LastPages`). They stand above the window's columns
+    (`Kept`): SwiftUI makes those twice as the app starts, so a chat that stood in them was built twice, and VoiceOver
+    missed a part of it. What must exist only once stands in no column. A page that is not open is out of the window,
     where SwiftUI does no work for it. Nothing is handed down to it there, so what the window sets for its pages is said
     again in `Around` and `InPane`: a new value of the environment that such a page reads belongs there too. Its bar stands
     outside it (`ChatAround`, `ThreadScreen`, `OverviewScreen`), because a toolbar works only from the window's own root.

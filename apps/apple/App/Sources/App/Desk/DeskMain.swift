@@ -8,7 +8,7 @@ struct DeskMain: View {
     @Environment(Nav.self) private var nav
     @State private var way = Way()
     #if os(macOS)
-        @State private var chats = KeptPages<MacChat>()
+        @Environment(\.kept) private var kept
     #endif
 
     var body: some View {
@@ -42,7 +42,7 @@ struct DeskMain: View {
         case .projects:
             if let chat {
                 #if os(macOS)
-                    KeptPlace(pages: chats, from: from) { MacChat(id: chat, around: $0) }.modifier(ChatAround(project: chat))
+                    if let kept { KeptPlace(pages: kept.chats, from: from) { MacChat(id: chat, around: $0) }.modifier(ChatAround(project: chat)) }
                 #else
                     ChatScreen(project: chat).modifier(TopFade(shade: false))
                 #endif

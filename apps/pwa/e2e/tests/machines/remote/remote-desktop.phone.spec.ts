@@ -1,4 +1,7 @@
+import { MOVES } from "../../../support/pictures.ts";
 import { expect, test } from "../../../support/stack.ts";
+
+test.use(MOVES);
 
 test("a remote desktop on a phone: watch, take control, a tap clicks, ⌃ stays down until the next key, and typing goes through", async ({
   page,

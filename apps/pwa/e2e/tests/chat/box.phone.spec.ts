@@ -1,8 +1,11 @@
 // The message box at phone width: one row at rest, and while you write your words have the whole width with the plus,
 // the model by its name and Send under them. The chat's end stays above it, over a keyboard too.
 import type { Locator } from "@playwright/test";
+import { MOVES } from "../../support/pictures.ts";
 import { worker } from "../../support/scenarios.ts";
 import { expect, test } from "../../support/stack.ts";
+
+test.use(MOVES);
 
 const plan = Array.from({ length: 24 }, (_, i) => `Step ${i + 1} of the plan.`).join("\n\n");
 const coordinator = JSON.stringify({

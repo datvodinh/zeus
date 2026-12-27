@@ -72,6 +72,7 @@
         func makeNSView(context: Context) -> Room { Room(widest: Page.widest) }
 
         func updateNSView(_ room: Room, context: Context) {
+            room.covered = covered
             if covered { pages.clears(room, unless: page.id) } else { pages.shows(page, in: room, from: from) }
         }
 
@@ -119,9 +120,16 @@
         }
     }
 
+    /// Everything that is kept. The window makes its columns twice as the app starts, so this stands above them, and the chat
+    /// is built once.
+    @MainActor
+    final class Kept {
+        let chats = KeptPages<MacChat>()
+        let threads = KeptPages<MacThread>()
+        let overviews = KeptPages<MacOverview>()
+    }
+
     extension EnvironmentValues {
-        /// What stays in the pane as it was, beside the chats.
-        @Entry var threads: KeptPages<MacThread>?
-        @Entry var overviews: KeptPages<MacOverview>?
+        @Entry var kept: Kept?
     }
 #endif

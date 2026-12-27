@@ -19,9 +19,9 @@ func brokerCmd(t *testing.T, b *stack.Broker, extra []string, args ...string) (s
 }
 
 // The setup link is printed again on demand while nobody owns the workspace, never made anew, and refused once
-// someone does.
+// someone does. This broker's database is empty, as a new one's is; the other tests' has been set up (stack.StartBroker).
 func TestSetupLinkOnlyWhileUnclaimed(t *testing.T) {
-	b := stack.StartBroker(t, stack.Options{})
+	b := stack.StartBroker(t, stack.Options{DB: stack.FreshDB(t)})
 	token := b.SetupToken()
 	out, err := brokerCmd(t, b, nil, "setup-link")
 	if err != nil || !strings.Contains(out, b.URL+"/#setup="+token) {

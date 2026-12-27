@@ -288,6 +288,8 @@ What had cost the time to a chat:
   project's list of files was drawn and written to disk again, 8 ms, though nothing in it had changed: the broker gave it
   in another order each time (`inOrder`). Both cost every app.
 - **The row waited for the button to come up.** It opens as you press.
+- **The first chat was built twice** as the app started, because SwiftUI makes the window's columns twice then. What is
+  kept stands above them now (`Kept`).
 
 What did not help:
 

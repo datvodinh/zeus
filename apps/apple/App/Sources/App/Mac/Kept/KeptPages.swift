@@ -46,6 +46,10 @@
         private var all: [String: One] = [:]
 
         func shows(_ next: Page, in room: Room, from: CGFloat) {
+            guard !stands(next.id, after: room) else {
+                Task { if room.window != nil, !room.covered, !stands(next.id, after: room) { shows(next, in: room, from: from) } }
+                return
+            }
             let (old, today) = (room.front, Calendar.current.startOfDay(for: Date()))
             last.forgets { all[$0]?.page.around.client !== next.around.client || all[$0]?.day != today }
             last.goes(to: next.id)
@@ -63,6 +67,13 @@
                 next.around.since = one.page.around.since
                 one.takes(next)
             }
+        }
+
+        /// Whether a newer room shows the page, one that is not on its way out. The window makes its columns twice as the app
+        /// starts, and the first of them still ask for their page then.
+        private func stands(_ id: String, after room: Room) -> Bool {
+            guard let other = all[id]?.host.superview as? Room else { return false }
+            return other.number > room.number && !other.covered
         }
 
         /// A covered room goes on showing its page, which another one may still move over, but never the page of before.
@@ -116,12 +127,18 @@
 
     /// Where the page stands. While another leaves over it, only the one that stays takes the pointer.
     final class Room: NSView {
+        private static var rooms = 0
+        /// The later a room was made, the higher.
+        let number: Int
+        var covered = false
         private(set) weak var front: NSView?
         private let widest: CGFloat
         private var resting: Task<Void, Never>?
 
         init(widest: CGFloat) {
             self.widest = widest
+            Self.rooms += 1
+            number = Self.rooms
             super.init(frame: .zero)
         }
 

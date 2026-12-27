@@ -9,7 +9,7 @@ struct OverviewScreen: View {
     @Environment(Nav.self) private var nav
     let project: String
     #if os(macOS)
-        @Environment(\.overviews) private var overviews
+        @Environment(\.kept) private var kept
     #endif
 
     var body: some View {
@@ -29,8 +29,8 @@ struct OverviewScreen: View {
     /// The pane of a Mac keeps the lists of the projects you were in, like the chats.
     @ViewBuilder private var lists: some View {
         #if os(macOS)
-            if let overviews {
-                KeptPlace(pages: overviews) { MacOverview(id: project, around: $0) }
+            if let kept {
+                KeptPlace(pages: kept.overviews) { MacOverview(id: project, around: $0) }
             } else {
                 OverviewLists(project: project)
             }

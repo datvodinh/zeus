@@ -1,5 +1,8 @@
+import { MOVES } from "../../support/pictures.ts";
 import { coordinator, worker } from "../../support/scenarios.ts";
 import { expect, startThread, test } from "../../support/stack.ts";
+
+test.use(MOVES);
 
 test("the column's edge drags to resize it, the width is kept, a double click sets it back", async ({
   app,
