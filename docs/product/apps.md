@@ -296,8 +296,9 @@ A page that opens with a movement moves as a whole: nothing inside its feed is a
 0.4 s after it opened at the earliest and once none of its rows has moved for 0.25 s. Both are counted on a clock that
 runs only while the app has time to draw, so a slow device never gets ahead of its own page. The feed looks six times in
 its first 0.7 s whether it stands at its end. One that still comes to rest away from it, with nobody having touched it,
-goes there by itself after 0.6 s. A chat or a thread that Search or a report opens at a message stands at that message,
-and nothing takes it on to its end until you go there (`RevealScroll`, `FeedLaying.stays`).
+goes there by itself after 0.6 s. A Mac shows a scroll bar for each of these steps, so it stays hidden until you scroll or
+the feed has been open for 1.5 s (`FeedStand.bar`). A chat or a thread that Search or a report opens at a message stands
+at that message, and nothing takes it on to its end until you go there (`RevealScroll`, `FeedLaying.stays`).
 
 The rest of such a page is there from its first picture too. Mochi in its bar and in a new chat is drawn before you open
 the page (`readiesPages`). On an iPhone the shade under the bar stays all the way in and out: the system lays it over the
