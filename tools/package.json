@@ -14,6 +14,6 @@
     "@biomejs/biome": "2.6.8",
     "oxlint": "1.95.0",
     "oxlint-tsgolint": "7.0.2009",
-    "style-dictionary": "5.8.0"
+    "style-dictionary": "5.8.1"
   }
 }
