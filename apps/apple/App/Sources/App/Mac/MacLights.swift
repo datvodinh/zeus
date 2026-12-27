@@ -19,14 +19,16 @@
                 tokens = buttons.map { button in
                     button.postsFrameChangedNotifications = true
                     return NotificationCenter.default.addObserver(forName: NSView.frameDidChangeNotification, object: button, queue: nil) { [weak self] _ in
-                        MainActor.assumeIsolated {
-                            guard let self, !moves else { return }
-                            lower()
-                            needsLayout = true
-                        }
+                        MainActor.assumeIsolated { self?.answers() }
                     }
                 }
                 lower()
+            }
+
+            private func answers() {
+                guard !moves else { return }
+                lower()
+                needsLayout = true
             }
 
             override func layout() {
