@@ -1,12 +1,24 @@
 // Runs mise tasks with its task cache (docs/engineering/ci.md, What is remembered): a task whose sources did not
 // change since it passed on this computer, in any worktree, is skipped.
 import { spawnSync } from "node:child_process";
-import { closeSync, existsSync, mkdtempSync, openSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import {
+  closeSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  openSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { availableParallelism, homedir, loadavg, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { cleanEnv } from "./lanes.mjs";
 
 const MOST_LANES = 6;
+const MONTH = 30 * 24 * 3600 * 1000;
 
 // A test here mostly waits, for about two processors a lane. Fewer lanes run while other work has the computer.
 export function lanes(cpus = availableParallelism(), load = loadavg()[0]) {
@@ -40,6 +52,7 @@ export function runTasks(root, names, { jobs, log, cache, env = {}, lock }) {
     report,
     ...several(names),
   ];
+  const before = keysOf(root, names, cache);
   const [program, ...args] = both(["nice", "-n", "10", ...argv], lock);
   const r = spawnSync(program, args, {
     cwd: root,
@@ -47,36 +60,57 @@ export function runTasks(root, names, { jobs, log, cache, env = {}, lock }) {
     stdio: ["ignore", out, out],
   });
   closeSync(out);
+  let tasks;
   try {
-    return { ok: r.status === 0, tasks: states(JSON.parse(readFileSync(report, "utf8"))) };
+    tasks = states(JSON.parse(readFileSync(report, "utf8")));
   } catch {
     return { ok: false, tasks: new Map() };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+  note(root, names, cache, before, tasks);
+  return { ok: r.status === 0, tasks };
+}
+
+// The key of each task for the files as they are, from a dry run. It names the task's own files and is the same in
+// every folder. For a task with `depends` mise remembers under another one, which it knows only once those ran.
+function keysOf(root, names, cache) {
+  const args = ["run", "--dry-run", "--task-cache-explain-json", ...several(names)];
+  const dry = spawnSync("mise", args, {
+    cwd: root,
+    env: taskEnv(root, cache),
+    encoding: "utf8",
+    maxBuffer: 1 << 28,
+  });
+  if (dry.status !== 0) throw new Error(dry.stderr);
+  const lines = dry.stdout.split("\n").filter((l) => l.startsWith("{"));
+  return new Map(lines.map((l) => JSON.parse(l)).map((d) => [d.task, d.cache_key]));
+}
+
+// So a run writes down the key of each task that passed, beside mise's own store, while its files stayed the same.
+const notes = (cache) => join(cache ?? caches(), "app-verify-passed");
+function note(root, names, cache, before, tasks) {
+  const dir = notes(cache);
+  mkdirSync(dir, { recursive: true });
+  for (const f of readdirSync(dir))
+    if (Date.now() - statSync(join(dir, f)).mtimeMs > MONTH) rmSync(join(dir, f));
+  const after = keysOf(root, names, cache);
+  for (const [task, key] of before)
+    if (after.get(task) === key && ["passed", "before"].includes(tasks.get(task)))
+      writeFileSync(join(dir, key), "");
 }
 
 // Which of the tasks passed for the files as they are, and which would run. A task that is never remembered would.
-// A key of a dry run holds for every worktree, but not for a task with `depends`: mise knows those only in the
-// folder they passed in, so in another one they may be said to run and are then skipped.
 export function passedBefore(root, names, cache) {
   if (names.length === 0) return { before: [], open: [] };
-  const env = taskEnv(root, cache);
-  const ask = (args) => spawnSync("mise", args, { cwd: root, env, encoding: "utf8", maxBuffer: 1 << 28 });
-  const dry = ask(["run", "--dry-run", "--task-cache-explain-json", ...several(names)]);
-  if (dry.status !== 0) throw new Error(dry.stderr);
-  const store = env.MISE_TASK_CACHE_DIR ?? join(caches(), "mise/task-artifacts");
+  const store = cache ?? process.env.MISE_TASK_CACHE_DIR ?? join(caches(), "mise/task-artifacts");
   const versions = existsSync(store) ? readdirSync(store) : [];
-  const known = (key) => versions.some((v) => existsSync(join(store, v, `${key}.json`)));
-  const here = (task) => {
-    const r = ask(["cache", "task", "--json", task]);
-    return r.status === 0 && JSON.parse(r.stdout).some(({ entries }) => entries.some((e) => e.current));
-  };
-  const lines = dry.stdout.split("\n").filter((l) => l.startsWith("{"));
-  const keys = new Map(lines.map((l) => JSON.parse(l)).map((d) => [d.task, d.cache_key]));
+  const known = (key) =>
+    existsSync(join(notes(cache), key)) || versions.some((v) => existsSync(join(store, v, `${key}.json`)));
+  const keys = keysOf(root, names, cache);
   const tasks = [...new Set([...keys.keys(), ...names.filter((n) => !n.includes("*"))])];
-  const passed = new Map(tasks.map((t) => [t, known(keys.get(t)) || here(t)]));
-  return { before: tasks.filter((t) => passed.get(t)), open: tasks.filter((t) => !passed.get(t)) };
+  const passed = (t) => keys.has(t) && known(keys.get(t));
+  return { before: tasks.filter(passed), open: tasks.filter((t) => !passed(t)) };
 }
 
 export function states(report) {

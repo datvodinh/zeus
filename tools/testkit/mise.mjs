@@ -13,13 +13,12 @@ if (kind === "exec") {
   fs.appendFileSync(ran, "rule " + args.at(-1) + "\\n");
   process.exit(fails(args.at(-1)) ? 1 : 0);
 }
-if (kind === "cache") {
-  console.log("[]");
-  process.exit(0);
-}
 if (args[0] === "--dry-run") {
+  const files = require("node:child_process").execSync("git ls-files -co --exclude-standard | xargs cat", { encoding: "utf8" });
+  const hash = (text) => require("node:crypto").createHash("sha256").update(text).digest("hex");
+  const known = (process.env.KNOWN ?? "").split(" ");
   for (const task of args.slice(2).filter((a) => a !== ":::"))
-    console.log(JSON.stringify({ task, cache_key: (process.env.KNOWN ?? "").split(" ").includes(task) ? "known" : "new" }));
+    console.log(JSON.stringify({ task, cache_key: known.includes(task) ? "known" : hash(task + files) }));
   process.exit(0);
 }
 const at = args.indexOf("--report-file") + 1;
