@@ -1,6 +1,6 @@
 name: apple
 # The title says what a run covered; tools/verify/github.mjs reads it before a release.
-run-name: "apple: ${{ inputs.mac_pictures && 'Mac pictures' || inputs.shots && 'screenshots' || inputs.lint && 'lint' || inputs.unit && 'unit tests' || inputs.build_only && 'build only' || inputs.only && format('only {0}', inputs.only) || inputs.full && 'the whole suite' || 'the change' }}"
+run-name: "apple: ${{ inputs.mac_pictures && 'Mac pictures' || inputs.shots && 'screenshots' || inputs.lint && 'lint' || inputs.unit && 'unit tests' || inputs.build_only && 'builds and quick checks' || inputs.only && format('only {0}', inputs.only) || inputs.full && 'the whole suite' || 'the change' }}"
 
 # On GitHub's macOS runners, started by hand, once, when the work is ready (docs/engineering/ci.md): lint, unit tests,
 # the build and the iPhone UI tests the change touches, against real brokers from the e2e/go web stack. The change is
@@ -24,7 +24,7 @@ on:
         type: boolean
         default: false
       build_only:
-        description: "Only compile the apps and their tests: no simulator run, no tests, and no app is opened"
+        description: "Compile the apps and their tests, lint and the unit tests: no simulator run, no UI test, and no app is opened"
         type: boolean
         default: false
       mac_pictures:
@@ -76,12 +76,13 @@ jobs:
           MAC_PICTURES: ${{ inputs.mac_pictures }}
           PAD: ${{ inputs.pad && !inputs.mac_pictures && !inputs.build_only }}
           # Any other input asks for one thing alone.
+          BUILD_ONLY: ${{ inputs.build_only }}
           NARROW: ${{ inputs.only != '' || inputs.shots || inputs.mac_pictures || inputs.build_only || inputs.lint || inputs.unit }}
           RUN: ${{ github.run_number }}
         run: |
           classes="" count=1 ui=true checks=true
           if [ "$NARROW" = true ]; then
-            checks=false
+            [ "$BUILD_ONLY" = true ] || checks=false
             # Six names a part, like the classes below. The names of the Mac's pictures are one walk's flows.
             n=$(wc -w <<< "$ONLY")
             if [ "$n" -gt 6 ] && [ "$MAC_PICTURES" != true ]; then count=$(((n + 5) / 6)); fi

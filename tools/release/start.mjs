@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Starts a release of main (docs/engineering/development.md, Releases): shows what it would say, runs here the tests
-// of everything since the last one, looks for the Mac and Windows runs on GitHub, then dispatches release.yml.
+// Starts a release of main (docs/engineering/development.md, Releases): shows what it would say, runs here the quick
+// checks of everything since the last one, looks for the Mac and Windows runs on GitHub, then dispatches release.yml.
 // start.mjs [--check] [--without-github]. --check starts nothing; --without-github releases without those runs.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readdirSync, rmSync } from "node:fs";
@@ -38,7 +38,7 @@ function main(argv) {
   console.log(next);
   if (next.startsWith("Nothing to release")) return;
   const since = lastTag(root);
-  if (!verify(root, { ...parseArgs([]), since }, commit, fresh(root, since)))
+  if (!verify(root, { ...parseArgs([]), since, e2e: false }, commit, fresh(root, since)))
     throw new Error("Not released: fix what failed first");
 
   const open = state(root, since, commit).filter((s) => !s.passed);

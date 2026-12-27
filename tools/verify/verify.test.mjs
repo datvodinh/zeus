@@ -100,7 +100,7 @@ test("E2E=0 leaves the end-to-end suites out", () => {
   r.commit();
   const out = r.verify([], { E2E: "0" });
   assert.deepEqual(out.ran, [SIDECAR]);
-  assert.match(out.stdout, /E2E=0 leaves out e2e-go, e2e-web/);
+  assert.match(out.stdout, /verify: leaves out e2e-go, e2e-web/);
 });
 
 test("a push is tested as it is committed: loose files of its lanes and another branch's commit stop it", () => {

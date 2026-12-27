@@ -13,8 +13,8 @@ mise run perf                                    # the speed tests in go/perf
 mise run e2e:real                                # the agents' own programs, on your sign-ins: go/real
 ```
 
-- The Apple suite runs in `apple.yml` on GitHub's macOS runners, started once the work is finished
-  (`mise run verify:github --start`): the classes the change touches (`tools/affected/apple-tests.sh`), the ones named
+- The Apple suite runs in `apple.yml` on GitHub's macOS runners, started by hand (`gh workflow run apple.yml --ref
+  <branch>`; `mise run verify:github --start` only builds and runs the quick checks): the classes the change touches (`tools/affected/apple-tests.sh`), the ones named
   with `only`, or the whole suite with `full` (`docs/engineering/apple-runner.md`). The Mac app's XCUITests (`MacUITests`) are meant for Xcode Cloud, whose workflow has no Test
   action for `AppMac` yet, so they have not run; the Mac is checked by `-f mac_pictures=true`.
 - A change that crosses a module boundary ships an end-to-end test here.

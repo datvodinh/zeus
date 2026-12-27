@@ -52,7 +52,7 @@ function seeded(changes) {
   });
 }
 
-test("a release starts once the tests of everything since the last one passed here", () => {
+test("a release starts once the builds and quick checks of everything since the last one passed here", () => {
   const r = seeded({ "worker/sandbox/a.py": "x\n" });
   const broken = r.start([], { BREAK: "sandbox" });
   assert.equal(broken.code, 1);
@@ -63,6 +63,7 @@ test("a release starts once the tests of everything since the last one passed he
   const out = r.start();
   assert.equal(out.code, 0, out.out);
   assert.match(out.stdout, /1\.0\.1[\s\S]*A change/);
+  assert.match(out.stdout, /leaves out e2e-go, e2e-web/);
   assert.equal(r.started(), true);
 });
 
@@ -85,7 +86,13 @@ test("a change to the Apple apps waits for its run on a Mac, unless told not to"
 
   const headSha = r.git("rev-parse", "HEAD").trim();
   r.runs([
-    { status: "completed", conclusion: "success", displayTitle: "apple: the change", headSha, url: "u" },
+    {
+      status: "completed",
+      conclusion: "success",
+      displayTitle: "apple: builds and quick checks",
+      headSha,
+      url: "u",
+    },
   ]);
   assert.equal(r.start().code, 0);
   assert.equal(r.started(), true);

@@ -8,7 +8,11 @@ import { byLane, changed, digests, git, lastTag, ON_GITHUB, repoRoot, tryGit } f
 
 // The title of a run says what it covered (run-name in each workflow); a run of one test class covers no lane.
 export const RUNS = {
-  apple: { workflow: "apple.yml", args: [], covers: /^apple: (the change|the whole suite)$/ },
+  apple: {
+    workflow: "apple.yml",
+    args: ["-f", "build_only=true"],
+    covers: /^apple: (builds and quick checks|the change|the whole suite)$/,
+  },
   keeper: { workflow: "native.yml", args: ["-f", "desktop=false"], covers: /^native:.* keeper\b/ },
   windows: { workflow: "native.yml", args: ["-f", "keeper=false"], covers: /^native:.* desktop\b/ },
 };

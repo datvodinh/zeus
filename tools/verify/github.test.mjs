@@ -18,8 +18,8 @@ const keeper = (title) => coverage(["keeper"], want, [run("native.yml", title, "
 const apple = (runs) => coverage(["apple"], want, runs, digestOf)[0];
 
 test("a run covers a lane when it tested these very files, all that changed in them, and passed", () => {
-  assert.equal(apple([run("apple.yml", "apple: the change", "same")]).passed, true);
-  assert.equal(apple([run("apple.yml", "apple: the whole suite", "same")]).passed, true);
+  for (const title of ["builds and quick checks", "the change", "the whole suite"])
+    assert.equal(apple([run("apple.yml", `apple: ${title}`, "same")]).passed, true, title);
   for (const other of [
     run("apple.yml", "apple: the change", "older"),
     run("apple.yml", "apple: the change", "unknown"),
@@ -44,7 +44,7 @@ test("the keeper is covered only by a run that had it", () => {
 
 test("lanes of one workflow are one run", () => {
   assert.deepEqual(dispatches(["apple", "keeper", "windows"]), [
-    ["workflow", "run", "apple.yml"],
+    ["workflow", "run", "apple.yml", "-f", "build_only=true"],
     ["workflow", "run", "native.yml"],
   ]);
   assert.deepEqual(dispatches(["windows"]), [["workflow", "run", "native.yml", "-f", "keeper=false"]]);
