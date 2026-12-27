@@ -68,10 +68,11 @@ boundary ships with the one that drives it. Their lanes:
 | --- | --- | --- |
 | `e2e/go` | Broker and daemons (one paired as the coordinator machine) on fresh ports and a fresh database per test; fake Claude Code, Codex and ACP agents; real git, bubblewrap. A test can speak as a paired machine (`Machine.Raw`) or take the broker's place in front of real daemons with the broker's own CA (`Broker.StandIn`) | `mise run e2e:go` |
 | `apps/pwa/e2e` | Playwright against the built web app on real brokers, at Mac and iPhone widths | `mise run e2e:web` |
-| `e2e/apple` | XCUITest on the iPhone and iPad simulators and the Mac | On GitHub's `xcode-27` runners, once the work is ready ([apple-runner.md](apple-runner.md)) |
+| `e2e/apple` | XCUITest on the iPhone and iPad simulators and the Mac | On GitHub's `xcode-27` runners, in the daily run ([apple-runner.md](apple-runner.md)) |
 
-While you work, run only the tests of what you are changing. `mise run verify` runs the suites the change needs before
-the push ([ci.md](ci.md#before-a-push)):
+These suites run once a day, on `main` ([ci.md](ci.md#the-daily-run)). For a change, `mise run verify` runs the builds and
+quick checks before the push ([ci.md](ci.md#before-a-push)), and you try it in the release build
+([testing.md](testing.md#try-it-by-hand)). While you write an end-to-end test, or fix one that failed, run that one:
 
 ```sh
 cd e2e/go && go test -count=1 ./inbox                                          # one feature's Go e2e tests
@@ -82,8 +83,6 @@ gh workflow run apple.yml --ref <branch> -f only=AppUITests/InboxTests         #
 
 `E2E_LOGS=1` prints every process log. The tests start their own Postgres from `e2e/compose.yaml`; each Go test creates and
 drops its own database. The tests that need OpenBao or S3 start them from the same file.
-
-Decide from the change whether e2e is needed at all: docs, styling and non-functional changes do not need it.
 
 ## Lint and format
 
@@ -249,7 +248,8 @@ A release waits for builds and quick checks, never for end-to-end tests (the own
 `mise run release` (`tools/release/start.mjs`) prints the version and its lines, then runs the builds, linters, unit
 and database tests of `mise run verify` over everything since the last release, from nothing (what passed before the
 pushes counts only for a push, [ci.md](ci.md#what-is-remembered)). It checks that GitHub's Macs and Windows have
-built the apps and passed their quick checks ([ci.md](ci.md#one-run-when-the-work-is-ready)), and only then starts
+built the apps and passed their quick checks ([ci.md](ci.md#one-run-when-the-work-is-ready)), or that a Mac of ours did
+for the Apple apps ([ci.md](ci.md#on-a-mac-of-your-own)), and only then starts
 `release.yml`. `--without-github` releases without those runs, for a fix that cannot wait.
 
 ### Change files

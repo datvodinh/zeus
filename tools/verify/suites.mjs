@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { DATABASE, DROVE } from "./group.mjs";
 import { cleanEnv, repoRoot, stateDir } from "./lanes.mjs";
-import { lanes, linesOf, runTasks, those } from "./tasks.mjs";
+import { lanes, linesOf, passedBefore, runTasks, those } from "./tasks.mjs";
 
 export const SUITES = {
   database: ["shared", "project", "broker", "worker/daemon"].map((m) => `//${m}:integration:*`),
@@ -16,7 +16,8 @@ export const SUITES = {
   web: ["//apps/pwa:e2e:*"],
 };
 
-// Two of these runs at once on one computer slow each other into failures, so they take turns.
+// Two of these runs at once on one computer slow each other into failures, so they take turns. A run that finds all
+// of its groups remembered starts none of them, and does not wait.
 const LOCK = "app-verify-e2e.lock";
 const FEW = 3;
 
@@ -60,11 +61,12 @@ function everyOperationDriven(root, log) {
 
 // Runs the tasks and, when only a few failed, those once more by themselves: other work on the computer can stall one.
 export function runSuite(root, names, { log, cache, jobs = lanes(), openapi = false }) {
-  if (spawnSync(DATABASE, ["--sweep"], { stdio: "inherit" }).status !== 0)
+  const waits = passedBefore(root, names, cache).open.length > 0;
+  if (waits && spawnSync(DATABASE, ["--sweep"], { stdio: "inherit" }).status !== 0)
     return { ok: false, tasks: new Map() };
   // The name is the one e2e/go/stack sweeps by the process in it, should this one be killed.
   const programs = mkdtempSync(join(tmpdir(), `e2e-bin-${process.pid}-`));
-  const options = { log, cache, lock: LOCK, env: { E2E_BIN_DIR: programs } };
+  const options = { log, cache, lock: waits ? LOCK : undefined, env: { E2E_BIN_DIR: programs } };
   try {
     const first = runTasks(root, names, { ...options, jobs });
     const failed = those(first.tasks, "failed");

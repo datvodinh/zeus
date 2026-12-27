@@ -20,7 +20,7 @@ tests live beside the code they test (`docs/engineering/testing.md`).
 - `apps/pwa/e2e` (package `e2e-web`, outside this folder): Playwright against the built web app on real brokers (started by `go/webstack` TestWebStack), at Mac width
   (`mac` project) and iPhone width (`phone` project, `*.phone.spec.ts`). Run `mise run e2e:web`; it builds the wasm
   core and the web app first. `SHOTS=<dir>` with `shots*.spec.ts` saves screenshots of every screen.
-- `apple/`: XCUITest flows, run by `apple.yml` on GitHub's macOS runners, when someone starts it.
+- `apple/`: XCUITest flows, run by `apple.yml` on GitHub's macOS runners, in the daily run or when someone starts it.
   A test that reads the text of a page in a web view has the runner evaluate its queries (`XCTDisableRemoteQueryEvaluation`,
   as in `ArtifactsTests`): evaluated in the app on iOS 27, the first query to reach into the page stalled for 30 s.
   `AppCase.launch` has a Debug app never ask for notifications (`E2E_NO_NOTIFICATIONS`, `TestLaunch.asksNotifications`):
@@ -34,8 +34,7 @@ tests live beside the code they test (`docs/engineering/testing.md`).
   cannot pass there, and `KeyboardTests`' keys are unproven; the desk's Escape is `EscapeTests`' order in `AppRules`
   and a check by hand.
 
-`mise run verify` runs `go/` and the web suite before a push that needs them, on the computer the change is made on
-(`docs/engineering/ci.md`).
+The daily run has all three on the newest `main` (`docs/engineering/ci.md`, The daily run); a change runs none of them.
 
 Postgres comes from `e2e/compose.yaml` (`database`, kept in memory), started by the tests themselves; each test creates and drops its own database.
 The tests of the vault's keys in OpenBao (`go/logins/openbao_test.go`) and of blobs in a bucket (`go/files/bucket_test.go`)

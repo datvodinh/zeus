@@ -17,22 +17,32 @@ export const RUNS = {
   windows: { workflow: "native.yml", args: ["-f", "keeper=false"], covers: /^native:.* desktop\b/ },
 };
 
+// The daily run asks for every UI test, the iPad's too (tools/daily/run.mjs).
+export const WHOLE = {
+  ...RUNS,
+  apple: {
+    workflow: "apple.yml",
+    args: ["-f", "full=true", "-f", "pad=true"],
+    covers: /^apple: the whole suite$/,
+  },
+};
+
 const gh = (root, ...args) => execFileSync("gh", args, { cwd: root, encoding: "utf8", maxBuffer: 1 << 26 });
 
 // One dispatch for each workflow: the two lanes of native.yml go in the same run.
-export function dispatches(lanes) {
+export function dispatches(lanes, table = RUNS) {
   const out = new Map();
   for (const lane of lanes) {
-    const { workflow, args } = RUNS[lane];
+    const { workflow, args } = table[lane];
     out.set(workflow, out.has(workflow) ? [] : args);
   }
   return [...out].map(([workflow, args]) => ["workflow", "run", workflow].concat(args));
 }
 
 // The state of each lane: the run that tested these very files, on whatever commit it was started.
-export function coverage(lanes, want, runs, digestOf) {
+export function coverage(lanes, want, runs, digestOf, table = RUNS) {
   return lanes.map((lane) => {
-    const { workflow, covers } = RUNS[lane];
+    const { workflow, covers } = table[lane];
     const same = runs
       .filter((r) => r.workflow === workflow && covers.test(r.displayTitle))
       .filter((r) => r.conclusion === "success" || r.status !== "completed")
@@ -47,15 +57,40 @@ export function lanesOnGitHub(root, since, commit) {
   return ON_GITHUB.filter((l) => touched.has(l));
 }
 
-export function state(root, since, commit) {
-  const lanes = lanesOnGitHub(root, since, commit);
-  if (lanes.length === 0) return [];
-  const fields = "status,conclusion,headSha,displayTitle,url";
-  const runs = [...new Set(lanes.map((l) => RUNS[l].workflow))].flatMap((workflow) =>
+// The latest runs of the lanes' workflows, newest first.
+export function runsOf(root, lanes) {
+  const fields = "status,conclusion,createdAt,headBranch,headSha,displayTitle,url";
+  return [...new Set(lanes.map((l) => RUNS[l].workflow))].flatMap((workflow) =>
     JSON.parse(gh(root, "run", "list", "--workflow", workflow, "--limit", "40", "--json", fields)).map((r) =>
       Object.assign(r, { workflow }),
     ),
   );
+}
+
+export function state(root, since, commit) {
+  const lanes = lanesOnGitHub(root, since, commit);
+  if (lanes.length === 0) return [];
+  const states = covered(root, lanes, commit);
+  const apple = states.find((s) => s.lane === "apple" && !s.passed);
+  if (apple && onAMac(root, since, commit))
+    Object.assign(apple, { run: { url: "built on a Mac of our own" }, passed: true });
+  return states;
+}
+
+// Whether tools/verify/mac.sh passed for these very files, on this commit or on one of the latest before it.
+function onAMac(root, since, commit) {
+  const want = digests(root, commit).get("apple");
+  const commits = git(root, "rev-list", "--max-count=40", `${since}..${commit}`).split("\n").filter(Boolean);
+  return commits
+    .filter((sha) => digests(root, sha).get("apple") === want)
+    .some((sha) => {
+      const args = ["api", `repos/{owner}/{repo}/commits/${sha}/status`, "--jq", ".statuses"];
+      const statuses = JSON.parse(gh(root, ...args) || "[]");
+      return statuses.some((s) => s.context === "apple-on-a-mac" && s.state === "success");
+    });
+}
+
+export function covered(root, lanes, commit, table = RUNS) {
   const known = new Map();
   const digestOf = (sha) => {
     if (!known.has(sha))
@@ -65,7 +100,7 @@ export function state(root, since, commit) {
       );
     return known.get(sha);
   };
-  return coverage(lanes, digests(root, commit), runs, digestOf);
+  return coverage(lanes, digests(root, commit), runsOf(root, lanes), digestOf, table);
 }
 
 function main(argv) {
@@ -83,6 +118,8 @@ function main(argv) {
   const missing = states.filter((s) => !s.run).map((s) => s.lane);
   if (missing.length === 0) return;
   const branch = onMain ? "main" : git(root, "rev-parse", "--abbrev-ref", "HEAD");
+  if (missing.includes("apple"))
+    console.log("A Mac at hand does apple sooner than GitHub's: mise run verify:mac there, at this commit");
   if (!argv.includes("--start"))
     return console.log(
       "When the work is finished and pushed, start them once: mise run verify:github --start",

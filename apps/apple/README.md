@@ -269,7 +269,7 @@ What threads publish (`docs/product/artifacts.md`). Addresses, a card's line and
   `CoreFFI.xcframework` the package leaves out `CoreFFI` and `ClientKit`, and the task points `swift test` at the
   Command Line Tools' Swift Testing. A rule that can be tested without a view moves into `AppRules`.
 - End-to-end tests are the UI tests in `e2e/apple/Tests`. They run real brokers through the `e2e/go` web stack, on
-  GitHub's `xcode-27` macOS runners (see `docs/engineering/apple-runner.md`), started once the work is finished. The
+  GitHub's `xcode-27` macOS runners (see `docs/engineering/apple-runner.md`), in the daily run. The
   iPhone suite is the default and runs on one simulator; `-f pad=true` adds `DeskTests`, `WideTests` and
   `LiveScreenTests` on iPad (`E2E_WIDE=1`), or the classes `only` names. The Mac app's UI tests (`MacUITests`) are
   meant for Xcode Cloud and wait for a Test action on `AppMac` there; until then the Mac is checked in pictures

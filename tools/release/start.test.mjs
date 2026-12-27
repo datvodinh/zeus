@@ -8,6 +8,7 @@ import { MISE } from "../testkit/mise.mjs";
 const GH = `#!/bin/sh
 echo "$*" >> "$(dirname "$0")/gh.log"
 [ "$1 $2" = "run list" ] && cat "$(dirname "$0")/runs.json"
+case "$2" in */status) cat "$(dirname "$0")/statuses.json" ;; esac
 exit 0
 `;
 
@@ -33,6 +34,7 @@ function seeded(changes) {
     ["ran", ""],
     ["gh.log", ""],
     ["runs.json", "[]"],
+    ["statuses.json", "[]"],
   ]) {
     writeFileSync(join(bin, name), text);
     chmodSync(join(bin, name), 0o755);
@@ -40,13 +42,13 @@ function seeded(changes) {
   const env = {
     PATH: `${bin}${delimiter}${process.env.PATH}`,
     XDG_CACHE_HOME: bin,
-    E2E: "",
     RAN: join(bin, "ran"),
     E2E_DATABASE_URL: "postgres://none",
   };
   return Object.assign(r, {
     origin,
     runs: (all) => writeFileSync(join(bin, "runs.json"), JSON.stringify(all)),
+    statuses: (all) => writeFileSync(join(bin, "statuses.json"), JSON.stringify(all)),
     start: (args = [], more = {}) => r.node("release/start.mjs", args, { env: { ...env, ...more } }),
     started: () => readFileSync(join(bin, "gh.log"), "utf8").includes("workflow run release.yml --ref main"),
   });
@@ -63,7 +65,7 @@ test("a release starts once the builds and quick checks of everything since the 
   const out = r.start();
   assert.equal(out.code, 0, out.out);
   assert.match(out.stdout, /1\.0\.1[\s\S]*A change/);
-  assert.match(out.stdout, /leaves out e2e-go, e2e-web/);
+  assert.match(out.stdout, /left to the daily run: e2e-go, e2e-web/);
   assert.equal(r.started(), true);
 });
 
@@ -97,4 +99,13 @@ test("a change to the Apple apps waits for its run on a Mac, unless told not to"
   assert.equal(r.start().code, 0);
   assert.equal(r.started(), true);
   assert.equal(seeded({ "apps/apple/a.swift": "x\n" }).start(["--without-github"]).code, 0);
+});
+
+test("the Apple apps may have been built on a Mac of our own instead", () => {
+  const r = seeded({ "apps/apple/a.swift": "x\n" });
+  r.statuses([{ context: "apple-on-a-mac", state: "failure" }]);
+  assert.match(r.start().out, /GitHub has not passed apple/);
+  r.statuses([{ context: "apple-on-a-mac", state: "success" }]);
+  assert.equal(r.start().code, 0);
+  assert.equal(r.started(), true);
 });
