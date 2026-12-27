@@ -1,6 +1,9 @@
 // The last line of a chat: while the coordinator works its Glass acts out the work and says it in words, and once the
 // turn ends the line is gone and the last message comes down in one move.
+import { MOVES } from "../../support/pictures.ts";
 import { expect, test } from "../../support/stack.ts";
+
+test.use(MOVES);
 
 const coordinator = JSON.stringify({
   rules: [

@@ -51,7 +51,7 @@ func (s *Service) mirror(ctx context.Context, body []byte) error {
 	if err != nil {
 		return err
 	}
-	s.connected(ctx, snap.Fields["online"].GetListValue().GetValues())
+	s.connected(ctx, sd, snap.Fields["online"].GetListValue().GetValues())
 	if freed {
 		// It may have been connected all along as this computer saw it, so nothing else places what waited for it.
 		go sd.Hub.ReplacePaused(context.WithoutCancel(ctx))
@@ -87,11 +87,9 @@ func pacesOf(p map[string]*structpb.Value) side.Config {
 	}
 }
 
-// connected makes the set of connected computers the one the broker sees.
-func (s *Service) connected(ctx context.Context, now []*structpb.Value) {
-	s.mu.Lock()
-	sd := s.side
-	s.mu.Unlock()
+// connected makes the set of connected computers the one the broker sees. sd is the project side that took the mirror:
+// once it is closed it adds nobody, so that the next one hears of each computer.
+func (s *Service) connected(ctx context.Context, sd *side.Side, now []*structpb.Value) {
 	seen := map[string]bool{}
 	for _, v := range now {
 		o := v.GetStructValue().GetFields()
@@ -108,7 +106,9 @@ func (s *Service) connected(ctx context.Context, now []*structpb.Value) {
 				d.Box = box
 			}
 		}
-		s.online.Add(d)
+		if !s.adds(sd, d) {
+			return
+		}
 		go sd.MachineOnline(context.WithoutCancel(ctx), d)
 	}
 	for _, d := range s.online.All() {
@@ -116,4 +116,14 @@ func (s *Service) connected(ctx context.Context, now []*structpb.Value) {
 			sd.MachineGone(ctx, d.ID)
 		}
 	}
+}
+
+func (s *Service) adds(sd *side.Side, d *computers.Machine) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.side != sd {
+		return false
+	}
+	s.online.Add(d)
+	return true
 }

@@ -8,8 +8,10 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -266,16 +268,26 @@ func (m *Machine) PowerCut() {
 	<-m.Proc.done
 }
 
+func runs(pid string) bool {
+	n, err := strconv.Atoi(pid)
+	return err == nil && syscall.Kill(n, 0) == nil
+}
+
 // endKeepers has nothing of the machine outlive its test: a keeper ends itself and what it holds once its box is gone.
 func (m *Machine) endKeepers() {
 	boxes, _ := filepath.Glob(filepath.Join(m.State, "*", "*", "box.json"))
 	for _, box := range boxes {
 		_ = os.Remove(box)
 	}
-	for end := time.Now().Add(20 * time.Second); len(m.keepers()) > 0; time.Sleep(50 * time.Millisecond) {
+	// pgrep reads every process of the computer, so it is asked again only once these have ended, or a second later.
+	left, look := m.keepers(), time.Now().Add(time.Second)
+	for end := time.Now().Add(20 * time.Second); len(left) > 0; time.Sleep(50 * time.Millisecond) {
 		if time.Now().After(end) {
-			m.t.Errorf("keepers of %s are left: %v", m.Name, m.keepers())
+			m.t.Errorf("keepers of %s are left: %v", m.Name, left)
 			return
+		}
+		if !slices.ContainsFunc(left, runs) || time.Now().After(look) {
+			left, look = m.keepers(), time.Now().Add(time.Second)
 		}
 	}
 }
@@ -452,7 +464,19 @@ func (b *Broker) recordsURL() string {
 		b.t.Fatalf("postgres: %v", err)
 	}
 	defer func() { _ = c.Close(context.Background()) }()
-	if _, err := c.Exec(ctx, "CREATE SCHEMA "+schema); err != nil {
+	// Two computers paired at once would take the same one; the lock goes with the connection.
+	if _, err := c.Exec(ctx, "SELECT pg_advisory_lock(1)"); err != nil {
+		b.t.Fatalf("lock the ready schemas: %v", err)
+	}
+	var ready string
+	if err := c.QueryRow(ctx, `SELECT coalesce(min(nspname), '') FROM pg_namespace WHERE starts_with(nspname, $1)`, readySchema).Scan(&ready); err != nil {
+		b.t.Fatalf("look for a ready schema: %v", err)
+	}
+	q := "CREATE SCHEMA " + schema
+	if ready != "" {
+		q = "ALTER SCHEMA " + ready + " RENAME TO " + schema
+	}
+	if _, err := c.Exec(ctx, q); err != nil {
 		b.t.Fatalf("create schema: %v", err)
 	}
 	return b.DB + "&search_path=" + schema

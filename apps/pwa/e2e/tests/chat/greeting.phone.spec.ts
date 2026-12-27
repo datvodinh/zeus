@@ -2,8 +2,11 @@
 // Glass gives way when the room gets small and comes back with it, and nothing lies over anything on the way. With the
 // first message the greeting fades where it stands.
 import type { Page } from "@playwright/test";
+import { MOVES } from "../../support/pictures.ts";
 import { worker } from "../../support/scenarios.ts";
 import { expect, test } from "../../support/stack.ts";
+
+test.use(MOVES);
 
 type Frame = Record<string, { top: number; bottom: number }>;
 

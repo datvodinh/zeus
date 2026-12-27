@@ -23,6 +23,9 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+
+	"example.com/app/shared/db"
+	"example.com/app/shared/db/dbtest"
 )
 
 // Root is the repository root.
@@ -190,6 +193,44 @@ func ensurePostgres() error {
 
 // FreshDB creates an empty database and drops it after the test.
 func FreshDB(t testing.TB) string {
+	return database(t, func(context.Context, *pgx.Conn) (string, error) { return "", nil })
+}
+
+// The schemas of a migratedDB that wait for the first computers with records in it (recordsURL).
+const readySchema, readySchemas = "ready_", 2
+
+// migratedDB is a FreshDB as a broker's first start leaves it, with a few schemas for computers' records.
+func migratedDB(t testing.TB) string {
+	return database(t, func(ctx context.Context, c *pgx.Conn) (string, error) {
+		name, err := dbtest.Ready(ctx, c, AdminDB, "broker", func(dsn string) error {
+			if err := db.UpBroker(dsn, nil); err != nil {
+				return err
+			}
+			for i := range readySchemas {
+				if err := readyRecords(ctx, dsn, readySchema+strconv.Itoa(i)); err != nil {
+					return err
+				}
+			}
+			return nil
+		})
+		return " TEMPLATE " + name, err
+	})
+}
+
+func readyRecords(ctx context.Context, dsn, schema string) error {
+	c, err := pgx.Connect(ctx, dsn)
+	if err != nil {
+		return err
+	}
+	_, err = c.Exec(ctx, "CREATE SCHEMA "+schema)
+	if err := errors.Join(err, c.Close(ctx)); err != nil {
+		return err
+	}
+	_, err = db.Up(dsn + "&search_path=" + schema)
+	return err
+}
+
+func database(t testing.TB, from func(context.Context, *pgx.Conn) (string, error)) string {
 	Bin(t, "broker") // builds and starts Postgres once
 	b := make([]byte, 6)
 	_, _ = rand.Read(b)
@@ -200,7 +241,11 @@ func FreshDB(t testing.TB) string {
 		t.Fatalf("postgres: %v", err)
 	}
 	defer func() { _ = c.Close(ctx) }()
-	if _, err := c.Exec(ctx, "CREATE DATABASE "+name); err != nil {
+	template, err := from(ctx, c)
+	if err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	if _, err := c.Exec(ctx, "CREATE DATABASE "+name+template); err != nil {
 		t.Fatalf("create db: %v", err)
 	}
 	t.Cleanup(func() {
