@@ -50,7 +50,7 @@ struct DeskSidebar: View {
             .toolbar {
                 if nav.sideShown {
                     ToolbarSpacer(.flexible, placement: .primaryAction)
-                    ToolbarItem(placement: .primaryAction) { tools.offset(x: 4).modifier(OnTheLine()).modifier(Dims()) }
+                    ToolbarItem(placement: .primaryAction) { tools.modifier(OnTheLine()).modifier(Dims()) }
                     .sharedBackgroundVisibility(.hidden)
                 }
             }
@@ -67,6 +67,7 @@ struct DeskSidebar: View {
             SideToggle(inside: true)
         }
         .buttonStyle(BarIcon())
+        .accessibilityElement(children: .contain)
     }
 
     private var head: some View {

@@ -19,9 +19,6 @@ struct PageBar<Line: View, Buttons: View>: ViewModifier {
     @Environment(\.covered) private var covered
     @Environment(\.connecting) private var connecting
     @Environment(\.paneRoom) private var room
-    #if os(macOS)
-        @Environment(\.pageRoom) private var page
-    #endif
     @Environment(Nav.self) private var nav
     let title: BarName
     @ViewBuilder let line: Line
@@ -41,6 +38,9 @@ struct PageBar<Line: View, Buttons: View>: ViewModifier {
                     .inlineTitle()
                     .modifier(OwnBack(on: title.back != nil || closes))
                     .toolbar { if !covered { items } }
+                    #if os(macOS)
+                        .modifier(InTheMiddle(on: middle && !covered, title: drawn))
+                    #endif
             }
         }
         .overlay(alignment: .top) { if connecting, place == .page { Color.clear.frame(width: 1, height: 1).region("offline") } }
@@ -65,9 +65,11 @@ struct PageBar<Line: View, Buttons: View>: ViewModifier {
     }
 
     #if os(macOS)
+        private var drawn: BarTitle<Line> { BarTitle(title: title, place: place, action: opens, drawn: true, line: line) }
+
         @ViewBuilder private var name: some View {
-            if middle {
-                InTheMiddle(room: page, title: words)
+            if middle, let opens {
+                PressesTitle(title: title, action: opens)
             } else {
                 words
                     .environment(\.titleRoom, host == .column && nav.paneShown ? 240 : 360)
@@ -85,7 +87,7 @@ struct PageBar<Line: View, Buttons: View>: ViewModifier {
                         title.choice
                         ForEach(title.beside.indices, id: \.self) { title.beside[$0] }
                         if hasButtons { buttons }
-                        if pane { PaneToggle() }
+                        if pane { PaneToggle(leaves: true) }
                     }
                 }
             } else {

@@ -1,17 +1,17 @@
 /// How the blur under a bar grows from its foot to the top edge.
-public enum SoftEdge {
-    /// In points, at the top edge.
-    public static let radius = 9.0
+public struct SoftEdge: Sendable {
+    /// How far it spreads a point at the top edge, as the standard deviation in points.
+    public let spread: Double
+    /// Its part at every tenth of the way down.
+    let parts: [Double]
 
-    private static let steps: [(at: Double, part: Double)] = [
-        (0, 1), (0.12, 1), (0.24, 0.82), (0.4, 0.64), (0.51, 0.45), (0.69, 0.21), (0.8, 0.09), (0.88, 0.04), (1, 0)
-    ]
+    public static let pad = Self(spread: 8.8, parts: [1, 1, 0.93, 0.85, 0.75, 0.56, 0.43, 0.24, 0.12, 0.05, 0])
+    public static let mac = Self(spread: 9.9, parts: [1, 0.93, 0.79, 0.58, 0.44, 0.34, 0.2, 0.14, 0.07, 0.03, 0])
 
     /// Its part at a height, with 0 at the top edge and 1 at the foot.
-    public static func part(_ at: Double) -> Double {
-        guard let next = steps.firstIndex(where: { $0.at > at }) else { return 0 }
-        guard next > 0 else { return 1 }
-        let (low, high) = (steps[next - 1], steps[next])
-        return low.part + (high.part - low.part) * (at - low.at) / (high.at - low.at)
+    public func part(_ at: Double) -> Double {
+        let place = min(max(at, 0), 1) * Double(parts.count - 1)
+        let low = min(Int(place), parts.count - 2)
+        return parts[low] + (parts[low + 1] - parts[low]) * (place - Double(low))
     }
 }

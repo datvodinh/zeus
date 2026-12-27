@@ -9,6 +9,8 @@ struct BarTitle<Line: View>: View {
     let title: BarName
     let place: BarPlace
     let action: (() -> Void)?
+    /// Something else takes its presses.
+    var drawn = false
     let line: Line
 
     private var alone: Bool { Kit.pointer && place == .page && host == .alone }
@@ -18,7 +20,6 @@ struct BarTitle<Line: View>: View {
     private var high: CGFloat { Kit.pick(44, pad: 44, mac: place == .page ? 40 : 34) }
     private var side: CGFloat { Kit.pick(18, pad: 18, mac: place == .page ? 18 : 14) }
     private var lone: Bool { title.look == nil && Line.self == EmptyView.self }
-    private var said: String { title.label.isEmpty ? title.name : title.label }
     private var lead: CGFloat { host == .column && place == .page ? title.lead - Kit.pick(4, pad: 4, mac: 0) : alone ? 4 : 8 }
 
     var body: some View {
@@ -34,14 +35,14 @@ struct BarTitle<Line: View>: View {
             .menuIndicator(.hidden)
             .buttonStyle(TitlePress(glass: glass))
             .fixedSize()
-            .accessibilityLabel(said)
+            .accessibilityLabel(title.said)
             .accessibilityIdentifier(title.id)
-        } else if let action {
+        } else if let action, !drawn {
             Button(action: action) { words }
                 .buttonStyle(TitlePress(glass: glass))
                 .accessibilityElement(children: .combine)
-                .accessibilityLabel(said)
-                .accessibilityValue([title.extra, title.says].filter { !$0.isEmpty }.joined(separator: ", "))
+                .accessibilityLabel(title.said)
+                .accessibilityValue(title.tells)
                 .accessibilityIdentifier(title.id)
                 .modifier(OpensSettings(project: title.project))
         } else {
@@ -114,7 +115,7 @@ private struct TitlePress: ButtonStyle {
     }
 }
 
-private struct OpensSettings: ViewModifier {
+struct OpensSettings: ViewModifier {
     @Environment(Nav.self) private var nav
     let project: String?
 

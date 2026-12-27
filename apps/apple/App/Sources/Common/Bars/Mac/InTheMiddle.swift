@@ -3,50 +3,44 @@
     import DesignSystem
     import SwiftUI
 
-    /// How wide the page beside the sidebar is, and where in it the toolbar begins its title. An object, like `PaneRoom`.
+    /// Where the title in the middle of a page can be pressed. An object, like `PaneRoom`.
     @MainActor
     @Observable
     final class PageRoom {
-        private(set) var width: CGFloat = 640
-        /// The width it had when an edge began to move: until that is over the toolbar's item keeps its size.
-        var stood: CGFloat?
-        private var looks = 0
+        fileprivate var pressed = false
+        fileprivate private(set) var name: CGFloat = 160
+        fileprivate private(set) var title: CGFloat = 360
+        private var width: CGFloat = 640
+        private var lead: CGFloat = 7
         @ObservationIgnored fileprivate weak var page: NSView?
         @ObservationIgnored fileprivate weak var bar: NSView?
-        @ObservationIgnored private var begins: CGFloat = 7
+        @ObservationIgnored private var wide: CGFloat = 640
         @ObservationIgnored private var resting: Task<Void, Never>?
-        @ObservationIgnored private var turned = Date.distantPast
 
-        var middle: CGFloat { width / 2 - lead }
-        var item: CGFloat { (stood ?? width) / 2 - lead }
-        var title: CGFloat { min(360, max(60, (stood ?? width) - 120)) }
-        /// The pane comes or goes, and the title travels with the page's middle. At an edge it goes along at once.
-        var travels: Bool { Date().timeIntervalSince(turned) < 0.5 }
+        fileprivate var middle: CGFloat { width / 2 - lead }
 
-        func takes(_ wide: CGFloat) {
-            if width != wide { width = wide }
+        fileprivate func names(_ wide: CGFloat) { if name != wide { name = wide } }
+
+        /// AppKit lays out the whole toolbar for an item of another width. So the item follows its page once that rests, and
+        /// at once only where the other items need the room.
+        fileprivate func takes(_ wide: CGFloat) {
+            self.wide = wide
+            let room = min(360, max(60, wide - 2 * max(60, lead + BarLine.gap)))
+            if title != room { title = room }
+            if wide < width, !Edges.shared.moves { width = wide }
             looksAgain()
         }
 
-        func turns() { turned = Date() }
-
-        /// The toolbar places its items after the page has its width, so where the title begins is read once more at rest.
-        func looksAgain() {
+        fileprivate func looksAgain() {
             resting?.cancel()
             resting = Task { [weak self] in
                 try? await Task.sleep(for: .milliseconds(200))
-                guard !Task.isCancelled, let self else { return }
-                let was = begins
-                if abs(lead - was) > 0.25 { looks += 1 }
+                guard !Task.isCancelled, let self, !Edges.shared.moves else { return }
+                if width != wide { width = wide }
+                guard let page, let bar, page.window != nil, page.window === bar.window else { return }
+                let now = bar.convert(NSPoint.zero, to: nil).x - page.convert(NSPoint.zero, to: nil).x
+                if now >= 0, now < width / 2, abs(now - lead) > 0.25 { lead = now }
             }
-        }
-
-        private var lead: CGFloat {
-            _ = looks
-            guard !Edges.shared.moves, let page, let bar, page.window != nil, page.window === bar.window else { return begins }
-            let now = bar.convert(NSPoint.zero, to: nil).x - page.convert(NSPoint.zero, to: nil).x
-            if now >= 0, now < width / 2 { begins = now }
-            return begins
         }
     }
 
@@ -54,22 +48,60 @@
         @Entry var pageRoom: PageRoom?
     }
 
-    /// A title in the middle of its page. The toolbar begins an item where it likes and gives no press to what lies beside
-    /// it, so the item reaches from there to the title's end.
-    struct InTheMiddle<Title: View>: View {
-        let room: PageRoom?
+    /// Draws a title in the middle of its page. The page has it, so it goes along with the page in every movement. The toolbar
+    /// lies over it and keeps every press, so `PressesTitle` stands there in its place.
+    struct InTheMiddle<Title: View>: ViewModifier {
+        @Environment(\.pageRoom) private var room
+        let on: Bool
         let title: Title
 
-        var body: some View {
-            let middle = room?.middle ?? 0
-            Middle(at: middle, item: room?.item ?? 0) { title.environment(\.titleRoom, room?.title ?? 240) }
-                .transaction(value: middle) {
-                    guard room?.travels == true else { return }
-                    $0.disablesAnimations = false
-                    $0.animation = .travel
+        func body(content: Content) -> some View {
+            content.overlay(alignment: .top) {
+                if on, let room {
+                    title
+                        .environment(\.titleRoom, room.title)
+                        .onGeometryChange(for: CGFloat.self) {
+                            $0.size.width
+                        } action: {
+                            room.names($0)
+                        }
+                        .scaleEffect(room.pressed ? 0.98 : 1)
+                        .animation(.snap, value: room.pressed)
+                        .frame(height: 2 * OnTheLine.middle)
+                        .frame(maxWidth: .infinity)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                        .ignoresSafeArea(edges: .top)
                 }
-                .background(alignment: .leading) { Stands { room?.bar = $0 }.frame(width: 0, height: 0) }
-                .onAppear { room?.looksAgain() }
+            }
+        }
+    }
+
+    /// The toolbar begins an item where it likes, so this one reaches from there to the title's end.
+    struct PressesTitle: View {
+        @Environment(\.pageRoom) private var room
+        let title: BarName
+        let action: () -> Void
+
+        var body: some View {
+            Middle(at: room?.middle ?? 0) {
+                Button(action: action) { Color.clear.frame(width: room?.name ?? 0, height: 40).contentShape(Capsule()) }
+                    .buttonStyle(Tells(room: room))
+                    .accessibilityLabel(title.said)
+                    .accessibilityValue(title.tells)
+                    .accessibilityIdentifier(title.id)
+                    .modifier(OpensSettings(project: title.project))
+            }
+            .background(alignment: .leading) { Stands { room?.bar = $0 }.frame(width: 0, height: 0) }
+            .onAppear { room?.looksAgain() }
+        }
+    }
+
+    private struct Tells: ButtonStyle {
+        let room: PageRoom?
+
+        func makeBody(configuration: Configuration) -> some View {
+            configuration.label.onChange(of: configuration.isPressed) { _, down in room?.pressed = down }
         }
     }
 
@@ -86,10 +118,8 @@
                 } action: {
                     room.takes($0)
                 }
-                .onChange(of: nav.paneShown) { _, _ in room.turns() }
-                .onChange(of: nav.paneWide) { _, _ in room.turns() }
                 .onChange(of: nav.sideShown) { _, _ in room.looksAgain() }
-                .onChange(of: Edges.shared.moves) { _, moves in room.stood = moves ? room.width : nil }
+                .onChange(of: Edges.shared.moves) { _, _ in room.looksAgain() }
         }
     }
 
@@ -107,11 +137,10 @@
 
     private struct Middle: Layout {
         let at: CGFloat
-        let item: CGFloat
 
         func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
             guard let own = subviews.first?.sizeThatFits(.unspecified) else { return .zero }
-            return CGSize(width: max(own.width, item + own.width / 2), height: own.height)
+            return CGSize(width: max(own.width, at + own.width / 2), height: own.height)
         }
 
         func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {

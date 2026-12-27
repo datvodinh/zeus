@@ -1,4 +1,5 @@
 import AppRules
+import DesignSystem
 import SwiftUI
 
 /// `Softened` blurs what lies behind it, fully at its top edge and not at all at its foot, in one pass of the compositor. The
@@ -6,13 +7,14 @@ import SwiftUI
 /// The filter has no public name: where it is missing, nothing is blurred.
 @MainActor
 private enum VariableBlur {
+    private static let edge = Kit.pick(SoftEdge.pad, pad: .pad, mac: .mac)
     private static let slope: CGImage? = {
         let high = 256
         let space = CGColorSpaceCreateDeviceRGB()
         let info = CGImageAlphaInfo.premultipliedLast.rawValue
         guard let page = CGContext(data: nil, width: 1, height: high, bitsPerComponent: 8, bytesPerRow: 0, space: space, bitmapInfo: info) else { return nil }
         for y in 0..<high {
-            page.setFillColor(CGColor(srgbRed: 0, green: 0, blue: 0, alpha: SoftEdge.part((Double(y) + 0.5) / Double(high))))
+            page.setFillColor(CGColor(srgbRed: 0, green: 0, blue: 0, alpha: edge.part((Double(y) + 0.5) / Double(high))))
             page.fill(CGRect(x: 0, y: high - 1 - y, width: 1, height: 1))
         }
         return page.makeImage()
@@ -22,7 +24,7 @@ private enum VariableBlur {
         let named = NSSelectorFromString("filterWithType:")
         guard let slope, (kind as AnyObject).responds(to: named) else { return nil }
         let filter = (kind as AnyObject).perform(named, with: "variableBlur")?.takeUnretainedValue() as? NSObject
-        filter?.setValue(SoftEdge.radius, forKey: "inputRadius")
+        filter?.setValue(edge.spread / 2, forKey: "inputRadius")
         filter?.setValue(slope, forKey: "inputMaskImage")
         filter?.setValue(true, forKey: "inputNormalizeEdges")
         return filter

@@ -94,9 +94,10 @@ and a screen is built from the parts below.
     On the Mac an item stands where AppKit puts it, 26 under the window's top, so `OnTheLine` moves what is in it down to 30,
     `BarEdge` moves the last button to its place at the edge, and `MacLights` brings the window's lights to the same line.
     A change there needs the pictures and trees of `flows/bars.py`, which say where everything stands.
-  - A chat's title is in the middle of its column. An iPad's bar does that itself. On the Mac the title is an item from the
-    first button to the last (`InTheMiddle`), and `PageRoom` tells it how wide the page is, so a step of the pane's edge
-    lays out only what is in that item.
+  - A chat's title is in the middle of its column. An iPad's bar does that itself. On the Mac the page draws the title
+    (`InTheMiddle`), so it goes along with the page in every movement, which nothing in the toolbar does. The toolbar lies
+    over it and keeps its presses, so there stands only the place to press (`PressesTitle`). It is moved once the page
+    rests (`PageRoom`), and at once only where the other items need the room.
   - The pane slides in and out in `PageAndPane`, a view that reads `Nav` itself. The split view draws its column in an
     update of its own, so an animation whose value is read outside the column finds nothing that moves, and the pane
     jumps. The toolbar puts its items in place without any animation: the pane's title row slides in with it by an

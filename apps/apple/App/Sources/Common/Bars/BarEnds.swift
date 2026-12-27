@@ -74,17 +74,21 @@ struct SearchButton: View {
 
 struct PaneToggle: View {
     @Environment(Nav.self) private var nav
+    /// The pane brings its own, and a Mac's toolbar moves the one it takes away before that is gone.
+    var leaves = false
 
     var body: some View {
         let what = "\(nav.paneShown ? "Hide" : "Show") \(nav.tab == .projects ? "Threads" : "Details")"
-        Button {
-            nav.togglePane()
-        } label: {
-            Image(systemName: "sidebar.right")
+        if !leaves || !nav.paneShown {
+            Button {
+                nav.togglePane()
+            } label: {
+                Image(systemName: "sidebar.right")
+            }
+            .help("\(what) (\u{2325}\u{2318}I)")
+            .accessibilityLabel(what)
+            .accessibilityIdentifier("open-threads")
         }
-        .help("\(what) (\u{2325}\u{2318}I)")
-        .accessibilityLabel(what)
-        .accessibilityIdentifier("open-threads")
     }
 }
 

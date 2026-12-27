@@ -14,7 +14,7 @@
                     if side { SideToggle().buttonStyle(BarIcon()) }
                     title
                 }
-                .offset(x: side ? -7 : 0)
+                .offset(x: side ? -8 : 0)
                 .modifier(OnTheLine(on: low))
                 .modifier(Dims())
             }
@@ -55,8 +55,9 @@
         func body(content: Content) -> some View { content.offset(y: on ? Self.middle - 26 : 0) }
     }
 
-    /// From where the toolbar ends its last item to the button's place in the panel's corner.
+    /// From where the toolbar ends its last item to the button's place in the panel's corner. An item is 44 wide at least
+    /// with 4 at each side, and a smaller one would stand in the middle of that.
     struct BarEdge: ViewModifier {
-        func body(content: Content) -> some View { content.padding(.trailing, 4).offset(x: -3) }
+        func body(content: Content) -> some View { content.padding(.trailing, 4).frame(minWidth: 36, alignment: .trailing).offset(x: -4) }
     }
 #endif

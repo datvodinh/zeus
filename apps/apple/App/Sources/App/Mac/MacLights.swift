@@ -3,7 +3,8 @@
     import SwiftUI
 
     /// Puts the window's three buttons on the line of the bar's own. AppKit sets them back whenever it lays out the title
-    /// bar, so they are moved again right then, before anything is drawn.
+    /// bar, so they are moved again right then, before anything is drawn. It also makes one anew now and then, which nothing
+    /// tells but the window's next update.
     struct MacLights: NSViewRepresentable {
         func makeNSView(context: Context) -> NSView { Probe() }
         func updateNSView(_ view: NSView, context: Context) {}
@@ -11,22 +12,39 @@
         private final class Probe: NSView {
             private static let kinds: [NSWindow.ButtonType] = [.closeButton, .miniaturizeButton, .zoomButton]
             private var tokens: [NSObjectProtocol] = []
+            private var known: [NSButton] = []
             private var second = 0.0
             private var spent = 0
 
             override func viewDidMoveToWindow() {
                 super.viewDidMoveToWindow()
+                known = []
+                follow()
+            }
+
+            private func follow() {
                 tokens.forEach(NotificationCenter.default.removeObserver)
                 tokens = []
                 guard let window else { return }
-                for button in buttons(of: window) {
+                known = buttons(of: window)
+                for button in known {
                     button.postsFrameChangedNotifications = true
-                    tokens.append(
-                        NotificationCenter.default.addObserver(forName: NSView.frameDidChangeNotification, object: button, queue: nil) { [weak self] _ in
-                            MainActor.assumeIsolated { self?.lower() }
-                        })
+                    listen(NSView.frameDidChangeNotification, of: button) { $0.lower() }
                 }
+                listen(NSWindow.didUpdateNotification, of: window) { $0.looks() }
                 lower()
+            }
+
+            private func listen(_ name: Notification.Name, of object: AnyObject, then act: @escaping @MainActor (Probe) -> Void) {
+                tokens.append(
+                    NotificationCenter.default.addObserver(forName: name, object: object, queue: nil) { [weak self] _ in
+                        MainActor.assumeIsolated { if let self { act(self) } }
+                    })
+            }
+
+            private func looks() {
+                guard let window else { return }
+                if buttons(of: window) == known { lower() } else { follow() }
             }
 
             private func buttons(of window: NSWindow) -> [NSButton] { Self.kinds.compactMap { window.standardWindowButton($0) } }
