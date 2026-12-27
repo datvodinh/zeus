@@ -127,7 +127,10 @@ func (l *lab) computer(name, role string, o stack.MachineOpts) *stack.Machine {
 	}
 	at, _ := os.UserHomeDir()
 	claude, codex := filepath.Join(at, ".claude"), cmp.Or(os.Getenv("CODEX_HOME"), filepath.Join(at, ".codex"))
-	o.ExtraEnv = append(o.ExtraEnv, "CLAUDE_CONFIG_DIR="+claude, "CODEX_HOME="+codex)
+	o.ExtraEnv = append(o.ExtraEnv, "CLAUDE_CONFIG_DIR="+claude)
+	if o.Bins["codex"] != "" {
+		o.Homes = map[string]string{"codex": codex} // where a sign-in made in the app is: all that runs here has to find it
+	}
 	// Both keep their sessions in their user's own home, and the folders that these were in are gone after the test. This is
 	// asked for first, so that it comes last: a program writes there until it has ended.
 	var m *stack.Machine

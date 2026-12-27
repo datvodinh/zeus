@@ -54,7 +54,7 @@ func TestTheCoordinatorSeesItsMachinesAndWhetherAgentsAreAlive(t *testing.T) {
 	o.hearAll()
 	is("with your words it hears", o.stay.Agent.Items[0].Context, `How your project stands now:
 Machines:
-- m1 (linux, code): connected, 1 running, room for 1 more, agents: claude-code, codex
+- m1 (linux, code): connected, 1 running, room for 1 more, agents: claude-code, codex, opencode
 - m2 (linux, code): away for 3h
 - old laptop (linux, code): away for 0s
 Threads:
@@ -66,7 +66,7 @@ Threads:
 	o.post(100, true)
 	for _, c := range []struct{ tool, args, want string }{
 		{"fleet", `{}`, `{"how":"access always: threads run there. once: one thread may. ask: closed to this project; request_machine asks the person, and a thread that fits nowhere else asks by itself.","machines":[` +
-			`{"name":"m1","os":"linux","access":"always","online":true,"role":"code","agents":["claude-code","codex"],"running":1,"room":1,"threads":["Plan"]},` +
+			`{"name":"m1","os":"linux","access":"always","online":true,"role":"code","agents":["claude-code","codex","opencode"],"running":1,"room":1,"threads":["Plan"]},` +
 			`{"name":"m2","os":"linux","access":"always","online":false,"away_for":"3h","role":"code","agents":["claude-code","codex (not signed in: the person signs it in from the app, under Machines, Agents)","opencode (not signed in)"],"running":1,"room":1,"threads":["Idle","Fix the login"],"description":"the big one","hardware":{"cores":12,"cpu":"M4","disk_gb":1,"gpu":"","memory_gb":36}},` +
 			`{"name":"theirs","os":"linux","access":"ask","online":true},` +
 			`{"name":"old laptop","os":"linux","access":"always","online":false,"away_for":"0s","role":"code","agents":["claude-code"],"running":0,"room":2}]}`},
@@ -89,7 +89,7 @@ Threads:
 {"from":"machine","id":"m2","kind":"machine.gone","name":"m2","text":"the machine went offline. These threads were at work there: FIX \"Fix the login\". Each goes on with a new agent, from what was saved last, as soon as a machine can take it.","trust":"coordinator"}
 How your project stands now:
 Machines:
-- m1 (linux, code): connected, 2 running, room for 0 more, agents: claude-code, codex
+- m1 (linux, code): connected, 2 running, room for 0 more, agents: claude-code, codex, opencode
 - m2 (linux, code): away for 3h
 - old laptop (linux, code): away for 0s
 Threads:
