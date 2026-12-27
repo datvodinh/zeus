@@ -123,13 +123,13 @@
     /// Everything that is kept. The window makes its columns twice as the app starts, so this stands above them, and the chat
     /// is built once.
     @MainActor
-    final class Kept {
+    final class KeptPlaces {
         let chats = KeptPages<MacChat>()
         let threads = KeptPages<MacThread>()
         let overviews = KeptPages<MacOverview>()
     }
 
     extension EnvironmentValues {
-        @Entry var kept: Kept?
+        @Entry var kept: KeptPlaces?
     }
 #endif

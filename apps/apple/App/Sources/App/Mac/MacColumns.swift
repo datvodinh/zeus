@@ -14,7 +14,7 @@
         @Environment(Nav.self) private var nav
         let width: CGFloat
         @State private var side = Side()
-        @State private var kept = Kept()
+        @State private var kept = KeptPlaces()
         @State private var arrived = true
 
         var body: some View {
