@@ -39,11 +39,11 @@ jobs:
                       tokens.append(NotificationCenter.default.addObserver(forName: NSView.frameDidChangeNotification, object: b, queue: nil) { [weak self] _ in
                           MainActor.assumeIsolated {
                               guard let self else { return }
-                              if i == 2, self.stacks < 6 {
+                              if false {
                                   self.stacks += 1
                                   say("zoom frame -> \(b.frame.origin.y) depth \(self.depth)\n" + Thread.callStackSymbols.dropFirst(4).prefix(22).map { "        " + $0.dropFirst(4).prefix(110) }.joined(separator: "\n"))
                               }
-                              if mode == "move" { self.lower() }
+                              if mode != "observe" { self.lower(); self.needsLayout = true }
                           }
                       })
                   }
@@ -60,6 +60,7 @@ jobs:
                   lower()
               }
               var stacks = 100
+              override func layout() { super.layout(); lower() }
               func y(_ k: NSWindow.ButtonType) -> String {
                   guard let w = window, let b = w.standardWindowButton(k), let s = b.superview else { return "none" }
                   let m = w.frame.height - s.convert(NSPoint(x: b.frame.midX, y: b.frame.midY), to: nil).y
@@ -67,15 +68,21 @@ jobs:
                   if let l = b.layer?.presentation(), let sl = s.layer?.presentation() { p = String(format: "%.1f", l.convert(CGPoint(x: l.bounds.midX, y: l.bounds.midY), to: sl).y) }
                   return String(format: "%.1f/%@", m, p)
               }
+              func at(_ v: NSView) -> String {
+                  guard v.window != nil else { return "out" }
+                  var x = v.convert(NSPoint.zero, to: nil).x
+                  if let l = v.layer?.presentation(), let top = v.window?.contentView?.superview?.layer?.presentation() { x = l.convert(CGPoint.zero, to: top).x }
+                  return String(format: "%.0f/%.0f", v.convert(NSPoint.zero, to: nil).x, x)
+              }
               func sample() {
                   guard let w = window else { return }
                   let t = w.toolbar
-                  let now = "close \(y(.closeButton)) mini \(y(.miniaturizeButton)) zoom \(y(.zoomButton)) items \(t?.items.count ?? -1) visible \(t?.visibleItems?.count ?? -1) sets \(sets)"
+                  let now = "tools \(marks["tools"].map(at) ?? "-") lead \(marks["lead"].map(at) ?? "-") title \(marks["title"].map(at) ?? "-") pane \(marks["pane"].map(at) ?? "-") close \(y(.closeButton)) mini \(y(.miniaturizeButton)) zoom \(y(.zoomButton)) "; _ = t
                   let key = now
                   if key != last { last = key; say(now) }
               }
               func lower() {
-                  guard mode == "move" || mode == "look", let w = window, depth < 5 else { return }
+                  guard mode != "observe", let w = window, depth < 5 else { return }
                   for k in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
                       guard let b = w.standardWindowButton(k), let s = b.superview else { continue }
                       let want = s.convert(NSPoint(x: 0, y: w.frame.height - 30), from: nil).y - b.frame.height / 2
@@ -89,6 +96,12 @@ jobs:
               func dump(_ v: NSView, _ n: Int = 0) {
                   if n < 5 { say(String(repeating: "  ", count: n) + "\(type(of: v)) \(v.frame) constraints \(v.constraints.count) auto \(v.translatesAutoresizingMaskIntoConstraints) mask \(v.autoresizingMask.rawValue)") ; v.subviews.forEach { dump($0, n + 1) } }
               }
+          }
+          @MainActor var marks: [String: NSView] = [:]
+          struct Mark: NSViewRepresentable {
+              let name: String
+              func makeNSView(context: Context) -> NSView { let v = NSView(); v.wantsLayer = true; marks[name] = v; return v }
+              func updateNSView(_ v: NSView, context: Context) { marks[name] = v }
           }
           struct Lights: NSViewRepresentable {
               let hold: (Probe) -> Void
@@ -105,17 +118,17 @@ jobs:
                           .navigationSplitViewColumnWidth(min: 200, ideal: 240, max: 320)
                           .toolbar(removing: .sidebarToggle)
                           .toolbar {
-                              if model.side, mode != "late" || model.tools {
+                              if model.side, (mode != "late" && mode != "early") || model.tools {
                                   ToolbarSpacer(.flexible, placement: .primaryAction)
-                                  ToolbarItem(placement: .primaryAction) { HStack(spacing: 8) { Circle().frame(width: 28, height: 28); Circle().frame(width: 28, height: 28) }.offset(y: 4) }.sharedBackgroundVisibility(.hidden)
+                                  ToolbarItem(placement: .primaryAction) { HStack(spacing: 8) { if mode != "solo" { Circle().frame(width: 28, height: 28) }; Circle().frame(width: 28, height: 28) }.offset(y: 4).background { Mark(name: "tools") } }.sharedBackgroundVisibility(.hidden)
                               }
                           }
                   } detail: {
                       NavigationStack {
                           Color.black.toolbar {
-                              ToolbarItem(placement: .navigation) { HStack { if !model.side { Circle().frame(width: 28, height: 28) }; Capsule().frame(width: 158, height: 40) } }.sharedBackgroundVisibility(.hidden)
-                              ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: mode == "tall" ? 60 : 1) }.sharedBackgroundVisibility(.hidden)
-                              ToolbarItem(placement: .primaryAction) { Capsule().frame(width: 380, height: mode == "tall" ? 60 : 40) }.sharedBackgroundVisibility(.hidden)
+                              ToolbarItem(placement: .navigation) { HStack { if !model.side { Circle().frame(width: 28, height: 28).background { Mark(name: "lead") } }; Capsule().frame(width: 158, height: 40).background { Mark(name: "title") } } }.sharedBackgroundVisibility(.hidden)
+                              ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1) }.sharedBackgroundVisibility(.hidden)
+                              ToolbarItem(placement: .primaryAction) { Capsule().frame(width: 380, height: 40).background { Mark(name: "pane") } }.sharedBackgroundVisibility(.hidden)
                           }
                           .toolbar(removing: .title).toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
                       }
@@ -125,11 +138,12 @@ jobs:
                   .frame(width: 1280, height: 800)
                   .task {
                       try? await Task.sleep(for: .seconds(2))
-                      if mode == "observe" || mode == "tall" || mode == "accessory", let w = probe?.window, let b = w.standardWindowButton(.zoomButton) { probe?.dump(b.superview!.superview!); say("content top inset \(w.frame.height - w.contentLayoutRect.maxY)") }
+                      if mode == "never", let w = probe?.window, let b = w.standardWindowButton(.zoomButton) { probe?.dump(b.superview!.superview!); say("content top inset \(w.frame.height - w.contentLayoutRect.maxY)") }
                       for on in [false, true, false, true] {
                           say("== sidebar \(on)")
                           probe?.stacks = 0
                           if !on { model.tools = false }
+                          if mode == "early", on { model.tools = false }
                           withAnimation(.spring(duration: 0.44)) { model.side = on }
                           try? await Task.sleep(for: .seconds(1))
                           if on { say("== tools"); model.tools = true; try? await Task.sleep(for: .seconds(0.6)) }
@@ -150,4 +164,9 @@ jobs:
           cat > Lab.app/Contents/Info.plist <<'P'
           <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>lab.titlebar</string><key>CFBundleExecutable</key><string>Lab</string><key>CFBundlePackageType</key><string>APPL</string><key>NSHighResolutionCapable</key><true/></dict></plist>
           P
-          for m in observe move look tall accessory late; do echo "##### $m"; MODE=$m ./Lab.app/Contents/MacOS/Lab & p=$!; ( sleep 14; kill $p 2>/dev/null ) & wait $p || true; done
+          for m in solo pair late; do echo "##### $m"; ( screencapture -x -v -V 11 film-$m.mov 2>/dev/null & ) ; MODE=$m ./Lab.app/Contents/MacOS/Lab & p=$!; ( sleep 14; kill $p 2>/dev/null ) & wait $p || true; done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: films
+          path: film-*.mov
