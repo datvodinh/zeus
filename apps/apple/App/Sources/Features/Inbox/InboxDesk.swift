@@ -15,7 +15,7 @@ struct InboxDesk: View {
     let ask: (InboxItem, AskHead) -> ItemAsk
     let remove: (InboxItem) -> Void
     @State private var tight = false
-    @State private var room = PaneRoom(less: 0)
+    @State private var room = PaneRoom()
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -31,7 +31,7 @@ struct InboxDesk: View {
             $0.size.width
         } action: {
             tight = $0 < 620
-            room.width = $0 - ($0 < 620 ? 8 : Self.list) - Kit.pick(8, pad: 8, mac: 24)
+            room.width = $0 - ($0 < 620 ? 8 : Self.list)
         }
     }
 
@@ -58,7 +58,7 @@ struct InboxDesk: View {
         .onAppear { focused = Kit.pointer }
         .modifier(TopFade())
         .region("inbox-list")
-        .bar(BarName(name: "Inbox", plain: true, shares: !tight, lead: 12))
+        .bar(BarName(name: "Inbox", plain: true, lead: 12))
     }
 
     private func row(_ item: InboxItem) -> some View {
@@ -123,7 +123,7 @@ private struct OpenItem: View {
             }
         }
         .id(item.id)
-        .modifier(TopFade(shade: false))
+        .modifier(TopFade())
         .modifier(DeskSheet())
         .environment(\.barPlace, .panel)
         .transition(.opacity)

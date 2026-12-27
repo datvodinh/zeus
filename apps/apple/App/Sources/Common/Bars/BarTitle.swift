@@ -9,8 +9,6 @@ struct BarTitle<Line: View>: View {
     let title: BarName
     let place: BarPlace
     let action: (() -> Void)?
-    /// Something else takes its presses.
-    var drawn = false
     let line: Line
 
     private var alone: Bool { Kit.pointer && place == .page && host == .alone }
@@ -37,7 +35,7 @@ struct BarTitle<Line: View>: View {
             .fixedSize()
             .accessibilityLabel(title.said)
             .accessibilityIdentifier(title.id)
-        } else if let action, !drawn {
+        } else if let action {
             Button(action: action) { words }
                 .buttonStyle(TitlePress(glass: glass))
                 .accessibilityElement(children: .combine)
@@ -89,7 +87,7 @@ struct BarTitle<Line: View>: View {
 private struct OnCapsule: ViewModifier {
     let on: Bool
 
-    func body(content: Content) -> some View { if on { content.glassEffect(.regular, in: .capsule) } else { content } }
+    func body(content: Content) -> some View { if on { content.floats(in: .capsule) } else { content } }
 }
 
 private struct TitlePress: ButtonStyle {
@@ -105,7 +103,7 @@ private struct TitlePress: ButtonStyle {
         var body: some View {
             let down = configuration.isPressed
             if glass {
-                configuration.label.scaleEffect(down ? 0.98 : 1).glassEffect(.regular.interactive(), in: .capsule)
+                configuration.label.scaleEffect(down ? 0.98 : 1).floats(in: .capsule, touch: true)
             } else {
                 configuration.label
                     .background(down ? Theme.down : over ? Theme.hover : .clear, in: .capsule)
@@ -115,7 +113,7 @@ private struct TitlePress: ButtonStyle {
     }
 }
 
-struct OpensSettings: ViewModifier {
+private struct OpensSettings: ViewModifier {
     @Environment(Nav.self) private var nav
     let project: String?
 

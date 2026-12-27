@@ -6,7 +6,7 @@ enum BarPlace {
     case page, pane, panel
 
     @MainActor
-    func draws(_ host: BarHost) -> Bool { !Kit.pointer && Kit.wide && (self != .page || host != .alone) }
+    func draws(_ host: BarHost) -> Bool { Kit.wide && (self != .page || host != .alone) }
 }
 
 extension EnvironmentValues {
@@ -18,7 +18,6 @@ struct PageBar<Line: View, Buttons: View>: ViewModifier {
     @Environment(\.barHost) private var host
     @Environment(\.covered) private var covered
     @Environment(\.connecting) private var connecting
-    @Environment(\.paneRoom) private var room
     @Environment(Nav.self) private var nav
     let title: BarName
     @ViewBuilder let line: Line
@@ -29,7 +28,7 @@ struct PageBar<Line: View, Buttons: View>: ViewModifier {
             if place.draws(host) {
                 content.modifier(OverPane(feeds: title.feeds)).modifier(
                     DeskBar(
-                        back: back, hasButtons: hasButtons, beside: title.beside, choice: title.choice, middle: middle, feeds: title.feeds, title: words,
+                        name: title.name, back: back, hasButtons: hasButtons, beside: title.beside, choice: title.choice, middle: middle, feeds: title.feeds, title: words,
                         buttons: buttons))
             } else {
                 content
@@ -38,9 +37,6 @@ struct PageBar<Line: View, Buttons: View>: ViewModifier {
                     .inlineTitle()
                     .modifier(OwnBack(on: title.back != nil || closes))
                     .toolbar { if !covered { items } }
-                    #if os(macOS)
-                        .modifier(InTheMiddle(on: middle && !covered, title: drawn))
-                    #endif
             }
         }
         .overlay(alignment: .top) { if connecting, place == .page { Color.clear.frame(width: 1, height: 1).region("offline") } }
@@ -65,35 +61,15 @@ struct PageBar<Line: View, Buttons: View>: ViewModifier {
     }
 
     #if os(macOS)
-        private var drawn: BarTitle<Line> { BarTitle(title: title, place: place, action: opens, drawn: true, line: line) }
-
-        @ViewBuilder private var name: some View {
-            if middle, let opens {
-                PressesTitle(title: title, action: opens)
-            } else {
-                words
-                    .environment(\.titleRoom, host == .column && nav.paneShown ? 240 : 360)
-                    .padding(.leading, host == .column && (opens != nil || title.menu != nil) ? 4 : 0)
-            }
-        }
-
         @ToolbarContentBuilder private var items: some ToolbarContent {
-            if place == .page {
-                let pane = host == .column && nav.hasPane && !nav.paneShown
-                BarLead(side: host == .column && !nav.sideShown, low: host == .column, title: name)
-                if !title.shares { DeskBarCenter() }
-                if hasButtons || pane || title.choice != nil || !title.beside.isEmpty {
-                    BarTail(low: host == .column) {
-                        title.choice
-                        ForEach(title.beside.indices, id: \.self) { title.beside[$0] }
-                        if hasButtons { buttons }
-                        if pane { PaneToggle(leaves: true) }
-                    }
+            BarLead(title: words)
+            DeskBarCenter()
+            if hasButtons || title.choice != nil || !title.beside.isEmpty {
+                BarTail {
+                    title.choice
+                    ForEach(title.beside.indices, id: \.self) { title.beside[$0] }
+                    if hasButtons { buttons }
                 }
-            } else {
-                if place == .panel { DeskBarCenter() }
-                PaneItems(
-                    room: room, toggles: place == .pane, back: back, hasButtons: hasButtons, title: words, beside: title.beside, buttons: buttons)
             }
         }
     #else

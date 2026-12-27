@@ -2,18 +2,9 @@ import DesignSystem
 import SwiftUI
 
 /// The system's own edge under a bar darkens what scrolls there. The desk leaves it out: a page with a bare title has a
-/// shade, a chat and the pane have the blur (`TopBlur`).
+/// shade (`DeskBar`), a chat and the pane have the blur (`TopBlur`).
 struct TopFade: ViewModifier {
-    var shade = true
-
-    func body(content: Content) -> some View {
-        #if os(macOS)
-            content.scrollEdgeEffectHidden(true, for: .all)
-                .overlay(alignment: .top) { if shade { TopShade().ignoresSafeArea(edges: .top) } }
-        #else
-            content.scrollEdgeEffectHidden(Kit.wide, for: .all)
-        #endif
-    }
+    func body(content: Content) -> some View { content.scrollEdgeEffectHidden(Kit.wide, for: .all) }
 }
 
 struct TopShade: View {

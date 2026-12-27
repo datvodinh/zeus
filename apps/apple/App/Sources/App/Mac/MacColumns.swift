@@ -3,17 +3,10 @@
     import DesignSystem
     import SwiftUI
 
-    /// The sidebar's width now. Only what stands beside its edge reads it: while you drag it all else would be drawn again.
-    @MainActor
-    @Observable
-    private final class Side {
-        var width = CGFloat(DeskColumns.mac.sidebar)
-    }
-
     struct MacColumns: View {
         @Environment(Nav.self) private var nav
         let width: CGFloat
-        @State private var side = Side()
+        @State private var side = SideEdge()
         @State private var kept = AllKept()
         @State private var arrived = true
 
@@ -31,10 +24,11 @@
                 NavigationStack { PageAndPane(width: width, side: side) }.steady()
             }
             .navigationSplitViewStyle(.balanced)
-            .background { MacLights().frame(width: 0, height: 0) }
+            .background { MacLights(edge: side).frame(width: 0, height: 0) }
             .overlay(alignment: .leading) {
                 if #available(macOS 27, *) { Seam(side: side).opacity(nav.sideShown && arrived ? 1 : 0) }
             }
+            .overlay(alignment: .top) { DeskTools(edge: side) }
             .task(id: nav.sideShown) {
                 if nav.sideShown, !arrived { try? await Task.sleep(for: .milliseconds(400)) }
                 if !Task.isCancelled { withAnimation(.fade) { arrived = nav.sideShown } }
@@ -44,7 +38,7 @@
     }
 
     private struct Seam: View {
-        let side: Side
+        let side: SideEdge
 
         var body: some View {
             let at = side.width
@@ -63,16 +57,23 @@
     private struct PageAndPane: View {
         @Environment(Nav.self) private var nav
         let width: CGFloat
-        let side: Side
+        let side: SideEdge
 
         var body: some View {
             Beside(sidebar: nav.sideShown) {
-                DeskMain().steady().environment(\.barHost, .column).modifier(NotFound()).modifier(TellsItsRoom())
+                DeskMain().steady().environment(\.barHost, .column).modifier(NotFound())
                 MacPane(width: width, side: side)
             }
             .animation(.travel, value: nav.paneShown)
             .animation(.travel, value: nav.paneWide)
             .steady()
+            .environment(\.sideEdge, side)
+            .toolbar { DeskBarCenter() }
+            .onGeometryChange(for: CGFloat.self) {
+                $0.frame(in: .global).minX
+            } action: {
+                side.page = $0
+            }
         }
     }
 
@@ -121,7 +122,7 @@
         @State private var room = PaneRoom()
         @State private var leaves = false
         let width: CGFloat
-        let side: Side
+        let side: SideEdge
 
         var body: some View {
             let shown = nav.paneShown
@@ -142,7 +143,6 @@
             } action: {
                 room.width = $0
             }
-            .onChange(of: Edges.shared.moves) { _, moves in room.stood = moves && nav.tab == .projects ? room.width : nil }
             .accessibilityHidden(true, isEnabled: !shown)
             .task(id: shown) {
                 if !shown { try? await Task.sleep(for: .milliseconds(500)) }

@@ -9,7 +9,7 @@
         @AppStorage("paneWidth") private var base = DeskColumns.pad.pane
         @AppStorage("paneWideWidth") private var wide = DeskColumns.pad.paneWide
         @State private var sideDrag: Double?
-        @State private var paneRoom = PaneRoom(less: 8)
+        @State private var paneRoom = PaneRoom()
         let width: CGFloat
 
         var body: some View {

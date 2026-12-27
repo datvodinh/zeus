@@ -7,7 +7,7 @@ struct PaneColumn: View {
 
     var body: some View {
         PanePages()
-            .modifier(TopFade(shade: false))
+            .modifier(TopFade())
             .environment(\.barPlace, .pane)
             .environment(\.covered, !nav.paneShown)
             .modifier(DeskSheet(slim: true))
@@ -72,7 +72,6 @@ private struct PanePages: View {
         }
         .transaction(value: nav.home) { $0.animation = nil }
         .animation(stands ? .travel : nil, value: layers.map(\.id))
-        .environment(\.paneArrives, !stands)
     }
 }
 

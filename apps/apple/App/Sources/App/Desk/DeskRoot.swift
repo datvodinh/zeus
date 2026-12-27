@@ -39,7 +39,6 @@ private struct UnderPalette: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .environment(\.underSearch, Kit.pointer && nav.searching)
             .overlay { if nav.searching { DeskPalette().transition(.opacity) } }
             .animation(.fade, value: nav.searching)
     }

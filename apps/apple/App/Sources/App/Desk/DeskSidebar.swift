@@ -10,10 +10,6 @@ struct DeskSidebar: View {
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
 
-    #if os(macOS)
-        @State private var tools = SideTools()
-    #endif
-
     static var edge: CGFloat { Kit.pick(8, pad: 12, mac: 8) }
 
     var body: some View {
@@ -55,8 +51,7 @@ struct DeskSidebar: View {
         .modifier(SidePanel())
         .environment(\.ground, .pane)
         #if os(macOS)
-            .modifier(DrawsTools(tools: tools))
-            .modifier(PressesTools(tools: tools))
+            .overlay(alignment: .top) { MovesTheWindow().frame(height: DeskTools.high).ignoresSafeArea(edges: .top) }
         #endif
         .modifier(DeskSidebarKeys())
         .region("sidebar")

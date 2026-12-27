@@ -86,8 +86,8 @@ private struct SegmentGround: ViewModifier {
     func body(content: Content) -> some View {
         switch place {
         case .sheet: content.background(Theme.well, in: .capsule)
-        case .top: content.floats(in: .capsule)
-        case .bar, .tabs, .pane: content.glassEffect(.regular, in: .capsule)
+        case .top, .tabs, .pane: content.floats(in: .capsule)
+        case .bar: content.glassEffect(.regular, in: .capsule)
         }
     }
 }

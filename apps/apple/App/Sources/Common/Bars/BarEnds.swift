@@ -29,18 +29,16 @@ struct SideToggle: View {
     var body: some View {
         let what = inside ? "Hide Sidebar" : "Show Sidebar"
         let waiting = inside ? 0 : client.inbox().waiting
-        if !inside || nav.sideShown || !Kit.pointer {
-            Button {
-                withAnimation(.travel) { nav.showSide(!inside) }
-            } label: {
-                Image(systemName: "sidebar.left")
-            }
-            .overlay(alignment: .topTrailing) { if waiting > 0 { Waiting(count: waiting) } }
-            .help("\(what) (\u{2303}\u{2318}S)")
-            .accessibilityLabel(what)
-            .accessibilityValue(waiting > 0 ? "\(waiting) waiting" : "")
-            .accessibilityIdentifier(inside ? "hide-sidebar" : "show-sidebar")
+        Button {
+            withAnimation(.travel) { nav.showSide(!inside) }
+        } label: {
+            Image(systemName: "sidebar.left")
         }
+        .overlay(alignment: .topTrailing) { if waiting > 0 { Waiting(count: waiting) } }
+        .help("\(what) (\u{2303}\u{2318}S)")
+        .accessibilityLabel(what)
+        .accessibilityValue(waiting > 0 ? "\(waiting) waiting" : "")
+        .accessibilityIdentifier(inside ? "hide-sidebar" : "show-sidebar")
     }
 
     private struct Waiting: View {
@@ -74,21 +72,17 @@ struct SearchButton: View {
 
 struct PaneToggle: View {
     @Environment(Nav.self) private var nav
-    /// The pane brings its own, and a Mac's toolbar moves the one it takes away before that is gone.
-    var leaves = false
 
     var body: some View {
         let what = "\(nav.paneShown ? "Hide" : "Show") \(nav.tab == .projects ? "Threads" : "Details")"
-        if !leaves || !nav.paneShown {
-            Button {
-                nav.togglePane()
-            } label: {
-                Image(systemName: "sidebar.right")
-            }
-            .help("\(what) (\u{2325}\u{2318}I)")
-            .accessibilityLabel(what)
-            .accessibilityIdentifier("open-threads")
+        Button {
+            nav.togglePane()
+        } label: {
+            Image(systemName: "sidebar.right")
         }
+        .help("\(what) (\u{2325}\u{2318}I)")
+        .accessibilityLabel(what)
+        .accessibilityIdentifier("open-threads")
     }
 }
 
@@ -102,26 +96,16 @@ struct BarIcon: ButtonStyle {
 
         var body: some View {
             configuration.label
-                .modifier(BarRound(over: over, down: configuration.isPressed))
+                .font(.system(size: Kit.pick(17, pad: 16, mac: 13), weight: .semibold))
+                .foregroundStyle(Theme.text)
+                .frame(width: BarLine.side, height: BarLine.side)
+                .background(over ? Theme.hover : .clear, in: .circle)
+                .contentShape(Circle())
+                .floats(in: .circle, touch: true)
+                .scaleEffect(configuration.isPressed ? 0.94 : 1)
+                .animation(configuration.isPressed ? .easeOut(duration: 0.09) : .snap, value: configuration.isPressed)
                 .opacity(enabled ? 1 : 0.4)
                 .onHover { over = $0 && Kit.pointer }
         }
-    }
-}
-
-struct BarRound: ViewModifier {
-    let over: Bool
-    let down: Bool
-
-    func body(content: Content) -> some View {
-        content
-            .font(.system(size: Kit.pick(17, pad: 16, mac: 13), weight: .semibold))
-            .foregroundStyle(Theme.text)
-            .frame(width: BarLine.side, height: BarLine.side)
-            .background(over ? Theme.hover : .clear, in: .circle)
-            .contentShape(Circle())
-            .glassEffect(.regular.interactive(), in: .circle)
-            .scaleEffect(down ? 0.94 : 1)
-            .animation(down ? .easeOut(duration: 0.09) : .snap, value: down)
     }
 }
