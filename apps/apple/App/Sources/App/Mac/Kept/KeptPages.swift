@@ -46,10 +46,9 @@
 
         private var last = LastPages<String>()
         private var all: [String: One] = [:]
-        private weak var place: Room?
         private var opened = false
 
-        func shows(_ next: Page, in room: Room, from: CGFloat) {
+        func shows(_ next: Page, in room: Room, from: CGFloat, again: Bool = true) {
             noted("kept-shows")
             if without("late"), !opened {
                 Task {
@@ -58,11 +57,11 @@
                 }
                 return
             }
-            if let place, place !== room, place.made > room.made, !place.covered {
-                MacLaunch.says("an older room asks for \(next.id), left out")
+            if let other = all[next.id]?.host.superview as? Room, other.made > room.made, !other.covered {
+                MacLaunch.says("an older room asks for \(next.id), left out\(again ? "" : " for good")")
+                if again { Task { if room.window != nil, !room.covered { self.shows(next, in: room, from: from, again: false) } } }
                 return
             }
-            place = room
             MacLaunch.says("shows \(next.id), room \(room.bounds.size), top \(next.around.top) bottom \(next.around.bottom), \(next.around.phase)")
             let (old, today) = (room.front, Calendar.current.startOfDay(for: Date()))
             last.forgets { all[$0]?.page.around.client !== next.around.client || all[$0]?.day != today }
