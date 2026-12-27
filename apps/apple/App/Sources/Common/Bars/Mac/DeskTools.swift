@@ -14,12 +14,13 @@
         /// not brought up to date when AppKit moves the column.
         var window: CGFloat = 0
         var room: CGFloat = 0
-        var fullScreen = false
+        /// How far the menu bar covers the window in full screen.
+        var drop: CGFloat = 0
 
         private var page: CGFloat { room > 0 && window > 0 ? max(0, window - room) : width }
 
-        /// A full screen has no lights at its corner.
-        private var least: CGFloat { fullScreen ? BarLine.panel + BarLine.inset : 88 }
+        /// Beside the window's lights, which come back with the menu bar in full screen.
+        private let least: CGFloat = 88
         /// The sidebar's button goes along with the sidebar's edge and stops beside the window's lights.
         var toggle: CGFloat { max(least, page - BarLine.inset - BarLine.side) }
         /// How far into the page that button and the gap beside it reach.
@@ -91,7 +92,7 @@
         }
 
         private func pressedTwice() {
-            guard let window = NSApp.keyWindow else { return }
+            guard let window = NSApp.keyWindow, !window.styleMask.contains(.fullScreen) else { return }
             switch UserDefaults.standard.string(forKey: "AppleActionOnDoubleClick") {
             case "None": break
             case "Minimize": window.performMiniaturize(nil)

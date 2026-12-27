@@ -108,6 +108,14 @@ def mouse(app, id):
         time.sleep(0.1)
 
 
+def top(app):
+    """The pointer goes to the screen's top edge and rests there, for the menu bar of a full screen."""
+    cg, at = graphics(), app.windows()[0]["bounds"]
+    for y in [*range(120, 0, -6), *[0] * 20]:
+        cg.CGEventPost(0, cg.CGEventCreateMouseEvent(None, 5, Point(at["x"] + at["width"] / 2 + (y == 0), y), 0))
+        time.sleep(0.03)
+
+
 def key(code, flags=0):
     cg = graphics()
     for down in (True, False):

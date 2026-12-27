@@ -31,6 +31,7 @@
                 if #available(macOS 27, *) { Seam(side: side).opacity(nav.sideShown && arrived ? 1 : 0) }
             }
             .overlay(alignment: .top) { DeskTools(edge: side) }
+            .modifier(MovesDown(edge: side))
             .task(id: nav.sideShown) {
                 if nav.sideShown, !arrived { try? await Task.sleep(for: .milliseconds(400)) }
                 if !Task.isCancelled { withAnimation(.fade) { arrived = nav.sideShown } }
