@@ -42,28 +42,37 @@ function here(root, log) {
 // Starts what no run covers yet, and gives a function that waits for the end of every lane.
 function onGitHub(root, commit) {
   const started = new Date(Date.now() - 60_000).toISOString();
-  const before = covered(root, ON_GITHUB, commit, WHOLE);
-  const missing = before.filter((s) => !s.run).map((s) => s.lane);
+  const lanes = covered(root, ON_GITHUB, commit, WHOLE).map(({ lane, run }) => ({
+    lane,
+    url: run?.url,
+    conclusion: run?.conclusion || "not ended",
+  }));
+  const missing = lanes.filter((l) => !l.url).map((l) => l.lane);
   for (const args of dispatches(missing, WHOLE))
     execFileSync("gh", [...args, "--ref", "main"], { cwd: root, stdio: "inherit" });
-  const urls = new Map(before.filter((s) => s.run).map((s) => [s.lane, s.run.url]));
-  const look = () => {
-    const runs = runsOf(root, ON_GITHUB);
-    return ON_GITHUB.map((lane) => {
-      const { workflow, covers } = WHOLE[lane];
-      const mine = (r) => r.headBranch === "main" && r.createdAt >= started && covers.test(r.displayTitle);
-      const run = urls.has(lane)
-        ? runs.find((r) => r.url === urls.get(lane))
-        : runs.find((r) => r.workflow === workflow && mine(r));
-      return { lane, url: run?.url, conclusion: run?.conclusion || "not ended" };
-    });
+
+  const look = (l) => {
+    const { workflow, covers } = WHOLE[l.lane];
+    const mine = (r) => r.headBranch === "main" && r.createdAt >= started && covers.test(r.displayTitle);
+    l.url ??= runsOf(root, [l.lane]).find((r) => r.workflow === workflow && mine(r))?.url;
+    if (!l.url) return;
+    const args = ["run", "view", l.url.split("/").at(-1), "--json", "conclusion", "--jq", ".conclusion"];
+    l.conclusion = execFileSync("gh", args, { cwd: root, encoding: "utf8" }).trim() || "not ended";
   };
   return async () => {
     const until = Date.now() + LONGEST;
     for (;;) {
-      const lanes = look();
-      if (lanes.every((l) => l.conclusion !== "not ended") || Date.now() > until) return lanes;
-      await sleep(POLL);
+      const open = lanes.filter((l) => l.conclusion === "not ended");
+      if (open.length === 0 || Date.now() > until) return lanes;
+      for (const l of open) {
+        try {
+          look(l);
+        } catch (error) {
+          // GitHub did not answer: the next round asks again.
+          console.error(error.message);
+        }
+      }
+      if (open.some((l) => l.conclusion === "not ended")) await sleep(POLL);
     }
   };
 }
@@ -89,7 +98,13 @@ async function main(argv) {
   }
   mkdirSync(dir, { recursive: true });
   const log = join(dir, `${new Date().toISOString().slice(0, 10)}-${commit.slice(0, 8)}.log`);
-  const ends = onGitHub(root, commit);
+  let ends;
+  try {
+    ends = onGitHub(root, commit);
+  } catch (error) {
+    // The suites here do not need GitHub, and the report says what is missing.
+    ends = () => [{ lane: "no run started", conclusion: error.message.split("\n")[0] }];
+  }
   const failed = here(root, log);
   const github = await ends();
   const ok = failed.length === 0 && github.every((l) => l.conclusion === "success");

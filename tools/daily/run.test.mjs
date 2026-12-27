@@ -10,13 +10,14 @@ const GH = `#!${process.execPath}
 const fs = require("node:fs");
 const at = (f) => require("node:path").join(__dirname, f);
 const args = process.argv.slice(2);
+if (process.env.OFFLINE) process.exit(1);
 if (args[0] === "workflow") fs.appendFileSync(at("gh.log"), args.join(" ") + "\\n");
 const started = fs.existsSync(at("gh.log")) ? fs.readFileSync(at("gh.log"), "utf8") : "";
 const workflow = args[args.indexOf("--workflow") + 1];
-if (args[0] === "run") {
-  const runs = JSON.parse(fs.readFileSync(at("runs.json"), "utf8")).filter((r) => r.workflow === workflow);
-  console.log(JSON.stringify(started.includes(workflow) ? runs : []));
-}
+const runs = JSON.parse(fs.readFileSync(at("runs.json"), "utf8"));
+if (args[1] === "list")
+  console.log(JSON.stringify(started.includes(workflow) ? runs.filter((r) => r.workflow === workflow) : []));
+if (args[1] === "view") console.log(runs.find((r) => r.url.endsWith("/" + args[2])).conclusion);
 `;
 const VERIFY = `import { appendFileSync } from "node:fs";
 if (process.env.BREAK) { console.log("//e2e/go:group:chat FAILED\\n--- FAIL: TestA"); process.exit(1); }
@@ -97,6 +98,15 @@ test("what failed is kept for whoever fixes it, with the commit that passed last
   assert.match(report.stdout, new RegExp(`FAILED[\\s\\S]*Last passed at ${passed}`));
   assert.match(report.stdout, /here: \/\/e2e\/go:group:chat/);
   assert.match(report.stdout, /GitHub: apple, failure, https:\/\/example\.com\/apple\.yml/);
+});
+
+test("without GitHub the suites here still run, and the report says that the others did not", () => {
+  const r = seeded();
+  r.runs();
+  const out = r.daily([], { OFFLINE: "1" });
+  assert.equal(out.code, 1);
+  assert.equal(r.ran(), "--all --e2e\n");
+  assert.match(out.stdout, /GitHub: no run started, Command failed/);
 });
 
 test("the daily run is of main alone", () => {
