@@ -32,6 +32,10 @@ func TestMain(m *testing.M) {
 		}
 		os.Exit(0)
 	}
+	if len(os.Args) == 2 && os.Args[1] == "app-server" {
+		fakeCodex()
+		os.Exit(0)
+	}
 	if journal := os.Getenv(fakeSidecarVar); journal != "" {
 		fakeSidecar(journal, os.Getenv(fakeLabelVar))
 		os.Exit(0)
@@ -44,6 +48,24 @@ func TestMain(m *testing.M) {
 	_ = os.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
 	settleAfter, renewAfter = 0, 10*time.Millisecond
 	os.Exit(m.Run())
+}
+
+// fakeCodex says that it is signed in when its folder has a sign-in.
+func fakeCodex() {
+	_, err := os.Stat(filepath.Join(os.Getenv("CODEX_HOME"), "auth.json"))
+	account := map[string]any{"requiresOpenaiAuth": err != nil}
+	in, out := json.NewDecoder(os.Stdin), json.NewEncoder(os.Stdout)
+	for {
+		var msg struct {
+			ID *int `json:"id"`
+		}
+		if in.Decode(&msg) != nil {
+			return
+		}
+		if msg.ID != nil {
+			_ = out.Encode(map[string]any{"id": msg.ID, "result": account})
+		}
+	}
 }
 
 // fixed are checkouts that never change.

@@ -3437,13 +3437,15 @@ func (x *ModelsUpdated) GetHarness() string {
 	return ""
 }
 
-// HostChanged is coordinator.host_changed.
+// HostChanged is coordinator.host_changed: another host has the coordinator while the first is at its limit (limit), or the
+// first has it again (back). For any other reason the chat has a quiet line.
 type HostChanged struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Harness string                 `protobuf:"bytes,1,opt,name=harness,proto3" json:"harness,omitempty"`
 	Model   string                 `protobuf:"bytes,2,opt,name=model,proto3" json:"model,omitempty"`
-	UntilMs int64                  `protobuf:"varint,3,opt,name=until_ms,json=untilMs,proto3" json:"until_ms,omitempty"`
-	// limit | error | limit reset | no_login
+	// When the limit is over.
+	UntilMs int64 `protobuf:"varint,3,opt,name=until_ms,json=untilMs,proto3" json:"until_ms,omitempty"`
+	// limit | back. Older chats also have error, no_login, limit reset and signed_in.
 	Reason string `protobuf:"bytes,4,opt,name=reason,proto3" json:"reason,omitempty"`
 	// The host passed over, for no_login.
 	SkippedModel  string `protobuf:"bytes,5,opt,name=skipped_model,json=skippedModel,proto3" json:"skipped_model,omitempty"`

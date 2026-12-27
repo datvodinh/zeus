@@ -526,27 +526,40 @@ set, so the CLI picks. Built hosts: Claude Code, Codex, and the ACP harnesses (O
 When a turn ends (`judge` in `project/chat/verdict.go`):
 
 - `ok`: the wake is done. The next one goes on in the same session.
-- `error`: tried again on the same host up to twice, then treated like a limit.
 - `timed_out`: the wake fails without a retry ([time limits](../agents/coordinator.md#one-wake-step-by-step)).
-- `limit`, `no_login`: the next host in the list takes over until the reported reset (or one hour). The chat shows a
-  quiet line ("Coordinator on Codex until the limit resets", event `coordinator.host_changed`), and the new host goes on with the
-  wake where the last one stopped, with a context pack and up to 40,000 tokens of the journal. The first wake after the
-  reset goes back to the primary; there is no setting for either.
+- `error`: tried once more on the same host, and then as below. A host whose program does not start is not tried again.
+- `limit`, `no_login`: the next host in the list has the wake. It goes on where the last one stopped, with a context pack
+  and up to 40,000 tokens of the journal.
 - When the list runs out, the wake fails and the chat says "The coordinator can't answer right now: every host is at
-  its limit" (or "no machine is signed in for its model", or after an error "its turn failed on every host. Ask again
+  its limit" (or "Codex is not signed in on linux-01", or after an error "its turn failed on every host. Ask again
   in a moment"). A wake that ends any way but `ok` is one line in the daemon's log and one in the project side's, with
   the outcome and the error.
 
+The next host only stands in: the first one is tried again as soon as it may work (`triesFirst` in
+`project/chat/coordinator.go`), and there is no setting for it.
+
+| What kept the first host from a wake | The chat says | It is tried again with the first wake |
+| --- | --- | --- |
+| Its limit | "Coordinator on Claude until the limit resets" (event `coordinator.host_changed`, reason `limit`) | After the reset, or after an hour when the agent does not name the time |
+| It is not signed in | "Coordinator on Claude for now: Codex is not signed in on linux-01" | Once its machine does not say so any more |
+| It failed | "Coordinator on Claude for now: Codex failed" | After five minutes |
+
+When a try comes to nothing, the host that stood in has the wake next, and the chat says no word of it, unless it was a
+limit. "Coordinator back on Codex" (reason `back`) follows the first host's answer. The project keeps which host it has as a
+place in the list (`coordinator_state`), so a list in another order, or with another model, begins with its first host
+again (`mirrorSettings` in `worker/daemon/host/mirror.go`). While the settings cannot be read, no wake is given.
+
 Sign-ins per wake: the host runs on what the coordinator's computer is signed in with, like a worker; the broker
-sends no sign-in and no key (`Login` in `worker/daemon/coordinator/service.go`). Claude Code, Codex and Grok Build run
-on the computer's own sign-in, or on a key their CLI reads from the daemon's environment. Gemini CLI runs on
-`GEMINI_API_KEY` from the daemon's environment; without it the wake ends `no_login` ("No Gemini key on this machine:
-set GEMINI_API_KEY in the daemon's environment"). OpenCode on an OpenAI model runs on the ChatGPT sign-in it keeps in
-the host's own folder, or starts that device sign-in (the Inbox row "… for the coordinator") and takes
-`OPENAI_API_KEY` meanwhile; on another provider it runs on that provider's key from the daemon's environment, written
-to a `{file:}` in the host's own home and removed when its program ends; its free `opencode/` models need nothing. A
-host with nothing to run on ends the wake `no_login` and is passed over; the chat says "Coordinator on \<agent\>: no
-machine is signed in for \<model\>".
+sends no sign-in and no key. Codex and Grok Build run on what a thread there runs on
+([harnesses.md](harnesses.md#how-an-agent-signs-in-on-a-worker)): the sign-in made in an app or in a terminal, or the
+key in the daemon's environment (`asCoordinator` in `worker/daemon/workplace`). Claude Code runs on the computer's own
+sign-in, or on a key its CLI reads from the daemon's environment. Gemini CLI and OpenCode are in `Login` in
+`worker/daemon/coordinator/service.go`. Gemini CLI runs on `GEMINI_API_KEY` from the daemon's environment. OpenCode on an
+OpenAI model runs on the ChatGPT sign-in it keeps in the host's own folder, or starts that device sign-in (the Inbox row
+"… for the coordinator") and takes `OPENAI_API_KEY` meanwhile; on another provider it runs on that provider's key from the
+daemon's environment, written to a `{file:}` in the host's own home and removed when its program ends; its free
+`opencode/` models need nothing. A host with nothing to run on ends the wake `no_login`: a thread waits until you signed
+in, a coordinator does not.
 
 The apps say so of a host the broker thinks cannot run anywhere: `SettingsGet` sets `no_login` on it when no approved
 computer that can host says `yes` or `unknown` for its harness (a computer whose daemon sends no row counts as
@@ -555,7 +568,8 @@ the list refuses no host.
 
 ## Running it
 
-Nothing to run: the daemon (`daemon run`) is given a coordinator on its broker connection, like the agent of a thread. The hosts keep their own
-folders under `<daemon state>/coordinator` (`homes/<harness>`, apart from your own CLI config), and `-harness-bin
-name=path` overrides a host executable as it does for agents. A turn outlives the connection it came on, and a restart or an
-update of its daemon ([coordinator.md](../agents/coordinator.md#when-something-ends-during-a-turn)).
+Nothing to run: the daemon (`daemon run`) is given a coordinator on its broker connection, like the agent of a thread. The
+hosts work in an empty folder under `<daemon state>/coordinator`, where OpenCode also has a home of its own
+(`homes/opencode`), and `-harness-bin name=path` overrides a host executable as it does for agents. A turn outlives the
+connection it came on, and a restart or an update of its daemon
+([coordinator.md](../agents/coordinator.md#when-something-ends-during-a-turn)).

@@ -53,6 +53,7 @@ func (s *tale) one(of string, n int) int { return rapid.IntRange(0, n-1).Draw(s.
 
 func (s *tale) begin() {
 	set(s.t, s.w, `DELETE FROM projects`)
+	signedIn(s.t, s.w, "unknown")
 	hosted(s.t, s.w, s.project)
 	s.home = "m1"
 	for _, id := range []string{"m1", "m2"} {
@@ -104,10 +105,14 @@ func (s *tale) steps() map[string]func() func() {
 			}
 			return pass(time.Hour)()
 		},
-		"the limit is over": func() func() {
+		"the first is tried again": func() func() {
 			return func() {
 				set(s.t, s.w, `UPDATE coordinator_state SET switched_until = now() - interval '1 second' WHERE project_id = $1`, s.project)
 			}
+		},
+		"signed in": func() func() {
+			state := []string{"no", "yes"}[s.one("signed in", 2)]
+			return func() { signedIn(s.t, s.w, state) }
 		},
 		"move": func() func() {
 			to := s.os[s.one("to", len(s.os))].id
@@ -220,6 +225,9 @@ func (s *tale) again() {
 	}
 }
 
+// names are what the chat calls the hosts.
+var names = map[string]string{"claude-code": "Claude", "codex": "Codex", "opencode": "OpenCode"}
+
 func isOver(state string) bool { return state == "done" || state == "failed" }
 
 // check is what is so after every step.
@@ -313,16 +321,36 @@ func (s *tale) over() {
 	}
 	marks, ends := map[string]string{}, map[string]int{}
 	var shown []string
+	on, by, limits := "claude-code", "", 0
+	// Bug (2026-12-27): the chat called whatever kept the first host from a wake a limit, and said that it is back before it
+	// had done anything. After each answer it names who gave it, and it speaks of no more limits than there were.
+	isRight := func() {
+		if !strings.HasPrefix(on, by) && !strings.HasPrefix(on, "Coordinator on "+names[by]) {
+			s.rt.Fatalf("%s gave an answer, and the chat says %q\n%s", by, on, in(log))
+		}
+		by = ""
+	}
 	for _, ev := range s.w.Events(s.t, stream) {
-		what, id, _ := strings.Cut(ev.Id, ":")
-		switch what {
+		for _, said := range told([]*pb.StreamEvent{ev}) {
+			on = said
+			limits += strings.Count(said, ": limit")
+		}
+		switch what, id, _ := strings.Cut(ev.Id, ":"); what {
 		case "coordinator":
+			isRight()
 			marks[id] = ev.GetSessionState().GetState()
 		case "turn":
 			ends[id]++
+			if had[id] != nil {
+				by = had[id].by
+			}
 		case "co":
 			shown = append(shown, ev.GetChatMessage().GetText())
 		}
+	}
+	isRight()
+	if there := strings.Count(in(log), ": end limited "); limits > there {
+		s.rt.Fatalf("the chat speaks of %d limits, and there were %d\n%s", limits, there, in(log))
 	}
 	for _, w := range wakesOf(s.t, s.w, s.project) {
 		h := had[w.ID]

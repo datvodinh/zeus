@@ -1506,7 +1506,8 @@ public nonisolated struct Protocol_V1_ModelsUpdated: Sendable {
   public init() {}
 }
 
-/// HostChanged is coordinator.host_changed.
+/// HostChanged is coordinator.host_changed: another host has the coordinator while the first is at its limit (limit), or the
+/// first has it again (back). For any other reason the chat has a quiet line.
 public nonisolated struct Protocol_V1_HostChanged: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -1516,9 +1517,10 @@ public nonisolated struct Protocol_V1_HostChanged: Sendable {
 
   public var model: String = String()
 
+  /// When the limit is over.
   public var untilMs: Int64 = 0
 
-  /// limit | error | limit reset | no_login
+  /// limit | back. Older chats also have error, no_login, limit reset and signed_in.
   public var reason: String = String()
 
   /// The host passed over, for no_login.

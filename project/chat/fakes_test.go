@@ -59,7 +59,6 @@ type fakeHost struct {
 	sendErr     error
 	// away are the projects whose computer is away: a message to one is refused with seam.ErrAway.
 	away        map[string]bool
-	settings    *pb.Settings
 	usages      []*pb.Usage
 	connections []*pb.CredentialInfo
 	listErr     error
@@ -94,11 +93,8 @@ func (*fakeHost) Envelope(kind, id, from, trust, name, text string) string {
 	return kind + "|" + id + "|" + from + "|" + trust + "|" + name + "|" + text
 }
 
-func (h *fakeHost) Settings(context.Context) *pb.Settings {
-	if h.settings != nil {
-		return h.settings
-	}
-	return &pb.Settings{CoordinatorHosts: []*pb.CoordinatorHost{{Harness: "claude-code"}}}
+func (*fakeHost) Hosts(context.Context) ([]*pb.CoordinatorHost, error) {
+	return []*pb.CoordinatorHost{{Harness: "claude-code"}}, nil
 }
 
 func (h *fakeHost) Usages(context.Context) ([]*pb.Usage, error) { return h.usages, h.listErr }

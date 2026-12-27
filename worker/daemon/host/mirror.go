@@ -31,7 +31,6 @@ func (s *Service) mirror(ctx context.Context, body []byte) error {
 	}
 	s.mirroring.Lock()
 	defer s.mirroring.Unlock()
-	var keys []string
 	var freed bool
 	err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) (err error) {
 		if freed, err = freeing(ctx, tx, func() error {
@@ -39,14 +38,7 @@ func (s *Service) mirror(ctx context.Context, body []byte) error {
 		}); err != nil {
 			return err
 		}
-		for key, v := range snap.Fields["settings"].GetStructValue().GetFields() {
-			keys = append(keys, key)
-			if _, err := tx.Exec(ctx, `INSERT INTO settings (key, value) VALUES ($1, $2::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, key, v.GetStringValue()); err != nil {
-				return err
-			}
-		}
-		_, err = tx.Exec(ctx, `DELETE FROM settings WHERE (key IN ('workspace', 'agents', 'policy.saved') OR key LIKE 'models:%') AND key <> ALL($1)`, keys)
-		return err
+		return mirrorSettings(ctx, tx, snap.Fields["settings"].GetStructValue().GetFields())
 	})
 	if err != nil {
 		return err
@@ -74,6 +66,25 @@ func (s *Service) mirror(ctx context.Context, body []byte) error {
 		}
 	}
 	return nil
+}
+
+// mirrorSettings makes the settings in tx the broker's. Once the agents that run your projects are others, or in another
+// order, each coordinator begins with the first one again.
+func mirrorSettings(ctx context.Context, tx pgx.Tx, settings map[string]*structpb.Value) error {
+	if _, err := tx.Exec(ctx, `UPDATE coordinator_state SET host_index = 0, switched_until = NULL WHERE host_index > 0
+		AND (SELECT value->'coordinatorHosts' FROM settings WHERE key = 'workspace') IS DISTINCT FROM nullif($1, '')::jsonb->'coordinatorHosts'`,
+		settings["workspace"].GetStringValue()); err != nil {
+		return err
+	}
+	var keys []string
+	for key, v := range settings {
+		keys = append(keys, key)
+		if _, err := tx.Exec(ctx, `INSERT INTO settings (key, value) VALUES ($1, $2::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, key, v.GetStringValue()); err != nil {
+			return err
+		}
+	}
+	_, err := tx.Exec(ctx, `DELETE FROM settings WHERE (key IN ('workspace', 'agents', 'policy.saved') OR key LIKE 'models:%') AND key <> ALL($1)`, keys)
+	return err
 }
 
 // pacesOf reads the timings and limits the broker was started with from its mirror; one it leaves out is zero, which

@@ -108,6 +108,11 @@ func (h chatHost) EmitAll(ctx context.Context, stream string, evs []*pb.StreamEv
 	return h.s.emitWith(ctx, stream, evs, also)
 }
 
+func (h chatHost) Hosts(ctx context.Context) ([]*pb.CoordinatorHost, error) {
+	st, err := h.s.settings(ctx)
+	return st.CoordinatorHosts, err
+}
+
 func (h chatHost) Usages(ctx context.Context) ([]*pb.Usage, error) { return h.s.Hub.Usages(ctx) }
 
 func (h chatHost) Connections(ctx context.Context) []*pb.CredentialInfo {

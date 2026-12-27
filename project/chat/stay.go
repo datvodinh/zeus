@@ -92,14 +92,18 @@ func (s *Coordinator) giveWake(ctx context.Context, project string, d *computers
 	if err == nil && r.Stay != "" && r.MachineID == d.ID && (!j.Idle || len(j.Mail) > 0) {
 		return
 	}
-	var h *pb.CoordinatorHost
+	var hosts []*pb.CoordinatorHost
 	var cs store.CoordinatorState
 	if err == nil {
-		h, cs, err = s.hostOf(ctx, project)
+		hosts, cs, err = s.hostsOf(ctx, project)
 	}
 	if err != nil {
 		s.logger.Error("read a coordinator", "project", project, "err", err)
 		return
+	}
+	h := hosts[cs.HostIndex]
+	if s.triesFirst(ctx, hosts[0], &cs, d) {
+		h, cs.HostSession = hosts[0], ""
 	}
 	had, old := r, ""
 	// At a limit an agent rests until its next stay, also when that ended none of its wakes.
@@ -175,14 +179,14 @@ func (s *Coordinator) wakeItem(ctx context.Context, w *store.Wake) *pb.AgentItem
 	return i
 }
 
-// goOn has a coordinator go on in a stay on d, with the host whose turn it is, as far as its journal says.
+// goOn has a coordinator go on in a stay on d, with the host that its project has, as far as its journal says.
 func (s *Coordinator) goOn(ctx context.Context, r store.CoordinatorAgent, d *computers.Machine) {
-	h, _, err := s.hostOf(ctx, r.ProjectID)
+	hosts, cs, err := s.hostsOf(ctx, r.ProjectID)
 	if err != nil {
 		s.logger.Error("read a coordinator's host", "project", r.ProjectID, "err", err)
 		return
 	}
-	had := r
+	had, h := r, hosts[cs.HostIndex]
 	r.Stay, r.MachineID, r.Harness, r.Model = ids.New(stayPrefix+r.ProjectID), d.ID, h.Harness, h.Model
 	err = s.host.EmitAll(ctx, eventlog.ChatStream(r.ProjectID), nil, func(q *store.Queries) error {
 		if err := q.MoveCoordinator(ctx, store.MoveCoordinatorParams{ProjectID: r.ProjectID, Stay: r.Stay, MachineID: r.MachineID, Harness: r.Harness, Model: r.Model}); err != nil {

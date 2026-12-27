@@ -1,6 +1,8 @@
 package chat
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -43,13 +45,56 @@ func TestHostFailoverNeedsNoSwitch(t *testing.T) {
 		time.Sleep(wait + 500*time.Millisecond)
 	}
 	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: "after the reset"}})
-	back := app.Wait(chat, 30*time.Second, "return", func(ev *pb.StreamEvent) bool { return ev.GetHostChanged().GetReason() == "limit reset" })
+	app.Wait(chat, 30*time.Second, "the first host's answer", said("From the first host again."))
+	back := app.Wait(chat, 30*time.Second, "return", func(ev *pb.StreamEvent) bool { return ev.GetHostChanged().GetReason() == "back" })
 	if back.GetHostChanged().GetModel() != "opus" {
 		t.Fatalf("returned to %v", back.GetHostChanged())
 	}
-	app.Wait(chat, 30*time.Second, "the first host's answer", said("From the first host again."))
 	turns := kit.Calls(c.Calls(), "turn")
 	if len(turns) != 3 || turns[0]["model"] != "opus" || turns[1]["model"] != "sonnet" || turns[2]["model"] != "opus" {
 		t.Fatalf("host turns %v", turns)
+	}
+}
+
+// Bug (2026-12-27): the coordinator did not find the ChatGPT sign-in made in an app, though every thread ran on it, and the
+// chat called that a limit. Codex is not signed in: the next agent in your order answers, and the chat says why. You sign it
+// in: your next message has its answer, and the chat says that it is back.
+func TestTheSignInYouMakeIsTheCoordinatorsToo(t *testing.T) {
+	b := stack.StartBroker(t, stack.Options{})
+	_, app := b.Owner()
+	app.Subscribe("fleet", "inbox")
+	pr := kit.NewProject(t, app, "Sign-in")
+	kit.SaveSettings(app, func(st *pb.Settings) {
+		st.CoordinatorHosts = []*pb.CoordinatorHost{{Harness: "codex", Model: "gpt-5.5"}, {Harness: "claude-code", Model: "opus"}}
+	})
+	c := b.StartCoordinator(`{"rules":[
+	 {"match":["hello"],"model":"gpt-5.5","steps":[{"mcp":"post_message","args":{"text":"From Codex."}}]},
+	 {"match":["hello"],"model":"opus","steps":[{"mcp":"post_message","args":{"text":"From Claude."}}]}
+	]}`, "FAKE_CODEX_SIGNED_OUT=1")
+	chat := "chat:" + pr.Id
+	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: "hello"}})
+	kit.ChatSays(t, app, pr.Id, "From Claude.")
+	app.Wait(chat, 10*time.Second, "why Claude answers", func(ev *pb.StreamEvent) bool {
+		return ev.GetQuietLine().GetText() == "Coordinator on Claude for now: Codex is not signed in on "+c.Name
+	})
+
+	app.Do(&pb.Request_SignInStart{SignInStart: &pb.SignInStart{Machine: machineID(t, app, c.Name), Harness: "codex"}})
+	if err := os.WriteFile(filepath.Join(c.FakeDir, "codex-device-ok"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	records := kit.SchemaOf(t, b, pr.Id)
+	stack.Eventually(t, 30*time.Second, "its machine knows that Codex is signed in", func() bool {
+		return b.Strings(`SELECT count(*)::text FROM ` + records + `.machines WHERE facts->'signIns' @> '[{"harness": "codex", "state": "yes"}]'`)[0] == "1"
+	})
+	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: "hello again"}})
+	kit.ChatSays(t, app, pr.Id, "From Codex.")
+	app.Wait(chat, 10*time.Second, "Codex is back", func(ev *pb.StreamEvent) bool {
+		h := ev.GetHostChanged()
+		return h.GetReason() == "back" && h.Harness == "codex"
+	})
+	for _, ev := range app.Events(chat) {
+		if ev.GetHostChanged().GetReason() == "limit" {
+			t.Fatal("the chat speaks of a limit, and there was none")
+		}
 	}
 }

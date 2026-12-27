@@ -83,3 +83,42 @@ func TestAMirrorTellsThatAComputerIsNoLongerHeldBack(t *testing.T) {
 		}
 	}
 }
+
+// Bug (2026-12-27): the agent that you put first was passed over as long as the one before it would have been, because which
+// one a coordinator has was only a place in your order.
+func TestTheAgentYouPutFirstIsTheFirstToBeAsked(t *testing.T) {
+	t.Parallel()
+	ctx, pool := t.Context(), fleetPool(t)
+	if _, err := pool.Exec(ctx, `INSERT INTO projects (id, name) VALUES ('p1', 'p1'); INSERT INTO coordinator_state (project_id) VALUES ('p1')`); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		name, settings string
+		passedOver     bool // still, once the settings are these
+	}{
+		{"the first ones", `{"coordinatorHosts": [{"harness": "codex"}, {"harness": "claude-code"}]}`, false},
+		{"only other hours", `{"coordinatorHosts": [{"harness": "codex"}, {"harness": "claude-code"}], "quietHours": "22:00-07:00"}`, true},
+		{"another one first", `{"coordinatorHosts": [{"harness": "claude-code"}, {"harness": "codex"}]}`, false},
+		{"another model", `{"coordinatorHosts": [{"harness": "claude-code", "model": "opus"}, {"harness": "codex"}]}`, false},
+		{"none", ``, false},
+	} {
+		if _, err := pool.Exec(ctx, `UPDATE coordinator_state SET host_index = 1, switched_until = now() + interval '1 hour'`); err != nil {
+			t.Fatal(err)
+		}
+		settings := map[string]*structpb.Value{"agents": structpb.NewStringValue(`{}`)}
+		if c.settings != "" {
+			settings["workspace"] = structpb.NewStringValue(c.settings)
+		}
+		if err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error { return mirrorSettings(ctx, tx, settings) }); err != nil {
+			t.Fatal(err)
+		}
+		var passedOver bool
+		var stored int
+		if err := pool.QueryRow(ctx, `SELECT host_index = 1 AND switched_until IS NOT NULL, (SELECT count(*) FROM settings) FROM coordinator_state`).Scan(&passedOver, &stored); err != nil {
+			t.Fatal(err)
+		}
+		if passedOver != c.passedOver || stored != len(settings) {
+			t.Errorf("%s: the first is passed over: %v, and %d settings are stored of %d", c.name, passedOver, stored, len(settings))
+		}
+	}
+}
