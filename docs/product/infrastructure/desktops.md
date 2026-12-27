@@ -142,8 +142,8 @@ process (one however many apps watch), tells the daemon to link to it over QUIC 
 (`ScreenWatch` with the session, the media process's address and the codec: the app's first the computer's encoder
 gives, else H.264), and answers `ScreenLive`: the media process's offer for this app and a TURN server with a
 username and password good for this watch only. The computer encodes one codec at a time, h264 or hevc, the best that
-everyone watching decodes: when an app that opens it changes which one that is, the broker starts the session again
-in it (the daemon starts its helper again), the driver has to take control anew, and the other apps open it again by
+everyone watching asks for (the web app asks for hevc only once it is picked): when an app that opens it changes
+which one that is, the broker starts the session again in it (the daemon starts its helper again), the driver has to take control anew, and the other apps open it again by
 themselves. The app answers with `remote.answer {session, sdp}`. Opening it
 again starts the app's peer connection afresh; `on: false`, or the app going away, takes it off, and the last one
 off closes the session, as do turning it off and the computer going away. Refused: `unavailable` with reason

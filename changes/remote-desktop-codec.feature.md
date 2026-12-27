@@ -1,7 +1,7 @@
 ### Web and desktop
 
-- The remote desktop has its video codec in the "…" menu, HEVC or H.264, when the machine and the browser have both. The
-  choice is kept for that machine on this device. HEVC that shows no picture becomes H.264 by itself.
+- The remote desktop has its video codec in the "…" menu when the machine and the browser have both: H.264, or HEVC if
+  you pick it. The choice is kept for that machine on this device. HEVC that shows no picture becomes H.264 by itself.
 
 ### Daemon
 

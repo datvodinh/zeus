@@ -85,7 +85,7 @@ export class RemoteView {
     private host: RemoteHost,
     private machine: string,
     private changed: (s: RemoteState) => void,
-    private codec: RemoteCodec = "hevc",
+    private codec: RemoteCodec = "h264",
   ) {
     let lost = false;
     this.offConnection = host.onConnection((c) => {

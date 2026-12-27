@@ -44,19 +44,19 @@ async function show(codecs: string[]) {
   return { opened, user };
 }
 
-test("the menu switches the codec, and the pick is kept for the machine", async () => {
+test("it opens in H.264, the menu switches the codec, and the pick is kept for the machine", async () => {
   const { opened, user } = await show(["h264", "hevc"]);
-  expect(screen.getByTestId("remote-codec-hevc").getAttribute("aria-checked")).toBe("true");
-  await user.click(screen.getByTestId("remote-codec-h264"));
-  expect(opened).toEqual(["hevc", "h264"]);
-  expect(screen.getByTestId("remote-status").textContent).toBe("Watching · 60 fps · H.264");
-  expect(localStorage.getItem("remote-codec:m1")).toBe("h264");
+  expect(screen.getByTestId("remote-codec-h264").getAttribute("aria-checked")).toBe("true");
+  await user.click(screen.getByTestId("remote-codec-hevc"));
+  expect(opened).toEqual(["h264", "hevc"]);
+  expect(screen.getByTestId("remote-status").textContent).toBe("Watching · 60 fps · HEVC");
+  expect(localStorage.getItem("remote-codec:m1")).toBe("hevc");
 });
 
 test("a machine opens in the codec picked for it before", async () => {
-  localStorage.setItem("remote-codec:m1", "h264");
+  localStorage.setItem("remote-codec:m1", "hevc");
   const { opened } = await show(["h264", "hevc"]);
-  expect(opened).toEqual(["h264"]);
+  expect(opened).toEqual(["hevc"]);
 });
 
 test.each([

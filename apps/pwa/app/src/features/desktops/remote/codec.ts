@@ -3,12 +3,12 @@ import type { RemoteDesktop } from "@app/protocol";
 
 const key = (machine: string) => `remote-codec:${machine}`;
 
-/** The codec picked for a machine on this device; HEVC, the better one, until one is. */
+/** The codec picked for a machine on this device; H.264 until one is, since a machine may offer HEVC it cannot encode. */
 export function pickedCodec(machine: string): RemoteCodec {
   try {
-    return localStorage.getItem(key(machine)) === "h264" ? "h264" : "hevc";
+    return localStorage.getItem(key(machine)) === "hevc" ? "hevc" : "h264";
   } catch {
-    return "hevc";
+    return "h264";
   }
 }
 
