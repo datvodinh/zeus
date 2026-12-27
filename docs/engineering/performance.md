@@ -342,6 +342,9 @@ What a step had cost, the largest first:
 - **The list of threads under an open thread** was laid out with it, though nobody sees it there. It keeps its width
   (`KeepsWidth`). A layout that keeps something in its cache has to answer `explicitAlignment` itself: SwiftUI's own
   answer places the content in a room of whatever size it was asked about, often 0, and with the same cache.
+- **How fast everything moves.** SwiftUI follows the speed of all that a gesture changes, so that an animation could go
+  on with it. That was 0.5 ms of a step, and 2.4 ms of every frame for seconds after you had let go. Nothing goes on
+  here, so a step switches it off (`tracksVelocity` in `ColumnEdge`).
 - **The pointer.** Its picture was drawn anew and what lies under it was looked up at each step. A button that is held
   down draws no pointer it has drawn already (`PointerRest`), and nothing is found on the pages while an edge moves
   (`Edges`, `NotFound`).
