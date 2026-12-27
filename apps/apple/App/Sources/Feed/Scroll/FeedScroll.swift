@@ -104,7 +104,7 @@ struct FeedScroll<Content: View>: View {
                 if $0.unfolds { stand.goesAlone() }
                 let rides = $0.feeds && stand.rides
                 if rides { $0.kept = $0.animation }
-                if rides || !stand.rests { $0.animation = nil }
+                if rides || !stand.rests || stand.turns && !$0.unfolds { $0.animation = nil }
             }
             .modifier(TopDim())
             .modifier(OverFeed())

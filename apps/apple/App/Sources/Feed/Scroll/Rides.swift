@@ -6,6 +6,10 @@ struct Rides: ViewModifier {
     private struct Seen: Equatable {
         let looks: Int
         let place: FeedRide.Place
+        let wide: CGFloat
+
+        /// Another width alone is nothing to hear of: at each step of an edge that is dragged every row would.
+        static func == (one: Self, other: Self) -> Bool { one.looks == other.looks && one.place == other.place }
     }
 
     /// What of the row is not drawn. As state it would be a change of the page for each row that finds a new place.
@@ -49,9 +53,10 @@ struct Rides: ViewModifier {
             }
         }
         .onGeometryChange(for: Seen.self) { [looks] in
-            let below = ($0.bounds(of: .named(FeedStand.column))?.maxY ?? 0).rounded()
-            return Seen(looks: looks, place: FeedRide.Place(below: below, high: $0.size.height.rounded()))
+            let feed = $0.bounds(of: .named(FeedStand.column)) ?? .zero
+            return Seen(looks: looks, place: FeedRide.Place(below: feed.maxY.rounded(), high: $0.size.height.rounded()), wide: feed.width)
         } action: { was, now in
+            stand?.takes(width: now.wide)
             if way.place == nil || was.looks == now.looks { moved(now.place) } else { way.place = now.place }
         }
     }
