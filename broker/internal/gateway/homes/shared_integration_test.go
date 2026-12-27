@@ -100,7 +100,7 @@ func TestAComputerThatComesBackIsReadFromTheStart(t *testing.T) {
 	greet(t, s, "m1", rec.answer)
 	eventually(t, "its Inbox was read", func() bool { return keptIDs(s, inboxStream, 0) == "a1 a2" })
 	eventually(t, "its project row was read", func() bool { return keptIDs(s, projectsStream, 0) == "p:p1" })
-	if got := s.Names(t.Context()); got["p1"] != "Alpha" {
+	if got := s.Names(t.Context()); got["p1"].Name != "Alpha" {
 		t.Fatalf("names = %v, want the project the computer told of", got)
 	}
 }
