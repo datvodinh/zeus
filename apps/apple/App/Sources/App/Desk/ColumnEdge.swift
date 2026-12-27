@@ -56,10 +56,13 @@ struct ColumnEdge: View {
         DragGesture(minimumDistance: 1, coordinateSpace: .global)
             .updating($held) { _, held, _ in held = true }
             .onChanged { now in
-                let start = from ?? (width(), now.time)
-                from = start
-                Edges.shared.steps()
-                dragged = fits(start.width + (side == .leading ? -1 : 1) * Double(now.translation.width))
+                // SwiftUI would follow the speed of all that goes along, for seconds after you let go.
+                withTransaction(\.tracksVelocity, false) {
+                    let start = from ?? (width(), now.time)
+                    from = start
+                    Edges.shared.steps()
+                    dragged = fits(start.width + (side == .leading ? -1 : 1) * Double(now.translation.width))
+                }
             }
             .onEnded { now in
                 guard let flicked, let from else { return }
