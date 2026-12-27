@@ -55,6 +55,11 @@ with its date and a note on what was done, or why its shape changed.
 - [ ] P5.2 Web and Apple: the row, released with the viewer (D16). Tests: T.24. 2026-12-24: the web row is built with
       the viewer (remote-desktop P2.9), shown where the daemon offers a remote desktop; Apple's waits for P2.11.
 
+## P6: VS Code installs itself
+
+- [x] P6.1 The wire, the broker, the daemon, the web page and the Apple apps (D6 as answered on 2026-12-27). Tests:
+      `TestAnEditorTheWorkerLacksIsInstalledWhenYouChooseIt` in `e2e/go/editor`.
+
 ## Finish
 
 - [x] F.1 Current-state pages updated: the list at the end of the plan.

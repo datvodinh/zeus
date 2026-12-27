@@ -56,9 +56,19 @@ public enum WorkerSetting: String, Sendable {
         }
     }
 
-    /// The menu's editors: off, what the worker found, and the one you chose if it is gone from there.
-    public static func editorNames(found: [String], now: String) -> [String] {
-        ["off"] + found + (now == "off" || found.contains(now) ? [] : [now])
+    /// The menu's editors: off, what the worker found or installs, and the one you chose if it is gone from there.
+    public static func editorNames(found: [String], installs: [String] = [], now: String) -> [String] {
+        let offered = found + installs
+        return ["off"] + offered + (now == "off" || offered.contains(now) ? [] : [now])
+    }
+
+    /// An editor in the menu: one that choosing installs says so.
+    public static func editorChoice(_ name: String, installs: [String], now: String) -> String {
+        installs.contains(name) && name != now ? "Install \(editorName(name))" : editorName(name)
+    }
+
+    public static func editorQuestion(_ name: String, installs: [String]) -> String {
+        installs.contains(name) ? "Install \(editorName(name)) and turn it on?" : "Turn on the editor?"
     }
 
     public static let idleTimes: [Int32] = [5, 10, 30, 60]

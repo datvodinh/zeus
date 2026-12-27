@@ -456,8 +456,9 @@ run. Four things: the face, the name, the code and where it runs.
   Checkouts, the folders threads work in. The editor and a new checkout ask for your passkey, and VS Code says whose
   license you accept. On the web Remote desktop (`RemoteRow.tsx`) stands with them, on with your passkey; a machine
   without the capture helper has no such row. A row shows what holds on the machine: dimmed while a change is on its way, "When it is back
-  online", "Set on the machine itself" where a flag holds it, or the machine's own words in red. Editor says "Not
-  installed" or "Not set up on the server" and opens what to run there (on Windows, how to install VS Code). A machine
+  online", "Set on the machine itself" where a flag holds it, or the machine's own words in red. Editor offers
+  Install VS Code where the machine can install it itself, with the same passkey. Where it cannot, Editor says "Not
+  installed", and without an address "Not set up on the server", and opens what to run there. A machine
   that takes no settings says "Locked on the machine itself", a daemon too old for them "After its next update".
 - **Agents there** and **Projects there** are its two lists: each agent with its plan or Sign In and whether it is
   allowed on this machine; each project with Always, This thread or Ask, saved at once.

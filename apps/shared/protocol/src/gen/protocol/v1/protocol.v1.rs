@@ -1498,6 +1498,9 @@ pub struct MachineSettingsState {
     /// The broker has an address to show editors on; the broker fills it.
     #[prost(bool, tag="8")]
     pub editor_address: bool,
+    /// The editors it does not have and installs itself once you choose one, by name (v1.105).
+    #[prost(string, repeated, tag="9")]
+    pub installs: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 /// CapabilityCommand is one typed command a capability node answers with its own credentials.
 #[derive(Clone, PartialEq, ::prost::Message)]

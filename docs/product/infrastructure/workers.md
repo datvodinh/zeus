@@ -72,6 +72,7 @@ a crash and a reboot: on Linux with no login, on macOS and Windows once someone 
 | `-lock-settings` (`DAEMON_LOCK_SETTINGS=1`) | Take no setting from the computer's page: only the flags count ([Settings](#settings)) |
 | `-commands` | A capability node's commands file |
 | `-sock`, `-computer` | Internal: the session socket and whether to offer computer tools, passed when the daemon starts itself as a session's hook or MCP server |
+| `-editor-downloads` (`DAEMON_EDITOR_DOWNLOADS`) | Where VS Code is downloaded from when you choose it and it is not there (default Microsoft's update service); `off` installs nothing |
 | `-release-key` | Release public key to pin at install (built in with `-ldflags`) |
 | `-update-health` | How long a new version has to connect before rollback (default 45s) |
 | `-signin-look` | How often to look at which agents are signed in on this computer (default 1m; [What it reports](#what-it-reports)) |
@@ -194,7 +195,7 @@ You set some of what a computer does from the apps, with no flag and no restart 
 
 | Setting | Values | Flag that wins over it |
 | --- | --- | --- |
-| Editor | `off`, or one the daemon found: `code-server`, `openvscode-server`, `vscode`. On needs your passkey | `-editor` |
+| Editor | `off`, or one the daemon found: `code-server`, `openvscode-server`, `vscode`; or `vscode` where it can install it. On needs your passkey | `-editor` |
 | Agent desktops | On or off; on where the daemon finds what they need, until you say otherwise | `-sidecar` |
 | Close idle sessions | After 5, 10, 30 or 60 minutes | `-idle` |
 | Checkouts | Folders on that computer. Adding one needs your passkey | `-repo` |
@@ -203,7 +204,7 @@ Every app shows them on the machine's page, under Details ([apps.md](../apps.md#
 
 - **A name, never a command.** The daemon looks for the editors it knows on its `PATH` at start and every hour and
   reports their names; the command behind each name is written in the daemon (`worker/daemon/settings`). A name it did
-  not find starts nothing. `vscode` runs `code serve-web --accept-server-license-terms`: choosing it accepts
+  not find starts nothing, but for `vscode`, which it installs ([below](#installing-vs-code)). `vscode` runs `code serve-web --accept-server-license-terms`: choosing it accepts
   Microsoft's server license.
 - **The broker keeps what you chose, the daemon says what holds** (`Machine.settings`: `chosen`, `applied`). The daemon
   gets all of it after each hello and at each change, keeps it in `settings.json` so a start without the broker holds
@@ -223,6 +224,20 @@ Every app shows them on the machine's page, under Details ([apps.md](../apps.md#
   choice. A new idle time holds from the next time a session goes idle. Turning the editor off ends
   the open ones at once.
 
+### Installing VS Code
+
+A computer without VS Code says that it can install it (`Machine.settings.installs`), and the page offers Install VS
+Code. Choosing it is the same change as turning an editor on, with the same passkey: the broker sends the name, never
+an address or a command. The daemon (`worker/daemon/editor/vscode`) then downloads Microsoft's own `code` program, about
+5 MB, from its update service, checks it against the SHA-256 the service gives, keeps it in `<state>/bin` and turns it
+on. It needs no administrator, no `PATH` and no new sign-in, on Windows, macOS and Linux. The `code` on the computer's
+own `PATH` is used in its place where there is one.
+
+A download that fails leaves nothing, and its reason is in `errors` under `editor`. It is tried again within the hour, when the
+daemon looks for its tools, or at once when you choose Off and then VS Code. Nothing is installed with
+`-editor-downloads off`, with `-editor` or with `-lock-settings`. code-server and openvscode-server are still yours to
+install.
+
 ### The editor
 
 A computer offers an editor (`Machine.editor`) when you turned one on in its [settings](#settings) or its daemon was
@@ -230,7 +245,7 @@ started with `-editor <command>` (or `DAEMON_EDITOR`). A flag's command is
 the editor server you chose and installed, for example `code serve-web --accept-server-license-terms` (VS Code's
 own; the flag is you accepting Microsoft's server license), `openvscode-server` or `code-server`. On Windows it is
 VS Code's own: the other two have no build there. The daemon
-installs nothing, and accepts nothing you did not choose. When the broker asks (`editor_start`), it starts the command with a
+installs only VS Code and only once you choose it, and accepts nothing you did not choose. When the broker asks (`editor_start`), it starts the command with a
 unix socket in a private folder (on Windows a named pipe with a random name, which Windows opens only to that user
 and administrators) and the path it is served under, in the folder asked for: the thread's
 (`<work>/<thread>`), else the project's files (`<work>/projects/<project>`), else the work folder. Asked for

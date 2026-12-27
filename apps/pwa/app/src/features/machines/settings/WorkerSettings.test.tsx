@@ -75,6 +75,19 @@ test.each<[string, S | undefined, M, string[]]>([
     ["Editor | Not set up on the server", idle],
   ],
   ["no editor there", { ...usual, editors: [] }, {}, ["Editor | Not installed", idle]],
+  ["one it installs itself", { ...usual, editors: [], installs: ["vscode"] }, {}, ["Editor | Off ⌄", idle]],
+  [
+    "an install that failed",
+    {
+      ...usual,
+      editors: [],
+      installs: ["vscode"],
+      chosen: { editor: "vscode" },
+      errors: { editor: "VS Code could not be installed: no network" },
+    },
+    {},
+    ["Editor | VS Code could not be installed: no network | VS Code ⌄", idle],
+  ],
   ["Windows with VS Code", { ...usual, editors: ["vscode"] }, { os: "windows" }, ["Editor | Off ⌄", idle]],
   ["Windows without", { ...usual, editors: [] }, { os: "windows" }, ["Editor | Not installed", idle]],
   [
@@ -184,6 +197,27 @@ test("an editor turned on asks first, says what it accepts, and says when it is 
   });
   await waitFor(() =>
     expect(screen.getByRole("combobox", { name: "Editor" })).toHaveProperty("value", "vscode"),
+  );
+});
+
+test("an editor the machine installs itself says so, asks once, and is on its way", async () => {
+  const { client, user, become } = await show({ ...usual, installs: ["vscode"] });
+  const pick = await screen.findByTestId("setting-editor-pick");
+  expect(Array.from(pick.querySelectorAll("option"), (o) => o.textContent)).toEqual([
+    "Off",
+    "code-server",
+    "Install VS Code",
+  ]);
+  await user.selectOptions(pick, "vscode");
+  const asks = screen.getByRole("dialog", { name: "box" }).textContent;
+  expect(asks).toContain("Install VS Code and turn it on?");
+  expect(asks).toContain("Microsoft’s license");
+  await user.click(screen.getByTestId("editor-on-continue"));
+  expect(client.sentOf("machineDecide").map((d) => d.settings)).toEqual([{ editor: "vscode" }]);
+  become({ ...usual, installs: ["vscode"], chosen: { editor: "vscode" } });
+  expect(await screen.findByRole("combobox", { name: "Editor, on its way" })).toHaveProperty(
+    "value",
+    "vscode",
   );
 });
 

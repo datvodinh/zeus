@@ -1,7 +1,18 @@
 package editor
 
 import (
+	"archive/tar"
+	"archive/zip"
+	"bytes"
+	"compress/gzip"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -68,5 +79,83 @@ func TestAnEditorTurnedOnFromThePageOpens(t *testing.T) {
 	}
 	if rows := b.Strings(`SELECT detail->>'editor' FROM audit WHERE action = 'machine.settings' ORDER BY id`); strings.Join(rows, ",") != "openvscode-server,off,code-server" {
 		t.Fatalf("audit has machine.settings for %v", rows)
+	}
+}
+
+// microsoft stands in for VS Code's update service: its download is the stand-in editor, or spoiled on the way.
+func microsoft(t *testing.T, spoiled bool) string {
+	t.Helper()
+	program, err := os.ReadFile(stack.Bin(t, "openvscode-server"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var b bytes.Buffer
+	if runtime.GOOS == "linux" {
+		gz := gzip.NewWriter(&b)
+		w := tar.NewWriter(gz)
+		_ = w.WriteHeader(&tar.Header{Name: "code", Mode: 0o755, Size: int64(len(program)), Typeflag: tar.TypeReg})
+		_, _ = w.Write(program)
+		_, _ = w.Close(), gz.Close()
+	} else {
+		w := zip.NewWriter(&b)
+		f, _ := w.Create("code")
+		_, _ = f.Write(program)
+		_ = w.Close()
+	}
+	sum := sha256.Sum256(b.Bytes())
+	if spoiled {
+		b.WriteByte(0)
+	}
+	mux := http.NewServeMux()
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	mux.HandleFunc("GET /api/update/{build}/stable/latest", func(w http.ResponseWriter, _ *http.Request) {
+		_ = json.NewEncoder(w).Encode(map[string]string{"url": srv.URL + "/archive", "sha256hash": hex.EncodeToString(sum[:])})
+	})
+	mux.HandleFunc("GET /archive", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write(b.Bytes()) })
+	return srv.URL
+}
+
+// A worker with no editor offers to install VS Code. Chosen with your passkey, it is downloaded, checked, turned on and
+// opens, with nobody at the computer; a download that is not what it should be installs nothing and the row says why.
+func TestAnEditorTheWorkerLacksIsInstalledWhenYouChooseIt(t *testing.T) {
+	b := stack.StartBroker(t, stack.Options{Editor: true})
+	_, app := b.Owner()
+	app.Subscribe("fleet", "inbox")
+	// No editor of this computer's own is on the worker's PATH.
+	bare := "PATH=/usr/bin:/bin"
+	good := b.Pair(app, stack.MachineOpts{Name: "good-box", ExtraEnv: []string{bare, "DAEMON_EDITOR_DOWNLOADS=" + microsoft(t, false)}})
+	b.Pair(app, stack.MachineOpts{Name: "bad-box", ExtraEnv: []string{bare, "DAEMON_EDITOR_DOWNLOADS=" + microsoft(t, true)}})
+	b.Pair(app, stack.MachineOpts{Name: "never-box", ExtraEnv: []string{bare, "DAEMON_EDITOR_DOWNLOADS=off"}})
+	id := machine(t, app, "good-box").Id
+	if s := machine(t, app, "good-box").Settings; strings.Join(s.GetInstalls(), ",") != "vscode" || len(s.GetEditors()) != 0 {
+		t.Fatalf("before a choice: %v", s)
+	}
+	if err := choose(app, machine(t, app, "never-box").Id, "vscode"); err == nil || !strings.Contains(err.Error(), "not installed") {
+		t.Fatalf("a worker that installs nothing took it: %v", err)
+	}
+
+	app.StepUp()
+	for _, name := range []string{"good-box", "bad-box"} {
+		if err := choose(app, machine(t, app, name).Id, "vscode"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	stack.Eventually(t, 30*time.Second, "VS Code is installed and turned on", func() bool {
+		m := machine(t, app, "good-box")
+		return m.Editor && m.Settings.GetApplied().GetEditor() == "vscode" && len(m.Settings.Installs) == 0
+	})
+	if _, page := get(t, http.MethodGet, open(t, app, id).Url, "", nil); !strings.Contains(page, "Fake editor (code)") {
+		t.Fatalf("page: %s", page)
+	}
+	if _, err := os.Stat(filepath.Join(good.State, "bin", "code")); err != nil {
+		t.Fatal(err)
+	}
+	stack.Eventually(t, 30*time.Second, "the row says why", func() bool {
+		m := machine(t, app, "bad-box")
+		return !m.Editor && strings.Contains(m.Settings.GetErrors()["editor"], "SHA-256")
+	})
+	if rows := b.Strings(`SELECT detail->>'installs' FROM audit WHERE action = 'machine.settings' ORDER BY id`); strings.Join(rows, ",") != "true,true" {
+		t.Fatalf("audit has installs for %v", rows)
 	}
 }

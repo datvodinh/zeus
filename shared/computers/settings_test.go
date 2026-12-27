@@ -13,10 +13,10 @@ func TestOnlyKnownNamesAreKeptOfWhatADaemonSays(t *testing.T) {
 	long, chosen := strings.Repeat("é", 500), "code-server"
 	got := CheckedSettings(&pb.MachineSettingsState{
 		Chosen: &pb.MachineSettings{Editor: &chosen}, EditorAddress: true, Applied: &pb.MachineSettings{Editor: &long},
-		Editors: []string{"vscode", "sh", "code-server", "vscode"}, Local: []string{"idle", "root"}, Errors: map[string]string{"editor": long, "other": "x"},
+		Editors: []string{"vscode", "sh", "code-server", "vscode"}, Installs: []string{"sh", "vscode"}, Local: []string{"idle", "root"}, Errors: map[string]string{"editor": long, "other": "x"},
 	})
-	if !slices.Equal(got.Editors, []string{"code-server", "vscode"}) || !slices.Equal(got.Local, []string{"idle"}) {
-		t.Errorf("editors %v, local %v", got.Editors, got.Local)
+	if !slices.Equal(got.Editors, []string{"code-server", "vscode"}) || !slices.Equal(got.Installs, []string{"vscode"}) || !slices.Equal(got.Local, []string{"idle"}) {
+		t.Errorf("editors %v, installs %v, local %v", got.Editors, got.Installs, got.Local)
 	}
 	if got.Chosen != nil || got.EditorAddress {
 		t.Error("a daemon filled what the broker says")

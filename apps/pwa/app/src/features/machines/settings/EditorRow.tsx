@@ -25,6 +25,7 @@ export function EditorRow({
   const now = String(chosen || applied);
   const row = standing(m, "editor");
   const found = m.settings?.editors ?? [];
+  const installs = m.settings?.installs ?? [];
   const mine = row !== "locked" && row !== "local";
 
   if (mine && !m.settings?.editorAddress)
@@ -40,7 +41,7 @@ export function EditorRow({
         {help === "server" && <ServerEditorSheet onClose={() => setHelp("")} />}
       </>
     );
-  if (mine && found.length === 0 && now === "off")
+  if (mine && found.length === 0 && installs.length === 0 && now === "off")
     return (
       <>
         <Row label="Editor" value="Not installed" go onClick={() => setHelp("install")} testId={testId} />
@@ -49,7 +50,8 @@ export function EditorRow({
         )}
       </>
     );
-  const names = ["off", ...found, ...(now === "off" || found.includes(now) ? [] : [now])];
+  const offered = [...found, ...installs];
+  const names = ["off", ...offered, ...(now === "off" || offered.includes(now) ? [] : [now])];
   return (
     <>
       <SettingCell
@@ -64,8 +66,8 @@ export function EditorRow({
             value={now}
             options={names.map((n) => ({
               value: n,
-              label: editorName(n),
-              disabled: n !== "off" && !found.includes(n),
+              label: installs.includes(n) && n !== now ? `Install ${editorName(n)}` : editorName(n),
+              disabled: n !== "off" && !offered.includes(n),
             }))}
             onChange={(n) => (n === "off" ? set({ editor: n }) : setAsking(n))}
             testId="setting-editor-pick"
@@ -75,7 +77,11 @@ export function EditorRow({
       {asking && (
         <PasskeySheet
           title={m.name}
-          question="Turn on the editor?"
+          question={
+            installs.includes(asking)
+              ? `Install ${editorName(asking)} and turn it on?`
+              : "Turn on the editor?"
+          }
           testId="editor-on"
           send={() => send({ editor: asking })}
           onClose={() => setAsking("")}

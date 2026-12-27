@@ -58,7 +58,7 @@ func CheckedSettings(s *pb.MachineSettingsState) *pb.MachineSettingsState {
 		return out
 	}
 	out := &pb.MachineSettingsState{
-		Editors: known(s.Editors, Editors), DesktopsFound: s.DesktopsFound, Local: known(s.Local, SettingNames), Locked: s.Locked,
+		Editors: known(s.Editors, Editors), Installs: known(s.Installs, Editors), DesktopsFound: s.DesktopsFound, Local: known(s.Local, SettingNames), Locked: s.Locked,
 		Applied: &pb.MachineSettings{},
 	}
 	if a := s.Applied; a != nil {

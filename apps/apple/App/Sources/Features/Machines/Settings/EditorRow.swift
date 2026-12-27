@@ -24,7 +24,10 @@ struct EditorRow: View {
                 }
             }
             .sheet(item: $asking) { name in
-                PasskeySheet(title: machine.name, question: "Turn on the editor?", id: "editor-on", change: machine.changing(.with { $0.editor = name.id })) {
+                PasskeySheet(
+                    title: machine.name, question: WorkerSetting.editorQuestion(name.id, installs: machine.settings.installs), id: "editor-on",
+                    change: machine.changing(.with { $0.editor = name.id })
+                ) {
                     if name.id == "vscode" { Lead("You accept Microsoft\u{2019}s license for the VS Code server.") }
                 }
             }
@@ -38,13 +41,14 @@ struct EditorRow: View {
         let now = chosen ?? applied
         if row.isYours, !s.editorAddress {
             Cell("Editor", value: "Not set up on the server", chevron: true) { help = .server }.accessibilityIdentifier("setting-editor")
-        } else if row.isYours, s.editors.isEmpty, now == "off" {
+        } else if row.isYours, s.editors.isEmpty, s.installs.isEmpty, now == "off" {
             Cell("Editor", value: "Not installed", chevron: true) { help = .install }.accessibilityIdentifier("setting-editor")
         } else {
-            let names = WorkerSetting.editorNames(found: s.editors, now: now)
+            let names = WorkerSetting.editorNames(found: s.editors, installs: s.installs, now: now)
             SettingPick(
                 label: "Editor", row: row, value: WorkerSetting.editorName(applied), now: now,
-                options: names.map { ($0, WorkerSetting.editorName($0)) }, id: "setting-editor", off: Set(names.dropFirst()).subtracting(s.editors)
+                options: names.map { ($0, WorkerSetting.editorChoice($0, installs: s.installs, now: now)) }, id: "setting-editor",
+                off: Set(names.dropFirst()).subtracting(s.editors + s.installs)
             ) { name in
                 if name == "off" { set(.with { $0.editor = name }) } else { asking = SheetKey(id: name) }
             }

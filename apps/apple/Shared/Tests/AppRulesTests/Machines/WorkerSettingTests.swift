@@ -29,6 +29,15 @@ struct WorkerSettingTests {
         #expect(WorkerSetting.editorNames(found: ["code-server"], now: "vscode") == ["off", "code-server", "vscode"])
     }
 
+    @Test func anEditorTheWorkerInstallsSaysSo() {
+        #expect(WorkerSetting.editorNames(found: ["code-server"], installs: ["vscode"], now: "off") == ["off", "code-server", "vscode"])
+        #expect(WorkerSetting.editorNames(found: [], installs: ["vscode"], now: "vscode") == ["off", "vscode"])
+        #expect(WorkerSetting.editorChoice("vscode", installs: ["vscode"], now: "off") == "Install VS Code")
+        #expect(WorkerSetting.editorChoice("vscode", installs: ["vscode"], now: "vscode") == "VS Code")
+        #expect(WorkerSetting.editorQuestion("vscode", installs: ["vscode"]) == "Install VS Code and turn it on?")
+        #expect(WorkerSetting.editorQuestion("vscode", installs: []) == "Turn on the editor?")
+    }
+
     @Test func names() {
         #expect(["off", "code-server", "vscode"].map(WorkerSetting.editorName) == ["Off", "code-server", "VS Code"])
         #expect([5, 60].map(WorkerSetting.idleName) == ["After 5 min", "After 1 hour"])

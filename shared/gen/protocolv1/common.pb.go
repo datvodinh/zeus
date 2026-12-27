@@ -1674,6 +1674,8 @@ type MachineSettingsState struct {
 	Errors map[string]string `protobuf:"bytes,7,rep,name=errors,proto3" json:"errors,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	// The broker has an address to show editors on; the broker fills it.
 	EditorAddress bool `protobuf:"varint,8,opt,name=editor_address,json=editorAddress,proto3" json:"editor_address,omitempty"`
+	// The editors it does not have and installs itself once you choose one, by name (v1.105).
+	Installs      []string `protobuf:"bytes,9,rep,name=installs,proto3" json:"installs,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1762,6 +1764,13 @@ func (x *MachineSettingsState) GetEditorAddress() bool {
 		return x.EditorAddress
 	}
 	return false
+}
+
+func (x *MachineSettingsState) GetInstalls() []string {
+	if x != nil {
+		return x.Installs
+	}
+	return nil
 }
 
 // CapabilityCommand is one typed command a capability node answers with its own credentials.
@@ -3151,7 +3160,7 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\tcheckouts\x18\x01 \x03(\v2\x1c.protocol.v1.MachineCheckoutR\tcheckouts\"9\n" +
 	"\x0fMachineCheckout\x12\x12\n" +
 	"\x04repo\x18\x01 \x01(\tR\x04repo\x12\x12\n" +
-	"\x04path\x18\x02 \x01(\tR\x04path\"\x9c\x03\n" +
+	"\x04path\x18\x02 \x01(\tR\x04path\"\xb8\x03\n" +
 	"\x14MachineSettingsState\x124\n" +
 	"\x06chosen\x18\x01 \x01(\v2\x1c.protocol.v1.MachineSettingsR\x06chosen\x126\n" +
 	"\aapplied\x18\x02 \x01(\v2\x1c.protocol.v1.MachineSettingsR\aapplied\x12\x18\n" +
@@ -3160,7 +3169,8 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x05local\x18\x05 \x03(\tR\x05local\x12\x16\n" +
 	"\x06locked\x18\x06 \x01(\bR\x06locked\x12E\n" +
 	"\x06errors\x18\a \x03(\v2-.protocol.v1.MachineSettingsState.ErrorsEntryR\x06errors\x12%\n" +
-	"\x0eeditor_address\x18\b \x01(\bR\reditorAddress\x1a9\n" +
+	"\x0eeditor_address\x18\b \x01(\bR\reditorAddress\x12\x1a\n" +
+	"\binstalls\x18\t \x03(\tR\binstalls\x1a9\n" +
 	"\vErrorsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xd7\x01\n" +

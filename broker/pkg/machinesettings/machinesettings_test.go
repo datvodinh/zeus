@@ -178,3 +178,23 @@ func TestAddingACheckoutAsksAndRemovingDoesNot(t *testing.T) {
 		t.Fatalf("kept %v", c)
 	}
 }
+
+// An editor the computer can install is chosen like one that is there: with your passkey, and only by a name it gave.
+func TestAnEditorTheComputerInstallsAsksForThePasskey(t *testing.T) {
+	t.Parallel()
+	f := computers.Facts{SettingsSaid: &pb.MachineSettingsState{Installs: []string{"vscode"}}}
+	for _, stepped := range []bool{false, true} {
+		s, tb, _ := service(f, "computer", stepped)
+		err := s.Set(t.Context(), who.Identity{}, "m", editor("vscode"))
+		we, refused := errors.AsType[*wire.Error](err)
+		if stepped != (err == nil) || refused && we.Reason != "passkey" {
+			t.Errorf("stepped up %v: %v", stepped, err)
+		}
+		if got := computers.FactsOf(tb.machine()).Settings.GetEditor(); (got == "vscode") != stepped {
+			t.Errorf("stepped up %v: kept %q", stepped, got)
+		}
+		if err := s.Set(t.Context(), who.Identity{}, "m", editor("code-server")); err == nil {
+			t.Error("one it neither has nor installs was taken")
+		}
+	}
+}
