@@ -41,6 +41,12 @@ final class ChangeModel {
         return pull(client)?.thread ?? ""
     }
 
+    /// The pull request's own word: its files come bit by bit, and of the largest only the first ones.
+    func many(_ client: Client) -> Int {
+        let said = Int(pull(client)?.files ?? 0)
+        return said > 0 ? said : files.count
+    }
+
     func counts(_ client: Client) -> String {
         if let pull = pull(client) { return pull.counts }
         return GitWords.counts(work?.additions ?? 0, work?.deletions ?? 0)
@@ -85,7 +91,7 @@ final class ChangeModel {
         do {
             switch target {
             case .pull(let project, let repo, let number, _):
-                let files = try await Self.pages(client, project, repo, number)
+                let files = try await pages(client, project, repo, number)
                 read.takes(files, for: question)
             case .work(let id):
                 let answer = try await client.call(.threadDiff(.with { $0.thread = id })) { if case .changedFiles(let x) = $0 { x } else { nil } }
@@ -96,7 +102,7 @@ final class ChangeModel {
         }
     }
 
-    private static func pages(_ client: Client, _ project: String, _ repo: String, _ number: Int32) async throws -> [Protocol_V1_ChangedFile] {
+    private func pages(_ client: Client, _ project: String, _ repo: String, _ number: Int32) async throws -> [Protocol_V1_ChangedFile] {
         var all: [Protocol_V1_ChangedFile] = []
         var page: Int32 = 1
         while page > 0, page <= 10 {
@@ -110,6 +116,7 @@ final class ChangeModel {
             let answer = try await client.call(params) { if case .changedFiles(let x) = $0 { x } else { nil } }
             all += answer.files
             page = answer.nextPage
+            if page > 0 { read.takes(some: all) }
         }
         return all
     }

@@ -28,6 +28,12 @@ function show(place: Place, host: Host = {}, { path, wide }: { path?: string; wi
 const scrolled = vi.fn();
 const state = () => screen.getByTestId("change-state").textContent;
 const title = () => screen.getByTestId("title").textContent;
+const last = () => screen.getByTestId("files").nextElementSibling;
+/** One of the three pages of files that a big pull request has. */
+const pageOf = (n: number) => ({
+  case: "changedFiles" as const,
+  value: { files: [changedFile({ path: `src/${n}.ts` })], nextPage: n < 3 ? n + 1 : 0 },
+});
 
 beforeEach(() => {
   scrolled.mockClear();
@@ -115,6 +121,35 @@ describe("a pull request's files", () => {
     waiting[0]?.({ case: "changedFiles", value: { files: [changedFile()] } });
     expect(await screen.findAllByTestId("file")).toHaveLength(1);
     expect(state()).toContain("#7 into main.");
+  });
+
+  test("the first ones stand there while the others are read, and stay when those do not come", async () => {
+    const waiting: ((why: Error) => void)[] = [];
+    const client = gitClient({ pull: { files: 3 } }).on("prFiles", (p) =>
+      p.page < 3 ? pageOf(p.page) : new Promise<Reply>((_, fail) => waiting.push(fail)),
+    );
+    renderScreen(<ChangePage place={pullPlace} />, { client });
+    await waitFor(() => expect(screen.queryAllByTestId("file")).toHaveLength(2));
+    expect(last()).toBe(screen.getByTestId("change-loading"));
+    expect(state()).toContain("3 files +10 −3");
+    await waitFor(() => expect(waiting).toHaveLength(1));
+    waiting[0]?.(new Error("github.com does not answer"));
+    expect((await screen.findByTestId("change-failed")).textContent).toBe(
+      "Couldn’t load the other filesgithub.com does not answerTry Again",
+    );
+    expect(last()).toBe(screen.getByTestId("change-failed"));
+    expect(screen.getAllByTestId("file")).toHaveLength(2);
+    const second: ((answer: Reply) => void)[] = [];
+    client.on("prFiles", (p) =>
+      p.page === 2 ? new Promise<Reply>((done) => second.push(done)) : pageOf(p.page),
+    );
+    await userEvent.click(screen.getByTestId("try-again"));
+    await waitFor(() => expect(second).toHaveLength(1));
+    expect(screen.getAllByTestId("file")).toHaveLength(2);
+    expect(last()).toBe(screen.getByTestId("change-loading"));
+    second[0]?.(pageOf(2));
+    await waitFor(() => expect(screen.getAllByTestId("file")).toHaveLength(3));
+    expect(last()).toBeNull();
   });
 
   test("they are asked for once as it opens, and again when it gets another commit", async () => {

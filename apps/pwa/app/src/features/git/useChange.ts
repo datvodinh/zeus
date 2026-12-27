@@ -1,5 +1,6 @@
 import type { Client, PullVm, ThreadVm } from "@app/client";
 import type { ChangedFile, ChangedFiles, CheckRun, PullRequest } from "@app/protocol";
+import { useState } from "react";
 import { useLoad, useView } from "../../hooks/useClient.ts";
 
 /** A pull request, or a thread's work before it is one. */
@@ -12,6 +13,7 @@ export interface Change {
   project: string;
   pull?: PullVm;
   thread?: ThreadVm;
+  /** The first of them while a big pull request is still read. */
   files: ChangedFile[];
   /** The thread's work: where it was read. */
   work?: ChangedFiles;
@@ -19,8 +21,9 @@ export interface Change {
   denied: boolean;
   additions: number;
   deletions: number;
+  /** All files are there. */
   loaded: boolean;
-  /** Why there are no files. Without it, and not loaded, the question for them is on its way. */
+  /** Why they are not. Without it, and not loaded, the question for them is on its way. */
   error: string;
   /** The thread it was opened from is gone. */
   gone: boolean;
@@ -38,6 +41,7 @@ const maxPages = 10;
 async function allFiles(
   c: Client,
   t: { project: string; repo: string; number: number },
+  first: (files: ChangedFile[]) => void,
 ): Promise<ChangedFile[]> {
   const out: ChangedFile[] = [];
   let page = 1;
@@ -50,6 +54,7 @@ async function allFiles(
     );
     out.push(...r.files);
     page = r.nextPage;
+    if (page) first([...out]);
   }
   return out;
 }
@@ -88,8 +93,11 @@ export function useChange(target: Target, stream: string): Change {
   const sha = p?.headSha ?? "";
   // The files wait for the pull request's own answer, whatever it is: until then nobody knows which commit is the newest.
   const settled = !!(sha || asked.data || asked.error);
+  const [first, setFirst] = useState({ key, files: [] as ChangedFile[] });
+  const more = (got: ChangedFile[]) =>
+    setFirst((had) => (had.key === key && had.files.length >= got.length ? had : { key, files: got }));
   const files = useLoad(
-    (c) => (pull?.project && settled ? allFiles(c, pull) : Promise.resolve(undefined)),
+    (c) => (pull?.project && settled ? allFiles(c, pull, more) : Promise.resolve(undefined)),
     [key, project, sha, settled],
   );
   const checks = useLoad(
@@ -109,7 +117,7 @@ export function useChange(target: Target, stream: string): Change {
       project,
       pull: p,
       thread,
-      files: files.data ?? [],
+      files: files.data ?? (first.key === key ? first.files : []),
       checks: checks.error ? [] : (checks.data?.checks ?? []),
       denied: !checks.error && (checks.data?.denied ?? false),
       additions: p?.additions ?? 0,

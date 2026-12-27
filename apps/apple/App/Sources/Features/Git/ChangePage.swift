@@ -43,21 +43,23 @@ struct ChangePage: View {
                     if pull != nil || change.work != nil || thread != nil {
                         ChangeHead(change: change, pull: pull, title: pull?.title ?? thread?.title ?? "", justMerged: stage == .merged)
                     }
-                    switch change.stand {
-                    case .waits: ChangeBones(head: pull == nil && thread == nil)
-                    case .failed(let why):
-                        CantOpen("Couldn\u{2019}t load the changes", why: why, place: .bare) { Task { await change.readFiles(client, again: true) } }
-                            .padding(.top, 40)
-                            .region("change-failed")
-                    case .has where change.files.isEmpty: Note(change.work?.source == "none" ? "Nothing was saved" : "No changed files")
-                    case .has: EmptyView()
-                    }
                     ForEach(change.files, id: \.path) { file in
                         let open = folds[file.path] ?? first.contains(file.path)
                         FileDiff(file: file, name: names[file.path] ?? file.path, open: open, split: alone && view == .split) {
                             withAnimation(.settle) { folds[file.path] = !open }
                         }
                         .id(file.path)
+                    }
+                    switch change.stand {
+                    case .waits: ChangeBones(head: pull == nil && thread == nil && change.files.isEmpty)
+                    case .failed(let why):
+                        CantOpen("Couldn\u{2019}t load the \(change.files.isEmpty ? "changes" : "other files")", why: why, place: .bare) {
+                            Task { await change.readFiles(client, again: true) }
+                        }
+                        .padding(.top, 40)
+                        .region("change-failed")
+                    case .has where change.files.isEmpty: Note(change.work?.source == "none" ? "Nothing was saved" : "No changed files")
+                    case .has: EmptyView()
                     }
                 }
                 .animation(.fade, value: change.stand)

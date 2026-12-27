@@ -47,8 +47,9 @@ struct ChangeHead: View {
     private func state(_ checks: String, _ shown: Bool) -> some View {
         let said = said
         let draft = pull?.state == "draft"
-        let counted = change.files.count > 1
-        let files = counted ? "\(Fmt.count(change.files.count, "file")) \(change.counts(client))" : ""
+        let many = change.many(client)
+        let counted = many > 1
+        let files = counted ? "\(Fmt.count(many, "file")) \(change.counts(client))" : ""
         let first = checks.isEmpty ? counted && !said.isEmpty && !said.hasSuffix(".") ? "." : "" : draft ? "," : ""
         let says = draft ? checks.lowercased() : checks
         return Wrap(spacing: Kit.pick(4, pad: 4, mac: 3), lines: 0) {

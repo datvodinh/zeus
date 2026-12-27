@@ -1,5 +1,5 @@
 /// The files of a change as a page reads them. It may ask again before the last question is answered, so each question has
-/// a number, and the page always knows what stands there: the files, a wait for them, or why there are none.
+/// a number, and the page always knows what stands after the files it has: nothing, a wait for more, or why none come.
 public struct ChangeRead<File> {
     public enum Stand: Equatable, Sendable {
         case waits, has
@@ -8,6 +8,7 @@ public struct ChangeRead<File> {
 
     public private(set) var files: [File] = []
     private var asked = 0
+    /// The question whose files are all here.
     private var here = 0
     private var open: Set<Int> = []
     private var why = ""
@@ -21,6 +22,11 @@ public struct ChangeRead<File> {
         asked += 1
         open.insert(asked)
         return asked
+    }
+
+    /// The first files of an answer that goes on. They stand there until an answer is here as a whole, and are never fewer.
+    public mutating func takes(some files: [File]) {
+        if here == 0, files.count > self.files.count { self.files = files }
     }
 
     /// Whether these files count: not when a newer question has its files already.

@@ -570,8 +570,9 @@ Merge is one button at the foot that is off for a draft and while a check runs o
 ([Git](design/design_system/04_components_and_assets.md#git)). The app never leaves the pull request to do any of it.
 
 An open page follows its pull request: a check that ends, another commit, the merge. Its title has the number from the
-start. Gray bars stand where the files go while an answer is on its way, and only then. When there is none, what is
-wrong stands there with Try Again (`features/git/useChange.ts`; `ChangeRead` in `AppRules`).
+start. The files come 50 at a time and show as they come. Gray bars stand after them while an answer is on its way, and
+only then. When one does not come, what is wrong stands there with Try Again, and the files that came stay
+(`features/git/useChange.ts`; `ChangeRead` in `AppRules`).
 
 ## Settings
 
