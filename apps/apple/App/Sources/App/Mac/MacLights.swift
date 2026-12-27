@@ -54,7 +54,10 @@
             private func lower() {
                 guard !moves else { return }
                 moves = true
-                defer { moves = false }
+                defer {
+                    moves = false
+                    full.cuts()
+                }
                 for button in buttons {
                     guard let bar = button.superview, let window = button.window else { continue }
                     let middle = bar.convert(NSPoint(x: 0, y: window.frame.height - DeskTools.middle), from: nil).y

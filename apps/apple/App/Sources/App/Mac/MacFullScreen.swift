@@ -4,15 +4,15 @@
     import SwiftUI
 
     /// In full screen the window's lights come with the menu bar, on a band of their own that macOS lays over the page as a
-    /// window as high as the toolbar. The bars lie under it (`DeskBar`), so the band has no ground here, a press beside the
-    /// lights goes on to the page, and the page moves down as far as the menu bar covers it.
+    /// window as high as the toolbar. The bars lie under it (`DeskBar`), so only the lights of the band are drawn, a press beside
+    /// them goes on to the page, and the page moves down as far as the menu bar covers it.
     @MainActor
     final class MacFullScreen {
         private let edge: SideEdge
         private weak var window: NSWindow?
         private var tokens: [NSObjectProtocol] = []
         private var presses: Any?
-        private var grounds: [NSView] = []
+        private var cut: CAShapeLayer?
 
         init(edge: SideEdge) { self.edge = edge }
 
@@ -42,7 +42,6 @@
         private func begins() {
             guard presses == nil, let band else { return }
             hears(NSWindow.didMoveNotification, band) { $0.follows() }
-            if let all = band.contentView?.superview { clears(all) }
             presses = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .leftMouseDragged, .leftMouseUp]) { [weak self] event in
                 MainActor.assumeIsolated { self?.hands(event) ?? true } ? event : nil
             }
@@ -52,24 +51,30 @@
         private func ends() {
             if let presses { NSEvent.removeMonitor(presses) }
             presses = nil
-            for ground in grounds { ground.isHidden = false }
-            grounds = []
+            band?.contentView?.superview?.layer?.mask = nil
+            cut = nil
             edge.drop = 0
         }
 
-        /// Named by the system alone. One that has another name some day is seen again, and all else works.
-        private func clears(_ view: NSView) {
-            let name = "\(type(of: view))"
-            if !view.isHidden, name.hasSuffix("TitlebarBackgroundView") || name.hasSuffix("TitlebarDecorationView") {
-                view.isHidden = true
-                grounds.append(view)
-            }
-            view.subviews.forEach(clears)
+        /// Some part of the band paints a ground, and says neither which nor how to leave it out. So of the whole band only the
+        /// lights are drawn.
+        func cuts() {
+            guard let all = band?.contentView?.superview, let layer = all.layer else { return }
+            let path = CGMutablePath()
+            for light in lights { path.addEllipse(in: light.convert(light.bounds, to: all).insetBy(dx: -1, dy: -1)) }
+            let mask = cut ?? CAShapeLayer()
+            guard layer.mask !== mask || mask.path != path else { return }
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            mask.path = path
+            layer.mask = mask
+            CATransaction.commit()
+            cut = mask
         }
 
         private func follows() {
             guard let window, let band else { return }
-            if let all = band.contentView?.superview { clears(all) }
+            cuts()
             let drop = band.frame.minY < window.frame.maxY ? max(0, window.frame.maxY - band.frame.maxY) : 0
             if edge.drop != drop { withAnimation(.travel) { edge.drop = drop } }
         }
