@@ -18,8 +18,7 @@ struct ThreadMore: View {
             } else if runs {
                 Button("Pause") { act("pause") }.accessibilityIdentifier("pause-thread")
             }
-            Button("New Thread\u{2026}") { after { nav.newThreadFrom = id } }.accessibilityIdentifier("new-thread")
-            Button("Details") { after { nav.threadDetails = id } }.accessibilityIdentifier("toggle-details")
+            Button("New Thread") { after { nav.newThreadFrom = id } }.accessibilityIdentifier("new-thread")
             #if os(macOS)
                 if let screen = tv.screen, screen.live {
                     Button("Open Screen in New Window") { nav.open(.desktop(client.desktop(of: screen.run))) }.accessibilityIdentifier("open-in-new-window")
@@ -32,9 +31,8 @@ struct ThreadMore: View {
             if state == "done" {
                 Button("Reopen") { act("reopen") }.accessibilityIdentifier("reopen")
             } else {
-                Button("Resolve") { act("resolve") }.accessibilityIdentifier("resolve")
+                Button("Mark as Done") { act("resolve") }.accessibilityIdentifier("resolve")
             }
-            if runs { Button("Stop", role: .destructive) { act("stop") }.accessibilityIdentifier("stop-thread") }
         }
     }
 

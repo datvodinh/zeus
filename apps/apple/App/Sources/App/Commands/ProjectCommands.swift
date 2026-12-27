@@ -45,7 +45,7 @@ struct ThreadCommands: View {
         Divider()
         Button(state == "paused" ? "Resume" : "Pause") { act(state == "paused" ? "resume" : "pause") }.disabled(state != "paused" && !runs)
         Button("Stop") { act("stop") }.keyboardShortcut(".").disabled(!runs)
-        Button(state == "done" ? "Reopen" : "Resolve") { act(state == "done" ? "reopen" : "resolve") }
+        Button(state == "done" ? "Reopen" : "Mark as Done") { act(state == "done" ? "reopen" : "resolve") }
             .keyboardShortcut("r", modifiers: [.command, .shift])
             .disabled(shown == nil)
         Divider()

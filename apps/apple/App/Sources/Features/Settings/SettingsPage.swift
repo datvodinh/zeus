@@ -2,21 +2,18 @@ import DesignSystem
 import SwiftUI
 
 enum SettingsPage: String, CaseIterable, Identifiable {
-    case accounts, appearance, notifications, approvals, network, backup, advanced
+    case accounts, appearance, approvals, backup
 
     var id: Self { self }
     var title: String { rawValue.capitalized }
-    var tab: String { self == .accounts ? "You" : title }
+    var tab: String { self == .accounts ? "You" : self == .appearance ? "General" : title }
 
     var icon: String {
         switch self {
         case .accounts: "person"
         case .appearance: "circle.lefthalf.filled"
-        case .notifications: "bell"
         case .approvals: "hand.raised"
-        case .network: "globe"
         case .backup: "cloud"
-        case .advanced: "gearshape"
         }
     }
 }
@@ -28,12 +25,13 @@ struct SettingsBody: View {
         Group {
             switch page {
             case .accounts: SettingsRows { Accounts() }
-            case .appearance: SettingsRows { LookCard() }
-            case .notifications: SettingsRows { Notifications() }
+            case .appearance:
+                SettingsRows {
+                    LookCard()
+                    Notifications()
+                }
             case .approvals: SettingsRows { Approvals() }
-            case .network: SettingsRows { NetworkRows() }
             case .backup: Backup()
-            case .advanced: SettingsRows { Advanced() }
             }
         }
         .region("settings-\(page.rawValue)")

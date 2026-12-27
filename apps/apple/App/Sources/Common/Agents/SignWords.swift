@@ -26,7 +26,7 @@ extension Protocol_V1_Machine {
 extension Protocol_V1_MachineSignIn {
     var words: String {
         if state == "no" { return "Not signed in" }
-        if state != "yes" { return "Known once it runs" }
+        if state != "yes" { return "Not checked yet" }
         if kind == "api_key" { return "API key" }
         return [Fmt.plan(plan), account].first { !$0.isEmpty } ?? "Signed in"
     }

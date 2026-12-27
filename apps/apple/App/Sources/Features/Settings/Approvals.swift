@@ -17,14 +17,15 @@ struct Approvals: View {
             .region("agent-mode")
             Rows {
                 ToggleCell(
-                    "Answer on iPhone", isOn: Binding(get: { s.approvalsOnPhone }, set: { v in model.changeSettings { $0.approvalsOnPhone = v } }),
+                    "Approve from iPhone", isOn: Binding(get: { s.approvalsOnPhone }, set: { v in model.changeSettings { $0.approvalsOnPhone = v } }),
                     id: "answer-on-phone")
                 PickCell(
-                    "Messages from threads",
+                    "Threads can message",
                     selection: Binding(get: { s.inbound.isEmpty ? "accept" : s.inbound }, set: { v in model.changeSettings { $0.inbound = v } }),
                     options: SettingsWords.inbound, id: "workspace-inbound")
             }
             Allowed()
+            NetworkRows()
         }
     }
 }
@@ -36,9 +37,9 @@ private struct Allowed: View {
 
     var body: some View {
         Group {
-            if let all = Stores.rules.now {
+            if let all = Stores.rules.now, !all.isEmpty {
                 let rules = all.filter { !Later.shared.isOut("rule:\($0.id)") }
-                Rows("Always allowed") {
+                Rows("Allowed without asking") {
                     ForEach(rules, id: \.id, content: row)
                     if rules.isEmpty { Text("Nothing yet").words(.body).foregroundStyle(Theme.text2).row() }
                 }

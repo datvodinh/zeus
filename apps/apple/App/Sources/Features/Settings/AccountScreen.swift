@@ -39,8 +39,9 @@
                 .padding(.top, -20)
                 .padding(.bottom, 10)
                 LookCard()
+                Notifications()
                 Rows {
-                    ForEach([SettingsPage.accounts, .notifications, .approvals, .network, .backup, .advanced]) { page in
+                    ForEach([SettingsPage.accounts, .approvals, .backup]) { page in
                         Cell(page.title, value: words(page), chevron: true) { nav.settingsPath.append(page) }
                             .accessibilityIdentifier("go-\(page.rawValue)")
                     }
@@ -57,9 +58,7 @@
             if page == .backup { return backup }
             guard let s = model.settings else { return "" }
             return switch page {
-            case .notifications: s.quietHours.isEmpty ? "Always" : "Quiet \(SettingsWords.quiet(s.quietHours))"
             case .approvals: SettingsWords.mode(s.agentMode)
-            case .network: s.network.onlyListedHosts ? "Listed hosts" : "Open"
             default: ""
             }
         }

@@ -40,7 +40,7 @@ private struct ConnectionsCell: View {
 
     var body: some View {
         Rows {
-            Cell("Connections", value: Stores.credentials.connections.map { "\($0.count)" } ?? "", chevron: true) { nav.open(.credentials) }
+            Cell("Keys", value: Stores.credentials.connections.map { "\($0.count)" } ?? "", chevron: true) { nav.open(.credentials) }
                 .monospacedDigit()
                 .accessibilityIdentifier("open-connections")
         }

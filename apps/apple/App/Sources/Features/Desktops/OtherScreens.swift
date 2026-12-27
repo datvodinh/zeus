@@ -19,7 +19,6 @@ struct OtherScreens: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .region("desktops")
         }
-        if m.host { RealScreen(m: m) }
     }
 
     private func tile(_ d: DesktopVm) -> some View {
