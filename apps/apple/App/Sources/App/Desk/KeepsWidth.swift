@@ -1,18 +1,19 @@
 import SwiftUI
 
-/// What is at least `least` wide only moves when its room gets wider or narrower, and stays in the middle. It is laid out
-/// once, when that is over. On a Mac the room of a page does the same (`Room`).
+/// What is at least `least` wide only moves when its room gets wider or narrower, and keeps to one side or to the middle.
+/// It is laid out once, when that is over. On a Mac the room of a page does the same (`Room`).
 struct KeepsWidth: ViewModifier {
     private final class Over {
         var task: Task<Void, Never>?
     }
 
     let least: CGFloat
+    var side = UnitPoint.center
     @State private var settled = 0
     @State private var over = Over()
 
     func body(content: Content) -> some View {
-        Middle(least: least, settled: settled) { content }
+        Stays(least: least, side: side, settled: settled) { content }
             .onGeometryChange(for: CGFloat.self) {
                 $0.size.width
             } action: { was, now in
@@ -25,13 +26,14 @@ struct KeepsWidth: ViewModifier {
             }
     }
 
-    private struct Middle: Layout {
+    private struct Stays: Layout {
         struct Stand {
             var width: CGFloat = 0
             var settled = 0
         }
 
         let least: CGFloat
+        let side: UnitPoint
         let settled: Int
 
         func makeCache(subviews: Subviews) -> Stand { Stand() }
@@ -45,8 +47,8 @@ struct KeepsWidth: ViewModifier {
 
         func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache stand: inout Stand) {
             if stand.settled != settled || min(stand.width, bounds.width) < least { stand = Stand(width: bounds.width, settled: settled) }
-            let middle = CGPoint(x: bounds.midX, y: bounds.midY)
-            subviews.first?.place(at: middle, anchor: .center, proposal: ProposedViewSize(width: stand.width, height: bounds.height))
+            let spot = CGPoint(x: bounds.minX + side.x * bounds.width, y: bounds.midY)
+            subviews.first?.place(at: spot, anchor: side, proposal: ProposedViewSize(width: stand.width, height: bounds.height))
         }
     }
 }

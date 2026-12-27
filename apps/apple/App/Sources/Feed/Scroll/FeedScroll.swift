@@ -207,7 +207,8 @@ struct FeedScroll<Content: View>: View {
     }
 }
 
-/// Beside its column a wide page has nothing. On a Mac all of it moves as one (`Room`).
+/// Beside its column a wide page has nothing. On a Mac all of it moves as one (`Room`). What stands around the feed asks how
+/// small it could be, and all of its rows would be laid out for the answer.
 private struct OnlyMoves: ViewModifier {
     let on: Bool
 
@@ -215,7 +216,7 @@ private struct OnlyMoves: ViewModifier {
         #if os(iOS)
             if on, Kit.wide { content.modifier(KeepsWidth(least: FeedStand.widest)) } else { content }
         #else
-            content
+            content.steady()
         #endif
     }
 }

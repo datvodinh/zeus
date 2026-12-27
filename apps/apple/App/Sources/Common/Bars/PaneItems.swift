@@ -11,10 +11,15 @@ final class PaneRoom {
     var width: CGFloat = 400
     /// Its width while you drag its edge.
     var dragged: Double?
+    /// The width it had when an edge began to move, until that is over. A Mac's toolbar takes the bar for as wide as that,
+    /// because AppKit lays out the whole toolbar for an item of another width. The bar itself goes along with the pane.
+    var stood: CGFloat?
 
     init(less: CGFloat = 20) { self.less = less }
 
-    var bar: CGFloat { (dragged.map { CGFloat($0) } ?? width) - less }
+    private var now: CGFloat { dragged.map { CGFloat($0) } ?? width }
+    var bar: CGFloat { now - less }
+    var item: CGFloat { (stood ?? now) - less }
 }
 
 extension EnvironmentValues {
@@ -86,7 +91,9 @@ struct PaneRow<Title: View, Buttons: View>: View {
     private struct AsWide: ViewModifier {
         let room: PaneRoom?
 
-        func body(content: Content) -> some View { content.frame(width: room?.bar ?? 380, height: 40) }
+        func body(content: Content) -> some View {
+            content.frame(width: room?.bar ?? 380, height: 40).frame(width: room?.item ?? 380, alignment: .trailing)
+        }
     }
 
     private struct WithThePane: ViewModifier {

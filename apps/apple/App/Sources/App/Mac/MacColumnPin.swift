@@ -81,7 +81,7 @@
             private func resized(_ byHand: Bool) {
                 if byHand {
                     drags = true
-                    Edges.shared.steps()
+                    Edges.shared.steps(.leading)
                 }
                 later(after: drags ? 0.3 : 0)
             }

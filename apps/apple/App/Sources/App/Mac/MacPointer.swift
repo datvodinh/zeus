@@ -32,7 +32,11 @@
                 MainActor.assumeIsolated { rest.forgets() }
             }
             NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown, .scrollWheel]) { event in
-                MainActor.assumeIsolated { if event.type != .scrollWheel || event.phase == .began { finds(for: event) } }
+                MainActor.assumeIsolated {
+                    let wheel = event.type == .scrollWheel
+                    if !wheel || event.phase == .began { finds(for: event) }
+                    if !wheel { Pointed.presses() }
+                }
                 return event
             }
         }

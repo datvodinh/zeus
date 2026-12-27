@@ -47,7 +47,7 @@
 
         func shows(_ next: Page, in room: Room, from: CGFloat) {
             let (old, today) = (room.front, Calendar.current.startOfDay(for: Date()))
-            room.widest = Page.widest
+            (room.widest, room.isPane) = (Page.widest, !Page.covers)
             last.forgets { all[$0]?.page.around.client !== next.around.client || all[$0]?.day != today }
             last.goes(to: next.id)
             guard let one = all[next.id], one.page.around.client === next.around.client, one.day == today || one.host === old else {
@@ -119,7 +119,11 @@
     final class Room: NSView {
         private(set) weak var front: NSView?
         var widest = CGFloat.infinity
+        var isPane = false
         private var resting: Task<Void, Never>?
+        /// How many steps an edge has made, and whether the page waits for the next one.
+        private var steps = 0
+        private var waits: Bool { steps > 0 && steps.isMultiple(of: 2) == isPane }
 
         override var isFlipped: Bool { true }
 
@@ -131,14 +135,20 @@
         override func accessibilityChildren() -> [Any]? { front.map { NSAccessibility.unignoredChildren(from: [$0]) } }
 
         override func setFrameSize(_ size: NSSize) {
+            if size.width != frame.width { steps = Edges.shared.moves && isFast ? steps + 1 : 0 }
             super.setFrameSize(size)
             for view in subviews { view.frame = place(of: view) }
         }
 
-        /// While the room gets wider or narrower, a page that is wide enough only moves. It is laid out once, when that is over.
+        /// Faster than the eye tells a step of the words from one of the edge.
+        private var isFast: Bool { !ProcessInfo.processInfo.isLowPowerModeEnabled && (window?.screen?.maximumFramesPerSecond ?? 60) > 75 }
+
+        /// While the room gets wider or narrower, a page that is wide enough only moves. Any other is laid out at every other
+        /// step of an edge, the chat and the thread in turns. All of them are laid out once more when that is over.
         private func place(of page: NSView) -> NSRect {
             let wide = page.frame.width
-            guard min(wide, bounds.width) >= widest, wide != bounds.width else { return bounds }
+            let moves = min(wide, bounds.width) >= widest
+            guard wide > 0, wide != bounds.width, moves || waits && max(wide, bounds.width) < widest else { return bounds }
             clipsToBounds = true
             resting?.cancel()
             resting = Task { [weak self] in
@@ -146,11 +156,14 @@
                 if !Task.isCancelled { self?.rests() }
             }
             let scale = window?.backingScaleFactor ?? 2
-            return NSRect(x: ((bounds.width - wide) / 2 * scale).rounded() / scale, y: 0, width: wide, height: bounds.height)
+            let left = bounds.width - wide
+            let x = moves ? (left / 2 * scale).rounded() / scale : isPane || Edges.shared.column == .leading ? left : 0
+            return NSRect(x: x, y: 0, width: wide, height: bounds.height)
         }
 
         private func rests() {
             clipsToBounds = false
+            steps = 0
             for page in subviews { page.frame = bounds }
         }
 

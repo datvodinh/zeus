@@ -10,9 +10,12 @@ final class Edges {
     static let shared = Edges()
 
     private(set) var moves = false
+    /// The column whose edge it is: the sidebar or the pane.
+    @ObservationIgnored private(set) var column = HorizontalEdge.trailing
     @ObservationIgnored private var until = Date.distantPast
 
-    func steps() {
+    func steps(_ column: HorizontalEdge) {
+        self.column = column
         until = Date().addingTimeInterval(0.15)
         guard !moves else { return }
         moves = true
@@ -58,7 +61,7 @@ struct ColumnEdge: View {
             .onChanged { now in
                 let start = from ?? (width(), now.time)
                 from = start
-                Edges.shared.steps()
+                Edges.shared.steps(side == .leading ? .trailing : .leading)
                 dragged = fits(start.width + (side == .leading ? -1 : 1) * Double(now.translation.width))
             }
             .onEnded { now in

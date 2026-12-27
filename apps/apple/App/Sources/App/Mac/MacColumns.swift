@@ -141,6 +141,7 @@
             } action: {
                 room.width = $0
             }
+            .onChange(of: Edges.shared.moves) { _, moves in room.stood = moves && nav.tab == .projects ? room.width : nil }
             .accessibilityHidden(true, isEnabled: !shown)
             .task(id: shown) {
                 if !shown { try? await Task.sleep(for: .milliseconds(500)) }
