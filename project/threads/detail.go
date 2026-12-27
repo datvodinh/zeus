@@ -59,7 +59,8 @@ func treeOf(r store.ListThreadTreesRow) *pb.EditorTree {
 	return t
 }
 
-// Usages are the usage meters per login, with what is running against each.
+// Usages are the usage meters per login, with what is running against each. What a key has cost is that of all your
+// computers.
 func (s *Hub) Usages(ctx context.Context) ([]*pb.Usage, error) {
 	rows, err := s.q.ListUsage(ctx)
 	if err != nil {
@@ -69,6 +70,7 @@ func (s *Hub) Usages(ctx context.Context) ([]*pb.Usage, error) {
 	var out []*pb.Usage
 	for _, u := range rows {
 		n, _ := s.q.CountActiveRunsByHarness(ctx, harnessOfLogin(u.Login))
+		u.SpendTodayUsd += s.spentElsewhere(u.Login)
 		out = append(out, UsagePB(u, int32(n), st.MaxParallelPerSubscription, st.DailySpendCapUsd))
 	}
 	return out, nil

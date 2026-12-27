@@ -92,25 +92,24 @@ func (s *Coordinator) giveWake(ctx context.Context, project string, d *computers
 	if err == nil && r.Stay != "" && r.MachineID == d.ID && (!j.Idle || len(j.Mail) > 0) {
 		return
 	}
-	var hosts []*pb.CoordinatorHost
-	var cs store.CoordinatorState
+	var h *pb.CoordinatorHost
+	session := ""
 	if err == nil {
-		hosts, cs, err = s.hostsOf(ctx, project)
+		h, session, err = s.hostFor(ctx, &w, d)
 	}
 	if err != nil {
 		s.logger.Error("read a coordinator", "project", project, "err", err)
 		return
 	}
-	h := hosts[cs.HostIndex]
-	if s.triesFirst(ctx, hosts[0], &cs, d) {
-		h, cs.HostSession = hosts[0], ""
+	if h == nil {
+		return
 	}
 	had, old := r, ""
 	// At a limit an agent rests until its next stay, also when that ended none of its wakes.
 	stays := r.Stay != "" && r.MachineID == d.ID && r.Harness == h.Harness && r.Model == h.Model && how != "limited"
 	if !stays {
 		if r.Agent == "" || j.N > longJournal {
-			if r.Session = cs.HostSession; r.Agent != "" && r.Harness != h.Harness {
+			if r.Session = session; r.Agent != "" && r.Harness != h.Harness {
 				r.Session = ""
 			}
 			old, r.Agent, j = r.Agent, ids.New("co"), &journals.Journal{Idle: true}

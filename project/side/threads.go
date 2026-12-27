@@ -52,7 +52,12 @@ type hubHost struct{ threadsHost }
 
 func (h hubHost) Settings(ctx context.Context) *pb.Settings { return h.s.Settings(ctx) }
 
-func (h hubHost) TimeZone(ctx context.Context) *time.Location { return h.s.workspaceTZ(ctx) }
+func (h hubHost) DailyLimit(ctx context.Context) (float64, error) {
+	st, err := h.s.settings(ctx)
+	return st.DailySpendCapUsd, err
+}
+
+func (h hubHost) TimeZone(ctx context.Context) *time.Location { return h.s.TimeZone(ctx) }
 
 func (h hubHost) Wake(ctx context.Context, project, kind, env string) {
 	h.s.wake(ctx, project, kind, env)

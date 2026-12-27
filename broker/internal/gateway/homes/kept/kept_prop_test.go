@@ -30,7 +30,7 @@ func (m *memory) Load(context.Context) ([]Row, map[Mark]uint64, error) {
 }
 
 func (m *memory) Keep(_ context.Context, r Row, mark *Mark, seq uint64) error {
-	key := [2]string{r.Stream, r.Event.Id}
+	key := [2]string{r.Stream, r.item()}
 	if was, has := m.rows[key]; !has || was.Event.Seq < r.Event.Seq {
 		m.rows[key] = Row{Stream: r.Stream, Machine: r.Machine, Event: proto.Clone(r.Event).(*pb.StreamEvent)}
 	}

@@ -1,6 +1,8 @@
 package onhost
 
 import (
+	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"slices"
@@ -128,25 +130,49 @@ const workerUsage = `{"rules":[
  {"match":["start: here"],"steps":[{"usage":0.3},{"text":"Done here."}]}
 ]}`
 
-// Usage is one list across your projects, wherever each is kept: a subscription used by projects on two of your
-// computers is one row, with the fuller reading of its window.
+// Usage is one across your projects, wherever each is kept: a key that projects on two of your computers run on is one
+// meter in the apps, with the fuller reading of its window and what both have cost. The daily limit is for both.
 func TestUsageSpansProjectsOnTheirComputers(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
 	app.Subscribe("fleet", "inbox")
 	b.StartCoordinator(kit.CoordStart)
 	b.Pair(app, stack.MachineOpts{Name: "second", Role: "coordinator", Scenario: kit.CoordStart})
-	b.Pair(app, stack.MachineOpts{Name: "alpha", Role: "code", Scenario: workerUsage})
+	b.Pair(app, stack.MachineOpts{Name: "alpha", Role: "code", Scenario: workerUsage, ExtraEnv: []string{"ANTHROPIC_API_KEY=sk-ant-e2e-two-homes-0001"}})
 	there := onHost(t, app, "There")
 	here := app.Do(&pb.Request_ProjectCreate{ProjectCreate: &pb.ProjectCreate{Repository: stack.NewRepository("project"), MakeRepository: true, Name: "Here", CoordinatorMachine: machine(t, app, "second").Id}}).GetProject().GetProject()
 	app.Subscribe("chat:" + here.Id)
 	if held := machine(t, app, "second").HostedProjects; !slices.Contains(held, here.Id) {
 		t.Fatalf("the second computer holds the other project: %v", held)
 	}
-	kit.WaitFinished(t, app, kit.StartThread(t, app, there.Id, "start: there").Id, 1)
-	kit.WaitFinished(t, app, kit.StartThread(t, app, here.Id, "start: here").Id, 1)
-	stack.Eventually(t, 10*time.Second, "one row with the fuller reading", func() bool {
-		us := app.Do(&pb.Request_UsageList{UsageList: &pb.UsageList{}}).GetUsages().GetUsages()
-		return len(us) == 1 && us[0].Utilization > 0.59 && us[0].Utilization < 0.61
+	runsOn := func(project, text, harness string) {
+		t.Helper()
+		th := kit.StartThread(t, app, project, text)
+		kit.WaitFinished(t, app, th.Id, 1)
+		if on := kit.RunsOf(t, app, th.Id)[0].Harness; on != harness {
+			t.Fatalf("%q ran on %s, want %s", text, on, harness)
+		}
+	}
+	has := func(us []*pb.Usage, usd float64) bool {
+		return len(us) == 1 && us[0].GetLogin() == "claude-code:api_key" && math.Abs(us[0].SpendTodayUsd-usd) < 0.001 && math.Abs(us[0].Utilization-0.6) < 0.01
+	}
+	shows := func(usd float64) {
+		t.Helper()
+		app.Wait("fleet", 10*time.Second, fmt.Sprintf("the key has cost %v dollars", usd), func(ev *pb.StreamEvent) bool {
+			return has([]*pb.Usage{ev.GetUsage().GetUsage()}, usd)
+		})
+	}
+	runsOn(there.Id, "start: there", "claude-code")
+	shows(0.01)
+	kit.SaveSettings(app, func(st *pb.Settings) { st.DailySpendCapUsd = 0.02 })
+	records := kit.SchemaOf(t, b, here.Id)
+	stack.Eventually(t, 20*time.Second, "the second computer has heard of the limit, and of what the key has cost", func() bool {
+		return b.Strings(`SELECT value->>'dailySpendCapUsd' FROM ` + records + `.settings WHERE key = 'workspace'`)[0] == "0.02"
 	})
+	runsOn(here.Id, "start: here", "claude-code")
+	shows(0.02)
+	if us := app.Do(&pb.Request_UsageList{UsageList: &pb.UsageList{}}).GetUsages().GetUsages(); !has(us, 0.02) {
+		t.Fatalf("the list of meters: %v", us)
+	}
+	runsOn(here.Id, "start: here once more", "codex")
 }

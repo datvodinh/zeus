@@ -75,32 +75,29 @@ func (c fakeCards) Resolve(_ context.Context, _ auth.Identity, res *pb.ApprovalR
 
 func TestAListThatSpansProjectsHasOnlyTheBrokersOwnWhenNoComputerHoldsOne(t *testing.T) {
 	t.Parallel()
-	usage := &pb.Response{Result: &pb.Response_Usages{Usages: &pb.Usages{Usages: []*pb.Usage{{Login: "claude"}}}}}
 	cases := []struct {
-		name  string
-		req   *pb.Request
-		local *pb.Response
-		want  *pb.Response
+		name string
+		req  *pb.Request
+		want *pb.Response
 	}{
 		{
-			"the pair cards", &pb.Request{Params: &pb.Request_ApprovalList{ApprovalList: &pb.ApprovalList{}}}, nil,
+			"the pair cards", &pb.Request{Params: &pb.Request_ApprovalList{ApprovalList: &pb.ApprovalList{}}},
 			&pb.Response{Result: &pb.Response_Approvals{Approvals: &pb.Approvals{Approvals: []*pb.Approval{{Id: "ap_card"}}}}},
 		},
 		{
-			"questions", &pb.Request{Params: &pb.Request_QuestionList{QuestionList: &pb.QuestionList{}}}, nil,
+			"questions", &pb.Request{Params: &pb.Request_QuestionList{QuestionList: &pb.QuestionList{}}},
 			&pb.Response{Result: &pb.Response_Questions{Questions: &pb.Questions{}}},
 		},
-		{"usage", &pb.Request{Params: &pb.Request_UsageList{UsageList: &pb.UsageList{}}}, usage, usage},
 		{
-			"no usage meter yet", &pb.Request{Params: &pb.Request_UsageList{UsageList: &pb.UsageList{}}}, nil,
+			"no usage meter yet", &pb.Request{Params: &pb.Request_UsageList{UsageList: &pb.UsageList{}}},
 			&pb.Response{Result: &pb.Response_Usages{Usages: &pb.Usages{}}},
 		},
 		{
-			"a node's calls", &pb.Request{Params: &pb.Request_NodeCalls{NodeCalls: &pb.NodeCalls{Machine: "m_1"}}}, nil,
+			"a node's calls", &pb.Request{Params: &pb.Request_NodeCalls{NodeCalls: &pb.NodeCalls{Machine: "m_1"}}},
 			&pb.Response{Result: &pb.Response_NodeCalls{NodeCalls: &pb.NodeCallList{}}},
 		},
 		{
-			"every project's schedules", &pb.Request{Params: &pb.Request_ScheduleList{ScheduleList: &pb.ScheduleList{}}}, nil,
+			"every project's schedules", &pb.Request{Params: &pb.Request_ScheduleList{ScheduleList: &pb.ScheduleList{}}},
 			&pb.Response{Result: &pb.Response_Schedules{Schedules: &pb.Schedules{}}},
 		},
 	}
@@ -111,10 +108,8 @@ func TestAListThatSpansProjectsHasOnlyTheBrokersOwnWhenNoComputerHoldsOne(t *tes
 			routed := r.routed()
 			routed.Cards = fakeCards{pending: []*pb.Approval{{Id: "ap_card"}}}
 			r.project.request = func(_ auth.Identity, _ desktops.Viewer, req *pb.Request) (*pb.Response, bool, error) {
-				if req.GetUsageList() == nil {
-					t.Errorf("the broker's own side was asked %T", req.Params)
-				}
-				return c.local, c.local != nil, nil
+				t.Errorf("the broker's own side was asked %T", req.Params)
+				return nil, false, nil
 			}
 			res, ok, err := routed.Request(context.Background(), ada, r.as(ada), c.req)
 			if err != nil || !ok || !proto.Equal(res, c.want) {

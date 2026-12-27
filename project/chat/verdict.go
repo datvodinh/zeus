@@ -11,7 +11,7 @@ import (
 
 // ending is how a turn on a wake ended.
 type ending struct {
-	// outcome is ok, timed_out, limit, error or no_login.
+	// outcome is ok, timed_out, limit, error or no_login, or spent: its host's key has cost the day's limit.
 	outcome string
 	took    time.Duration
 	reads   int32
@@ -51,6 +51,9 @@ func judge(w *store.Wake, r *store.CoordinatorAgent, cs *store.CoordinatorState,
 	if own {
 		next++
 	}
+	for e.outcome == "spent" && next < len(hosts) && hosts[next].Harness == r.Harness {
+		next++ // another model on the same key
+	}
 	switch {
 	case e.outcome == "ok":
 		v := verdict{state: "done", shown: []*pb.StreamEvent{{Id: "turn:" + w.ID, Turn: w.ID, Body: &pb.StreamEvent_TurnEnd{TurnEnd: &pb.TurnEnd{
@@ -86,7 +89,7 @@ func judge(w *store.Wake, r *store.CoordinatorAgent, cs *store.CoordinatorState,
 		return v
 	case "error":
 		v.host.SwitchedUntil = pgval.Tsz(now.Add(passedOver))
-	} // without a sign-in it is until its computer says that there is one
+	} // without a sign-in, or at its key's daily limit, it is until that is no more so (triesFirst)
 	if own {
 		v.shown = line("Coordinator on " + called(hosts[next].Harness) + " for now: " + why(r, e))
 	}
@@ -98,8 +101,11 @@ const passedOver = 5 * time.Minute
 
 // why is what kept a host from a wake, in the chat's words.
 func why(r *store.CoordinatorAgent, e *ending) string {
-	if e.outcome == "no_login" {
+	switch e.outcome {
+	case "no_login":
 		return called(r.Harness) + " is not signed in on " + e.on
+	case "spent":
+		return called(r.Harness) + "'s API key has reached its daily limit"
 	}
 	return called(r.Harness) + " failed"
 }
@@ -109,6 +115,8 @@ func noHostLeft(r *store.CoordinatorAgent, e *ending) string {
 	switch e.outcome {
 	case "no_login":
 		return why(r, e)
+	case "spent":
+		return why(r, e) + ". Raise it in the settings under Advanced, or ask again tomorrow"
 	case "error":
 		return "its turn failed on every host. Ask again in a moment"
 	}

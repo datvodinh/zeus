@@ -15,6 +15,7 @@ import (
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db/gen/store"
+	"example.com/app/shared/db/pgval"
 	"example.com/app/shared/eventlog"
 	pb "example.com/app/shared/gen/protocolv1"
 )
@@ -72,7 +73,7 @@ func (s *Coordinator) FromStay(ctx context.Context, d *computers.Machine, req *p
 		}
 		return &pb.Response{Result: &pb.Response_RunLinesAck{RunLinesAck: ack}}, true, nil
 	case *pb.Request_UsageReport:
-		// Its host counts what it uses itself; what matters here is when a limit is over.
+		// Of what it says of its limits only this is used: when the one that it met is over.
 		if u := p.UsageReport.Usage; u.GetStatus() == "limited" {
 			s.mu.Lock()
 			s.resets[project] = u.ResetsMs
@@ -133,7 +134,12 @@ func (s *Coordinator) lines(ctx context.Context, d *computers.Machine, p *pb.Run
 			return nil, err
 		}
 		// They are stored: what follows from them does not end with the one who sent them.
-		s.follow(context.WithoutCancel(ctx), r.ProjectID, nil)
+		ctx := context.WithoutCancel(ctx)
+		for _, l := range lines {
+			run := store.Run{ID: r.Stay, MachineID: pgval.PText(r.MachineID), Harness: r.Harness, Model: r.Model}
+			s.Hub.Cost(ctx, run, l.Event.GetTurnEnd().GetCostUsd())
+		}
+		s.follow(ctx, r.ProjectID, nil)
 	}
 	ack := &pb.RunLinesAck{Upto: j.N}
 	if now, j, err := s.agentOf(ctx, r.ProjectID); err == nil && now.Stay == p.Run {

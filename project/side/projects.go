@@ -120,7 +120,7 @@ func (h filesHost) Audit(ctx context.Context, actor, action string, detail any) 
 	h.s.Audit(ctx, actor, action, detail)
 }
 
-func (h filesHost) TimeZone(ctx context.Context) *time.Location { return h.s.workspaceTZ(ctx) }
+func (h filesHost) TimeZone(ctx context.Context) *time.Location { return h.s.TimeZone(ctx) }
 
 func (h filesHost) CertMachine(r *http.Request) (string, int, string) {
 	return h.s.control.CertMachine(r)

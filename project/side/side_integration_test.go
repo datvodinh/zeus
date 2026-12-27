@@ -288,7 +288,6 @@ func TestAgentAndScheduleRequestsGoToTheirFeatures(t *testing.T) {
 		{Params: &pb.Request_QuestionList{}},
 		{Params: &pb.Request_RuleList{}},
 		{Params: &pb.Request_OutputList{OutputList: &pb.OutputList{Project: "p1"}}},
-		{Params: &pb.Request_UsageList{}},
 	} {
 		if res, err := ask(t, w, req); err != nil || res == nil {
 			t.Errorf("%T = %v, %v", req.Params, res, err)

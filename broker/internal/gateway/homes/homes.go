@@ -71,6 +71,8 @@ type Service struct {
 	Paces Paces
 	// MoveAfter is how long a computer is waited for before what runs on it moves. Set once, at start.
 	MoveAfter time.Duration
+	// Zone is where you live: a key's day ends at midnight there. Set once, at start.
+	Zone func(ctx context.Context) *time.Location
 	// OtherWorkspaces is the project of another workspace of this broker whose repository repo is, "" for none; nil
 	// asks none. Set once, at start.
 	OtherWorkspaces func(ctx context.Context, repo string) (string, error)
@@ -115,6 +117,11 @@ func New(pool *pgxpool.Pool, online *computers.Online, log *eventlog.Log, inbox,
 	// stream, so a computer's event gets its seq there, as an Inbox event does.
 	s.sharedStreams[eventlog.FleetStream] = true
 	s.shared.Failed = func(err error) { logger.Error("keep a shared stream's event", "err", err) }
+	s.Zone = func(context.Context) *time.Location { return time.UTC }
+	s.shared.Midnight = func() int64 {
+		now := time.Now().In(s.Zone(context.Background()))
+		return time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location()).UnixMilli()
+	}
 	return s
 }
 

@@ -198,16 +198,21 @@ this session and this week), and for a key what it has cost today. An agent's pa
 the desk's list of agents what is left of the limits ([apps.md](../apps.md#agents)).
 
 **What a key costs.** Claude Code and the computer-use agent say it at each turn's end (`TurnEnd.cost_usd`), and the
-project side adds that to the key's meter and shows it to the apps at once. The day ends at midnight in the owner's time
-zone (`EndSpendDay`). At the daily cap (`daily_spend_cap_usd`, default 20, 0 for none) that agent is not placed on
-computers whose row says `api_key`, and a thread that waits for it goes on the next day. Claude Code's own number is what
-all turns of its program have cost so far, so the adapter takes the earlier ones off. The daemon kills the program, and
-the next one counts from nothing. Only when it ended in good order, as when its machine was shut down, does the CLI bring
-the old number back with the session, and the next turn counts those turns once more.
+project side adds that to the key's meter and shows it to the apps at once (`Hub.Cost`), whether a thread or a
+coordinator had the turn. The day ends at midnight in the owner's time zone (`EndSpendDay`). At the daily cap
+(`daily_spend_cap_usd`, default 20, 0 for none) that agent is not placed on computers whose row says `api_key`, and a
+thread that waits for it goes on the next day. A coordinator's next message goes to the next host
+([hosts.md](hosts.md#hosts-and-failover)). Claude Code's own number is what all turns of its program have cost so far, so
+the adapter takes the earlier ones off. The daemon kills the program, and the next one counts from nothing. Only when it
+ended in good order, as when its machine was shut down, does the CLI bring the old number back with the session, and the
+next turn counts those turns once more.
 
-A meter lives where the project's records are, and its events reach the apps' `fleet` stream from there. When projects
-on two computers use the same sign-in or key, the apps show the meter that changed last; `usage.list` adds them up
-([gaps.md](../../engineering/gaps.md)).
+**One meter for all computers.** A meter lives where the project's records are, so each computer that holds projects
+counts what its own projects use. The broker keeps the latest word of each and gives the apps one meter
+(`homes/kept/meters.go`, on `fleet` and for `usage.list`): running threads and today's cost added up, the later window,
+and within one window the fuller reading. What a computer said on an earlier day is not of today, so one that is off
+adds nothing after midnight. The daily cap is for all of them too: the mirror tells each computer what a key has cost
+today on the others (`spent`), which counts with its own (`Hub.SpentElsewhere`), about a second later.
 
 **Parallel cap.** A harness takes at most `max_parallel_per_subscription` runs **mid-turn** at once (default 3; an
 agent's own `max_parallel` overrides it). Idle sessions between turns, and runs waiting for you to sign in, do not

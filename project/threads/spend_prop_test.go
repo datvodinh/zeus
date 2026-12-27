@@ -47,9 +47,9 @@ func (c *pc) paid(usd float64) {
 	c.post(100, true)
 }
 
-// Bug: the apps heard late or never what a key had cost, and a key at its daily limit took no thread on later days either.
-// Property: whatever turns, reports, restarts and new days come, the apps show what the key has cost since the owner's
-// day began, and the key takes threads for as long as that is under the limit.
+// Bug: the apps heard late or never what a key had cost, and at its limit it took no thread on later days either.
+// Property: whatever turns, reports, restarts and new days come, the apps show what the key has cost since the owner's day
+// began, and it takes threads for as long as that is under the limit, with what your other computers have spent.
 func TestTheAppsShowWhatAKeyCostToday(t *testing.T) {
 	w := projectWorld(t)
 	_, c := w.agentAtWork()
@@ -63,6 +63,7 @@ func TestTheAppsShowWhatAKeyCostToday(t *testing.T) {
 		}
 		// over: the day has ended, and nothing happened since that takes note of it.
 		on, cost, known, over := aKey, 0.0, false, false
+		elsewhere := 0.0
 		steps := map[string]func(*rapid.T){
 			"a turn": func(rt *rapid.T) {
 				usd := float64(rapid.IntRange(0, 12).Draw(rt, "quarters")) / 4
@@ -82,7 +83,15 @@ func TestTheAppsShowWhatAKeyCostToday(t *testing.T) {
 			},
 			"a restart": func(*rapid.T) {
 				w.build()
-				on = aKey // as its computer says
+				on = aKey                                                      // as its computer says
+				w.side.Hub.SpentElsewhere(map[string]float64{aKey: elsewhere}) // the broker says it before anything else goes on
+			},
+			"another computer": func(rt *rapid.T) {
+				was := elsewhere
+				elsewhere = float64(rapid.IntRange(0, 12).Draw(rt, "quarters")) / 4
+				if less := w.side.Hub.SpentElsewhere(map[string]float64{aKey: elsewhere}); less != (elsewhere < was) {
+					rt.Fatalf("%v after %v dollars elsewhere: what waited may go on: %v", elsewhere, was, less)
+				}
 			},
 			"the day ends": func(*rapid.T) {
 				w.exec(`UPDATE usage_meters SET spend_day = spend_day - 1`)
@@ -118,8 +127,8 @@ func TestTheAppsShowWhatAKeyCostToday(t *testing.T) {
 				if err != nil {
 					rt.Fatal(err)
 				}
-				if takes := slices.Contains(cs[0].Harnesses, "claude-code"); on == aKey && takes != (cost < 5) {
-					rt.Fatalf("at %v dollars of 5 the key takes a thread: %v", cost, takes)
+				if takes := slices.Contains(cs[0].Harnesses, "claude-code"); on == aKey && takes != (cost+elsewhere < 5) {
+					rt.Fatalf("at %v and %v dollars of 5 the key takes a thread: %v", cost, elsewhere, takes)
 				}
 			},
 		}

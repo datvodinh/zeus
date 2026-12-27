@@ -120,12 +120,41 @@ func (s *Hub) showUsage(ctx context.Context, login string) {
 	s.host.Emit(ctx, eventlog.FleetStream, &pb.StreamEvent{Id: "usage:" + login, Kind: kind, Body: &pb.StreamEvent_Usage{Usage: &pb.UsageUpdated{Usage: UsagePB(m, int32(n), st.MaxParallelPerSubscription, st.DailySpendCapUsd)}}})
 }
 
-// addSpend adds what a turn has cost to its key's day.
-func (s *Hub) addSpend(ctx context.Context, harness, model string, usd float64) {
-	login := harness + ":api_key"
-	if s.q.AddSpend(ctx, store.AddSpendParams{Login: login, Provider: ProviderOf(harness, model), Today: s.today(ctx), Usd: usd}) == nil {
+// Cost adds what a turn has cost to its key's day, when its run is on a key.
+func (s *Hub) Cost(ctx context.Context, r store.Run, usd float64) {
+	if usd <= 0 || s.runOn(ctx, r) != "api_key" {
+		return
+	}
+	login := r.Harness + ":api_key"
+	if s.q.AddSpend(ctx, store.AddSpendParams{Login: login, Provider: ProviderOf(r.Harness, r.Model), Today: s.today(ctx), Usd: usd}) == nil {
 		s.showUsage(ctx, login)
 	}
+}
+
+// KeySpent says whether an agent is on a key on a computer, and that has cost its day's limit.
+func (s *Hub) KeySpent(ctx context.Context, m store.Machine, harness string) (bool, error) {
+	if computers.SignIn(computers.FactsOf(m).SignIns, harness).GetKind() != "api_key" {
+		return false, nil
+	}
+	return s.keyOver(ctx, harness+":api_key")
+}
+
+// SpentElsewhere takes what each key has cost today on your other computers, for a daily limit is for all of them. It says
+// whether one has cost less than before, as after midnight: what waited may go on.
+func (s *Hub) SpentElsewhere(usd map[string]float64) (less bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for login, cost := range s.elsewhere {
+		less = less || usd[login] < cost
+	}
+	s.elsewhere = usd
+	return less
+}
+
+func (s *Hub) spentElsewhere(login string) float64 {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.elsewhere[login]
 }
 
 // EndSpendDay has every key begin a new day at nothing. The threads that waited for that go on.

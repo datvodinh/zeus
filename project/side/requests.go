@@ -40,7 +40,7 @@ func Answers(req *pb.Request) bool {
 		*pb.Request_QuestionAnswer, *pb.Request_QuestionList, *pb.Request_ApprovalList,
 		*pb.Request_ApprovalResolve, *pb.Request_RuleList, *pb.Request_RuleDelete, *pb.Request_AgentList,
 		*pb.Request_AgentSet, *pb.Request_AgentDelete, *pb.Request_OutputList, *pb.Request_ScheduleList,
-		*pb.Request_ScheduleSet, *pb.Request_ScheduleAct, *pb.Request_ScheduleRuns, *pb.Request_UsageList,
+		*pb.Request_ScheduleSet, *pb.Request_ScheduleAct, *pb.Request_ScheduleRuns,
 		*pb.Request_NodeCalls, *pb.Request_ThreadSetInbound, *pb.Request_ScreenWatch, *pb.Request_ScreenControl,
 		*pb.Request_ScreenInput, *pb.Request_DesktopList, *pb.Request_DesktopOpen, *pb.Request_DesktopClose,
 		*pb.Request_PrGet, *pb.Request_PrFiles, *pb.Request_PrChecks, *pb.Request_PrMerge, *pb.Request_ThreadDiff,
@@ -293,12 +293,6 @@ func (s *Side) request(ctx context.Context, who who.Identity, viewer desktops.Vi
 		return &pb.Response{Result: &pb.Response_Outputs{Outputs: out}}, nil
 	case *pb.Request_ScheduleList, *pb.Request_ScheduleSet, *pb.Request_ScheduleAct, *pb.Request_ScheduleRuns:
 		return s.Schedules.Request(ctx, who.Name, req)
-	case *pb.Request_UsageList:
-		us, err := s.Hub.Usages(ctx)
-		if err != nil {
-			return nil, err
-		}
-		return &pb.Response{Result: &pb.Response_Usages{Usages: &pb.Usages{Usages: us}}}, nil
 	case *pb.Request_NodeCalls:
 		l, err := s.Nodes.Calls(ctx, p.NodeCalls.Machine)
 		if err != nil {

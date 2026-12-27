@@ -43,9 +43,14 @@ func (s *Service) mirror(ctx context.Context, body []byte) error {
 	if err != nil {
 		return err
 	}
+	spent := map[string]float64{}
+	for login, usd := range snap.Fields["spent"].GetStructValue().GetFields() {
+		spent[login] = usd.GetNumberValue()
+	}
+	freed = sd.Hub.SpentElsewhere(spent) || freed
 	s.connected(ctx, sd, snap.Fields["online"].GetListValue().GetValues())
 	if freed {
-		// It may have been connected all along as this computer saw it, so nothing else places what waited for it.
+		// Nothing else places what waited: the computer may have been connected all along as this one saw it.
 		go sd.Hub.ReplacePaused(context.WithoutCancel(ctx))
 	}
 	var away []string

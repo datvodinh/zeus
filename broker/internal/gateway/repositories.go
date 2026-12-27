@@ -12,11 +12,11 @@ import (
 
 // taken is every project's repository, by repository: those each computer holds, archived ones too. A repository
 // belongs to one project, and only the broker sees them all.
-func (r *Routed) taken(ctx context.Context, who auth.Identity, viewer desktops.Viewer) (map[string]string, error) {
+func (r *Routed) taken(ctx context.Context, who auth.Identity) (map[string]string, error) {
 	out := map[string]string{}
 	for _, archived := range []bool{false, true} {
 		req := &pb.Request{Params: &pb.Request_ProjectList{ProjectList: &pb.ProjectList{Archived: archived}}}
-		res, _, err := r.projects(ctx, who, viewer, req, archived)
+		res, _, err := r.projects(ctx, who, req, archived)
 		if err != nil {
 			return nil, err
 		}
@@ -30,12 +30,12 @@ func (r *Routed) taken(ctx context.Context, who auth.Identity, viewer desktops.V
 }
 
 // repositoryFree refuses a repository another project has. project is the one taking it ("" for a new one).
-func (r *Routed) repositoryFree(ctx context.Context, who auth.Identity, viewer desktops.Viewer, named, project string) error {
+func (r *Routed) repositoryFree(ctx context.Context, who auth.Identity, named, project string) error {
 	repo := projects.RepositoryName(named)
 	if repo == "" {
 		return nil
 	}
-	taken, err := r.taken(ctx, who, viewer)
+	taken, err := r.taken(ctx, who)
 	if err != nil {
 		return err
 	}
@@ -59,7 +59,7 @@ func (r *Routed) repositories(ctx context.Context, who auth.Identity, viewer des
 	if err != nil || !ok {
 		return res, ok, err
 	}
-	taken, err := r.taken(ctx, who, viewer)
+	taken, err := r.taken(ctx, who)
 	if err != nil {
 		return nil, true, err
 	}

@@ -35,7 +35,7 @@ Ours at `fe11785c`; OpenBot's in [research.md](research.md).
 | H3 | A $20 daily cap stops placing API-key runs | `docs/product/agents.md:152-153` | A credit limit, against the owner's rule |
 | H4 | At a limit the thread pauses until the reset; nothing is tried in its place | `docs/product/agents.md:161-166` | Work stops for hours while other harnesses have room |
 | H5 | A parallel cap of 3 turns at once per subscription | `docs/product/agents.md:157-160` | Keeps a subscription from being rate-limited by bursts; not a credit limit |
-| H6 | A meter lives where the project's records are. With projects on two computers the apps show the one that changed last | `docs/engineering/gaps.md`, Meters | The apps show part of the usage |
+| H6 | A meter lives where the project's records are. The broker adds up those of all computers for the apps (2026-12-28) | [harnesses.md](../../product/infrastructure/harnesses.md#usage-meters) | None any more: the apps show all of it |
 | H7 | A sign-in is made on its worker and never copied; one sign-in of a harness a worker | `docs/product/agents.md:75-95` | Several accounts on one worker need a folder each |
 | H8 | OpenBot keeps live plan meters apart from stored usage records, reads windows from what runs report plus a paced read, rotates pools of accounts, and switches to a backup model at a limit; it warns only once the limit is hit | [research.md](research.md) | The model to follow, plus one addition |
 
@@ -57,7 +57,7 @@ reset time and, where reported, whether credits are in use.
 Readings come from what runs already report: Claude's `rate_limit_event`, Codex's `account/rateLimits/updated`, ACP
 `usage_update`. An account with no run gets a paced read, at most every 4 minutes, backing off to an hour after a
 failure, and never by a prompt that is billed. Meters are live, not stored, and reach the apps on the `fleet` stream
-wherever the project is held (closing H6).
+wherever the project is held (H6).
 
 ### Records: stored, per turn
 

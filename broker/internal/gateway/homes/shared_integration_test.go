@@ -4,16 +4,21 @@ package homes
 
 import (
 	"encoding/json"
+	"maps"
 	"math"
 	"strconv"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/structpb"
 
 	"example.com/app/shared/common/tunnel"
 	"example.com/app/shared/db/dbtest"
+	"example.com/app/shared/eventlog"
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
@@ -140,4 +145,72 @@ func TestAComputerThatSaysHelloIsHandedWhatTheBrokerStillStoresOfItsProjects(t *
 	if got := rec.handed(); got[0] != "p1" {
 		t.Fatalf("handed %v, want only the project that is on this computer", got)
 	}
+}
+
+// Two computers whose projects run on one key: the apps have what both have spent, and as your daily limit is for both,
+// each hears what the other has.
+func TestAKeyOnTwoComputersHasOneCostAndOneLimit(t *testing.T) {
+	t.Parallel()
+	const aKey = "claude-code:api_key"
+	s := newService(t, dbtest.Pool(t))
+	app := eventlog.NewSub(16)
+	s.log.Subscribe(eventlog.FleetStream, app)
+	m1, m2 := greet(t, s, "m1", nil), greet(t, s, "m2", nil)
+	seqs := map[*far]uint64{}
+	for i, c := range []struct {
+		on             *far
+		usd, shown     float64
+		told1, told2   float64
+		heard1, heard2 int
+	}{
+		{on: m1, usd: 2.5, shown: 2.5, told2: 2.5, heard2: 1},
+		{on: m2, usd: 1.5, shown: 4, told1: 1.5, told2: 2.5, heard1: 1},
+		{on: m1, usd: 3, shown: 4.5, told1: 1.5, told2: 3, heard2: 1},
+	} {
+		was1, was2 := len(m1.frames(tunnel.KindMirror)), len(m2.frames(tunnel.KindMirror))
+		seqs[c.on]++
+		ev := &pb.StreamEvent{Id: "usage:" + aKey, Seq: seqs[c.on], TsMs: time.Now().UnixMilli(), Body: &pb.StreamEvent_Usage{Usage: &pb.UsageUpdated{Usage: &pb.Usage{Login: aKey, SpendTodayUsd: c.usd}}}}
+		if err := c.on.tun.Send(t.Context(), &pb.HostFrame{Kind: tunnel.KindEmit, Stream: eventlog.FleetStream, Body: marshal(t, ev)}); err != nil {
+			t.Fatalf("emit: %v", err)
+		}
+		select {
+		case got := <-app.C:
+			if usd := got.GetUsage().GetUsage().GetSpendTodayUsd(); usd != c.shown {
+				t.Fatalf("%d: the apps have %v dollars, want %v", i, usd, c.shown)
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatalf("%d: the apps heard nothing", i)
+		}
+		eventually(t, "it is kept", func() bool {
+			evs := s.Kept(eventlog.FleetStream, 0, math.MaxUint64)
+			return len(evs) == 1 && evs[0].GetUsage().GetUsage().GetSpendTodayUsd() == c.shown
+		})
+		s.Sync(t.Context())
+		s.Sync(t.Context())
+		mirrors1, mirrors2 := m1.frames(tunnel.KindMirror), m2.frames(tunnel.KindMirror)
+		if len(mirrors1)-was1 != c.heard1 || len(mirrors2)-was2 != c.heard2 {
+			t.Fatalf("%d: %d and %d new mirrors, want %d and %d", i, len(mirrors1)-was1, len(mirrors2)-was2, c.heard1, c.heard2)
+		}
+		for _, told := range []struct {
+			mirrors []*pb.HostFrame
+			usd     float64
+		}{{mirrors1, c.told1}, {mirrors2, c.told2}} {
+			want := map[string]any{}
+			if told.usd > 0 {
+				want[aKey] = told.usd
+			}
+			if got := spentIn(t, told.mirrors[len(told.mirrors)-1]); !maps.Equal(got, want) {
+				t.Fatalf("%d: a computer is told that the others have spent %v, want %v", i, got, want)
+			}
+		}
+	}
+}
+
+func spentIn(t *testing.T, mirror *pb.HostFrame) map[string]any {
+	t.Helper()
+	var m structpb.Struct
+	if err := proto.Unmarshal(mirror.Body, &m); err != nil {
+		t.Fatalf("mirror: %v", err)
+	}
+	return m.Fields["spent"].GetStructValue().AsMap()
 }

@@ -45,6 +45,8 @@ type tale struct {
 	project string
 	os      []*office
 	home    string    // the computer that you gave the project to
+	spent   bool      // the first host is on a key that has cost its day's limit
+	limits  int       // so often the chat spoke of that
 	was     []wakeRow // the wakes after the last step
 	words   int
 }
@@ -112,7 +114,17 @@ func (s *tale) steps() map[string]func() func() {
 		},
 		"signed in": func() func() {
 			state := []string{"no", "yes"}[s.one("signed in", 2)]
-			return func() { signedIn(s.t, s.w, state) }
+			return func() { signedIn(s.t, s.w, state); s.spent = false }
+		},
+		"its key": func() func() {
+			cost, limit := 25*s.one("cost", 2), 20*s.one("limit", 3)
+			return func() {
+				onAKey(s.t, s.w)
+				mayCost(s.t, s.w, float64(limit))
+				set(s.t, s.w, `INSERT INTO usage_meters (login, provider, spend_day, spend_today_usd) VALUES ('claude-code:api_key', 'anthropic', now(), $1)
+					ON CONFLICT (login) DO UPDATE SET spend_today_usd = $1`, cost)
+				s.spent = limit > 0 && cost >= limit
+			}
 		},
 		"move": func() func() {
 			to := s.os[s.one("to", len(s.os))].id
@@ -237,6 +249,11 @@ func (s *tale) check() {
 		if w.State == "running" {
 			running++
 		}
+		if s.spent && w.State == "running" && k < len(s.was) && s.was[k].State == "queued" {
+			if r, err := s.w.Q.GetCoordinatorAgent(context.Background(), s.project); err != nil || r.Harness == "claude-code" {
+				s.rt.Fatalf("a wake began on a key at its daily limit: %v", err)
+			}
+		}
 		switch {
 		case k >= len(s.was):
 		case isOver(s.was[k].State) && w != s.was[k]:
@@ -252,7 +269,11 @@ func (s *tale) check() {
 	if running > 1 {
 		s.rt.Fatalf("%d at once: %v", running, now)
 	}
-	s.was = now
+	limits := strings.Count(strings.Join(told(s.w.Events(s.t, eventlog.ChatStream(s.project))), " "), "daily limit")
+	if limits > s.limits && !s.spent {
+		s.rt.Fatalf("the chat speaks of a daily limit, and there is room")
+	}
+	s.was, s.limits = now, limits
 	if pr, err := s.w.Q.GetProject(context.Background(), s.project); err != nil || pr.CoordinatorMachine != s.home {
 		s.rt.Fatalf("the project is on %q and not on %q: %v", pr.CoordinatorMachine, s.home, err)
 	}
@@ -331,13 +352,15 @@ func (s *tale) over() {
 		by = ""
 	}
 	for _, ev := range s.w.Events(s.t, stream) {
+		if ev.GetHostChanged().GetReason() != "back" {
+			isRight() // of the answer before it
+		}
 		for _, said := range told([]*pb.StreamEvent{ev}) {
 			on = said
 			limits += strings.Count(said, ": limit")
 		}
 		switch what, id, _ := strings.Cut(ev.Id, ":"); what {
 		case "coordinator":
-			isRight()
 			marks[id] = ev.GetSessionState().GetState()
 		case "turn":
 			ends[id]++

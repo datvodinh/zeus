@@ -60,7 +60,7 @@ func (p Postgres) Keep(ctx context.Context, r Row, mark *Mark, seq uint64) error
 	return pgx.BeginFunc(ctx, p.Pool, func(tx pgx.Tx) error {
 		if _, err := tx.Exec(ctx, `INSERT INTO shared_kept (stream, item, machine_id, seq, event) VALUES ($1, $2, $3, $4, $5)
 			ON CONFLICT (stream, item) DO UPDATE SET machine_id = EXCLUDED.machine_id, seq = EXCLUDED.seq, event = EXCLUDED.event
-			WHERE shared_kept.seq < EXCLUDED.seq`, r.Stream, r.Event.Id, r.Machine, r.Event.Seq, body); err != nil {
+			WHERE shared_kept.seq < EXCLUDED.seq`, r.Stream, r.item(), r.Machine, r.Event.Seq, body); err != nil {
 			return err
 		}
 		if mark == nil {

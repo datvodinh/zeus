@@ -98,3 +98,31 @@ func TestTheSignInYouMakeIsTheCoordinatorsToo(t *testing.T) {
 		}
 	}
 }
+
+// On an API key a coordinator keeps to your daily limit: once its turns have cost that much the next agent in your order
+// answers, and the chat says why.
+func TestACoordinatorStopsAtTheDailyLimitOfItsKey(t *testing.T) {
+	b := stack.StartBroker(t, stack.Options{})
+	_, app := b.Owner()
+	app.Subscribe("fleet", "inbox")
+	pr := kit.NewProject(t, app, "Daily limit")
+	kit.SaveSettings(app, func(st *pb.Settings) {
+		st.CoordinatorHosts = []*pb.CoordinatorHost{{Harness: "claude-code", Model: "opus"}, {Harness: "codex", Model: "gpt-5.5"}}
+		st.DailySpendCapUsd = 0.01
+	})
+	b.StartCoordinator(`{"rules":[
+	 {"match":["hello"],"model":"opus","steps":[{"mcp":"post_message","args":{"text":"From Claude."}}]},
+	 {"match":["hello"],"model":"gpt-5.5","steps":[{"mcp":"post_message","args":{"text":"From Codex."}}]}
+	]}`, "ANTHROPIC_API_KEY=sk-ant-e2e-daily-limit-0001")
+	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: "hello"}})
+	kit.ChatSays(t, app, pr.Id, "From Claude.")
+	app.Wait("fleet", 20*time.Second, "what its turn has cost", func(ev *pb.StreamEvent) bool {
+		u := ev.GetUsage().GetUsage()
+		return u.GetLogin() == "claude-code:api_key" && u.SpendTodayUsd > 0.009
+	})
+	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: "hello again"}})
+	kit.ChatSays(t, app, pr.Id, "From Codex.")
+	app.Wait("chat:"+pr.Id, 10*time.Second, "why Codex answers", func(ev *pb.StreamEvent) bool {
+		return ev.GetQuietLine().GetText() == "Coordinator on Codex for now: Claude's API key has reached its daily limit"
+	})
+}

@@ -44,9 +44,10 @@ type Hub struct {
 	Parts
 
 	mu           sync.Mutex
-	screens      map[string]bool   // run -> live screen announced
-	lastActivity map[string]string // machine -> activity last sent to the fleet
-	release      map[string]bool   // run -> place the thread again when it stops (its credential was revoked)
+	screens      map[string]bool    // run -> live screen announced
+	lastActivity map[string]string  // machine -> activity last sent to the fleet
+	release      map[string]bool    // run -> place the thread again when it stops (its credential was revoked)
+	elsewhere    map[string]float64 // login -> what it has cost today on your other computers (SpentElsewhere)
 
 	unheard  journals.Unheard // the runs that heartbeats leave out (lost.go)
 	runLogin sync.Map         // run id -> subscription | api_key (what its computer said with its usage)
@@ -82,6 +83,8 @@ type Host interface {
 	EmitWith(ctx context.Context, stream string, ev *pb.StreamEvent, also func(*store.Queries) error) error
 	Audit(ctx context.Context, actor, action string, detail any)
 	Settings(ctx context.Context) *pb.Settings
+	// DailyLimit is what a key may cost a day, 0 for any amount.
+	DailyLimit(ctx context.Context) (float64, error)
 	TimeZone(ctx context.Context) *time.Location
 	// QueueWake has q store a wake for the project's coordinator, and KickWakes has it begin once that is so. Envelope is
 	// the text it reads.

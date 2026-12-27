@@ -16,7 +16,7 @@ func TestWorkspaceTimeZoneFallsBackToUTC(t *testing.T) {
 	}
 	for stored, want := range cases {
 		s := unitSide(fakeDB{setting: []byte(stored)})
-		if got := s.workspaceTZ(context.Background()); got.String() != want {
+		if got := s.TimeZone(context.Background()); got.String() != want {
 			t.Errorf("%s: got %s, want %s", stored, got, want)
 		}
 		if got := (memoryHost{s}).TimeZone(context.Background()); got.String() != want {
@@ -27,7 +27,7 @@ func TestWorkspaceTimeZoneFallsBackToUTC(t *testing.T) {
 		}
 	}
 	s := unitSide(fakeDB{})
-	if got := s.workspaceTZ(context.Background()); got != time.UTC {
+	if got := s.TimeZone(context.Background()); got != time.UTC {
 		t.Errorf("no settings: %s", got)
 	}
 	if got := (scheduleHost{s}).TimeZone(context.Background()); got != "UTC" {
