@@ -1,5 +1,6 @@
 """A long chat opens at its end, whichever project you come from and whatever came meanwhile, and the round button leads
-there from many screens up. Read from its scroll bar, so it holds in the background."""
+there from many screens up. Read from its scroll bar, so it holds in the background. And whoever first reads a chat after
+it has moved finds all that shows of it."""
 
 import json
 import time
@@ -30,6 +31,8 @@ def ends(broker):
     time.sleep(8)
     with App(broker) as app:
         app.see("project-row", 60)
+        if HOSTED:
+            board("read", lambda: read(app))
         stood = []
         for turn in range(12):
             name = LONG[turn % 2][0]
@@ -50,6 +53,19 @@ def ends(broker):
             raise Skip("a chat that got a message meanwhile opened away from its end")
         if HOSTED:
             far(app, broker, ids)
+
+
+def read(app):
+    """VoiceOver that is turned on when a chat has already moved. Nothing reads these two before the wheel has gone up."""
+    silent = []
+    for name, _, _ in LONG:
+        app.click("project-row", name)
+        time.sleep(2.5)
+        wheel(app, 45, 900)
+        silent.append(app.silent("About"))
+    note(f"read: the longest stretch of the screen without a message in the tree: {' and '.join(f'{gap:.0f}' for gap in silent)} points")
+    if max(silent) > 300:
+        raise Skip("messages that show are missing from the tree")
 
 
 def far(app, broker, ids):

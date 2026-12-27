@@ -190,7 +190,9 @@ an open chat costs the processor, with Mochi in motion and with Mochi still. Mot
 the way down after a real wheel went up. `flows/folds.py` films a thread's steps as they unfold and fold in the pane. The
 films are of the whole screen, so they too are taken only there. `flows/chats.py`
 checks where a chat stands: two long ones, opened in turn twelve times, each at its end by the value of its scroll bar,
-and after the round button led there from many screens up, past a message that came meanwhile (`Ffar.mov`).
+and after the round button led there from many screens up, past a message that came meanwhile (`Ffar.mov`). It also
+reads a chat for the first time after a wheel has moved it, as VoiceOver does when it is turned on late: every message
+that shows has to be in the tree.
 The boards are in `e2e/apple/mac/flows/`, one file an area, and `-f only="desk settings"` takes only those. The `mac-pictures` artifact
 holds the named PNGs (`M<board>.png`, `M<board>-light.png`, `-2` for a second window), the films, the windows'
 accessibility trees and the run's notes. agent-desktop needs Accessibility and

@@ -32,13 +32,13 @@ def boards(broker, begin, steps, **extra):
                 note(f"skipped {left.pop(0)[0]}: {e} ({screen()})")
 
 
-def parts(env, role):
-    """Everything of this role in what `snapshot` answered."""
+def parts(env, fits):
+    """Everything that fits in what `snapshot` answered."""
     found = []
 
     def walk(x):
         if isinstance(x, dict):
-            if x.get("role") == role:
+            if "role" in x and fits(x):
                 found.append(x)
             x = list(x.values())
         for v in x if isinstance(x, list) else ():
@@ -198,15 +198,26 @@ class App:
         """The rows of the menu that is open, with what `find` says of a match; the whole answer stays beside the pictures."""
         env = ad("snapshot", *self.scope(window), "--surface", "menu", "--timeout-ms", "20000", check=False)
         (OUT / f"menu-{look[0]}-tree.json").write_text(json.dumps(env, indent=1))
-        return parts(env, "menuitem")
+        return parts(env, lambda x: x["role"] == "menuitem")
 
     def stands(self):
         """Where the page's list stands, from 0 at its start to 1 at its end: the value of the window's last scroll bar."""
         env = ad("snapshot", *self.scope(self.window), "-i", "--compact", "--include-bounds", "--timeout-ms", "20000")
-        bars = [b for b in parts(env, "scrollbar") if b.get("value") not in (None, "")]
+        bars = parts(env, lambda x: x["role"] == "scrollbar" and x.get("value") not in (None, ""))
         if not bars:
             raise Skip("no scroll bar in the window")
         return float(max(bars, key=lambda b: b["bounds"]["x"])["value"])
+
+    def silent(self, words):
+        """The longest stretch of the window, from its top to its bottom, where no text that starts so is in the tree."""
+        env = ad("snapshot", *self.scope(self.window), "--max-depth", "100", "--include-bounds", "--timeout-ms", "20000")
+        says = parts(env, lambda x: "bounds" in x and str(x.get("name") or x.get("value")).startswith(words))
+        box, longest = self.window["bounds"], 0
+        at, end = box["y"], box["y"] + box["height"]
+        for b in sorted((x["bounds"] for x in says), key=lambda b: b["y"]):
+            longest = max(longest, min(b["y"], end) - at)
+            at = max(at, b["y"] + b["height"])
+        return max(longest, end - at)
 
     def write(self, id, words, window=None, headed=False):
         """Fills a field. A message box hears only real keys, which only a runner allows."""
