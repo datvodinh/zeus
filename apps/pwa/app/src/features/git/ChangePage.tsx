@@ -1,7 +1,9 @@
-import { Segmented, useDesk } from "@app/ui";
+import { Button, Segmented, useDesk } from "@app/ui";
 import { type MouseEvent, useEffect, useRef, useState } from "react";
+import { Gone } from "../../components/chrome/Gone.tsx";
 import { MoreMenu } from "../../components/chrome/MoreMenu.tsx";
 import { NavButton } from "../../components/chrome/NavButton.tsx";
+import { Nothing } from "../../components/chrome/Nothing.tsx";
 import { Page } from "../../components/chrome/Page.tsx";
 import { openMenu, toggles } from "../../components/menu/menu.ts";
 import { usePlace } from "../../hooks/page/usePlace.ts";
@@ -55,6 +57,8 @@ function Head({ change, just }: { change: Change; just: boolean }) {
   const says = pull && isLive(pull.state) && !denied ? checksWords(pull.checks, checks) : "";
   const shown = says !== "" && checks.length > 0 && (open ?? pull?.checks === "failed");
   const said = pull ? pullWords(pull, just) : work ? workWords(work) : "";
+  // The pull request's own word: its files come bit by bit, and of the largest only the first ones.
+  const many = pull?.files || change.files.length;
   return (
     <>
       <div className="change-head" data-testid="change-head">
@@ -78,9 +82,9 @@ function Head({ change, just }: { change: Change; just: boolean }) {
             ) : (
               <span data-testid="checks-row">{says}</span>
             ))}
-          {change.files.length > 1 && (
+          {many > 1 && (
             <span data-testid="change-counts">
-              {(says || !said.endsWith(".")) && "."} {count(change.files.length, "file")}{" "}
+              {(says || !said.endsWith(".")) && "."} {count(many, "file")}{" "}
               <span className="num">{counts(change)}</span>
             </span>
           )}
@@ -101,14 +105,39 @@ function Loading() {
   );
 }
 
+/** What stands after the files that are there: nothing once it is all of them. */
+function Rest({ change }: { change: Change }) {
+  const some = change.files.length > 0;
+  if (change.loaded && some) return null;
+  if (change.loaded)
+    return (
+      <p className="note">{change.work?.source === "none" ? "Nothing was saved" : "No changed files"}</p>
+    );
+  if (!change.error) return <Loading />;
+  return (
+    <Nothing
+      words={some ? "Couldn’t load the other files" : "Couldn’t load the changes"}
+      mood="error"
+      size={128}
+      testId="change-failed"
+    >
+      <p className="t-sub t2">{change.error}</p>
+      <Button onClick={change.retry} testId="try-again">
+        Try Again
+      </Button>
+    </Nothing>
+  );
+}
+
 const views = ["Unified", "Split"] as const;
 
 export function ChangePage({ place, path }: { place: Place; path?: string }) {
-  const change = useChange(place.target, place.stream);
-  const { pull, files, thread } = change;
+  const { target } = place;
+  const change = useChange(target, place.stream);
+  const { project, pull, files, thread } = change;
   const wide = useDesk();
   const alone = usePlace() === "main" && wide;
-  const look = useLook(pull?.project ?? thread?.project ?? "");
+  const look = useLook(project);
   const [view, setView] = useState<(typeof views)[number]>("Unified");
   const [folds, setFolds] = useState<ReadonlyMap<string, boolean>>(new Map());
   const box = useRef<HTMLDivElement>(null);
@@ -147,7 +176,9 @@ export function ChangePage({ place, path }: { place: Place; path?: string }) {
     });
   };
 
-  const about = thread?.title || pull?.threadTitle || (pull ? `#${pull.number}` : "");
+  if (change.gone) return <Gone what="Thread" home="/" />;
+  const number = project && target.kind === "pull" ? `#${target.number}` : "";
+  const about = thread?.title || pull?.threadTitle || number;
   return (
     <Page
       testId="change"
@@ -183,28 +214,22 @@ export function ChangePage({ place, path }: { place: Place; path?: string }) {
       foot={pull && merge.stage !== "none" ? <MergeButton pull={pull} {...merge} /> : undefined}
     >
       <Head change={change} just={merge.stage === "merged"} />
-      {change.error && !change.loaded && (
-        <p className="note" role="alert">
-          {change.error}
-        </p>
+      {files.length > 0 && (
+        <div className="diffs" ref={box} data-testid="files">
+          {files.map((f) => (
+            <FileDiff
+              key={f.path}
+              file={f}
+              name={names.get(f.path) ?? f.path}
+              open={isOpen(f.path)}
+              onOpen={(open) => fold(f.path, open)}
+              split={alone && view === "Split"}
+              thread={threadOf(change)}
+            />
+          ))}
+        </div>
       )}
-      {!change.loaded && !change.error && <Loading />}
-      {change.loaded && !files.length && (
-        <p className="note">{change.work?.source === "none" ? "Nothing was saved" : "No changed files"}</p>
-      )}
-      <div className="diffs" ref={box} data-testid="files">
-        {files.map((f) => (
-          <FileDiff
-            key={f.path}
-            file={f}
-            name={names.get(f.path) ?? f.path}
-            open={isOpen(f.path)}
-            onOpen={(open) => fold(f.path, open)}
-            split={alone && view === "Split"}
-            thread={threadOf(change)}
-          />
-        ))}
-      </div>
+      <Rest change={change} />
     </Page>
   );
 }

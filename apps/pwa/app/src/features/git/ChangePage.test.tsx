@@ -4,9 +4,10 @@ import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { clearLater } from "../../lib/later.ts";
-import { gitClient, type Host } from "../../test/gitKit.ts";
+import type { Reply } from "../../test/fakeClient.ts";
+import { changedFile, gitClient, type Host, pullRequest } from "../../test/gitKit.ts";
 import { renderScreen } from "../../test/render.tsx";
-import { threadView, threadVm } from "../../test/vm.ts";
+import { pullVm, threadView, threadVm } from "../../test/vm.ts";
 import { ChangePage } from "./ChangePage.tsx";
 import type { Place } from "./places.ts";
 
@@ -26,6 +27,13 @@ function show(place: Place, host: Host = {}, { path, wide }: { path?: string; wi
 
 const scrolled = vi.fn();
 const state = () => screen.getByTestId("change-state").textContent;
+const title = () => screen.getByTestId("title").textContent;
+const last = () => screen.getByTestId("files").nextElementSibling;
+/** One of the three pages of files that a big pull request has. */
+const pageOf = (n: number) => ({
+  case: "changedFiles" as const,
+  value: { files: [changedFile({ path: `src/${n}.ts` })], nextPage: n < 3 ? n + 1 : 0 },
+});
 
 beforeEach(() => {
   scrolled.mockClear();
@@ -45,8 +53,7 @@ describe("a pull request", () => {
       { name: "lint", state: "passed", detail: "2 warnings", url: "https://ci.example/1" },
     ].map((c) => create(CheckRunSchema, c));
     show(pullPlace, { checks });
-    await screen.findAllByTestId("file");
-    expect(state()).toBe("#7 into main. 2 checks passed. 2 files +10 −3");
+    await waitFor(() => expect(state()).toBe("#7 into main. 2 checks passed. 2 files +10 −3"));
     expect(screen.queryByTestId("checks")).toBeNull();
     await userEvent.click(screen.getByTestId("checks-row"));
     expect(screen.getAllByTestId("check").map((c) => c.textContent)).toEqual([
@@ -90,6 +97,77 @@ describe("a pull request", () => {
     await act(() => vi.advanceTimersByTimeAsync(10_000));
     expect(screen.queryByTestId("merge")).toBeNull();
     expect(state()).not.toContain("just now");
+  });
+});
+
+describe("a pull request's files", () => {
+  test("what is wrong stands in their place, and Try Again asks for all of it anew", async () => {
+    const client = gitClient()
+      .fail("prGet", "unavailable", "github.com does not answer")
+      .fail("prFiles", "unavailable", "github.com does not answer");
+    renderScreen(<ChangePage place={pullPlace} />, { client });
+    expect((await screen.findByTestId("change-failed")).textContent).toBe(
+      "Couldn’t load the changesgithub.com does not answerTry Again",
+    );
+    expect(screen.queryByTestId("change-loading")).toBeNull();
+    expect(title()).toBe("#7");
+    const waiting: ((answer: Reply) => void)[] = [];
+    client
+      .on("prGet", () => ({ case: "pullRequest", value: pullRequest() }))
+      .on("prFiles", () => new Promise<Reply>((done) => waiting.push(done)));
+    await userEvent.click(screen.getByTestId("try-again"));
+    expect(screen.queryByTestId("change-failed")).toBeNull();
+    expect(screen.getByTestId("change-loading")).toBeTruthy();
+    waiting[0]?.({ case: "changedFiles", value: { files: [changedFile()] } });
+    expect(await screen.findAllByTestId("file")).toHaveLength(1);
+    expect(state()).toContain("#7 into main.");
+  });
+
+  test("the first ones stand there while the others are read, and stay when those do not come", async () => {
+    const waiting: ((why: Error) => void)[] = [];
+    const client = gitClient({ pull: { files: 3 } }).on("prFiles", (p) =>
+      p.page < 3 ? pageOf(p.page) : new Promise<Reply>((_, fail) => waiting.push(fail)),
+    );
+    renderScreen(<ChangePage place={pullPlace} />, { client });
+    await waitFor(() => expect(screen.queryAllByTestId("file")).toHaveLength(2));
+    expect(last()).toBe(screen.getByTestId("change-loading"));
+    expect(state()).toContain("3 files +10 −3");
+    await waitFor(() => expect(waiting).toHaveLength(1));
+    waiting[0]?.(new Error("github.com does not answer"));
+    expect((await screen.findByTestId("change-failed")).textContent).toBe(
+      "Couldn’t load the other filesgithub.com does not answerTry Again",
+    );
+    expect(last()).toBe(screen.getByTestId("change-failed"));
+    expect(screen.getAllByTestId("file")).toHaveLength(2);
+    const second: ((answer: Reply) => void)[] = [];
+    client.on("prFiles", (p) =>
+      p.page === 2 ? new Promise<Reply>((done) => second.push(done)) : pageOf(p.page),
+    );
+    await userEvent.click(screen.getByTestId("try-again"));
+    await waitFor(() => expect(second).toHaveLength(1));
+    expect(screen.getAllByTestId("file")).toHaveLength(2);
+    expect(last()).toBe(screen.getByTestId("change-loading"));
+    second[0]?.(pageOf(2));
+    await waitFor(() => expect(screen.getAllByTestId("file")).toHaveLength(3));
+    expect(last()).toBeNull();
+  });
+
+  test("they are asked for once as it opens, and again when it gets another commit", async () => {
+    const client = show(pullPlace);
+    await screen.findAllByTestId("file");
+    await waitFor(() => expect(state()).toContain("#7 into main."));
+    expect(client.sentOf("prFiles")).toHaveLength(1);
+    client.pulls.set("p1", [pullVm({ headSha: "def5678", checkedMs: 9 })]);
+    act(() => client.emit("chat:p1"));
+    await waitFor(() => expect(client.sentOf("prFiles")).toHaveLength(2));
+  });
+
+  test("a pull request whose thread is gone says so", async () => {
+    const place: Place = { ...pullPlace, base: "/t/t9", stream: "thread:t9" };
+    const client = gitClient();
+    client.threads.set("t9", threadView({ thread: null, loaded: true }));
+    renderScreen(<ChangePage place={place} />, { client });
+    expect((await screen.findByTestId("gone")).textContent).toContain("This thread is gone");
   });
 });
 

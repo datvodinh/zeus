@@ -16,6 +16,10 @@ struct ChangePage: View {
     @State private var folds: [String: Bool] = [:]
 
     private var alone: Bool { Kit.wide && place == .page }
+    /// What is known of a pull request before it is read.
+    private var asked: (project: String, name: String) {
+        if case .pull(let project, _, let number, _) = target { (project, "#\(number)") } else { ("", "") }
+    }
 
     var body: some View {
         let change = ChangeModel.of(target)
@@ -39,13 +43,6 @@ struct ChangePage: View {
                     if pull != nil || change.work != nil || thread != nil {
                         ChangeHead(change: change, pull: pull, title: pull?.title ?? thread?.title ?? "", justMerged: stage == .merged)
                     }
-                    if !change.loaded, !change.error.isEmpty {
-                        Trouble(words: change.error, place: .bare) { await change.again(client) }.padding(.top, 40)
-                    } else if !change.loaded {
-                        ChangeBones(head: pull == nil && thread == nil)
-                    } else if change.files.isEmpty {
-                        Note(change.work?.source == "none" ? "Nothing was saved" : "No changed files")
-                    }
                     ForEach(change.files, id: \.path) { file in
                         let open = folds[file.path] ?? first.contains(file.path)
                         FileDiff(file: file, name: names[file.path] ?? file.path, open: open, split: alone && view == .split) {
@@ -53,8 +50,19 @@ struct ChangePage: View {
                         }
                         .id(file.path)
                     }
+                    switch change.stand {
+                    case .waits: ChangeBones(head: pull == nil && thread == nil && change.files.isEmpty)
+                    case .failed(let why):
+                        CantOpen("Couldn\u{2019}t load the \(change.files.isEmpty ? "changes" : "other files")", why: why, place: .bare) {
+                            Task { await change.readFiles(client, again: true) }
+                        }
+                        .padding(.top, 40)
+                        .region("change-failed")
+                    case .has where change.files.isEmpty: Note(change.work?.source == "none" ? "Nothing was saved" : "No changed files")
+                    case .has: EmptyView()
+                    }
                 }
-                .animation(.fade, value: change.loaded)
+                .animation(.fade, value: change.stand)
                 .overlayPreferenceValue(HeldLines.Key.self) { held in
                     if let held { LinesMenu(held: held, thread: change.thread(client)).onChange(of: stage) { _, _ in held.close() } }
                 }
@@ -84,9 +92,7 @@ struct ChangePage: View {
     }
 
     private func about(_ pull: PullVm?, _ thread: ThreadVm?) -> String {
-        if let title = thread?.title, !title.isEmpty { return title }
-        guard let pull else { return "" }
-        return pull.threadTitle.isEmpty ? "#\(pull.number)" : pull.threadTitle
+        [thread?.title, pull?.threadTitle].compactMap { $0 }.first { !$0.isEmpty } ?? asked.name
     }
 
     private func title(
@@ -96,7 +102,7 @@ struct ChangePage: View {
         let about = about(pull, thread)
         let name = Kit.wide || about.isEmpty ? "What Changed" : about
         return BarName(
-            name: name, look: Kit.wide ? nil : model.look(pull?.project ?? thread?.project ?? ""),
+            name: name, look: Kit.wide ? nil : model.look(pull?.project ?? thread?.project ?? asked.project),
             label: files.count > 1 ? "\(name), \(Fmt.count(files.count, "file"))" : "",
             menu: files.count > 1 ? AnyView(list(files, names, scroll)) : nil,
             beside: place == .pane ? [AnyView(WindowButton(page: .change(target), id: "expand"))] : [],

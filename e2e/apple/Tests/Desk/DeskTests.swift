@@ -148,25 +148,29 @@ final class DeskTests: AppCase {
             openChat(lower)
             tap("open-threads")
             see(el("pane"))
-            let (side, pane) = (el("sidebar").frame, el("pane").frame)
+            let first = edges
 
-            drag(edge: side.maxX, by: 50)
-            try await eventually("the sidebar is 50 wider than \(side.width)") { abs(self.el("sidebar").frame.width - side.width - 50) < 8 }
-            drag(edge: pane.minX, by: -50)
-            try await eventually("the pane is 50 wider than \(pane.width)") { abs(self.el("pane").frame.width - pane.width - 50) < 8 }
-            let left = (el("sidebar").frame.width, el("pane").frame.width)
+            drag(edge: first.side, by: 50)
+            try await eventually("the sidebar's edge goes from \(first.side) to 50 further") { abs(self.edges.side - first.side - 50) < 8 }
+            drag(edge: first.pane, by: -50)
+            try await eventually("the pane's edge goes from \(first.pane) to 50 before it") { abs(first.pane - self.edges.pane - 50) < 8 }
+            let left = edges
 
             app.terminate()
             try await launch(keepCache: true)
             try await eventually("the app opens \(lower)", 20) { self.el("project-name-capsule").label.hasPrefix(lower) }
             if !el("pane").waitForExistence(timeout: 2) { tap("open-threads") }
             see(el("pane"))
-            XCTAssertEqual(el("sidebar").frame.width, left.0, accuracy: 1, "the sidebar did not keep its width")
-            XCTAssertEqual(el("pane").frame.width, left.1, accuracy: 1, "the pane did not keep its width")
+            XCTAssertEqual(edges.side, left.side, accuracy: 1, "the sidebar did not keep its width")
+            XCTAssertEqual(edges.pane, left.pane, accuracy: 1, "the pane did not keep its width")
 
-            at(edge: el("pane").frame.minX).doubleTap()
-            try await eventually("two taps give the pane its own width") { abs(self.el("pane").frame.width - pane.width) < 1 }
+            at(edge: left.pane).doubleTap()
+            try await eventually("two taps give the pane its own width") { abs(self.edges.pane - first.pane) < 1 }
         }
+
+        /// Where the sidebar ends and the pane begins. A region is a mark at its top left and has no width of its own, so the
+        /// sidebar's last button tells its edge.
+        private var edges: (side: CGFloat, pane: CGFloat) { (el("hide-sidebar").frame.maxX + 12, el("pane").frame.minX) }
 
         private func at(edge x: CGFloat) -> XCUICoordinate {
             app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: app.frame.height * 0.6))

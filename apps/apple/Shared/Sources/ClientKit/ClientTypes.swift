@@ -37,13 +37,3 @@ struct FrameWatch {
 final class StreamRev {
     var n = 0
 }
-
-public enum Streams {
-    public static func chat(_ project: String) -> String { "chat:\(project)" }
-    public static func thread(_ id: String) -> String { "thread:\(id)" }
-    public static let inbox = "inbox"
-    public static let fleet = "fleet"
-    /// Project rows (contract 18): project.changed whenever a row's last message, counts or flags change.
-    public static let projects = "projects"
-    public static func schedules(_ project: String) -> String { "schedules:\(project)" }
-}

@@ -569,6 +569,11 @@ desk the page is in the pane; alone in its own window or tab it has the files be
 Merge is one button at the foot that is off for a draft and while a check runs or failed
 ([Git](design/design_system/04_components_and_assets.md#git)). The app never leaves the pull request to do any of it.
 
+An open page follows its pull request: a check that ends, another commit, the merge. Its title has the number from the
+start. The files come 50 at a time and show as they come. Gray bars stand after them while an answer is on its way, and
+only then. When one does not come, what is wrong stands there with Try Again, and the files that came stay
+(`features/git/useChange.ts`; `ChangeRead` in `AppRules`).
+
 ## Settings
 
 `features/settings`, `Features/Settings`. Seven pages, the same in every app: You (Accounts), Appearance,
