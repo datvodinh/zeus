@@ -112,13 +112,12 @@ func (s *Daemons) hello(ctx context.Context, d *computers.Machine, pub ed25519.P
 		return nil, err
 	}
 	old := computers.FactsOf(m)
-	updateTo := s.installs.Behind(h.Version, f.Os, f.Arch)
 	facts, _ := json.Marshal(computers.Facts{
 		Apps: f.Apps, Harnesses: f.Harnesses, Repos: f.Repos, Secrets: old.Secrets, Capacity: old.Capacity,
 		Sandbox: f.Sandbox, Desktops: f.GetScreen().GetSandbox(), HostScripts: old.HostScripts, HostScreen: f.GetScreen().GetHost(), HostOn: old.HostOn,
 		AgentsOnHost: old.AgentsOnHost, Commands: computers.CheckedCommands(m.Role, f.Commands),
 		Hardware: computers.CheckedHardware(f.Hardware), Description: old.Description, Labels: old.Labels, Editor: f.Editor, AllAgents: f.AllAgents, SignIns: old.SignIns,
-		SettingsSaid: computers.CheckedSettings(f.Settings), UpdateTo: updateTo,
+		SettingsSaid: computers.CheckedSettings(f.Settings), UpdateTo: s.installs.Behind(h.Version, f.Os, f.Arch),
 		Remote: f.GetScreen().GetRemote() != nil, RemoteCodecs: checkedCodecs(f.GetScreen().GetRemote().GetCodecs()), RemoteOn: old.RemoteOn,
 		Snapshots: f.GetScreen().GetSnapshots().GetState() == "off", SnapshotsWhy: snapshotsWhy(f.GetScreen().GetSnapshots()), SnapshotsOn: old.SnapshotsOn, SnapshotsStillMs: old.SnapshotsStillMs,
 	})
@@ -148,10 +147,6 @@ func (s *Daemons) hello(ctx context.Context, d *computers.Machine, pub ed25519.P
 		s.installs.OfferUpdate(bg, d, h.Version)
 		s.Project.MachineOnline(bg, d)
 		s.Homes.Sync(bg)
-		if old.UpdateTo != "" && updateTo == "" {
-			// A project's computer that never saw it away does not notice that it may have agents again.
-			s.host.ReplacePaused(bg)
-		}
 	}()
 	return &pb.Response{Result: &pb.Response_Hello{Hello: &pb.HelloResult{Machine: view, CertPem: string(cert), HeartbeatS: int32(s.cfg.HeartbeatEvery / time.Second)}}}, nil
 }
