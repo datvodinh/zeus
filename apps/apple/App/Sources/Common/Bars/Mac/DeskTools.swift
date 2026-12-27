@@ -10,8 +10,13 @@
     @Observable
     final class SideEdge {
         var width = CGFloat(DeskColumns.mac.sidebar)
-        var page = CGFloat(DeskColumns.mac.sidebar)
+        /// How wide the window is, and what the page and the pane have of it. SwiftUI's own answer to where the page begins is
+        /// not brought up to date when AppKit moves the column.
+        var window: CGFloat = 0
+        var room: CGFloat = 0
         var fullScreen = false
+
+        private var page: CGFloat { room > 0 && window > 0 ? max(0, window - room) : width }
 
         /// A full screen has no lights at its corner.
         private var least: CGFloat { fullScreen ? BarLine.panel + BarLine.inset : 88 }
@@ -47,6 +52,12 @@
             }
             .buttonStyle(BarIcon())
             .padding(.top, BarLine.panel + BarLine.inset)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .onGeometryChange(for: CGFloat.self) {
+                $0.size.width
+            } action: {
+                edge.window = $0
+            }
             .ignoresSafeArea()
         }
     }

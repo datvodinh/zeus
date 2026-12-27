@@ -88,9 +88,9 @@
             .environment(\.sideEdge, side)
             .toolbar { DeskBarCenter() }
             .onGeometryChange(for: CGFloat.self) {
-                $0.frame(in: .global).minX
+                $0.size.width
             } action: {
-                side.page = $0
+                side.room = $0
             }
         }
     }
