@@ -1,8 +1,21 @@
+# Each check is remembered while no file of its `sources` changes (docs/engineering/ci.md, What is remembered).
+[task_config.input_groups]
+core = ["**", ".cargo/**", "../../proto/**", "../../product.json", "!{target,**/target}/**", "!../../**/*.md"]
+
 [tasks.test]
 description = "Unit tests and the core's integration tests (docs/engineering/testing.md)"
 run = "cargo nextest run --no-tests=warn"
 
-[tasks.check]
-dir = "{{config_root}}/../.."
-run = ["tools/lint/lint.sh rust", "cd apps/shared && cargo nextest run --no-tests=warn"]
 # default-members only; the desktop lane checks apps/pwa/desktop/src-tauri
+[tasks.check]
+outputs = []
+cache = { enabled = true }
+sources = ["@group:core", "../pwa/desktop/src-tauri/**", "!../pwa/desktop/src-tauri/gen/schemas/linux-schema.json", "../../tools/lint/**"]
+run = ["../../tools/lint/lint.sh rust", "cargo nextest run --no-tests=warn"]
+
+[tasks.licenses]
+description = "cargo deny: the licenses and the bans of deny.toml"
+outputs = []
+cache = { enabled = true }
+sources = ["**/Cargo.{toml,lock}", "../pwa/desktop/src-tauri/Cargo.toml", "deny.toml", "!{target,**/target}/**"]
+run = "cargo deny check licenses bans"

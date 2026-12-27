@@ -1,4 +1,24 @@
+# Each check is remembered while no file of its `sources` changes (docs/engineering/ci.md, What is remembered).
+[task_config.input_groups]
+module = [
+  "**", "../../shared/**", "../../project/**", "../../proto/**", "../../product.json",
+  "!../../shared/**/*_test.go", "!../../project/**/*_test.go", "!../../shared/mise.toml", "!../../project/mise.toml",
+  "!../../**/*.md", "!**/{bin,dist}/**", "!**/testdata/rapid/**",
+]
+
+[task_templates.remembered]
+outputs = []
+cache = { enabled = true }
+sources = ["@group:module"]
+
+[task_templates.integration]
+outputs = []
+cache = { enabled = true }
+run = "node ../../tools/verify/group.mjs go integration"
+
 [tasks.lint]
+extends = "remembered"
+sources = ["@group:module", "../../tools/lint/**"]
 description = "golangci-lint over this module, with the format check (config: tools/lint/golangci.yml)"
 run = "golangci-lint run -c ../../tools/lint/golangci.yml ./... && golangci-lint fmt -c ../../tools/lint/golangci.yml --diff ./..."
 
@@ -6,6 +26,7 @@ run = "golangci-lint run -c ../../tools/lint/golangci.yml ./... && golangci-lint
 run = "go build -o bin/ ./cmd/..."
 
 [tasks.compile]
+extends = "remembered"
 description = "Compile every package, and the daemon for every OS it ships on"
 run = [
   "go build ./...",
@@ -16,6 +37,7 @@ run = [
 ]
 
 [tasks.test]
+extends = "remembered"
 description = "Unit tests, in-process integration tests and the property tests: no Docker (docs/engineering/testing.md)"
 run = "go test ./..."
 
@@ -23,14 +45,21 @@ run = "go test ./..."
 description = "Property tests for past bugs (docs/engineering/property-tests.md): they run with the unit tests"
 depends = ["test"]
 
+[tasks.vulnerabilities]
+description = "govulncheck: the known vulnerabilities that this module's code reaches"
+extends = "remembered"
+run = "govulncheck ./..."
+
 [tasks.integration]
 description = "The packages with tests that need the Postgres of e2e/compose.yaml (build tag integration); test runs the rest"
-run = "../../tools/affected/integration.sh"
+depends = ["integration:*"]
 
 [tasks.check]
 depends = ["lint", "compile", "test", "release:check"]
 
 [tasks."release:check"]
+extends = "remembered"
+sources = [".goreleaser.yaml"]
 description = "Validate the GoReleaser config (.goreleaser.yaml)"
 run = "goreleaser check"
 
@@ -63,3 +92,6 @@ for prefix in "v$VERSION" latest; do
   aws s3 sync $dry --delete --no-progress --endpoint-url "${R2_ENDPOINT:?}" "$src/" "s3://${R2_BUCKET:?}/daemon/$prefix/"
 done
 """
+
+[tasks]
+"integration:all" = { extends = "integration", sources = ["@group:module", "../../tools/verify/{group.mjs,database.sh}"] }

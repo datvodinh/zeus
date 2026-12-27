@@ -21,7 +21,7 @@ func TestNewFailsWithTheStartHintWhenPostgresIsDown(t *testing.T) {
 	if !rec.failed {
 		t.Fatal("New did not fail the test")
 	}
-	const want = "docker compose -f e2e/compose.yaml up -d --wait postgres"
+	const want = "docker compose -f e2e/compose.yaml up -d --wait database"
 	if !contains(rec.msg, want) {
 		t.Fatalf("message %q does not say %q", rec.msg, want)
 	}
