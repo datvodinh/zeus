@@ -62,6 +62,9 @@ describe("the last line of a chat", () => {
       { working: true, listens: true, items: [run] },
       ["listen", "", "Running the tests"],
     ],
+    ["at work for less than a minute", { working: true, ms: 59_000 }, ["think", "", "Thinking"]],
+    ["at work for longer", { working: true, ms: 8 * 60_000 }, ["think", "", "Thinking, 8 min"]],
+    ["at rest after long work", { ms: 8 * 60_000 }, ["", "", ""]],
     [
       "your message is on its way",
       { sends: true, items: [messageItem({ text: "So" })] },

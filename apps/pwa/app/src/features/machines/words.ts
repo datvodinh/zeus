@@ -11,8 +11,11 @@ export function lineOf(m: MachineVm, threads: ThreadVm[]): string {
   if (m.status === "pending") return "Wants to join";
   if (!m.online) return offSince(m.lastSeenMs);
   if (m.role === "capability") return count(m.commands.length, "command");
-  if (m.role === "coordinator") return `Runs ${count(m.hostedProjects.length, "project")}`;
-  return threads[0]?.title ?? (m.activity === "work" ? "Working" : "Free");
+  const runs = `Runs ${count(m.hostedProjects.length, "project")}`;
+  if (m.role === "coordinator") return runs;
+  if (threads[0]) return threads[0].title;
+  if (m.activity === "work") return "Working";
+  return m.hostedProjects.length > 0 ? runs : "Free";
 }
 
 export function systemOf(m: MachineVm, info?: Machine): string {

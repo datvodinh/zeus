@@ -204,7 +204,8 @@ func (s *Service) OpenPullRequest(ctx context.Context, d *computers.Machine, c *
 	case repo == "":
 		return refuse("name the repository (owner/name)")
 	case !slices.Contains(repos, repo):
-		return refuse(repo + " is not one of this task's repositories")
+		return refuse(repo + " is not one of this task's repositories: a project has one, and nothing in the app adds another. " +
+			"Tell the coordinator what " + repo + " needs, as that is work for a project of its own")
 	}
 	// A pull request on the project's own repository merges into its integration branch unless the thread names
 	// another base.

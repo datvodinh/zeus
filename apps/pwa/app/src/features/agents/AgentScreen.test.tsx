@@ -102,8 +102,9 @@ describe("the list", () => {
 
   test("on the desk the table shows what is used and the model", async () => {
     show("/machines/agents", { wide: true });
-    const [claude] = await screen.findAllByTestId("agent-row");
+    const [claude, codex] = await screen.findAllByTestId("agent-row");
     await waitFor(() => expect(claude?.textContent).toBe("Claude CodeRuns your projects41%Default"));
+    expect(codex?.textContent).toContain("No data yet");
   });
 });
 

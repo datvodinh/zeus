@@ -412,7 +412,7 @@ project's row and a thread's row say only that something waits.
 
 - Its face opens the look: a hat, a color, an item to keep (`components/look`, `Common/Look`).
 - Its name, and "How should I work here?", what the coordinator reads before everything else.
-- Code (the repository), Runs on, Machines ("3 of 5"), what threads see (the whole project or their own work), Mute,
+- Code (the repository), Runs on, Machines ("3 of 5"), what threads can read (the whole project or their own work), Mute,
   Archive.
 - **Machines** has a row for each machine that runs threads: Always, This thread or Ask. Always asks for your passkey.
 - **Runs on** has the machine that holds the project with how it is, the others to move it to (`project.update` with
@@ -443,7 +443,7 @@ run. Four things: the face, the name, the code and where it runs.
 [Connections](#connections) is there too, on a phone it is a row over the agents.
 
 - **A tile** is the machine's screen as it last looked, else the machine drawn in grays with Mochi on it, its name and
-  one line: "Wants to join", "Offline since …", the thread at work there, "Runs 2 projects", "Free". Over 12 machines
+  one line: "Wants to join", "Offline since …", the thread at work there, "Runs 2 projects" for one that keeps projects and has no thread, "Free". Over 12 machines
   there is a search.
 - **The machine's page** ([infrastructure/workers.md](infrastructure/workers.md)): its system, what is left to
   [set up](#finish-setup), the threads there, how many agents and projects may use it, "Runs threads" (off, it only
@@ -571,7 +571,7 @@ it is set to.
 | Approvals | What agents ask before ([agents/approvals.md](agents/approvals.md)); whether this phone may answer; messages between threads; what you always allowed, each to take back |
 | Network | Hosts that are always blocked, and "Only listed hosts". A host is saved as you add it, and one that is not a host is refused with the line under it. Cloud metadata and link-local addresses are always blocked |
 | Backup | "A sealed copy of every project" and the recovery phrase ([Backup](#backup)) |
-| Advanced | Threads at once, what API keys may spend a day, the model of new threads, the time zone. Until you pick one it is your device's: the app that first loads the settings writes it (`HomeZone` in `AppRules`, `lib/settings/zone.ts`), and quiet hours, the times a coordinator goes by and new schedules follow it |
+| Advanced | Threads at once, the daily API key limit, the model of new threads, the time zone. Until you pick one it is your device's: the app that first loads the settings writes it (`HomeZone` in `AppRules`, `lib/settings/zone.ts`), and quiet hours, the times a coordinator goes by and new schedules follow it |
 
 ### Backup
 

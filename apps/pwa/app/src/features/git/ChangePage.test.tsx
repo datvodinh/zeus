@@ -94,6 +94,13 @@ describe("a pull request", () => {
 });
 
 describe("a thread's work", () => {
+  test("gray blocks stand where the files will be until they are read", async () => {
+    show(workPlace);
+    expect(screen.getByTestId("change-loading")).toBeTruthy();
+    await screen.findAllByTestId("file");
+    expect(screen.queryByTestId("change-loading")).toBeNull();
+  });
+
   test("nothing saved and the machine off says both", async () => {
     show(workPlace, { work: { files: [], source: "none", machineOnline: false } });
     expect(await screen.findByText("Nothing was saved")).toBeTruthy();

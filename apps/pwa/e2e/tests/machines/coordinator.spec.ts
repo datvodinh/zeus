@@ -215,7 +215,7 @@ test("Runs threads off keeps a machine for the projects it runs, and its tile co
   // On again it takes threads, and still runs the project.
   await app.getByTestId("machine-projects").getByTestId("back").click();
   await runs.click();
-  await expect(line).toHaveText("Free");
+  await expect(line).toHaveText("Runs 1 project");
   const now = (await broker.do<Machines>({ machineList: {} })).machines.machines?.find((x) => x.id === id);
   expect(now?.role).not.toBe("coordinator");
   expect(now?.hostedProjects ?? []).toEqual([p]);

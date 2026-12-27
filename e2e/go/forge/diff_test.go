@@ -19,7 +19,8 @@ func threadDiff(app *stack.App, thread string) *pb.ChangedFiles {
 }
 
 // A thread's work is readable before it is a pull request: live from its machine while the agent still works, and as
-// of the last saved turn once that machine is off. Files that hold secrets never leave the machine.
+// of the last saved turn once that machine is off. Files that hold secrets never leave the machine, and one the
+// repository has is not shown as deleted for it.
 func TestThreadChanges(t *testing.T) {
 	gate := filepath.Join(t.TempDir(), "go")
 	work := `printf 'one\ntwo\nthree\n' >> README.md && mkdir -p src && printf 'a\nb\n' > src/new.go && git rm -q gone.txt && git mv moved.txt src/kept.txt ` +
@@ -34,7 +35,7 @@ func TestThreadChanges(t *testing.T) {
    {"text":"pushed"}]}
 ]}`, work, gate)
 	s := startPulls(t, worker)
-	for name, body := range map[string]string{"gone.txt": "bye\n", "moved.txt": "stay\nthe\nsame\nhere\n"} {
+	for name, body := range map[string]string{"gone.txt": "bye\n", "moved.txt": "stay\nthe\nsame\nhere\n", ".env.example": "TOKEN=\n"} {
 		_ = os.WriteFile(filepath.Join(s.checkout, name), []byte(body), 0o600)
 	}
 	kit.GitRun(t, s.checkout, "add", ".")
@@ -76,6 +77,9 @@ func TestThreadChanges(t *testing.T) {
 	}
 	if byPath[".env"] != nil {
 		t.Fatal("a file that holds secrets left the machine")
+	}
+	if f := byPath[".env.example"]; f != nil {
+		t.Fatalf("a file nobody touched is in the changes: %+v", f)
 	}
 
 	// 2. The turn ends: the thread says how much it changes.

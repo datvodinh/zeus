@@ -151,6 +151,30 @@ func TestGitCredentialPrintsNothingWhenThereIsNoCredential(t *testing.T) {
 	}
 }
 
+func TestGitIsToldWhyARepositoryHasNoSignIn(t *testing.T) {
+	t.Parallel()
+	dir, err := os.MkdirTemp("", "cred") //nolint:usetesting // t.TempDir is too long a path for a unix socket on macOS
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(dir) })
+	for name, c := range map[string]struct{ says, out, stderr string }{
+		"none":  {`{}`, "", noSignIn},
+		"given": {`{"username":"x","password":"p"}`, "username=x\npassword=p\n", ""},
+	} {
+		at := filepath.Join(dir, name)
+		s, err := toolsock.Listen(t.Context(), at, func(context.Context, toolsock.Request) toolsock.Response { return toolsock.Response{Text: c.says} })
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(s.Close)
+		out, stderr, code := daemonCmd(t, "protocol=https\nhost=github.com\npath=other/repo.git\n\n", "git-credential", "-sock", at, "get")
+		if code != 0 || out != c.out || strings.TrimSpace(stderr) != c.stderr {
+			t.Errorf("%s: exit %d, printed %q and said %q", name, code, out, stderr)
+		}
+	}
+}
+
 // `daemon paired` answers the install script's --service: a sentence and exit 1 on a computer that has not paired,
 // and no key made there; exit 0 once machine.json and the certificate are in place.
 func TestPairedAnswersWithoutMakingAKey(t *testing.T) {

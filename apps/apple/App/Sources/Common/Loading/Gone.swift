@@ -11,7 +11,7 @@ extension FleetView {
         return machines.first { $0.id == id }
     }
 
-    var hostsOff: [String] { machines.filter { !$0.online && !$0.hostedProjects.isEmpty }.map(\.name) }
+    var hostsOff: [String] { machines.filter { $0.status != "revoked" && !$0.online && !$0.hostedProjects.isEmpty }.map(\.name) }
 }
 
 struct Gone: View {

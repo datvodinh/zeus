@@ -17,6 +17,7 @@ struct Now: Equatable {
     }
 
     private static let recent = 24
+    private static let long: Int64 = 60_000
     private static let kinds: [String: Work] = [
         "execute": .run, "read": .read, "edit": .write, "search": .search, "fetch": .search, "computer": .screen, "mcp": .tool
     ]
@@ -33,9 +34,10 @@ struct Now: Equatable {
         return doing(kinds[call.kind] ?? Work(words: words), words)
     }
 
-    static func chat(_ chat: ChatView, sends: Bool, listens: Bool) -> Self {
+    static func chat(_ chat: ChatView, sends: Bool, listens: Bool, ms: Int64) -> Self {
         guard chat.working || sends else { return Self(lingers: chat.items.last?.isYours == true ? 4 : 0.7) }
         var now = chat.working ? inHand(chat.items) : doing(.think)
+        if chat.working, ms >= long { now.words += ", \(Fmt.took(ms))" }
         if listens { (now.mood, now.item) = (.listen, "") }
         return now
     }

@@ -45,7 +45,7 @@ func TestOpenPullRequestRefusesBeforeAskingAnyone(t *testing.T) {
 		{"no head", `{"repo":"acme/app","title":"Add"}`, "push a branch first"},
 		{"HEAD as head", `{"repo":"acme/app","title":"Add","head":"HEAD"}`, "push a branch first"},
 		{"no repository among several", `{"title":"Add","head":"feature"}`, "name the repository"},
-		{"another repository", `{"repo":"other/repo","title":"Add","head":"feature"}`, "not one of this task's repositories"},
+		{"another repository", `{"repo":"other/repo","title":"Add","head":"feature"}`, "nothing in the app adds another"},
 		{"malformed arguments", `{"repo":`, "needs a title"},
 	}
 	for _, c := range cases {

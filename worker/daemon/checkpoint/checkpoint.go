@@ -110,9 +110,16 @@ func wipCommit(dir, thread string, sc fileScanner) (string, Meta, error) {
 	if _, err := git(dir, env, "add", "-A", "--", "."); err != nil {
 		return "", m, err
 	}
+	parent := head
+	if m.Base != head {
+		hist, err := git(dir, nil, "log", "-p", "--no-color", m.Base+".."+head)
+		if err != nil || sc.Text([]byte(hist)) || historyNamesSecret(dir, m.Base, head) {
+			parent, m.Flat = m.Base, true
+		}
+	}
 	// What is checked is what was just staged, read back from that index: a file written while this runs is either
 	// in the list and checked, or not in the commit.
-	list, err := git(dir, env, "ls-files", "-z", "--cached")
+	list, err := staged(dir, env, m.Base)
 	if err != nil {
 		return "", m, err
 	}
@@ -122,8 +129,7 @@ func wipCommit(dir, thread string, sc fileScanner) (string, Meta, error) {
 		}
 		if sc.File(filepath.Join(dir, rel), rel) {
 			m.Dropped = append(m.Dropped, rel)
-			// -f: the file may have been written again since it was staged, and only this commit's own index changes.
-			if _, err := git(dir, env, "rm", "-q", "-f", "--cached", "--ignore-unmatch", "--", rel); err != nil {
+			if err := putBack(dir, env, parent, rel); err != nil {
 				return "", m, err
 			}
 		}
@@ -132,19 +138,32 @@ func wipCommit(dir, thread string, sc fileScanner) (string, Meta, error) {
 	if err != nil {
 		return "", m, err
 	}
-	parent := head
-	if m.Base != head {
-		hist, err := git(dir, nil, "log", "-p", "--no-color", m.Base+".."+head)
-		if err != nil || sc.Text([]byte(hist)) || historyNamesSecret(dir, m.Base, head) {
-			parent, m.Flat = m.Base, true
-		}
-	}
 	wip, err := git(dir, env, "commit-tree", tree, "-p", parent, "-m", "checkpoint")
 	if err != nil {
 		return "", m, err
 	}
 	m.WIP, m.Same = wip, parent+" "+tree
 	return wip, m, nil
+}
+
+// staged lists the files in the index of env that differ from the base. What the base has as it is needs no check: the
+// repository holds it already. All of them are listed when the base cannot be read.
+func staged(dir string, env []string, base string) (string, error) {
+	if list, err := git(dir, env, "diff-index", "--cached", "--name-only", "--no-renames", "--diff-filter=d", "-z", base); err == nil {
+		return list, nil
+	}
+	return git(dir, env, "ls-files", "-z", "--cached")
+}
+
+// putBack has the index of env hold rel as the checkpoint's parent has it, and not at all when that has no such file:
+// left out or older than the parent, it would read as deleted, or undo what the agent committed.
+func putBack(dir string, env []string, parent, rel string) error {
+	if _, err := git(dir, env, "--literal-pathspecs", "reset", "-q", parent, "--", rel); err == nil {
+		return nil
+	}
+	// -f: the file may have been written again since it was staged, and only this commit's own index changes.
+	_, err := git(dir, env, "--literal-pathspecs", "rm", "-q", "-f", "--cached", "--ignore-unmatch", "--", rel)
+	return err
 }
 
 // OnBranch says that a worktree is on a branch. In the middle of a rebase it is on none, and has nowhere the commits that

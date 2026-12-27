@@ -91,6 +91,16 @@ function Head({ change, just }: { change: Change; just: boolean }) {
   );
 }
 
+function Loading() {
+  return (
+    <div className="card bones" role="status" aria-label="Loading the changes" data-testid="change-loading">
+      {["38%", "82%", "64%", "74%", "46%"].map((width) => (
+        <span key={width} className="bone" style={{ width }} />
+      ))}
+    </div>
+  );
+}
+
 const views = ["Unified", "Split"] as const;
 
 export function ChangePage({ place, path }: { place: Place; path?: string }) {
@@ -178,6 +188,7 @@ export function ChangePage({ place, path }: { place: Place; path?: string }) {
           {change.error}
         </p>
       )}
+      {!change.loaded && !change.error && <Loading />}
       {change.loaded && !files.length && (
         <p className="note">{change.work?.source === "none" ? "Nothing was saved" : "No changed files"}</p>
       )}

@@ -40,7 +40,7 @@ struct ProjectMain: View {
                 .accessibilityIdentifier("project-machines")
             }
             PickCell(
-                "Threads see", selection: Binding(get: { edits.sees(p) }, set: { edits.show(p, $0, model: model) }),
+                "Threads can read", selection: Binding(get: { edits.sees(p) }, set: { edits.show(p, $0, model: model) }),
                 options: [("project", "The whole project"), ("tree", "Their own work")], id: "project-visibility")
         }
         Rows {
