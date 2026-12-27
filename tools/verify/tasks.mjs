@@ -93,7 +93,8 @@ function note(root, names, cache, before, tasks) {
   const dir = notes(cache);
   mkdirSync(dir, { recursive: true });
   for (const f of readdirSync(dir))
-    if (Date.now() - statSync(join(dir, f)).mtimeMs > MONTH) rmSync(join(dir, f));
+    if (statSync(join(dir, f), { throwIfNoEntry: false })?.mtimeMs < Date.now() - MONTH)
+      rmSync(join(dir, f), { force: true });
   const after = keysOf(root, names, cache);
   for (const [task, key] of before)
     if (after.get(task) === key && ["passed", "before"].includes(tasks.get(task)))
