@@ -23,6 +23,7 @@
         fileprivate struct Columns: Equatable {
             let side, pane, wide: Bool
 
+            @MainActor
             init(_ nav: Nav) { (side, pane, wide) = (nav.sideShown, nav.paneShown, nav.paneWide) }
         }
 
