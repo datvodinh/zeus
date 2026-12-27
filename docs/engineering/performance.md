@@ -339,7 +339,9 @@ What a step had cost, the largest first:
   opened. Now it is what lies under the pointer, until a second after, and what was pressed last (`Pointed`).
 - **How small the feed could be.** The box under it asks that before it takes its own room, and the answer took a layout
   of every row. A layout around the feed answers without asking the rows (`.steady()`).
-- **The list of threads under an open thread** was laid out with it, though nobody sees it there. It keeps its width.
+- **The list of threads under an open thread** was laid out with it, though nobody sees it there. It keeps its width
+  (`KeepsWidth`). A layout that keeps something in its cache has to answer `explicitAlignment` itself: SwiftUI's own
+  answer places the content in a room of whatever size it was asked about, often 0, and with the same cache.
 - **The pointer.** Its picture was drawn anew and what lies under it was looked up at each step. A button that is held
   down draws no pointer it has drawn already (`PointerRest`), and nothing is found on the pages while an edge moves
   (`Edges`, `NotFound`).

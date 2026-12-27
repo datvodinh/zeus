@@ -52,5 +52,10 @@ struct KeepsWidth: ViewModifier {
             let spot = CGPoint(x: bounds.minX + side.x * bounds.width, y: bounds.midY)
             subviews.first?.place(at: spot, anchor: side, proposal: ProposedViewSize(width: stand.width, height: bounds.height))
         }
+
+        /// SwiftUI would find these by placing the page in a room of any size, and the width it keeps would be gone.
+        func explicitAlignment(of _: HorizontalAlignment, in _: CGRect, proposal _: ProposedViewSize, subviews _: Subviews, cache _: inout Stand) -> CGFloat? { nil }
+
+        func explicitAlignment(of _: VerticalAlignment, in _: CGRect, proposal _: ProposedViewSize, subviews _: Subviews, cache _: inout Stand) -> CGFloat? { nil }
     }
 }
