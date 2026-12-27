@@ -11,14 +11,6 @@ final class Edges {
 
     private(set) var moves = false
     @ObservationIgnored private var until = Date.distantPast
-    @ObservationIgnored private var sidebar = Date.distantPast
-
-    /// Whether the pages get wider or narrower at the sidebar. Otherwise that is at their other side, where they end at the
-    /// pane or at the window.
-    var atSidebar: Bool { sidebar > Date() }
-
-    /// The sidebar's edge moves: a step of it, or for as long as the sidebar takes to come or to go.
-    func sidebarMoves(for seconds: Double = 0.15) { sidebar = max(sidebar, Date().addingTimeInterval(seconds)) }
 
     func steps() {
         until = Date().addingTimeInterval(0.15)

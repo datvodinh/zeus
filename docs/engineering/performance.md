@@ -326,17 +326,17 @@ What a step had cost, the largest first:
 - **A wide chat was laid out for nothing.** No chat has anything outside its middle 776 points (`FeedStand.widest`), so
   while the page is wider it only moves, and is laid out once when the edge has rested for 150 ms (`Room` on a Mac,
   `KeepsWidth` on an iPad).
-- **A chat and the thread beside it were laid out at the same step**, 3 to 5 ms each, more than a picture of a fast
-  display has room for. On a display with more than 75 pictures a second they take turns, one at this step and the other
-  at the next (`PageTurns`). The edge goes along in each picture, the words in every second one.
+- **The lists of threads of other projects.** The pane kept those you had been in, hidden but in the window. SwiftUI places
+  what is hidden like all else, so each project you had opened made every step longer. They leave the window now, like the
+  chats (`MacOverview`).
 - **The line around a panel** has more than one color, which Core Graphics paints on the processor, as large as the
   whole panel and again at each new size. It is now what shows of one fill under another (`PanelBack`).
 - **The window's toolbar.** The bar over the pane is one item of it, and AppKit lays out all of the toolbar for an item of
   another width. The item keeps the width it had until the edge rests, and only the bar in it goes along
   (`PaneRoom.stood`).
 - **Words that can be selected.** SwiftUI lays an AppKit view over each text for that, which lays out the words a second
-  time. It was so for every row the pointer had ever been on. Now it is the row under the pointer, until a second after,
-  and the one that was pressed last (`Pointed`).
+  time. It was so for every row the pointer had ever been on, and always for the note over a thread and for a step you had
+  opened. Now it is what lies under the pointer, until a second after, and what was pressed last (`Pointed`).
 - **How small the feed could be.** The box under it asks that before it takes its own room, and the answer took a layout
   of every row. A layout around the feed answers without asking the rows (`.steady()`).
 - **The list of threads under an open thread** was laid out with it, though nobody sees it there. It keeps its width.
@@ -349,6 +349,10 @@ What a step had cost, the largest first:
   written once, 0.3 s after the last step (`MacColumnPin`).
 - **That a chat holds on to its end** while its width changes was a state of the page, so each step went through the
   page once more. It is none now (`FeedStand.holds`).
+
+What did not help: letting a chat and the thread beside it take turns, one at this step and the other at the next. The
+display showed 74 new pictures a second in place of 63, but each of the two pages had a new one in only 37 of them, and
+the messages are what you look at.
 
 The web app had two causes of its own. Each step rendered the window again and with it both pages, and the two widths were
 handed down to every element, so all of them were styled anew. A step writes only the two widths now, and only the columns

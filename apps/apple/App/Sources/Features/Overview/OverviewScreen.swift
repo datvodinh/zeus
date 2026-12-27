@@ -8,11 +8,14 @@ struct OverviewScreen: View {
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
     let project: String
+    #if os(macOS)
+        @Environment(\.overviews) private var overviews
+    #endif
 
     var body: some View {
         @Bindable var nav = nav
         if let p = model.project(project) {
-            Stays(key: project) { OverviewLists(project: $0) }
+            lists
                 .screen()
                 .modifier(OverviewBar(project: p, tab: $nav.overviewTab))
                 .region("overview")
@@ -22,25 +25,33 @@ struct OverviewScreen: View {
             Gone(what: .project)
         }
     }
+
+    /// The pane of a Mac keeps the lists of the projects you were in, like the chats.
+    @ViewBuilder private var lists: some View {
+        #if os(macOS)
+            if let overviews {
+                KeptPlace(pages: overviews) { MacOverview(id: project, around: $0) }
+            } else {
+                OverviewLists(project: project)
+            }
+        #else
+            OverviewLists(project: project)
+        #endif
+    }
 }
 
-/// Out of sight it keeps the list you left it with.
-private struct OverviewLists: View {
-    @Environment(\.covered) private var covered
+struct OverviewLists: View {
     @Environment(Nav.self) private var nav
     let project: String
-    @State private var left: OverviewTab?
 
     var body: some View {
-        let shown = covered ? left ?? nav.overviewTab : nav.overviewTab
-        Turning(key: shown, keys: OverviewTab.allCases) { tab in
+        Turning(key: nav.overview(of: project), keys: OverviewTab.allCases) { tab in
             switch tab {
             case .threads: ThreadsList(project: project)
             case .files: FolderList(project: project, folder: "")
             case .schedules: ScheduleList(project: project)
             }
         }
-        .onChange(of: shown, initial: true) { _, now in left = now }
     }
 }
 

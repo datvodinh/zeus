@@ -106,24 +106,24 @@ and a screen is built from the parts below.
       environment itself or in what the root reads. It is written down when you let go.
     - How much room there is for the pane is decided as the two are laid out (`Beside`, on an iPad in `PadColumns`). A
       width that is measured first and set after that lays both out twice.
-    - A page with nothing beside its column only moves, and is laid out when the edge has come to rest: `Room` on the
-      Mac, `KeepsWidth` on an iPad and for the page under another one in the pane. A chat and a thread that both have to
-      be laid out take turns on a fast display (`PageTurns`). That goes by how fast the steps come, so it is the same
-      while a column comes or goes and while the window changes its size.
+    - A page with nothing beside its column only moves, and is laid out when the edge has come to rest (`PageMoves`):
+      `Room` on the Mac, `KeepsWidth` on an iPad and for the page under another one in the pane. Any other page is laid out
+      at each step. It is the same while a column comes or goes and while the window changes its size.
+    - A page that nobody sees is not in the window, or keeps its width. One that is only hidden is laid out with the others.
     - The bar over the pane keeps its width in the Mac's toolbar meanwhile, and only what is in it goes along: AppKit lays
       out all of the toolbar for an item of another width.
     - Nothing is looked up under the pointer meanwhile (`Edges`, `NotFound`, `Quieted`).
     - What a column stands on is plain fills one over the other (`PanelBack`). A line with more than one color is painted
       by the processor, at each step as large as the column.
-  - On the Mac a chat, and a thread in the pane, is the root of an `NSHostingView` of its own (`KeptPlace`), and the
-    last nine of each are kept (`KeptPages`, `LastPages`). One that is not open is out of the window, where SwiftUI does
-    no work for it. Nothing is handed down to it there, so what the window sets for its pages is said again in `Around`:
-    a new value of the environment that a chat or a thread reads belongs there too. Its bar stands outside it
-    (`ChatAround`, `ThreadScreen`), because a toolbar works only from the window's own root. `onDisappear` and `onAppear`
-    run as it leaves and comes back, and its tasks end and start anew. What stands around it is one view for all chats,
-    and one for the threads of all projects (`PanePages`): made anew it costs as much as the page itself, most of it for
-    the bar. So going to another project or thread may not start what only a change within one should, like an animation
-    or a face that changes its hat.
+  - On the Mac a chat, and in the pane a thread and a project's lists, is the root of an `NSHostingView` of its own
+    (`KeptPlace`), and the last nine of each are kept (`KeptPages`, `LastPages`). One that is not open is out of the window,
+    where SwiftUI does no work for it. Nothing is handed down to it there, so what the window sets for its pages is said
+    again in `Around` and `InPane`: a new value of the environment that such a page reads belongs there too. Its bar stands
+    outside it (`ChatAround`, `ThreadScreen`, `OverviewScreen`), because a toolbar works only from the window's own root.
+    `onDisappear` and `onAppear` run as it leaves and comes back, and its tasks end and start anew. What stands around it is
+    one view for all chats, one for the threads and one for the lists of all projects (`PanePages`): made anew it costs as
+    much as the page itself, most of it for the bar. So going to another project or thread may not start what only a change
+    within one should, like an animation or a face that changes its hat.
   - A view of the window that reads what changes with the open project is drawn again on every switch, with all it
     holds. So `DeskRoot`, its columns and what a row draws (`ThreadRow`) read none of it, and each part that does is a
     small view of its own.
@@ -183,6 +183,9 @@ and a screen is built from the parts below.
   `.lightRow`: SwiftUI's own has the window go through its toolbar, its menus and the menu bar's item each time one comes
   into view (`Light`). What changes about a feed as a whole (`Quiet`, `Looks`) is an object that only its readers watch
   and no value of the environment: one that changes is looked through by every view under it, 10 ms for a page.
+- **Words can be selected only where the pointer is**, since each text that can be is one more view of AppKit's. A message
+  tells its texts (`Tools`), and so does anything else that stands in a feed (`PointedWords`). A text that listens is a
+  `Selects`: it is made anew as that changes, so no more than one text goes into it.
 - The box (`Box/`) is one view for a chat, a thread, a file and an artifact. It rides the keyboard with the keyboard's
   own spring. On a phone `BarLayout` puts its parts in one row at rest and in two while you write.
 - **System callbacks**: a closure made in a `@MainActor` type is on the main actor, and Swift ends the app when the

@@ -1,3 +1,4 @@
+import AppRules
 import SwiftUI
 
 /// What is at least `least` wide only moves when its room gets wider or narrower, and keeps to one side or to the middle.
@@ -46,7 +47,8 @@ struct KeepsWidth: ViewModifier {
         }
 
         func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache stand: inout Stand) {
-            if stand.settled != settled || min(stand.width, bounds.width) < least { stand = Stand(width: bounds.width, settled: settled) }
+            let moves = PageMoves.only(page: Double(stand.width), room: Double(bounds.width), widest: Double(least))
+            if !moves || stand.settled != settled { stand = Stand(width: bounds.width, settled: settled) }
             let spot = CGPoint(x: bounds.minX + side.x * bounds.width, y: bounds.midY)
             subviews.first?.place(at: spot, anchor: side, proposal: ProposedViewSize(width: stand.width, height: bounds.height))
         }

@@ -24,11 +24,11 @@ private struct PanePages: View {
     private struct Layer: Identifiable {
         let depth: Int
         let route: Route
-        /// The overview is one page for all projects. It keeps the lists of each (`Stays`). So is a Mac's thread, which
-        /// keeps those you were in (`KeptPages`).
+        /// The overviews of all projects are one page on a Mac, and so are its threads. It keeps those you were in
+        /// (`KeptPages`).
         var id: String {
             switch route {
-            case .overview: "\(depth)"
+            case .overview where Kit.pointer: "\(depth)"
             case .thread where Kit.pointer: "\(depth) thread"
             default: "\(depth) \(route)"
             }

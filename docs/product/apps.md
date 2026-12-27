@@ -135,9 +135,9 @@ the same columns at a finger's sizes, and the web draws the same window in the b
 
 What only the Mac has is in `App/Sources/App/Mac`:
 
-- **The chats and threads you were in** (`Kept/`): the last nine of each stay in memory as you left them (`LastPages`),
-  each in a view of its own that leaves the window with everything it drew. So going back to one builds nothing, and it is
-  there in the next picture, at its end, with what came meanwhile.
+- **The chats and threads you were in** (`Kept/`), and the lists of each project: the last nine of each stay in memory as
+  you left them (`LastPages`), each in a view of its own that leaves the window with everything it drew. So going back to
+  one builds nothing, and it is there in the next picture, a chat or a thread at its end, with what came meanwhile.
 - **Windows of their own** (`MacScenes.swift`): a file, an artifact, a change and a live screen (`MacPage`); picture
   in picture (`MacPip`), a small window over every app that settles in the nearest corner of the display after a drag
   and opens the screen's window with a double click; About; and Settings, the system's window with a tab for each

@@ -144,6 +144,7 @@ struct TableBlock: View {
         let side = n < align.count ? align[n] : .leading
         return AtMost(280) {
             InlineText(text: words, scale: 0.88)
+                .selectable()
                 .monospacedDigit()
                 .multilineTextAlignment(side == .center ? .center : side == .trailing ? .trailing : .leading)
                 .reads(weight, scale: 0.88, line: 1.4)

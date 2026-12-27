@@ -290,6 +290,9 @@ extension Nav {
         }
     }
 
+    /// The list a project has open in its overview. On a Mac the overviews of the projects you were in are still there.
+    func overview(of project: String) -> OverviewTab { !desk || home == project ? overviewTab : kept[project]?.tab ?? .threads }
+
     func chat(of projects: [Project]) -> String? { Desk.chat(tab: tab, last: lastProject, projects: projects.map(\.id)) }
 
     /// The project marked in the sidebar.

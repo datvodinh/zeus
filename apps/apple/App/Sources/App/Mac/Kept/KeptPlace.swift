@@ -69,7 +69,7 @@
         let pages: KeptPages<Page>
         let from: CGFloat
 
-        func makeNSView(context: Context) -> Room { Room(PageTurns(widest: Double(Page.widest), second: !Page.covers)) }
+        func makeNSView(context: Context) -> Room { Room(widest: Page.widest) }
 
         func updateNSView(_ room: Room, context: Context) {
             if covered { pages.clears(room, unless: page.id) } else { pages.shows(page, in: room, from: from) }
@@ -96,18 +96,32 @@
         let id: String
         var around: Around
 
-        var body: some View {
-            ThreadPage(id: id)
+        var body: some View { ThreadPage(id: id).modifier(InPane()).modifier(around) }
+    }
+
+    /// The lists of a project in the pane.
+    struct MacOverview: KeptPage {
+        static let covers = false
+        static let widest = CGFloat.infinity
+        let id: String
+        var around: Around
+
+        var body: some View { OverviewLists(project: id).modifier(InPane()).modifier(around) }
+    }
+
+    private struct InPane: ViewModifier {
+        func body(content: Content) -> some View {
+            content
                 .scrollEdgeEffectHidden(true, for: .all)
                 .environment(\.barPlace, .pane)
                 .environment(\.ground, .pane)
                 .environment(\.slim, true)
-                .modifier(around)
         }
     }
 
     extension EnvironmentValues {
-        /// The threads that stay as they were beside the chats.
+        /// What stays in the pane as it was, beside the chats.
         @Entry var threads: KeptPages<MacThread>?
+        @Entry var overviews: KeptPages<MacOverview>?
     }
 #endif

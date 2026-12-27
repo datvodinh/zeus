@@ -118,6 +118,7 @@
         @State private var room = PaneRoom()
         @State private var leaves = false
         @State private var threads = KeptPages<MacThread>()
+        @State private var overviews = KeptPages<MacOverview>()
         let width: CGFloat
         let side: Side
 
@@ -128,6 +129,7 @@
                     PaneColumn()
                         .environment(\.paneRoom, room)
                         .environment(\.threads, threads)
+                        .environment(\.overviews, overviews)
                         .modifier(NotFound())
                         .overlay(alignment: .leading) {
                             ColumnEdge(side: .leading, width: { Double(room.width) }, dragged: $room.dragged, fits: fits, keeps: keep)

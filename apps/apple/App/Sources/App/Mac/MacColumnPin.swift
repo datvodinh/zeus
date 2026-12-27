@@ -13,7 +13,6 @@
         func updateNSView(_ view: Probe, context: Context) {
             let was = view.wanted
             view.wanted = self
-            if on != was.on { Edges.shared.sidebarMoves(for: 0.6) }
             if on, !was.on { view.later(after: 0.4) } else if was.range != range { view.later() }
         }
 
@@ -83,7 +82,6 @@
                 if byHand {
                     drags = true
                     Edges.shared.steps()
-                    Edges.shared.sidebarMoves()
                 }
                 later(after: drags ? 0.3 : 0)
             }

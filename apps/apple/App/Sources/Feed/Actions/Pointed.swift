@@ -1,3 +1,4 @@
+import DesignSystem
 import SwiftUI
 
 @MainActor
@@ -94,14 +95,35 @@ final class Pointed {
     }
 }
 
+/// A text that can be selected. It is made anew when that changes, so this stands around nothing that has more than words.
 struct Selects: ViewModifier {
-    @Environment(\.selects) private var on
+    @Environment(\.selects) private var said
 
     func body(content: Content) -> some View {
-        if on { content.textSelection(.enabled) } else { content }
+        if said ?? true { content.textSelection(.enabled) } else { content }
+    }
+}
+
+/// What stands in a feed without tools of its own (`Tools`) finds out itself whether the pointer is on it.
+struct PointedWords: ViewModifier {
+    @Environment(\.selects) private var said
+    @Environment(\.feedStand) private var stand
+
+    func body(content: Content) -> some View {
+        if Kit.pointer, said == nil, let stand { content.modifier(Finds(stand: stand)) } else { content }
+    }
+
+    private struct Finds: ViewModifier {
+        let stand: FeedStand
+        @State private var own = Pointed()
+
+        func body(content: Content) -> some View {
+            content.environment(\.selects, own.met).onHover { own.row($0, in: stand) }
+        }
     }
 }
 
 extension EnvironmentValues {
-    @Entry var selects = true
+    /// Whether words can be selected here now. In a feed on a Mac that goes by the pointer. Elsewhere they always can.
+    @Entry var selects: Bool?
 }

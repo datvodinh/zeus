@@ -18,6 +18,7 @@ struct MarkdownText: View {
         Group {
             if blocks.count == 1, case .para(let words) = blocks[0] {
                 InlineText(text: words)
+                    .selectable()
                     .fixedSize(horizontal: false, vertical: true)
                     .reads()
                     .frame(maxWidth: hugs ? nil : .infinity, alignment: .leading)
@@ -25,8 +26,17 @@ struct MarkdownText: View {
                 BlockStack(blocks: blocks, pictures: pictures)
             }
         }
+        .modifier(PointedWords())
+    }
+}
+
+extension View {
+    /// The words of a message. On an iPhone and an iPad you copy them from its menu.
+    @ViewBuilder func selectable() -> some View {
         #if os(macOS)
-            .modifier(Selects())
+            modifier(Selects())
+        #else
+            self
         #endif
     }
 }
@@ -80,6 +90,7 @@ struct BlockView: View {
 
     private func words(_ text: String, scale: CGFloat = 1) -> some View {
         InlineText(text: text, scale: scale)
+            .selectable()
             .fixedSize(horizontal: false, vertical: true)
             .frame(alignment: .leading)
     }

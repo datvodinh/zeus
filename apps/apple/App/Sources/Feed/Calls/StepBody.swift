@@ -22,6 +22,7 @@ struct StepBody: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .modifier(PointedWords())
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("call-page")
     }
@@ -38,7 +39,7 @@ private struct StepWords: ViewModifier {
             .font(.system(size: size, weight: Kit.reading))
             .lineSpacing(Kit.pick(3, pad: 3, mac: 3.5))
             .fixedSize(horizontal: false, vertical: true)
-            .textSelection(.enabled)
+            .modifier(Selects())
     }
 }
 
@@ -178,7 +179,7 @@ private struct Printed: View {
             .padding(.vertical, leading / 2)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .textSelection(.enabled)
+            .modifier(Selects())
     }
 
     private func chunks(_ lines: [String]) -> [(offset: Int, text: String)] {

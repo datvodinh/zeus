@@ -117,11 +117,11 @@
     /// Where the page stands. While another leaves over it, only the one that stays takes the pointer.
     final class Room: NSView {
         private(set) weak var front: NSView?
-        private var turns: PageTurns
+        private let widest: CGFloat
         private var resting: Task<Void, Never>?
 
-        init(_ turns: PageTurns) {
-            self.turns = turns
+        init(widest: CGFloat) {
+            self.widest = widest
             super.init(frame: .zero)
         }
 
@@ -137,19 +137,14 @@
         override func accessibilityChildren() -> [Any]? { front.map { NSAccessibility.unignoredChildren(from: [$0]) } }
 
         override func setFrameSize(_ size: NSSize) {
-            if size.width != frame.width { turns.steps(now: CACurrentMediaTime(), fast: isFast) }
             super.setFrameSize(size)
             for view in subviews { view.frame = place(of: view) }
         }
 
-        /// More pictures a second than two pages can be laid out for. The eye does not tell that the words have half as many.
-        private var isFast: Bool { !ProcessInfo.processInfo.isLowPowerModeEnabled && (window?.screen?.maximumFramesPerSecond ?? 60) > 75 }
-
-        /// A page that keeps its width for this step is laid out when the last one is over.
+        /// A page that only moves while the room gets wider or narrower is laid out once, when that is over.
         private func place(of page: NSView) -> NSRect {
             let wide = page.frame.width
-            let stand = turns.stand(page: Double(wide), room: Double(bounds.width))
-            guard stand != .laidOut else { return bounds }
+            guard PageMoves.only(page: Double(wide), room: Double(bounds.width), widest: Double(widest)) else { return bounds }
             clipsToBounds = true
             resting?.cancel()
             resting = Task { [weak self] in
@@ -157,9 +152,7 @@
                 if !Task.isCancelled { self?.rests() }
             }
             let scale = window?.backingScaleFactor ?? 2
-            let left = bounds.width - wide
-            let x = stand == .moves ? (left / 2 * scale).rounded() / scale : turns.second || Edges.shared.atSidebar ? left : 0
-            return NSRect(x: x, y: 0, width: wide, height: bounds.height)
+            return NSRect(x: ((bounds.width - wide) / 2 * scale).rounded() / scale, y: 0, width: wide, height: bounds.height)
         }
 
         private func rests() {
