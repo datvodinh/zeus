@@ -285,6 +285,12 @@ In Swift the rows move only while the page stands at its very end. Up to 80 poin
 itself to its end instead. So does a question that comes or is answered: its card takes the place of the box under the
 feed, and the page makes room in the same movement (`pages(with:)`).
 
+A feed that gets wider or narrower keeps to its end, and nothing in it moves by itself until its width has been the same
+for 0.7 s (`FeedWidth`, `FeedStand.holds`). For another width a lazy stack guesses the heights of all its rows anew and
+puts them right a moment later. To the rows that looks like others that came or left, and they would lie over each other
+on their way. The page counts its width in whole points and misses a first step of less than one, so the rows say how wide
+the feed is as well.
+
 On an iPhone and an iPad the system takes a feed along with the keyboard, in step with the box, as long as nothing else
 about the feed changes in that step. So a feed is at least as high as the page over the box, and keeps that height while
 the keyboard is up (`FeedLaying.least`, `FeedFloor`): a chat of two lines goes along like one of many screens, also one
