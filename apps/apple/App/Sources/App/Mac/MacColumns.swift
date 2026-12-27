@@ -5,42 +5,61 @@
 
     struct MacColumns: View {
         @Environment(Nav.self) private var nav
-        let chat: String?
         let width: CGFloat
-        @State private var side = CGFloat(DeskColumns.mac.sidebar)
+        @State private var side = SideEdge()
+        @State private var kept = AllKept()
         @State private var arrived = true
 
         var body: some View {
             NavigationSplitView(columnVisibility: Binding(get: { nav.sideShown ? .all : .detailOnly }, set: { nav.showSide($0 != .detailOnly) })) {
-                DeskSidebar(project: nav.archived ? nil : chat)
+                DeskSidebar()
                     .steady()
                     .onGeometryChange(for: CGFloat.self) {
                         $0.size.width
                     } action: {
-                        side = $0
+                        side.width = $0
                     }
                     .modifier(SideWidth(on: nav.sideShown))
+                    .modifier(BarRoom())
             } detail: {
-                NavigationStack {
-                    PageAndPane(most: DeskColumns.mac.paneMax(width: Double(width), sidebar: nav.sideShown ? Double(side) : 0))
-                }
-                .steady()
+                NavigationStack { PageAndPane(width: width, side: side).modifier(BarRoom()) }.steady()
             }
             .navigationSplitViewStyle(.balanced)
+            .windowToolbarFullScreenVisibility(.onHover)
+            .background { MacLights(edge: side).frame(width: 0, height: 0) }
             .overlay(alignment: .leading) {
-                if #available(macOS 27, *) { Seam(at: side).opacity(nav.sideShown && arrived ? 1 : 0) }
+                if #available(macOS 27, *) { Seam(side: side).opacity(nav.sideShown && arrived ? 1 : 0) }
             }
+            .overlay(alignment: .top) { DeskTools(edge: side) }
             .task(id: nav.sideShown) {
                 if nav.sideShown, !arrived { try? await Task.sleep(for: .milliseconds(400)) }
                 if !Task.isCancelled { withAnimation(.fade) { arrived = nav.sideShown } }
             }
+            .environment(\.kept, kept)
+        }
+    }
+
+    /// In full screen macOS lays the toolbar over the page as a window of its own, which would keep every press on the bars.
+    /// So it comes only for a pointer at the top edge, and the room it leaves is kept here.
+    private struct BarRoom: ViewModifier {
+        @State private var missing: CGFloat = 0
+
+        func body(content: Content) -> some View {
+            content
+                .safeAreaPadding(.top, missing)
+                .onGeometryChange(for: CGFloat.self) {
+                    max(0, DeskTools.high - $0.safeAreaInsets.top)
+                } action: {
+                    missing = $0
+                }
         }
     }
 
     private struct Seam: View {
-        let at: CGFloat
+        let side: SideEdge
 
         var body: some View {
+            let at = side.width
             ZStack(alignment: .leading) {
                 Theme.bg.frame(width: 2).padding(.leading, at - 1)
                 SideBack().frame(width: at - SideBack.edge).padding([.leading, .vertical], SideBack.edge)
@@ -55,16 +74,48 @@
 
     private struct PageAndPane: View {
         @Environment(Nav.self) private var nav
-        let most: Double
+        let width: CGFloat
+        let side: SideEdge
 
         var body: some View {
-            HStack(spacing: 0) {
-                DeskMain().steady().environment(\.barHost, .column)
-                MacPane(most: most)
+            Beside(sidebar: nav.sideShown) {
+                DeskMain().steady().environment(\.barHost, .column).modifier(NotFound())
+                MacPane(width: width, side: side)
             }
             .animation(.travel, value: nav.paneShown)
             .animation(.travel, value: nav.paneWide)
             .steady()
+            .environment(\.sideEdge, side)
+            .toolbar { DeskBarCenter() }
+            .onGeometryChange(for: CGFloat.self) {
+                $0.size.width
+            } action: {
+                side.room = $0
+            }
+        }
+    }
+
+    /// The page and the pane, which takes what it wants of the room that both have. That room is known only as they are laid
+    /// out. Asked for before, both were laid out twice for each step of the sidebar's edge.
+    private struct Beside: Layout {
+        struct Wish: LayoutValueKey, Equatable {
+            static let defaultValue = Self(pane: 0, shown: false)
+
+            let pane: Double
+            let shown: Bool
+        }
+
+        let sidebar: Bool
+
+        func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize { proposal.replacingUnspecifiedDimensions() }
+
+        func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+            guard let page = subviews.first, let pane = subviews.last else { return }
+            let (cols, wish) = (DeskColumns.mac, pane[Wish.self])
+            let wide = CGFloat(cols.pane(dragged: wish.pane, most: cols.paneMax(room: Double(bounds.width), sidebar: sidebar)))
+            let edge = bounds.maxX - (wish.shown ? wide : 0)
+            page.place(at: bounds.origin, proposal: ProposedViewSize(width: edge - bounds.minX, height: bounds.height))
+            pane.place(at: CGPoint(x: edge, y: bounds.minY), proposal: ProposedViewSize(width: wide, height: bounds.height))
         }
     }
 
@@ -86,51 +137,45 @@
         @Environment(Nav.self) private var nav
         @AppStorage("paneWidth") private var base = DeskColumns.mac.pane
         @AppStorage("paneWideWidth") private var wide = DeskColumns.mac.paneWide
-        @State private var began: Double?
+        @State private var room = PaneRoom()
         @State private var leaves = false
-        let most: Double
+        let width: CGFloat
+        let side: SideEdge
 
         var body: some View {
             let shown = nav.paneShown
-            let width = CGFloat(DeskColumns.mac.pane(dragged: nav.paneWide ? wide : base, most: most))
             ZStack {
                 if shown || leaves {
                     PaneColumn()
-                        .environment(\.paneRoom, width - 20)
-                        .overlay(alignment: .leading) { edge(Double(width)) }
+                        .environment(\.paneRoom, room)
+                        .modifier(NotFound())
+                        .overlay(alignment: .leading) {
+                            ColumnEdge(side: .leading, width: { Double(room.width) }, dragged: $room.dragged, fits: fits, keeps: keep)
+                        }
                         .transition(.move(edge: .trailing))
                 }
             }
-            .frame(width: width)
-            .frame(width: shown ? width : 0, alignment: .leading)
+            .steady()
+            .onGeometryChange(for: CGFloat.self) {
+                $0.size.width
+            } action: {
+                room.width = $0
+            }
             .accessibilityHidden(true, isEnabled: !shown)
             .task(id: shown) {
                 if !shown { try? await Task.sleep(for: .milliseconds(500)) }
                 if !Task.isCancelled { leaves = shown }
             }
+            .layoutValue(key: Beside.Wish.self, value: Beside.Wish(pane: room.dragged ?? (nav.paneWide ? wide : base), shown: shown))
         }
 
-        private func edge(_ width: Double) -> some View {
-            Color.clear
-                .frame(width: 8)
-                .contentShape(Rectangle())
-                .pointerStyle(.columnResize)
-                .gesture(
-                    DragGesture(minimumDistance: 1, coordinateSpace: .global)
-                        .onChanged { drag in
-                            let from = began ?? width
-                            began = from
-                            keep(DeskColumns.mac.pane(dragged: from - Double(drag.translation.width), most: most))
-                        }
-                        .onEnded { _ in began = nil }
-                )
-                .onTapGesture(count: 2) { keep(nav.paneWide ? DeskColumns.mac.paneWide : DeskColumns.mac.pane) }
-                .offset(x: -4)
-                .accessibilityHidden(true)
+        private func fits(_ pane: Double) -> Double {
+            let room = Double(width) - (nav.sideShown ? Double(side.width) : 0)
+            return DeskColumns.mac.pane(dragged: pane, most: DeskColumns.mac.paneMax(room: room, sidebar: nav.sideShown))
         }
 
-        private func keep(_ width: Double) {
-            if nav.paneWide { wide = width } else { base = width }
+        private func keep(_ width: Double?) {
+            if nav.paneWide { wide = width ?? DeskColumns.mac.paneWide } else { base = width ?? DeskColumns.mac.pane }
         }
     }
 #endif

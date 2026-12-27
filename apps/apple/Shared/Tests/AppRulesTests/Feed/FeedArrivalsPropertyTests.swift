@@ -228,4 +228,33 @@ struct FeedArrivalsPropertyTests {
             }
         }
     }
+
+    /// A chat you leave on a Mac stays as it was, and hears of what came meanwhile only as you come back to it.
+    @Test func whatComesWhileTheFeedIsAwayStandsAtItsPlace() throws {
+        let place = FeedRide.Place(below: Self.under, high: 40)
+        for seed in 1...UInt64(200) {
+            var rng = SplitMix(seed)
+            var rule = FeedArrivals(gap: Self.gap)
+            var rows = (0...rng.next(6)).map { "row \($0)" }
+            rule.open(rows)
+            for i in 0..<rng.next(3) {
+                rows.append("before \(i)")
+                rule.draws(rows)
+                if rng.next(3) > 0 { _ = rule.moves("before \(i)", nil, place, page: 800, at: 1) }
+            }
+            if rng.next(2) == 0 { _ = rule.go(page: 800, at: 1) }
+            rule.closes()
+            for i in 0...rng.next(3) {
+                rows.append("away \(i)")
+                rule.draws(rows)
+                try #require(!rows.contains(where: rule.isNew), "seed \(seed): nothing comes in while nobody sees it")
+            }
+            try #require(rule.joined(at: 1.05).isEmpty, "seed \(seed): no row is on its way any more")
+            rule.open(rows)
+            try #require(!rows.contains(where: rule.isNew), "seed \(seed): what came meanwhile is there as it opens")
+            rows.append("after")
+            rule.draws(rows)
+            try #require(rule.isNew("after") && rule.moves("after", nil, place, page: 800, at: 2) == .waits(all: true), "seed \(seed)")
+        }
+    }
 }

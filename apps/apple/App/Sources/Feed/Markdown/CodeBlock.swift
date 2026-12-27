@@ -9,7 +9,6 @@ private struct BlockGround: ViewModifier {
         content
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(onCard ? Theme.well : ground.fill, in: Theme.rounded(Kit.now.radius.inner))
-            .clipShape(Theme.rounded(Kit.now.radius.inner))
     }
 }
 
@@ -83,7 +82,7 @@ struct CopyWord: View {
                 .frame(maxHeight: .infinity)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.press)
+        .buttonStyle(.lightPress)
         .modifier(CopiedFades(copied: $copied))
         .accessibilityIdentifier("copy")
     }
@@ -145,6 +144,7 @@ struct TableBlock: View {
         let side = n < align.count ? align[n] : .leading
         return AtMost(280) {
             InlineText(text: words, scale: 0.88)
+                .selectable()
                 .monospacedDigit()
                 .multilineTextAlignment(side == .center ? .center : side == .trailing ? .trailing : .leading)
                 .reads(weight, scale: 0.88, line: 1.4)

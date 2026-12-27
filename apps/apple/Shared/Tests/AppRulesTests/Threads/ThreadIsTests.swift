@@ -25,6 +25,8 @@ struct ThreadIsTests {
         (Facts(state: "needs_you", reason: "Needs approval", latest: "Ask you"), "Waits for you"),
         (Facts(state: "paused", reason: "Paused by you", latest: "Reading"), "Paused by you"),
         (Facts(state: "done", latest: "All 212 match", schedule: "Every day"), "Every day"),
+        (Facts(state: "done", latest: "**All 212** match, see [the notes](thread:t1)\n\n- one"), "All 212 match, see the notes one"),
+        (Facts(state: "working", latest: "Ran `make`", planStep: "```", active: true), "Ran make"),
         (Facts(state: "review_ready"), "Ready for review"),
         (Facts(state: "queued", reason: "Waits for linux-02"), "Waits for linux-02"),
         (Facts(state: "working", latest: "Ran the tests", planStep: "Check the credit notes", active: true), "Check the credit notes"),

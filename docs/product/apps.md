@@ -109,18 +109,18 @@ the same columns at a finger's sizes, and the web draws the same window in the b
 
 | Part | Swift, `App/Sources/App/Desk` | Web, `apps/pwa/app/src/app/mac` |
 | --- | --- | --- |
-| The columns and their widths | `DeskRoot.swift`, with the widths in `DeskColumns` (`AppRules`). The Mac: the system's split view and toolbar with the app's own pane beside the page (`App/Mac/MacColumns.swift`), since macOS 27 ends an app that has an inspector there; `MacColumnPin` puts the sidebar's edge where you left it, which the system does not do on macOS 27. The iPad: three columns with their bars in them, laid out by the app (`PadColumns.swift`, `DeskBar`), since iPadOS puts the bars of a split view and an inspector into one | `MacShell.tsx`, `side.ts`, `pane.ts`, `PaneEdge.tsx` |
+| The columns and their widths | `DeskRoot.swift`, with the widths in `DeskColumns` (`AppRules`). The Mac: the system's split view with the app's own pane beside the page (`App/Mac/MacColumns.swift`), their bars drawn in them (`DeskBar`) and the buttons of the window over them (`DeskTools`), since macOS 27 ends an app that has an inspector there; `MacColumnPin` puts the sidebar's edge where you left it, which the system does not do on macOS 27. The iPad: three columns with their bars in them, laid out by the app (`PadColumns.swift`, `DeskBar`), since iPadOS puts the bars of a split view and an inspector into one. Every edge you drag is a `ColumnEdge.swift`, but for the Mac's sidebar | `MacShell.tsx`, `side.ts`, `pane.ts`, `PaneEdge.tsx` |
 | The sidebar | `DeskSidebar.swift` | `MacSidebar.tsx` |
 | The main column | `DeskMain.swift` | `routes.tsx` |
 | The pane | `PaneColumn.swift` | `routes.tsx`, `paneMove.ts` |
-| Search | `DeskPalette.swift` | `Palette.tsx` |
+| Search, a button in the sidebar's bar, on the web its first row | `DeskPalette.swift`, `SearchButton` | `Palette.tsx` |
 | Keys | `App/Commands`, `DeskSidebarKeys.swift`, `Feed/Keyboard` | `keys.ts`, `lib/window/arrowKeys.ts` |
 
 - **The main column is a place**: the open project's chat, the Inbox, the Agenda, Machines, or the archived projects.
 - **The pane is that place's second page.** Beside a chat it is the project's [Overview](#threads-files-and-schedules)
   and whatever opens from it or from the chat: a thread, a file, a change. Beside the Agenda it is a schedule or a
   run, beside Machines a machine, an agent or a connection. The Inbox has none, since its item stands in the main
-  column. A button at the end of the toolbar shows and hides it ("Show Threads" in a chat, else "Show Details").
+  column. A button at the end of the bar shows and hides it ("Show Threads" in a chat, else "Show Details").
 - **Every place keeps its own pane**: whether it is open, and the pages in it. A thread, a file or a change opened
   from anywhere lands on its project's chat with that page in the pane.
 - **A narrow window with the pane open** (under 1,000 px, on an iPad under 1,100 pt) has no room for three columns:
@@ -135,6 +135,9 @@ the same columns at a finger's sizes, and the web draws the same window in the b
 
 What only the Mac has is in `App/Sources/App/Mac`:
 
+- **The chats and threads you were in** (`Kept/`), and the lists of each project: the last nine of each stay in memory as
+  you left them (`LastPages`), each in a view of its own that leaves the window with everything it drew. So going back to
+  one builds nothing, and it is there in the next picture, a chat or a thread at its end, with what came meanwhile.
 - **Windows of their own** (`MacScenes.swift`): a file, an artifact, a change and a live screen (`MacPage`); picture
   in picture (`MacPip`), a small window over every app that settles in the nearest corner of the display after a drag
   and opens the screen's window with a double click; About; and Settings, the system's window with a tab for each
@@ -282,6 +285,12 @@ In Swift the rows move only while the page stands at its very end. Up to 80 poin
 itself to its end instead. So does a question that comes or is answered: its card takes the place of the box under the
 feed, and the page makes room in the same movement (`pages(with:)`).
 
+A feed that gets wider or narrower keeps to its end, and nothing in it moves by itself until its width has been the same
+for 0.7 s (`FeedWidth`, `FeedStand.holds`). For another width a lazy stack guesses the heights of all its rows anew and
+puts them right a moment later. To the rows that looks like others that came or left, and they would lie over each other
+on their way. The page counts its width in whole points and misses a first step of less than one, so the rows say how wide
+the feed is as well.
+
 On an iPhone and an iPad the system takes a feed along with the keyboard, in step with the box, as long as nothing else
 about the feed changes in that step. So a feed is at least as high as the page over the box, and keeps that height while
 the keyboard is up (`FeedLaying.least`, `FeedFloor`): a chat of two lines goes along like one of many screens, also one
@@ -293,8 +302,9 @@ A page that opens with a movement moves as a whole: nothing inside its feed is a
 0.4 s after it opened at the earliest and once none of its rows has moved for 0.25 s. Both are counted on a clock that
 runs only while the app has time to draw, so a slow device never gets ahead of its own page. The feed looks six times in
 its first 0.7 s whether it stands at its end. One that still comes to rest away from it, with nobody having touched it,
-goes there by itself after 0.6 s. A chat or a thread that Search or a report opens at a message stands at that message,
-and nothing takes it on to its end until you go there (`RevealScroll`, `FeedLaying.stays`).
+goes there by itself after 0.6 s. A Mac shows a scroll bar for each of these steps, so it stays hidden until you scroll or
+the feed has been open for 1.5 s (`FeedStand.bar`). A chat or a thread that Search or a report opens at a message stands
+at that message, and nothing takes it on to its end until you go there (`RevealScroll`, `FeedLaying.stays`).
 
 The rest of such a page is there from its first picture too. Mochi in its bar and in a new chat is drawn before you open
 the page (`readiesPages`). On an iPhone the shade under the bar stays all the way in and out: the system lays it over the
@@ -309,7 +319,8 @@ on a phone the button at the chat's top right opens it. Each tab keeps where you
 before you open it, so it is whole in its first frame: Files and Schedules with the Overview, the Agenda with the app.
 
 Threads are in three groups, each with its number: Needs you (they ask, or failed), Working, and Done, of which five
-show at first (`ThreadGroup` in `AppRules`, `features/threads/groups.ts`). A row is a mark in front, the name, and in
+show at first, on an iPad's and a Mac's desk as many as fill the column (`ThreadGroup` in `AppRules`,
+`features/threads/groups.ts`). A row is a mark in front, the name, and in
 two lines at most what happens or happened (`components/thread/ThreadRow.tsx`, `Common/Threads/ThreadRow.swift`). While
 it works its plan's count ("2/4") stands before the step; one that asks says "Waits for you", or which sign-in it needs.
 The groups are one list of lines (`ThreadGroup.lines`): a thread that goes from one to another stays the same row, and

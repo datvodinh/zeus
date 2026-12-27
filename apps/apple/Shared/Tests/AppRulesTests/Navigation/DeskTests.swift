@@ -40,16 +40,16 @@ struct DeskTests {
     }
 
     @Test func thePaneLeavesTheMainColumn400() {
-        #expect(DeskColumns.pad.paneMax(width: 1376, sidebar: 288) == 688)
-        #expect(DeskColumns.pad.paneMax(width: 1032, sidebar: 0) == 632)
-        #expect(DeskColumns.pad.paneMax(width: 900, sidebar: 288) == DeskColumns.pad.paneMin)
-        #expect(DeskColumns.mac.paneMax(width: 1440, sidebar: 240) == 800)
-        #expect(DeskColumns.mac.paneMax(width: 900, sidebar: 240) == 320)
+        #expect(DeskColumns.pad.paneMax(room: 1088, sidebar: true) == 688)
+        #expect(DeskColumns.pad.paneMax(room: 1032, sidebar: false) == 632)
+        #expect(DeskColumns.pad.paneMax(room: 612, sidebar: true) == DeskColumns.pad.paneMin)
+        #expect(DeskColumns.mac.paneMax(room: 1200, sidebar: true) == 800)
+        #expect(DeskColumns.mac.paneMax(room: 660, sidebar: true) == 320)
     }
 
     @Test func withoutTheSidebarTheMacsMainColumnAlsoHoldsTheWindowsButtons() {
-        #expect(DeskColumns.mac.paneMax(width: 960, sidebar: 0) == 488)
-        #expect(DeskColumns.mac.paneMax(width: 800, sidebar: 0) == 328)
+        #expect(DeskColumns.mac.paneMax(room: 960, sidebar: false) == 488)
+        #expect(DeskColumns.mac.paneMax(room: 800, sidebar: false) == 328)
     }
 
     @Test func theMacsPaneIsAsWideAsYouDraggedItWhereItFits() {
@@ -70,11 +70,37 @@ struct DeskTests {
         #expect(Desk.neighbor(of: "a", in: [], by: 1) == nil)
     }
 
-    @Test func onlyTheMacsSidebarDrags() {
+    @Test func aSidebarDragsBetweenItsEnds() {
         #expect(DeskColumns.mac.sidebar(dragged: 120) == 200)
         #expect(DeskColumns.mac.sidebar(dragged: 260) == 260)
         #expect(DeskColumns.mac.sidebar(dragged: 500) == 320)
-        #expect(DeskColumns.pad.sidebar(dragged: 240) == 288)
+        #expect(DeskColumns.pad.sidebar(dragged: 120) == 240)
+        #expect(DeskColumns.pad.sidebar(dragged: 330) == 330)
+        #expect(DeskColumns.pad.sidebar(dragged: 500) == 384)
+    }
+
+    /// 1133 is an iPad mini on its side, 1210 the 11-inch one, 834 that one upright.
+    @Test func anIPadsSidebarLeavesThePageAndAnOpenPaneTheirRoom() {
+        let pad = DeskColumns.pad
+        #expect(pad.sidebar(dragged: 384, most: pad.sidebarMost(width: 1133, paneOpen: true)) == 373)
+        #expect(pad.sidebar(dragged: 384, most: pad.sidebarMost(width: 1210, paneOpen: true)) == 384)
+        #expect(pad.sidebar(dragged: 384, most: pad.sidebarMost(width: 834, paneOpen: false)) == 384)
+        #expect(pad.sidebar(dragged: 384, most: pad.sidebarMost(width: 600, paneOpen: false)) == 240)
+        for width in stride(from: 1100.0, through: 1400, by: 7) {
+            for dragged in stride(from: 200.0, through: 420, by: 9) {
+                let side = pad.sidebar(dragged: dragged, most: pad.sidebarMost(width: width, paneOpen: true))
+                let pane = pad.pane(dragged: 900, most: pad.paneMax(room: width - side, sidebar: true))
+                #expect(width - side - pane >= Desk.mainMin, "\(width) wide, dragged to \(dragged)")
+            }
+        }
+    }
+
+    @Test func aQuickFingerFromThePanesEdgeGoesBackAndASlowOneMakesItNarrower() {
+        #expect(Desk.flicks(way: 90, across: 10, seconds: 0.15))
+        #expect(!Desk.flicks(way: 90, across: 10, seconds: 0.6))
+        #expect(!Desk.flicks(way: 40, across: 0, seconds: 0.1))
+        #expect(!Desk.flicks(way: 90, across: -120, seconds: 0.15))
+        #expect(!Desk.flicks(way: -90, across: 0, seconds: 0.15))
     }
 
     @Test func aNarrowWindowWithThePaneOpenHidesTheSidebar() {

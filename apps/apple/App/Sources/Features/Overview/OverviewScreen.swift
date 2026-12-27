@@ -8,24 +8,49 @@ struct OverviewScreen: View {
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
     let project: String
+    #if os(macOS)
+        @Environment(\.kept) private var kept
+    #endif
 
     var body: some View {
         @Bindable var nav = nav
         if let p = model.project(project) {
-            Turning(key: nav.overviewTab, keys: OverviewTab.allCases) { tab in
-                switch tab {
-                case .threads: ThreadsList(project: project)
-                case .files: FolderList(project: project, folder: "")
-                case .schedules: ScheduleList(project: project)
-                }
-            }
-            .screen()
-            .modifier(OverviewBar(project: p, tab: $nav.overviewTab))
-            .region("overview")
-            .loads(FileQuery(project: project), and: .newest(project))
-            .task(id: project) { await client.watching([Streams.chat(project), Streams.fleet]) }
+            lists
+                .screen()
+                .modifier(OverviewBar(project: p, tab: $nav.overviewTab))
+                .region("overview")
+                .loads(FileQuery(project: project), and: .newest(project))
+                .task(id: project) { await client.watching([Streams.chat(project), Streams.fleet]) }
         } else if model.projectsLoaded {
             Gone(what: .project)
+        }
+    }
+
+    /// The pane of a Mac keeps the lists of the projects you were in, like the chats.
+    @ViewBuilder private var lists: some View {
+        #if os(macOS)
+            if let kept {
+                KeptPlace(pages: kept.overviews) { MacOverview(id: project, around: $0) }
+            } else {
+                OverviewLists(project: project)
+            }
+        #else
+            OverviewLists(project: project)
+        #endif
+    }
+}
+
+struct OverviewLists: View {
+    @Environment(Nav.self) private var nav
+    let project: String
+
+    var body: some View {
+        Turning(key: nav.overview(of: project), keys: OverviewTab.allCases) { tab in
+            switch tab {
+            case .threads: ThreadsList(project: project)
+            case .files: FolderList(project: project, folder: "")
+            case .schedules: ScheduleList(project: project)
+            }
         }
     }
 }

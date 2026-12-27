@@ -6,8 +6,8 @@ import ctypes.util
 import subprocess
 import time
 
-from app import boards
-from tool import HOSTED, OUT, Skip, look, note
+from app import boards, parts
+from tool import HOSTED, OUT, Skip, ad, look, note
 
 
 def films(broker):
@@ -84,14 +84,46 @@ class Point(ctypes.Structure):
     _fields_ = (("x", ctypes.c_double), ("y", ctypes.c_double))
 
 
+def graphics():
+    cg = ctypes.CDLL(ctypes.util.find_library("CoreGraphics"))
+    for name, kinds in (("CGEventCreateMouseEvent", [ctypes.c_void_p, ctypes.c_uint32, Point, ctypes.c_uint32]),
+                        ("CGEventCreateKeyboardEvent", [ctypes.c_void_p, ctypes.c_uint16, ctypes.c_bool])):
+        getattr(cg, name).restype = ctypes.c_void_p
+        getattr(cg, name).argtypes = kinds
+    cg.CGEventSetFlags.argtypes = [ctypes.c_void_p, ctypes.c_uint64]
+    cg.CGEventPost.argtypes = [ctypes.c_uint32, ctypes.c_void_p]
+    return cg
+
+
+def mouse(app, id):
+    """A click of the mouse on what has this id. The accessibility press of `click` also reaches what lies under something."""
+    env = ad("snapshot", *app.scope(app.windows()[0]), "-i", "--compact", "--include-bounds", "--timeout-ms", "20000")
+    spots = parts(env, lambda x: (x.get("native_id") or {}).get("value") == id and x.get("bounds"))
+    if not spots:
+        raise Skip(f"no {id} to click on")
+    at, cg = spots[0]["bounds"], graphics()
+    middle = Point(at["x"] + at["width"] / 2, at["y"] + at["height"] / 2)
+    for kind in (5, 1, 2):
+        cg.CGEventPost(0, cg.CGEventCreateMouseEvent(None, kind, middle, 0))
+        time.sleep(0.1)
+
+
+def key(code, flags=0):
+    cg = graphics()
+    for down in (True, False):
+        event = cg.CGEventCreateKeyboardEvent(None, code, down)
+        cg.CGEventSetFlags(event, flags)
+        cg.CGEventPost(0, event)
+        time.sleep(0.05)
+
+
 def wheel(app, turns, pixels, across=0.5):
     """Turns the wheel over the conversation, up by this many pixels in all, this far across the window."""
     at = app.windows()[0]["bounds"]
-    cg = ctypes.CDLL(ctypes.util.find_library("CoreGraphics"))
+    cg = graphics()
     cg.CGWarpMouseCursorPosition.argtypes = [Point]
     cg.CGEventCreateScrollWheelEvent2.restype = ctypes.c_void_p
     cg.CGEventCreateScrollWheelEvent2.argtypes = [ctypes.c_void_p, ctypes.c_uint32, ctypes.c_uint32] + [ctypes.c_int32] * 3
-    cg.CGEventPost.argtypes = [ctypes.c_uint32, ctypes.c_void_p]
     cg.CGWarpMouseCursorPosition(Point(at["x"] + at["width"] * across, at["y"] + at["height"] / 2))
     time.sleep(0.5)
     for _ in range(turns):

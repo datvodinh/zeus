@@ -3,7 +3,8 @@ opens over them. A popover's own window takes no press, so each one ends its ses
 
 import time
 
-from app import boards
+from app import App, boards
+from tool import board, look, note
 
 
 def billing(app):
@@ -17,15 +18,28 @@ def run(broker, steps, **extra):
 
 
 def desk(broker):
-    run(broker, (("chat", chat), ("threads", threads), ("thread", thread), ("plan", plan), ("threadScreen", screen), ("threadFailed", failed),
-                 ("files", files), ("folder", folder), ("file", file), ("projectSchedules", schedules), ("change", change), ("artifact", artifact),
-                 ("newThread", new_thread)))
+    run(broker, (("chat", chat), ("threads", threads), ("thread", thread), ("threadKept", kept), ("plan", plan), ("threadScreen", screen),
+                 ("threadFailed", failed), ("files", files), ("folder", folder), ("file", file), ("projectSchedules", schedules), ("change", change),
+                 ("artifact", artifact), ("newThread", new_thread)))
     run(broker, (("palette", palette),))
     run(broker, (("projectSettings", project_settings),))
     run(broker, (("model", model),))
     run(broker, (("newProject", new_project),))
     run(broker, (("newSchedule", new_schedule),))
     run(broker, (("details", details),), E2E_THREAD_DETAILS="1")
+    if look[0] == "dark":
+        board("again", lambda: again(broker))
+
+
+def again(broker):
+    """The next start opens the project you were in, though it is not the first of the list."""
+    with App(broker) as app:
+        name = app.see("project-row", 60)[-1]["name"].split(",")[0]
+        app.click("project-row", name)
+        time.sleep(3)
+    with App(broker, E2E_KEEP_CACHE="1") as app:
+        opened = lambda: [m["name"] for m in app.matches("project-name-capsule") if name in (m.get("name") or "")]
+        note(f"again: a new start opened {app.wait('the project of before', 20, opened)[0]}")
 
 
 def overview(app):
@@ -59,6 +73,15 @@ def thread(app):
     app.tree("thread")
 
 
+def kept(app):
+    """The thread beside a chat is there again after another project."""
+    app.click("project-row", "Docs site")
+    app.until("the other project's pane", 10, lambda: not app.matches("thread-feed"))
+    app.click("project-row", "Billing web")
+    app.see("thread-feed", 5)
+    app.shot("threadKept", 1)
+
+
 def plan(app):
     app.click("thread-capsule", seconds=5)
     app.see("plan-panel", 8)
@@ -81,10 +104,15 @@ def failed(app):
 
 
 def files(app):
+    """A project keeps the list it has open, whichever another one shows meanwhile."""
     overview(app)
     app.click("overview-files")
     app.see("files-root")
     app.shot("files", 2)
+    app.click("project-row", "Docs site")
+    app.until("the other project's list", 10, lambda: not app.matches("files-root"))
+    app.click("project-row", "Billing web")
+    app.see("files-root", 5)
 
 
 def outputs(app):

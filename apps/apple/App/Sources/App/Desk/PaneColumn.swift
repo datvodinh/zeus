@@ -24,7 +24,15 @@ private struct PanePages: View {
     private struct Layer: Identifiable {
         let depth: Int
         let route: Route
-        var id: String { "\(depth) \(route)" }
+        /// The overviews of all projects are one page on a Mac, and so are its threads. It keeps those you were in
+        /// (`KeptPages`).
+        var id: String {
+            switch route {
+            case .overview where Kit.pointer: "\(depth)"
+            case .thread where Kit.pointer: "\(depth) thread"
+            default: "\(depth) \(route)"
+            }
+        }
     }
 
     private static let alive = 3
@@ -34,9 +42,12 @@ private struct PanePages: View {
         return (root + nav.current).enumerated().map { Layer(depth: $0, route: $1) }.suffix(Self.alive)
     }
 
+    /// Beside the chats of a Mac, which are there at once, so is what belongs to them.
+    private var place: String { nav.tab == .projects && Kit.pointer ? "projects" : nav.home }
+
     var body: some View {
-        ZStack { pages(layers).id(nav.home).transition(Takeover()) }
-            .animation(stands ? .settle : nil, value: nav.home)
+        ZStack { pages(layers).id(place).transition(Takeover()) }
+            .animation(stands ? .settle : nil, value: place)
             .task(id: nav.paneShown) {
                 stands = false
                 guard nav.paneShown else { return }
@@ -50,6 +61,7 @@ private struct PanePages: View {
             ForEach(layers) { layer in
                 let under = layer.id != layers.last?.id
                 RouteView(route: layer.route)
+                    .modifier(KeepsWidth(least: under ? 1 : .infinity, side: .trailing))
                     .offset(x: under ? -24 : 0)
                     .opacity(under ? 0 : 1)
                     .allowsHitTesting(!under)
@@ -58,8 +70,8 @@ private struct PanePages: View {
                     .transition(Deeper(by: layer.depth == 0 ? 0 : 24))
             }
         }
+        .transaction(value: nav.home) { $0.animation = nil }
         .animation(stands ? .travel : nil, value: layers.map(\.id))
-        .environment(\.paneArrives, !stands)
     }
 }
 

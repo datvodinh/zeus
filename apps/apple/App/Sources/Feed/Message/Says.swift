@@ -41,6 +41,6 @@ struct SaysCard<Content: View>: View {
             .padding(.horizontal, Kit.pick(18, pad: 16, mac: 14))
             .padding(.top, Kit.pick(14, pad: 10, mac: 8))
             .padding(.bottom, Kit.pick(15, pad: 10, mac: 8))
-            .card()
+            .card(words: true)
     }
 }

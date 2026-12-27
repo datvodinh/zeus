@@ -226,6 +226,158 @@ A chat of 60 messages, half of them answers of 1,100 to 1,900 characters with li
 | 1.30.0 | 64 | 46% | 40 ms | 49% |
 | Now | 88 | 18% | 23 ms | 34% |
 
+### The Mac's chats beside Claude's (2026-12-27)
+
+The table above was measured with the app in the background, where nothing answers the pointer. In front, with the
+pointer over the chat, 1.31.0 fell far behind. The same MacBook with a display of 120 frames a second, the same window
+and chats, the same synthetic wheel, the apps in turns with a fresh start each time, three rounds:
+
+| Single swipes with their glide | Frames a second | Late frames | Processor while scrolling | The window server's |
+| --- | --- | --- | --- | --- |
+| 1.31.0 | 55 | 81 to 83% | 55% | 43% |
+| Now | 101 | 6 to 8% | 28% | 56% |
+| Claude's desktop app | 99 | 10% | 39% | 50% |
+
+These frames were counted in a recording of the screen, and the recording takes its own part of every frame. This is
+what the display showed without one, as Instruments' Animation Hitches lists it:
+
+| | Pictures a second | Late | The window server's work for one | The graphics chip's |
+| --- | --- | --- | --- | --- |
+| Five swipes in a row, now | 116 | 3 to 4% | 1.9 ms | 1.2 ms |
+| Claude's desktop app | 118 | 1 to 2% | 2.5 ms | 2.2 ms |
+| Slow drags, now | 116 | 1 to 10% | 2.4 ms | 1.4 ms |
+| Claude's desktop app | 117 | 0 to 4% | 2.5 ms | 2.2 ms |
+
+| From the press of a project's row to its whole chat | 1.31.0 | Now | Claude's desktop app |
+| --- | --- | --- | --- |
+| One you were in lately | 370 to 438 ms, after you let go | 56 ms | 67 ms |
+| With its list of threads beside it | | 68 ms | |
+| With a thread beside it | 490 ms | 77 ms | |
+| Its first time after a start | | 95 ms to its words, 383 ms until all stands | 400 to 600 ms |
+
+What had cost the frames, the largest first:
+
+- **The pointer's picture.** With pointer colors of your own macOS 27 draws it anew each time it is set, and AppKit and
+  SwiftUI set it for every step of a page under it: a third of the main thread's time. It is set only when it changes
+  now, and not while a page moves (`MacPointer`, `PointerRest`).
+- **AppKit's half rate.** Once a page glides slower than 3 points a frame, AppKit asks its display link for 60 frames a
+  second, half a second before the page rests. A link of our own at the full rate changes nothing, since each link has
+  its own. So the wish itself is changed while a page moves (`MacPageRate`, `PageRate`).
+- **What lies under the pointer** was looked up three times for each step, a quarter of the work. A page that moves lets
+  nothing be found on it (`Quiet`).
+- **A card's edge** was a line over it with a mask, and each card was cut round. The edge is a shape under the fill now,
+  and a card of words is not cut (`Card`).
+- **Buttons in rows.** Each of SwiftUI's own buttons that comes into view makes the window go through its toolbar, its
+  menus and the menu bar, 4 ms each time. A row has light buttons, which leave that out (`Light`). A page that scrolls by
+  itself went from 112 to 118 frames a second, and swipes take 31% of the processor and not 38%.
+
+What had cost the time to a chat:
+
+- **All of it was built again.** The last nine chats stay as they were, each in a view of its own that leaves the window
+  (`KeptPages`), and so do the last nine threads in the pane. It takes memory, which was the choice: speed first.
+- **What a page reads** was thrown away when anything changed anywhere, also what had not changed (`Reads`).
+- **What stands around a thread in the pane** was made anew on each switch, its bar above all, and the page was laid out
+  twice: 80 ms. It is one view for the threads of all projects now (`PanePages`).
+- **What a thread says in one line** was worked out from all of its last message, for every thread of the project at each
+  change of its chat, 0.1 to 2 ms each. Now it is worked out only where it is shown, and 2 to 20 times as fast
+  (`Preview`, `ThreadIs`). In a project with many threads every app gains by it.
+- **The whole window was drawn again**, because its root read which project is open. Only the parts that show it do now.
+  Every row of a thread read where you are too, and all of them were drawn again wherever you went (`ThreadRow`).
+- **The page was gone through once more** half a second after it opened, 16 to 20 ms: its rows look then where they are,
+  and a value of the environment told them so, which every view of the page is looked through for (`Looks`). And a
+  project's list of files was drawn and written to disk again, 8 ms, though nothing in it had changed: the broker gave it
+  in another order each time (`inOrder`). Both cost every app.
+- **The row waited for the button to come up.** It opens as you press.
+- **The first chat was built twice** as the app started, because SwiftUI makes the window's columns twice then. What is
+  kept stands above them now (`AllKept`).
+
+What did not help:
+
+- Leaving out any single part of a row.
+- Shifting the page ourselves by what each event of the wheel says. It gave 101 frames a second and moved the page twice
+  in the same frame, because AppKit's own glide goes on.
+- Keeping every row of a chat built. A page that scrolls by itself is more even then, but real swipes fell to 78 frames a
+  second with twice the processor, and a long chat takes half a second to open.
+- Something invisible that moves beside the page, or a display link of our own, so that the display never slows down. It
+  shows more pictures then, but no more of them with a step of the page in it. `hitches-updates` tells the two apart: it
+  names the picture of each update of the app.
+
+For the next measurement:
+
+- In front, the pointer over the page, with the pointer colors of whoever complains.
+- Count what the display showed, without a recording of the screen: `xctrace record --template 'Animation Hitches'`, then
+  `xctrace export` of `hitches-frame-lifetimes`, whose ends are the pictures, and of `hitches-renders` and `hitches-gpu`
+  for what they cost. In a recording of the screen this app was 4 frames a second behind Claude's in swipes and 17 in a
+  slow drag. Without one it is 2 and 1.
+- Nothing may read the app's accessibility tree before: SwiftUI keeps it up to date from then on, which costs 4 frames a
+  second and 9 points of the processor.
+- A wheel whose events come from a program is sent a little before or after a frame. About every twelfth frame is late
+  for that alone, in every app.
+- The last points of a glide move the page by less than one pixel a frame, so no app draws all frames there.
+
+### The columns follow the edge you drag (2026-12-27)
+
+A step of the sidebar's edge or of the pane's gives every page beside it a new width. On the MacBook of the section
+above one step took 24 to 41 ms with a long chat and a thread open, the main thread busy all the time. This is what the
+display showed, counted as above without a recording of the screen, while the edge went back and forth by 2 points a step,
+120 steps a second:
+
+| Pictures a second | 1.31.0 | Now | Claude's desktop app |
+| --- | --- | --- | --- |
+| The sidebar's edge | 58 | 118 | 77 to 83 |
+| The same with a thread beside the chat | 19 | 79 | 52 to 55 |
+| The pane's edge | 30 | 74 | 68 |
+| A column opens or closes | 56 to 75 | 93 to 115 | It is there at once |
+
+What a step had cost, the largest first:
+
+- **The pages were laid out two and three times.** The split view lays its columns out as the pointer moves. The pane's
+  width was worked out from the sidebar's, which is known only after that, so all of it was laid out again as the window
+  was drawn. The page and the pane are placed in one pass now, by what the two have together (`Beside`).
+- **A wide chat was laid out for nothing.** No chat has anything outside its middle 776 points (`FeedStand.widest`), so
+  while the page is wider it only moves, and is laid out once when the edge has rested for 150 ms (`Room` on a Mac,
+  `KeepsWidth` on an iPad).
+- **The lists of threads of other projects.** The pane kept those you had been in, hidden but in the window. SwiftUI places
+  what is hidden like all else, so each project you had opened made every step longer. They leave the window now, like the
+  chats (`MacOverview`).
+- **The line around a panel** has more than one color, which Core Graphics paints on the processor, as large as the
+  whole panel and again at each new size. It is now what shows of one fill under another (`PanelBack`).
+- **The window's toolbar.** The bar over the pane was one item of it, and AppKit lays out all of the toolbar for an item of
+  another width. Each column draws its own bar now, and the toolbar has nothing in it (`DeskBar`).
+- **Words that can be selected.** SwiftUI lays an AppKit view over each text for that, which lays out the words a second
+  time. It was so for every row the pointer had ever been on, and always for the note over a thread and for a step you had
+  opened. Now it is what lies under the pointer, until a second after, and what was pressed last (`Pointed`).
+- **How small the feed could be.** The box under it asks that before it takes its own room, and the answer took a layout
+  of every row. A layout around the feed answers without asking the rows (`.steady()`).
+- **The list of threads under an open thread** was laid out with it, though nobody sees it there. It keeps its width
+  (`KeepsWidth`). A layout that keeps something in its cache has to answer `explicitAlignment` itself: SwiftUI's own
+  answer places the content in a room of whatever size it was asked about, often 0, and with the same cache.
+- **How fast everything moves.** SwiftUI follows the speed of all that a gesture changes, so that an animation could go
+  on with it. That was 0.5 ms of a step, and 2.4 ms of every frame for seconds after you had let go. Nothing goes on
+  here, so a step switches it off (`tracksVelocity` in `ColumnEdge`).
+- **The pointer.** Its picture was drawn anew and what lies under it was looked up at each step. A button that is held
+  down draws no pointer it has drawn already (`PointerRest`), and nothing is found on the pages while an edge moves
+  (`Edges`, `NotFound`).
+- **How wide the pane is** was a value of the environment, which every view in the pane is looked through for. It is an
+  object now, and only the bar over the pane reads it (`PaneRoom`).
+- **The width was written to the settings** at each step, and each write has every view that reads one looked at. It is
+  written once, 0.3 s after the last step (`MacColumnPin`).
+- **That a chat holds on to its end** while its width changes was a state of the page, so each step went through the
+  page once more. It is none now (`FeedStand.holds`).
+
+What did not help: letting a chat and the thread beside it take turns, one at this step and the other at the next. The
+display showed 74 new pictures a second in place of 63, but each of the two pages had a new one in only 37 of them, and
+the messages are what you look at.
+
+The web app had two causes of its own. Each step rendered the window again and with it both pages, and the two widths were
+handed down to every element, so all of them were styled anew. A step writes only the two widths now, and only the columns
+take them (`MacShell`, `frame.css`). In Chromium on the Linux server, a chat with 30 long answers beside an open thread:
+
+| Main thread for a step | Before | Now |
+| --- | --- | --- |
+| The sidebar's edge | 12.7 ms | 5.4 ms |
+| The pane's edge | 13.2 ms | 8.2 ms |
+
 ### The durable core (2026-12-25)
 
 Each step of an agent is on disk before anything acts on it: what is said to it in the journal, the order to its program,

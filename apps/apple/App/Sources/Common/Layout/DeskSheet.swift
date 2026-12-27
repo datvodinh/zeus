@@ -19,9 +19,8 @@ struct DeskSheet: ViewModifier {
             .padding(.trailing, 8)
             .environment(\.ground, .pane)
             .environment(\.slim, slim)
-            .mask { Theme.rounded(corner).modifier(edges) }
+            .mask { Theme.rounded(corner).inset(by: PanelBack.line).modifier(edges) }
             .background { PanelBack(corner).modifier(edges) }
-            .overlay { PanelRim(corner).modifier(edges) }
     }
 
     private struct Edges: ViewModifier {

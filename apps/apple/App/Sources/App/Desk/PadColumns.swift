@@ -5,27 +5,37 @@
 
     struct PadColumns: View {
         @Environment(Nav.self) private var nav
-        let chat: String?
+        @AppStorage("sideWidth") private var sideWide = DeskColumns.pad.sidebar
+        @AppStorage("paneWidth") private var base = DeskColumns.pad.pane
+        @AppStorage("paneWideWidth") private var wide = DeskColumns.pad.paneWide
+        @State private var sideDrag: Double?
+        @State private var paneRoom = PaneRoom()
         let width: CGFloat
 
         var body: some View {
             let cols = DeskColumns.pad
-            let side = CGFloat(cols.sidebar)
             let over = nav.sideShown && nav.tight
+            let room = over ? .infinity : cols.sidebarMost(width: Double(width), paneOpen: nav.paneShown)
+            let side = CGFloat(cols.sidebar(dragged: sideDrag ?? sideWide, most: room))
             let lead = nav.sideShown && !over ? side : 0
-            let most = cols.paneMax(width: Double(width), sidebar: Double(lead))
-            let pane = CGFloat(min(nav.paneWide ? cols.paneWide : cols.pane, most))
+            let most = cols.paneMax(room: Double(width - lead), sidebar: lead > 0)
+            let pane = CGFloat(cols.pane(dragged: paneRoom.dragged ?? (nav.paneWide ? wide : base), most: most))
+            let slides: Animation? = sideDrag == nil && paneRoom.dragged == nil ? .travel : nil
             ZStack(alignment: .leading) {
                 HStack(spacing: 0) {
                     DeskMain()
                         .environment(\.barHost, .column)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .steady()
                         .overlay(alignment: .leading) { if !nav.sideShown { EdgeDrag { nav.showSide(true) } } }
                     if nav.paneShown {
                         PaneColumn()
-                            .environment(\.paneRoom, pane - 8)
+                            .environment(\.paneRoom, paneRoom)
                             .frame(width: pane)
-                            .overlay(alignment: .leading) { if nav.paneGoesBack { EdgeDrag { nav.back() } } }
+                            .overlay(alignment: .leading) {
+                                ColumnEdge(
+                                    side: .leading, width: { Double(pane) }, dragged: $paneRoom.dragged, fits: { cols.pane(dragged: $0, most: most) },
+                                    flicked: nav.paneGoesBack ? { nav.back() } : nil, keeps: keep)
+                            }
                             .transition(.move(edge: .trailing))
                             .zIndex(1)
                     }
@@ -36,15 +46,26 @@
                 if over {
                     Color.clear.contentShape(Rectangle()).onTapGesture { nav.showSide(false) }.accessibilityHidden(true)
                 }
-                DeskSidebar(project: nav.archived ? nil : chat)
+                DeskSidebar()
                     .frame(width: side)
+                    .overlay(alignment: .trailing) {
+                        ColumnEdge(side: .trailing, width: { Double(side) }, dragged: $sideDrag, fits: { cols.sidebar(dragged: $0, most: room) }) {
+                            sideWide = $0 ?? cols.sidebar
+                        }
+                    }
                     .offset(x: nav.sideShown ? 0 : -side - 40)
                     .accessibilityHidden(true, isEnabled: !nav.sideShown)
             }
             .modifier(FromTheTop())
             .animation(.travel, value: nav.sideShown)
             .animation(.travel, value: nav.paneShown)
-            .animation(.travel, value: pane)
+            .animation(slides, value: side)
+            .animation(slides, value: pane)
+            .onChange(of: pane, initial: true) { _, now in paneRoom.width = now }
+        }
+
+        private func keep(_ width: Double?) {
+            if nav.paneWide { wide = width ?? DeskColumns.pad.paneWide } else { base = width ?? DeskColumns.pad.pane }
         }
     }
 
@@ -67,13 +88,12 @@
 
     private struct StandingToggle: View {
         @Environment(\.deskTop) private var top
-        @Environment(Nav.self) private var nav
 
         var body: some View {
             PaneToggle()
-                .buttonStyle(BarIcon(on: nav.paneShown, glass: !nav.paneShown))
-                .padding(.trailing, 12)
-                .padding(.top, nav.paneShown ? top + 4 : top)
+                .buttonStyle(BarIcon())
+                .padding(.trailing, BarLine.panel + BarLine.inset)
+                .padding(.top, top + BarLine.inset)
         }
     }
 

@@ -180,6 +180,7 @@ private struct BoxFocus: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onChange(of: nav.focusComposer) { _, _ in
+                guard here else { return }
                 let actions = MessageActions.shared
                 let about = (actions.editing ?? actions.replying)?.stream
                 if about.map({ $0 == stream }) ?? (thread.isEmpty || !Kit.wide) { focused = true }

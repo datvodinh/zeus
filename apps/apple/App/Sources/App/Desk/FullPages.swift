@@ -11,7 +11,11 @@ struct FullBody: View {
     }
 
     @ViewBuilder private var faded: some View {
-        if case .screen = page { content } else { content.modifier(TopFade()) }
+        if case .screen = page {
+            content
+        } else {
+            content.modifier(TopFade()).overlay(alignment: .top) { if Kit.pointer { TopShade().ignoresSafeArea(edges: .top) } }
+        }
     }
 
     @ViewBuilder private var content: some View {

@@ -59,7 +59,7 @@ struct Brief: View {
                 .padding(.bottom, Kit.pick(4, pad: 3, mac: 2))
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.press)
+        .buttonStyle(.lightPress)
         .accessibilityIdentifier(moreId)
     }
 }

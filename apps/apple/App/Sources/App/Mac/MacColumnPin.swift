@@ -77,9 +77,13 @@
                 }
             }
 
+            /// Its width is written down when you let go of the edge. At each step that would have the columns laid out again.
             private func resized(_ byHand: Bool) {
-                if byHand { drags = true }
-                later()
+                if byHand {
+                    drags = true
+                    Edges.shared.steps()
+                }
+                later(after: drags ? 0.3 : 0)
             }
 
             @objc private func pin() {

@@ -1,6 +1,8 @@
 public enum ThreadIs: String, Sendable, CaseIterable {
     case asks, busy, waits, paused, failed, done
 
+    /// `latest` and `planStep` are as they were written. What they say is worked out for a line and nothing else: a chat
+    /// asks each of its threads what it is on every change.
     public struct Facts: Sendable, Equatable {
         public var state = ""
         public var reason = ""
@@ -40,10 +42,10 @@ public enum ThreadIs: String, Sendable, CaseIterable {
         switch self {
         case .failed: Self.first(t.reason, "Failed")
         case .asks: t.signIn && !t.reason.isEmpty ? t.reason : "Waits for you"
-        case .paused: Self.first(t.reason, t.latest, "Paused")
-        case .done: Self.first(t.schedule, t.latest, t.state == "review_ready" ? "Ready for review" : "Done")
-        case .waits: Self.first(t.reason, t.latest, "Starting")
-        case .busy: Self.first(t.planStep, t.latest, "Working")
+        case .paused: Self.first(t.reason, Preview.words(t.latest), "Paused")
+        case .done: Self.first(t.schedule, Preview.words(t.latest), t.state == "review_ready" ? "Ready for review" : "Done")
+        case .waits: Self.first(t.reason, Preview.words(t.latest), "Starting")
+        case .busy: Self.first(Preview.words(t.planStep), Preview.words(t.latest), "Working")
         }
     }
 

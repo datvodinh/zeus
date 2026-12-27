@@ -64,8 +64,9 @@ final class FilesStore {
                     })
             ) { if case .files(let x) = $0 { x } else { nil } }
             guard owner === client else { return }
-            if lists[q] != got.files { withAnimation(.settle) { lists[q] = got.files } }
-            errors[q] = nil
+            if errors[q] != nil { errors[q] = nil }
+            guard lists[q] != got.files else { return }
+            withAnimation(.settle) { lists[q] = got.files }
             disk.writeMessage(q.kept, got)
         } catch is CancellationError {
             return

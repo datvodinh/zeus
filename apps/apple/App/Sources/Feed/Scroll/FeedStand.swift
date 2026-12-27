@@ -9,12 +9,15 @@ import SwiftUI
 @MainActor
 final class FeedStand {
     nonisolated static let column = "feed-column"
+    /// No feed is wider, whatever its page is.
+    nonisolated static let widest: CGFloat = 776
     static var gap: CGFloat { Kit.pick(12, pad: 14, mac: 14) }
 
     var near = true
     /// At its very end, not only near it.
     private(set) var ends = true
-    var holds = false
+    /// It changes its width, and keeps to its end until that is over.
+    private(set) var holds = false
     var touched = false
     var settled = 0
     /// What the feed shows of it. None of these may hold the stand, or a page you left stays in memory for good.
@@ -34,25 +37,41 @@ final class FeedStand {
     private var led = Date.distantPast
     private var went = Date.distantPast
     private var alone = Date.distantPast
+    private var width = FeedWidth()
+    private var holding: Task<Void, Never>?
     private var stray: Task<Void, Never>?
     weak var glide: Glide?
+    /// The message whose tools show.
+    weak var pointed: Pointed?
+    let quiet = Quiet()
+    let looks = Looks()
     #if os(iOS)
         weak var scroll: UIScrollView?
         weak var content: UIView?
     #else
-        weak var scroll: NSScrollView?
+        weak var scroll: NSScrollView? {
+            didSet {
+                quiet.page = scroll
+                bar(shows: false)
+            }
+        }
     #endif
 
     var unfolding: Bool { folds > 0 }
 
-    private var still: Bool { holds || unfolding || Date().timeIntervalSince(alone) < FeedArrivals.arrives }
+    private static var now: Double { Date().timeIntervalSinceReferenceDate }
+
+    /// It gets wider or narrower, or has just done so.
+    var turns: Bool { width.left(at: Self.now) > 0 }
+
+    private var still: Bool { turns || unfolding || Date().timeIntervalSince(alone) < FeedArrivals.arrives }
 
     var rests: Bool { FeedLaying.rests(sinceOpenMs: sinceOpenMs, sinceLaidMs: sinceOpenMs - laidMs) }
 
     var rides: Bool { FeedLaying.rides(ends: ends, moving: moving, still: still, rests: rests) }
 
-    /// It opens, you scroll, or its rows are on their way: what lies under the pointer is only passing by.
-    var flows: Bool { moving || !rests || Date().timeIntervalSince(went) < FeedArrivals.arrives }
+    /// It opens, you scroll, its width changes or its rows are on their way: what lies under the pointer is only passing by.
+    var flows: Bool { moving || turns || !rests || Date().timeIntervalSince(went) < FeedArrivals.arrives }
 
     var follows: Bool { FeedLaying.follows(near: near, moving: moving, still: still, sinceOpenMs: sinceOpenMs) }
 
@@ -68,7 +87,22 @@ final class FeedStand {
         settled = 0
     }
 
+    /// It leaves the screen, perhaps in the middle of a movement.
+    func leaves() {
+        moving = false
+        quiet.moves(false)
+        lets()
+    }
+
     func ticks() { sinceOpenMs += FeedLaying.tickMs }
+
+    /// A page finds its end in a few steps as it opens, and a Mac shows its scroll bar for each. You have not scrolled yet.
+    func bar(shows: Bool) {
+        #if os(macOS)
+            guard let scroll, shows || scroll.scrollerStyle == .overlay else { return }
+            scroll.verticalScroller?.alphaValue = shows ? 1 : 0
+        #endif
+    }
 
     /// One of its rows found its place.
     func lays() { if !rests { laidMs = sinceOpenMs } }
@@ -84,6 +118,31 @@ final class FeedStand {
                 folds -= 1
             }
         }
+    }
+
+    /// One of its rows says how wide the feed is.
+    func takes(width: CGFloat) { self.width.takes(Double(width), at: Self.now) }
+
+    /// Its width changes, now and perhaps some more. No state of the feed says so: all of it would be gone through for
+    /// each step of an edge that is dragged.
+    func holds(_ over: @escaping @MainActor () -> Void) {
+        width.turns(at: Self.now)
+        guard !holds else { return }
+        holds = true
+        holding = Task { [weak self] in
+            while let left = self?.width.left(at: Self.now), left > 0 {
+                try? await Task.sleep(for: .seconds(left))
+                if Task.isCancelled { return }
+            }
+            self?.holds = false
+            over()
+        }
+    }
+
+    func lets() {
+        holding?.cancel()
+        holds = false
+        width.lets()
     }
 
     /// There is more or less to read in it than before.
@@ -105,6 +164,8 @@ final class FeedStand {
     /// Whether something that has just come in shows all of itself only now, because you are about to scroll to it.
     func moves(_ phase: ScrollPhase) -> Bool {
         moving = phase == .tracking || phase == .interacting || phase == .decelerating
+        quiet.moves(moving)
+        if moving { bar(shows: true) }
         if phase == .interacting { touched = true }
         if phase == .animating { goes() }
         guard moving, !whole.isEmpty else { return false }
@@ -168,8 +229,16 @@ final class FeedStand {
 
 extension EnvironmentValues {
     @Entry var feedStand: FeedStand?
-    /// How often the feed has come to rest after it opened. Its rows look then where they are.
-    @Entry var feedLooks = 0
+}
+
+/// How often the feed has come to rest after it opened. Its rows look then where they are. The environment does not say
+/// it: everything in the feed would be gone through for what only the rows read.
+@MainActor
+@Observable
+final class Looks {
+    private(set) var times = 0
+
+    func again() { times += 1 }
 }
 
 struct FeedGeometry: Equatable {

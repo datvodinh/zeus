@@ -6,21 +6,29 @@ struct Rides: ViewModifier {
     private struct Seen: Equatable {
         let looks: Int
         let place: FeedRide.Place
+        let wide: CGFloat
+
+        /// Another width alone is nothing to hear of: at each step of an edge that is dragged every row would.
+        static func == (one: Self, other: Self) -> Bool { one.looks == other.looks && one.place == other.place }
+    }
+
+    /// What of the row is not drawn. As state it would be a change of the page for each row that finds a new place.
+    private final class Way {
+        var place: FeedRide.Place?
+        var starts = 0
     }
 
     @Environment(\.feedStand) private var stand
-    @Environment(\.feedLooks) private var looks
     let id: String
     let arrivals: Arrivals
     private let cuts: Bool
     @State private var came: Bool
     @State private var here: Bool
-    @State private var place: FeedRide.Place?
+    @State private var way = Way()
     @State private var to: CGFloat = 0
     @State private var at: CGFloat = 0
     @State private var most: CGFloat
     @State private var shows = Double.infinity
-    @State private var starts = 0
 
     /// A row that is new shows `most` of itself until it stands. The rest then takes its room above the page. The
     /// mascot's line has nothing under it that it could lie over, and shows whole.
@@ -35,6 +43,7 @@ struct Rides: ViewModifier {
     }
 
     func body(content: Content) -> some View {
+        let looks = stand?.looks.times ?? 0
         Ending(most: most) {
             if came {
                 content.modifier(StaysPut()).opacity(here ? 1 : 0)
@@ -44,16 +53,17 @@ struct Rides: ViewModifier {
             }
         }
         .onGeometryChange(for: Seen.self) { [looks] in
-            let below = ($0.bounds(of: .named(FeedStand.column))?.maxY ?? 0).rounded()
-            return Seen(looks: looks, place: FeedRide.Place(below: below, high: $0.size.height.rounded()))
+            let feed = $0.bounds(of: .named(FeedStand.column)) ?? .zero
+            return Seen(looks: looks, place: FeedRide.Place(below: feed.maxY.rounded(), high: $0.size.height.rounded()), wide: feed.width)
         } action: { was, now in
-            if place == nil || was.looks == now.looks { moved(now.place) } else { place = now.place }
+            stand?.takes(width: now.wide)
+            if way.place == nil || was.looks == now.looks { moved(now.place) } else { way.place = now.place }
         }
     }
 
     private func moved(_ now: FeedRide.Place) {
-        let was = place
-        place = now
+        let was = way.place
+        way.place = now
         guard let stand, !stand.fills, was?.below != now.below else { return }
         if was == nil, here {
             if stand.rides { joins(arrivals.joined) }
@@ -75,7 +85,7 @@ struct Rides: ViewModifier {
             stands()
             return
         }
-        shows = place.map { ride.shows($0, gap: FeedStand.gap) } ?? .infinity
+        shows = way.place.map { ride.shows($0, gap: FeedStand.gap) } ?? .infinity
         withAnimation(shows < .infinity ? .fade : .settle) { here = true }
         joins(all)
     }
@@ -96,12 +106,12 @@ struct Rides: ViewModifier {
             return
         }
         stand.goes()
-        starts += 1
-        let mine = starts
+        way.starts += 1
+        let mine = way.starts
         withAnimation(start.animation, completionCriteria: .logicallyComplete) {
             at = to
         } completion: {
-            if starts == mine { lands() }
+            if way.starts == mine { lands() }
         }
     }
 
@@ -129,7 +139,7 @@ struct Rides: ViewModifier {
         shows = .infinity
         stand?.whole[id] = nil
         guard most < .infinity else { return }
-        if let place, place.high > most - 1 { stand?.fill() }
+        if let place = way.place, place.high > most - 1 { stand?.fill() }
         most = .infinity
     }
 }

@@ -17,7 +17,7 @@ struct Speaker: View {
             } label: {
                 label
             }
-            .buttonStyle(.press)
+            .buttonStyle(.lightPress)
             .contextMenu {
                 ThreadMenu(id: target.thread, state: client.thread(target.thread).thread?.state ?? "", model: model, nav: nav)
             }

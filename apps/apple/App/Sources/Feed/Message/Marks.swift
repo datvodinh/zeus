@@ -40,7 +40,7 @@ struct Reactions: View {
                         .monospacedDigit()
                         .contentTransition(.numericText())
                 }
-                .buttonStyle(.press)
+                .buttonStyle(.lightPress)
                 .transition(.scale(scale: 0.6).combined(with: .opacity))
                 .accessibilityLabel(chip.mine ? "\(chip.emoji), yours" : chip.emoji)
                 .accessibilityIdentifier("reaction")
@@ -117,7 +117,7 @@ struct MarkLine: View {
                 } label: {
                     words(edited, "to", marks.forwardedToTitle.isEmpty ? "a thread" : marks.forwardedToTitle)
                 }
-                .buttonStyle(.press)
+                .buttonStyle(.lightPress)
                 .accessibilityIdentifier("forwarded-to")
             } else if !marks.forwardedFrom.isEmpty {
                 words(edited, "from", marks.forwardedFromTitle.isEmpty ? "the project\u{2019}s chat" : marks.forwardedFromTitle)
@@ -162,7 +162,7 @@ struct DeletedLine: View {
                 } label: {
                     Text("Undo").fontWeight(.semibold).padding(8).contentShape(Rectangle()).padding(-8)
                 }
-                .buttonStyle(.press)
+                .buttonStyle(.lightPress)
                 .accessibilityIdentifier("undo-delete")
             }
         }

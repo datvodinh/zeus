@@ -230,10 +230,16 @@ menu's choices can be picked, the other that the app outlives a browser sign-in 
 real keys, so a message too is typed only there. `flows/runner.py` also notes what
 an open chat costs the processor, with Mochi in motion and with Mochi still. Motion is judged from films
 (`flows/films.py`, `F<name>.mov`): another project, another place, a thread that opens, a tab, a message you send, and
-the way down after a real wheel went up. `flows/folds.py` films a thread's steps as they unfold and fold in the pane. The
-films are of the whole screen, so they too are taken only there. `flows/chats.py`
+the way down after a real wheel went up. `flows/bars.py` takes and films the bars, with a tree of each window that says
+where every button and title stands, to measure that they are on one line and a chat's title in the middle of its
+column. It also clicks each of the buttons with a real mouse, in the window and in full screen, because the bars lie under the
+window's title bar. `flows/folds.py` films a thread's steps as they unfold and fold in the pane. The films are of the whole screen,
+so they too are taken only there. After its boards `flows/desk.py` leaves the app in the
+last project of the list and looks whether the next start opens that one. `flows/chats.py`
 checks where a chat stands: two long ones, opened in turn twelve times, each at its end by the value of its scroll bar,
-and after the round button led there from many screens up, past a message that came meanwhile (`Ffar.mov`).
+and after the round button led there from many screens up, past a message that came meanwhile (`Ffar.mov`). It also
+reads a chat for the first time after a wheel has moved it, as VoiceOver does when it is turned on late: every message
+that shows has to be in the tree.
 The boards are in `e2e/apple/mac/flows/`, one file an area, and `-f only="desk settings"` takes only those. The `mac-pictures` artifact
 holds the named PNGs (`M<board>.png`, `M<board>-light.png`, `-2` for a second window), the films, the windows'
 accessibility trees and the run's notes. agent-desktop needs Accessibility and

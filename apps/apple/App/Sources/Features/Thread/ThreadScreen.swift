@@ -9,10 +9,12 @@ struct ThreadScreen: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
-    @Environment(\.slim) private var slim
     let id: String
     var inbox: InInbox?
     @State private var wide: CGFloat = 402
+    #if os(macOS)
+        @Environment(\.kept) private var kept
+    #endif
 
     private var details: Bool { nav.threadDetails == id && inbox == nil }
 
@@ -23,7 +25,7 @@ struct ThreadScreen: View {
                 Gone(what: .thread).bar(BarName(name: "Thread"))
             } else {
                 ZStack {
-                    page(tv)
+                    page
                         .opacity(details && Kit.wide ? 0 : 1)
                         .allowsHitTesting(!details || !Kit.wide)
                         .accessibilityHidden(true, isEnabled: details && Kit.wide)
@@ -31,9 +33,10 @@ struct ThreadScreen: View {
                         Page { DetailRows(tv: tv) }.transition(.offset(x: 24).combined(with: .opacity)).region("details")
                     }
                 }
+                .transaction(value: id) { $0.animation = nil }
                 .animation(.settle, value: details)
                 .onGeometryChange(for: CGFloat.self) {
-                    $0.size.width
+                    Kit.wide ? 0 : $0.size.width
                 } action: {
                     wide = $0
                 }
@@ -59,14 +62,73 @@ struct ThreadScreen: View {
         #endif
     }
 
-    private func page(_ tv: ThreadView) -> some View {
+    /// The pane of a Mac keeps the threads you were in, like the chats.
+    @ViewBuilder private var page: some View {
+        #if os(macOS)
+            if let kept, inbox == nil {
+                KeptPlace(pages: kept.threads) { MacThread(id: id, around: $0) }
+            } else {
+                ThreadPage(id: id, inbox: inbox)
+            }
+        #else
+            ThreadPage(id: id, inbox: inbox)
+        #endif
+    }
+
+    private func title(_ tv: ThreadView) -> BarName {
+        if details, Kit.wide { return BarName(name: "Details", action: { press(tv) }, back: { nav.threadDetails = nil }) }
+        return BarName(
+            name: tv.thread?.title ?? "", look: Kit.wide && inbox == nil ? nil : model.look(tv.thread?.project ?? ""), extra: tv.step?.short ?? "",
+            says: Kit.wide && inbox == nil ? tv.status(asks: tv.items.openQuestions.first != nil) : "",
+            id: "thread-capsule", action: { press(tv) }, back: inbox?.back, feeds: true, width: inbox == nil ? min(480, max(120, wide - 136)) : nil)
+    }
+
+    @ViewBuilder private func line(_ tv: ThreadView) -> some View {
+        if inbox != nil {
+            let project = model.project(tv.thread?.project ?? "")?.name ?? ""
+            Text([project, tv.machine.isEmpty ? "" : "on \(tv.machine)"].filter { !$0.isEmpty }.joined(separator: ", "))
+        } else if details, Kit.wide {
+            Text(tv.thread?.title ?? "")
+        } else if tv.thread != nil {
+            ThreadStatus(tv: tv, asks: tv.items.openQuestions.first != nil).id(id)
+        }
+    }
+
+    private func press(_ tv: ThreadView) {
+        if inbox != nil {
+            nav.open(.thread(id))
+            return
+        }
+        if details {
+            nav.threadDetails = nil
+            return
+        }
+        guard !tv.plan.isEmpty else {
+            nav.threadDetails = id
+            return
+        }
+        nav.threadPlan = nav.threadPlan == id ? nil : id
+    }
+}
+
+/// A thread's feed, with what lies over it and the box under it.
+struct ThreadPage: View {
+    @Environment(AppModel.self) private var model
+    @Environment(Client.self) private var client
+    @Environment(Nav.self) private var nav
+    @Environment(\.slim) private var slim
+    let id: String
+    var inbox: InInbox?
+
+    var body: some View {
+        let tv = client.thread(id)
         let t = tv.thread
         let front = tv.items.openQuestions.first
         let beside = slim && front != nil && Answers.shared.front[t?.project ?? ""] == front?.id
         let asks = front != nil
         let inFeed = inbox == nil
         let target = nav.target?.step(thread: id, loaded: tv.loaded, candidates: nav.target?.candidates(tv.items) ?? [])
-        return Loading(ready: tv.loaded, failed: client.loadFailure("this thread", loaded: tv.loaded, model: model)) {
+        Loading(ready: tv.loaded, failed: client.loadFailure("this thread", loaded: tv.loaded, model: model)) {
             FeedScroll(
                 stream: Streams.thread(id), items: tv.items,
                 last: "\(tv.items.count) \(tv.items.last?.hashValue ?? 0) \(t?.state ?? "") \(t?.active ?? false)",
@@ -110,41 +172,6 @@ struct ThreadScreen: View {
         .onChange(of: tv.plan.isEmpty) { _, empty in if empty, nav.threadPlan == id { nav.threadPlan = nil } }
         .onDisappear { if nav.threadPlan == id { nav.threadPlan = nil } }
     }
-
-    private func title(_ tv: ThreadView) -> BarName {
-        if details, Kit.wide { return BarName(name: "Details", action: { press(tv) }, back: { nav.threadDetails = nil }) }
-        return BarName(
-            name: tv.thread?.title ?? "", look: Kit.wide && inbox == nil ? nil : model.look(tv.thread?.project ?? ""), extra: tv.step?.short ?? "",
-            says: Kit.wide && inbox == nil ? tv.status(asks: tv.items.openQuestions.first != nil) : "",
-            id: "thread-capsule", action: { press(tv) }, back: inbox?.back, width: inbox == nil ? min(480, max(120, wide - 136)) : nil)
-    }
-
-    @ViewBuilder private func line(_ tv: ThreadView) -> some View {
-        if inbox != nil {
-            let project = model.project(tv.thread?.project ?? "")?.name ?? ""
-            Text([project, tv.machine.isEmpty ? "" : "on \(tv.machine)"].filter { !$0.isEmpty }.joined(separator: ", "))
-        } else if details, Kit.wide {
-            Text(tv.thread?.title ?? "")
-        } else if tv.thread != nil {
-            ThreadStatus(tv: tv, asks: tv.items.openQuestions.first != nil)
-        }
-    }
-
-    private func press(_ tv: ThreadView) {
-        if inbox != nil {
-            nav.open(.thread(id))
-            return
-        }
-        if details {
-            nav.threadDetails = nil
-            return
-        }
-        guard !tv.plan.isEmpty else {
-            nav.threadDetails = id
-            return
-        }
-        nav.threadPlan = nav.threadPlan == id ? nil : id
-    }
 }
 
 private struct ThreadAside: View {
@@ -167,13 +194,20 @@ private struct ThreadTicks: ViewModifier {
     let active: Bool?
     let loaded: Bool
 
+    private struct Stand: Equatable {
+        let id: String
+        let state: String?
+        let active: Bool?
+    }
+
     func body(content: Content) -> some View {
-        content
-            .onChange(of: state) { was, now in
-                guard was != nil, loaded else { return }
-                if now == "needs_you" { model.haptic(.warning) } else if now == "failed" { model.haptic(.error) }
+        content.onChange(of: Stand(id: id, state: state, active: active)) { was, now in
+            guard was.id == now.id else { return }
+            if was.state != now.state, was.state != nil, loaded {
+                if now.state == "needs_you" { model.haptic(.warning) } else if now.state == "failed" { model.haptic(.error) }
             }
-            .onChange(of: active) { was, now in if was == true, now == false, state != "failed" { model.haptic(.turnDone) } }
+            if was.active == true, now.active == false, now.state != "failed" { model.haptic(.turnDone) }
+        }
     }
 }
 

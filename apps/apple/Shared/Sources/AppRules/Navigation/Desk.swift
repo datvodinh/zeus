@@ -19,15 +19,19 @@ public struct DeskColumns: Sendable, Equatable {
     public let tight: Double
 
     public static let mac = Self(sidebar: 240, sidebarMin: 200, sidebarMax: 320, pane: 400, paneWide: 560, paneMin: 320, lights: 72, tight: 1000)
-    public static let pad = Self(sidebar: 288, sidebarMin: 288, sidebarMax: 288, pane: 400, paneWide: 520, paneMin: 360, lights: 0, tight: 1100)
+    public static let pad = Self(sidebar: 288, sidebarMin: 240, sidebarMax: 384, pane: 400, paneWide: 520, paneMin: 360, lights: 0, tight: 1100)
 
     public static func of(mac: Bool) -> Self { mac ? .mac : .pad }
 
     public func sidebarHidden(paneOpen: Bool, width: Double) -> Bool { paneOpen && width < tight }
 
-    public func sidebar(dragged: Double) -> Double { min(sidebarMax, max(sidebarMin, dragged)) }
+    public func sidebar(dragged: Double, most: Double = .infinity) -> Double { min(sidebarMax, max(sidebarMin, min(dragged, most))) }
 
-    public func paneMax(width: Double, sidebar: Double) -> Double { max(paneMin, width - max(sidebar, lights) - Desk.mainMin) }
+    /// As wide as a sidebar may be beside the page, and beside a pane that is open.
+    public func sidebarMost(width: Double, paneOpen: Bool) -> Double { width - Desk.mainMin - (paneOpen ? paneMin : 0) }
+
+    /// As wide as a pane may be in the room beside the sidebar. Without one the window's own buttons stand over the page.
+    public func paneMax(room: Double, sidebar: Bool) -> Double { max(paneMin, room - (sidebar ? 0 : lights) - Desk.mainMin) }
 
     public func pane(dragged: Double, most: Double) -> Double { min(max(paneMin, most), max(paneMin, dragged)) }
 }
@@ -45,6 +49,9 @@ public enum Desk {
         let at = (project.flatMap { projects.firstIndex(of: $0) } ?? -1) + step
         return projects.indices.contains(at) ? projects[at] : nil
     }
+
+    /// A finger that flicks from the pane's edge goes back in it. One that takes its time makes the pane narrower.
+    public static func flicks(way: Double, across: Double, seconds: Double) -> Bool { way > 60 && abs(across) < way && seconds < 0.25 }
 
     public static func paneShown(tab: PhoneTab, chat: String?, open: Bool, pages: [Route]) -> Bool {
         switch tab {

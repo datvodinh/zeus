@@ -124,6 +124,27 @@ final class DeskShotsTests: WorldCase {
         shot("typing-light", after: 2)
     }
 
+    /// The bars at the top, with each part of a message under them, then the start of the chat and of a thread.
+    func test6Bars() async throws {
+        try await billing()
+        overview()
+        for step in 0..<6 {
+            shot("bars\(step)", after: 2)
+            pull(0.4)
+        }
+        for _ in 0..<8 { at(0.4, 0.25).press(forDuration: 0.02, thenDragTo: at(0.4, 0.8)) }
+        shot("barsTop", after: 2)
+        thread("Prepare refunds")
+        for step in 0..<4 {
+            shot("barsThread\(step)", after: 2)
+            pull(0.85)
+        }
+    }
+
+    private func pull(_ x: CGFloat) {
+        at(x, 0.4).press(forDuration: 0.05, thenDragTo: at(x, 0.46), withVelocity: .slow, thenHoldForDuration: 0.3)
+    }
+
     /// A sheet is as high as what it holds, and lower only beside the keyboard.
     func test5Sheets() async throws {
         try await billing()

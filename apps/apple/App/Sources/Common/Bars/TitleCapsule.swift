@@ -29,13 +29,13 @@ struct TitleCapsule: View {
             .menuStyle(.button)
             .buttonStyle(.press)
             .glassEffect(.regular.interactive(), in: .capsule)
-            .accessibilityLabel(said)
+            .accessibilityLabel(title.said)
             .accessibilityIdentifier(title.id)
         } else if let action {
             Button(action: action) { words }
                 .buttonStyle(.press)
                 .glassEffect(.regular.interactive(), in: .capsule)
-                .accessibilityLabel(said)
+                .accessibilityLabel(title.said)
                 .accessibilityValue(title.extra)
                 .accessibilityIdentifier(title.id)
         } else {
@@ -45,8 +45,6 @@ struct TitleCapsule: View {
                 .accessibilityIdentifier(title.id)
         }
     }
-
-    private var said: String { title.label.isEmpty ? title.name : title.label }
 
     private var words: some View {
         Group {

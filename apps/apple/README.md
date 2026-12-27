@@ -44,10 +44,11 @@ and a screen is built from the parts below.
   changes the height of a bar changes in `withAnimation`, because glass is drawn outside its view and does not see an
   `.animation(_:value:)` in it; and a picture is decoded before it shows (`PlatformImage.ready`).
 - **Parts**: `Page` (a scrolling page with its margins), `SheetPage` (a sheet on a phone, a dialog on the desk),
-  `Nothing` (Mochi, one line, at most one button), `Rows` with `Cell`, `PickCell`, `ToggleCell`; `.card()`,
-  `.panel()`, `.floating()` for surfaces; `.main`, `.quiet`, `.press` and `.row` for buttons, with `.wide` for the
-  whole width; `Segments`, `RoundButton`, `Badge`. In the app: `.bar(BarName(...))` gives a page its title and buttons
-  in every layout, `.lower` what stands at its end over a fade, `.foot` its buttons there, `MoreMenu` its "…".
+  `Nothing` (Mochi, one line, at most one button), `Rows` with `Cell`, `PickCell`, `ToggleCell`; `.card()` and
+  `.floating()` for surfaces, `PanelBack` for what a column stands on; `.main`, `.quiet`, `.press` and `.row` for
+  buttons, with `.wide` for the whole width; `Segments`, `RoundButton`, `Badge`. In the app: `.bar(BarName(...))` gives
+  a page its title and buttons in every layout, `.lower` what stands at its end over a fade, `.foot` its buttons there,
+  `MoreMenu` its "…".
 - **Mochi** (`Face`): `Face(look, mood:, size:, seat:)`. The system plays it: its parts are drawn once, away from the
   main thread, and `Stage` gives Core Animation where each is in every frame of its mood
   ([mascot.md](../../docs/product/design/mascot.md#how-it-moves)). It moves only while its mood has something to say,
@@ -84,22 +85,65 @@ and a screen is built from the parts below.
   the sidebar tucks away instead of squeezing the page (`Nav.tight`). Asking for it there brings it over the page on
   an iPad and closes the pane on the Mac. An iPad that changes width keeps its place (`Nav.lay`). The pane keeps its
   last three pages alive (`PanePages`), so going back shows a page as you left it.
-  - On the Mac the sidebar is the system's split view with its toolbar, and the pane is the app's own column beside the
-    page (`MacColumns`): macOS 27 ends an app whose split view also has an inspector when its window changes size. The
-    pane is as wide as you dragged it where the page beside it keeps its room (`DeskColumns.paneMax`), and
-    `MacColumnPin` keeps the sidebar's width. The pane's title and buttons are one toolbar item as wide as the pane
-    (`PaneItems`), so they stand over it, and the Inbox's open item does the same. While the sidebar is hidden its
-    button and the page's title are one item too (`BarLead`).
+  - On the Mac the sidebar is the system's split view, and the pane is the app's own column beside the page
+    (`MacColumns`): macOS 27 ends an app whose split view also has an inspector when its window changes size.
+    `MacColumnPin` keeps the sidebar's width.
+  - **Each column draws its own bar** (`DeskBar`), so the bar goes along with its column in every movement. On the Mac
+    nothing stands in the window's toolbar: AppKit fades an item that goes while it moves it, beside the one that comes,
+    never moves one along with a page, and lays out the whole toolbar at each step of an edge. The toolbar is still there,
+    with nothing in it (`DeskBarCenter`), because the window has its corners and its height from it. Empty as it is it
+    leaves every press to what lies below, so the free part of a bar moves the window itself (`MovesTheWindow`). Only a
+    window with one page has its bar in the toolbar (`BarLead`, `BarTail`).
+  - **The buttons that belong to no page are there once**, over all columns: on the Mac search, the sidebar's button and the
+    pane's (`DeskTools`), on an iPad the pane's (`StandingToggle`). The pane's stands still. The sidebar's goes along with
+    the sidebar's edge and stops beside the window's lights, and a page that begins at the window's edge keeps free of it.
+    Both read where the page begins (`SideEdge`), which AppKit moves a step at a time.
+  - In full screen macOS lays the toolbar over the page as a window of its own, and that window keeps every press, though
+    nothing is in it. So it comes only for a pointer at the top edge, and the columns keep its room (`BarRoom`).
+  - **One line for all bars** (`BarLine`): the side, the inset and the gap of a button. `MacLights` brings the window's
+    lights to the same line. A change there needs the pictures and trees of `flows/bars.py`, which say where everything
+    stands.
   - The pane slides in and out in `PageAndPane`, a view that reads `Nav` itself. The split view draws its column in an
     update of its own, so an animation whose value is read outside the column finds nothing that moves, and the pane
-    jumps. The toolbar puts its items in place without any animation: the pane's title row slides in with it by an
-    animation of its own (`WithThePane`), under the pane's button, which stands still.
-  - On an iPad the app lays the three columns out itself and draws their bars in them (`PadColumns`, `DeskBar`), because
-    iPadOS puts the bars of a split view and an inspector into one. A bar in the pane is made anew when its page is
-    covered and when it comes back: a button that VoiceOver could not reach for a while otherwise has its picture lying
-    over it as something of its own.
-  - No column on the Mac says how large its content is (`.steady()`): a size that follows an animation makes AppKit
-    measure the window again without end, and then it ends the app.
+    jumps.
+  - On an iPad the app lays the three columns out itself (`PadColumns`), because iPadOS puts the bars of a split view and
+    an inspector into one. A bar in the pane is made anew when its page is covered and when it comes back: a button that
+    VoiceOver could not reach for a while otherwise has its picture lying over it as something of its own.
+  - **The edge of a column** is a strip you drag (`ColumnEdge`), but for the Mac's sidebar, which the split view moves
+    itself. A column is as wide as you dragged it, as long as the page beside it keeps its room (`DeskColumns`). All that
+    a step of the edge may do is lay out what has another width now, once
+    ([what each step cost](../../docs/engineering/performance.md#the-columns-follow-the-edge-you-drag-2026-12-27)):
+    - The width of now is in an object (`PaneRoom`, `SideEdge`) that only the column and its bar read, never in the
+      environment itself or in what the root reads. It is written down when you let go.
+    - How much room there is for the pane is decided as the two are laid out (`Beside`, on an iPad in `PadColumns`). A
+      width that is measured first and set after that lays both out twice.
+    - A page with nothing beside its column only moves, and is laid out when the edge has come to rest (`PageMoves`):
+      `Room` on the Mac, `KeepsWidth` on an iPad and for the page under another one in the pane. Any other page is laid out
+      at each step. It is the same while a column comes or goes and while the window changes its size.
+    - A page that nobody sees is not in the window, or keeps its width. One that is only hidden is laid out with the others.
+    - Nothing is looked up under the pointer meanwhile (`Edges`, `NotFound`, `Quieted`).
+    - What a column stands on is plain fills one over the other (`PanelBack`). A line with more than one color is painted
+      by the processor, at each step as large as the column.
+  - On the Mac a chat, and in the pane a thread and a project's lists, is the root of an `NSHostingView` of its own
+    (`KeptPlace`), and the last nine of each are kept (`KeptPages`, `LastPages`). They stand above the window's columns
+    (`AllKept`): SwiftUI makes those twice as the app starts, so a chat that stood in them was built twice, and VoiceOver
+    missed a part of it. What must exist only once stands in no column. A page that is not open is out of the window,
+    where SwiftUI does no work for it. Nothing is handed down to it there, so what the window sets for its pages is said
+    again in `Around` and `InPane`: a new value of the environment that such a page reads belongs there too. Its bar stands
+    outside it (`ChatAround`, `ThreadScreen`, `OverviewScreen`), so it stays while another page comes under it.
+    `onDisappear` and `onAppear` run as it leaves and comes back, and its tasks end and start anew. What stands around it is
+    one view for all chats, one for the threads and one for the lists of all projects (`PanePages`): made anew it costs as
+    much as the page itself, most of it for the bar. So going to another project or thread may not start what only a change
+    within one should, like an animation or a face that changes its hat.
+  - How many done threads show is counted from the room the column has (`ThreadGroup.fits`), with the height a row has at the
+    chosen text size (`ThreadLines.high`), before the list is drawn. A row that gets another height changes both.
+  - The word Zeus in an iPad's sidebar is a drawing (`Brand/wordmark` in the assets), so it needs no font in the app.
+  - A view of the window that reads what changes with the open project is drawn again on every switch, with all it
+    holds. So `DeskRoot`, its columns and what a row draws (`ThreadRow`) read none of it, and each part that does is a
+    small view of its own.
+  - No column on the Mac says how large its content is, nor does a feed (`.steady()`): a size that follows an animation
+    makes AppKit measure the window again without end, and then it ends the app, and for a feed each answer is a layout
+    of all its rows.
 - **Windows** (`Mac/MacScenes.swift`): a file, an artifact, a change and a live screen open alone in a `page` window,
   a thread's screen in a small one that stays above the others, and Settings, About and the menu bar's panel are
   scenes of their own. An iPad shows them over the desk (`FullPages`).
@@ -120,6 +164,11 @@ and a screen is built from the parts below.
   as high as the page over the box: on the Mac because macOS draws a line above content that ends below the bar, on an
   iPhone and an iPad so that the system takes it along with the keyboard like a long one (`FeedFloor`). While its page
   opens or closes, `TopDim` darkens what lies under the bar; at rest the system does.
+- On an iPad and a Mac `TopBlur` blurs what goes under the bar of a chat and of a page in the pane. The system does all of
+  it (`Softened`, a filter of its compositor), and the app does nothing at a scroll but tell whether something lies above
+  the page. The filter has no public name. It is looked up by its name, and where a system no longer has it the page
+  scrolls under the bar without a blur. Nothing public blurs by a slope without a tint of its own: the system's edge
+  effect darkens, and a material turns white gray.
 - What an agent did between its words is one line (`Calls/Steps.swift`) that unfolds in place; its words are
   `CallWords`. The last line, Mochi and what is done now, is `Tail`.
 - A question (`Question/`) is one view for the chat, the thread, the Inbox and the menu bar; an answer waits in
@@ -138,10 +187,24 @@ and a screen is built from the parts below.
   page makes room in one movement. That is for a fold, and for a question that comes or is answered: its card stands
   under the page and changes in the same step (`pages(with:)`). While a feed opens, SwiftUI tells a row of a lazy
   stack only some of the places it goes through and can leave out the last, so each looks once more as the feed comes
-  to rest (`feedLooks`). On a Mac SwiftUI can be wrong for a moment about how far the page is from its end, so
+  to rest (`Looks`). On a Mac SwiftUI can be wrong for a moment about how far the page is from its end, so
   `FeedStand` asks the scroll view itself. `Glide` is the round button's way to the end: the page looks for its end
   behind a picture of where you were, then the picture and the end pass by together, played by Core Animation, so the
   way is as smooth from a thousand messages up as from one.
+- **A step of the page has 8 ms** on a display with 120 frames a second, and a message that comes into view is built in
+  one of them. So on a Mac nothing is looked up under the pointer while a feed moves (`Quiet`): AppKit and SwiftUI did
+  it three times for each step. A press or a new swipe ends that before it is delivered (`MacPointer`). The pointer
+  itself is drawn only when it changes: with pointer colors of your own macOS 27 draws it anew each time it is set. Once
+  the page rests the app looks for what lies under it, and once more if that can be selected from then on (`Pointed`);
+  only the last shape is drawn, or it would flicker (`PointerRest`). AppKit lets a page that gets slow skip every second
+  frame, half a second before it rests, and `MacPageRate` keeps all of them. A card is two shapes and no mask, and one
+  that holds words is not cut round (`Card`). A button in a message or a step is a light one, `.lightPress` or
+  `.lightRow`: SwiftUI's own has the window go through its toolbar, its menus and the menu bar's item each time one comes
+  into view (`Light`). What changes about a feed as a whole (`Quiet`, `Looks`) is an object that only its readers watch
+  and no value of the environment: one that changes is looked through by every view under it, 10 ms for a page.
+- **Words can be selected only where the pointer is**, since each text that can be is one more view of AppKit's. A message
+  tells its texts (`Tools`), and so does anything else that stands in a feed (`PointedWords`). A text that listens is a
+  `Selects`: it is made anew as that changes, so no more than one text goes into it.
 - The box (`Box/`) is one view for a chat, a thread, a file and an artifact. It rides the keyboard with the keyboard's
   own spring. On a phone `BarLayout` puts its parts in one row at rest and in two while you write.
 - **System callbacks**: a closure made in a `@MainActor` type is on the main actor, and Swift ends the app when the

@@ -31,7 +31,8 @@ struct ChatDock: View {
                     return true
                 }
             }
-            .onChange(of: q?.id, initial: true) { _, id in Answers.shared.stands(id, in: project) }
+            .onAppear { Answers.shared.stands(q?.id, in: project) }
+            .onChange(of: q?.id) { _, id in Answers.shared.stands(id, in: project) }
             .onDisappear { Answers.shared.stands(nil, in: project) }
         }
     }

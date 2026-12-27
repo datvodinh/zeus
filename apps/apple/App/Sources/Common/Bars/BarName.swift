@@ -21,11 +21,14 @@ struct BarName {
     var field: AnyView?
     var beside: [AnyView] = []
     var choice: AnyView?
-    var shares = false
+    /// Its page is a chat or a thread, which has the blur under the bar itself (`FeedScroll`).
+    var feeds = false
     var width: CGFloat?
     var lead: CGFloat = 20
 
     static var face: CGFloat { Kit.pick(32, pad: 34, mac: 30) }
+    var said: String { label.isEmpty ? name : label }
+    var tells: String { [extra, says].filter { !$0.isEmpty }.joined(separator: ", ") }
 }
 
 struct CloseButton: View {

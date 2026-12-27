@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Profiler } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { AuthContext } from "../../hooks/useAuth.ts";
 import { closeProjectSettings, projectSettingsOpen } from "../../lib/projectSettings.ts";
@@ -36,9 +37,12 @@ function show(path: string, over: { projects?: Init[]; archived?: Init[] } = {})
   history.replaceState(null, "", path);
   const client = settingsClient();
   const onNewProject = vi.fn();
+  const rendered = vi.fn();
   renderScreen(
     <AuthContext.Provider value={session}>
-      <AtPath onNewProject={onNewProject} />
+      <Profiler id="window" onRender={rendered}>
+        <AtPath onNewProject={onNewProject} />
+      </Profiler>
     </AuthContext.Provider>,
     {
       client,
@@ -47,7 +51,7 @@ function show(path: string, over: { projects?: Init[]; archived?: Init[] } = {})
       archived: (over.archived ?? []).map(project),
     },
   );
-  return { client, onNewProject };
+  return { client, onNewProject, rendered };
 }
 
 const win = () => screen.getByTestId("mac-window");
@@ -152,6 +156,40 @@ describe("the inspector", () => {
     cleanup();
     show("/p/p1/threads");
     expect(width("--pane-w")).toBe("550px");
+  });
+
+  test("a step of an edge moves the columns and renders neither page again", () => {
+    const { rendered } = show("/p/p1/threads");
+    for (const [id, name, from, by] of [
+      ["pane-edge", "--pane-w", 1040, -4],
+      ["side-edge", "--side-w", 240, 4],
+    ] as const) {
+      const edge = at(id);
+      fireEvent.pointerDown(edge, { clientX: from, pointerId: 1 });
+      fireEvent.pointerMove(edge, { clientX: from + by, pointerId: 1 });
+      fireEvent.pointerMove(edge, { clientX: from + 2 * by, pointerId: 1 });
+      rendered.mockClear();
+      const was = Number.parseInt(width(name), 10);
+      for (let step = 3; step < 9; step++)
+        fireEvent.pointerMove(edge, { clientX: from + step * by, pointerId: 1 });
+      expect(Number.parseInt(width(name), 10)).toBe(was + 24);
+      expect(rendered).not.toHaveBeenCalled();
+      fireEvent.pointerUp(edge, { clientX: from + 8 * by, pointerId: 1 });
+      expect(Number.parseInt(width(name), 10)).toBe(was + 24);
+    }
+  });
+
+  test("a sidebar that takes the page's room makes the pane narrower at each step", () => {
+    window.innerWidth = 1100;
+    localStorage.setItem("paneWidth", "460");
+    show("/p/p1/threads");
+    expect([width("--side-w"), width("--pane-w")]).toEqual(["240px", "460px"]);
+    const edge = at("side-edge");
+    fireEvent.pointerDown(edge, { clientX: 240, pointerId: 1 });
+    fireEvent.pointerMove(edge, { clientX: 290, pointerId: 1 });
+    expect([width("--side-w"), width("--pane-w")]).toEqual(["290px", "410px"]);
+    fireEvent.pointerUp(edge, { clientX: 290, pointerId: 1 });
+    expect([width("--side-w"), width("--pane-w")]).toEqual(["290px", "410px"]);
   });
 });
 
