@@ -45,7 +45,7 @@ last, once everything before them passed.
 
 | Option | Effect |
 | --- | --- |
-| `--list` | Runs nothing: the lanes, the tasks that would run, and the lanes only GitHub's Macs and Windows can test. What another worktree passed of the web app is listed as to run, and is then skipped |
+| `--list` | Runs nothing: the lanes, the tasks that would run, and the lanes only GitHub's Macs and Windows can test. What passed for these files in any worktree is not listed as to run |
 | `--since <ref>` | The change since that commit instead of `origin/main` |
 | `--all` | Every lane, touched or not, with the checked models |
 | `--e2e` | The end-to-end suites of those lanes too, as the daily run has them. Not for a change |
@@ -74,8 +74,8 @@ suite. The groups of a suite run side by side:
 - **Six at a time, fewer while the computer is busy** (down to two), at a low priority, so other work on the
   computer goes first. A test here mostly waits: more lanes would end sooner and load the computer more.
 - **One suite at a time on a computer**, whichever worktree or the daily run starts it (`~/.cache/app-verify-e2e.lock`).
-  A run whose groups are all remembered does not wait. In a worktree that never ran the browser tests it still does,
-  because mise cannot tell there ahead of the run that they passed in another one.
+  A run whose groups are all remembered does not wait, in any worktree: each run notes what passed, and for which
+  files, in `~/.cache/app-verify-passed`.
 - **The database is in memory** (`database` in `e2e/compose.yaml`, on 54330): a day of tests had written hundreds of
   gigabytes to the disk. A run first drops databases older than two hours, which tests that were killed left there.
 - **A test's database is a copy** of one with every migration applied, which the first test of a run makes

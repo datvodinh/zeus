@@ -181,6 +181,23 @@ test("--list runs nothing and says what passed before, and a lane by name runs w
   assert.throws(() => parseArgs(["e2e"]), /not a lane/);
 });
 
+test("--list says that a task passed only for the files it passed with, in any folder", () => {
+  const r = seeded();
+  r.write({ "worker/sandbox/a.py": "x\n" });
+  r.commit();
+  const toRun = (args = []) => /to run: (.*)/.exec(r.verify(["--list", ...args]).stdout)[1];
+  assert.equal(toRun(), SIDECAR);
+  assert.equal(r.verify([], { BREAK: SIDECAR }).code, 1);
+  assert.equal(toRun(), SIDECAR);
+  assert.equal(r.verify().code, 0);
+  assert.equal(toRun(), "nothing");
+
+  r.write({ "worker/sandbox/a.py": "y\n" });
+  assert.equal(toRun(), SIDECAR);
+  assert.equal(r.verify([], { DURING: `echo z > ${r.dir}/worker/sandbox/a.py` }).code, 0);
+  assert.equal(toRun(), SIDECAR);
+});
+
 test("a push of a tag or of a deleted branch carries no commit to test", () => {
   const sha = "a".repeat(40);
   assert.deepEqual(
