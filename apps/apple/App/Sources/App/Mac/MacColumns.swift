@@ -30,6 +30,7 @@
                 NavigationStack { PageAndPane(width: width, side: side) }.steady()
             }
             .navigationSplitViewStyle(.balanced)
+            .background { MacLights().frame(width: 0, height: 0) }
             .overlay(alignment: .leading) {
                 if #available(macOS 27, *) { Seam(side: side).opacity(nav.sideShown && arrived ? 1 : 0) }
             }
@@ -64,7 +65,7 @@
 
         var body: some View {
             Beside(sidebar: nav.sideShown) {
-                DeskMain().steady().environment(\.barHost, .column).modifier(NotFound())
+                DeskMain().steady().environment(\.barHost, .column).modifier(NotFound()).modifier(TellsItsRoom())
                 MacPane(width: width, side: side)
             }
             .animation(.travel, value: nav.paneShown)

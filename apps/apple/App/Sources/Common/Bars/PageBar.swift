@@ -19,6 +19,9 @@ struct PageBar<Line: View, Buttons: View>: ViewModifier {
     @Environment(\.covered) private var covered
     @Environment(\.connecting) private var connecting
     @Environment(\.paneRoom) private var room
+    #if os(macOS)
+        @Environment(\.pageRoom) private var page
+    #endif
     @Environment(Nav.self) private var nav
     let title: BarName
     @ViewBuilder let line: Line
@@ -27,9 +30,13 @@ struct PageBar<Line: View, Buttons: View>: ViewModifier {
     func body(content: Content) -> some View {
         Group {
             if place.draws(host) {
-                content.modifier(DeskBar(back: back, hasButtons: hasButtons, beside: title.beside, choice: title.choice, title: words, buttons: buttons))
+                content.modifier(OverPane(feeds: title.feeds)).modifier(
+                    DeskBar(
+                        back: back, hasButtons: hasButtons, beside: title.beside, choice: title.choice, middle: middle, feeds: title.feeds, title: words,
+                        buttons: buttons))
             } else {
                 content
+                    .modifier(OverPane(feeds: title.feeds))
                     .modifier(BarWords(name: title.plain && says ? "Connecting" : title.name))
                     .inlineTitle()
                     .modifier(OwnBack(on: title.back != nil || closes))
@@ -41,6 +48,8 @@ struct PageBar<Line: View, Buttons: View>: ViewModifier {
 
     private var words: BarTitle<Line> { BarTitle(title: title, place: place, action: opens, line: line) }
     private var hasButtons: Bool { Buttons.self != EmptyView.self }
+    /// The project's name stands over the middle of its chat.
+    private var middle: Bool { title.project != nil && place == .page && host == .column }
     private var closes: Bool { title.closes && place == .page && !Kit.wide }
     private var says: Bool { connecting && place == .page && !Kit.wide }
 
@@ -56,32 +65,28 @@ struct PageBar<Line: View, Buttons: View>: ViewModifier {
     }
 
     #if os(macOS)
-        private var tools: some View {
-            HStack(spacing: 6) {
-                title.choice
-                ForEach(title.beside.indices, id: \.self) { title.beside[$0] }
-                if hasButtons { buttons }
+        @ViewBuilder private var name: some View {
+            if middle {
+                InTheMiddle(room: page, title: words)
+            } else {
+                words
+                    .environment(\.titleRoom, host == .column && nav.paneShown ? 240 : 360)
+                    .padding(.leading, host == .column && (opens != nil || title.menu != nil) ? 4 : 0)
             }
-            .menuStyle(.button)
-            .buttonStyle(BarIcon())
-            .padding(.trailing, 4)
         }
 
         @ToolbarContentBuilder private var items: some ToolbarContent {
             if place == .page {
-                BarLead(
-                    side: host == .column && !nav.sideShown,
-                    title:
-                        words
-                        .environment(\.titleRoom, host == .column && nav.paneShown ? 240 : 360)
-                        .padding(.leading, host == .column && (opens != nil || title.menu != nil) ? 4 : 0))
+                let pane = host == .column && nav.hasPane && !nav.paneShown
+                BarLead(side: host == .column && !nav.sideShown, low: host == .column, title: name)
                 if !title.shares { DeskBarCenter() }
-                if host == .alone {
-                    ToolbarItem(placement: .primaryAction) { tools }.sharedBackgroundVisibility(.hidden)
-                } else {
-                    beside
-                    if hasButtons { ToolbarItem(placement: .primaryAction) { buttons.modifier(Dims()) } }
-                    BarTail(pane: host == .column && nav.hasPane && !nav.paneShown)
+                if hasButtons || pane || title.choice != nil || !title.beside.isEmpty {
+                    BarTail(low: host == .column) {
+                        title.choice
+                        ForEach(title.beside.indices, id: \.self) { title.beside[$0] }
+                        if hasButtons { buttons }
+                        if pane { PaneToggle() }
+                    }
                 }
             } else {
                 if place == .panel { DeskBarCenter() }
@@ -98,18 +103,18 @@ struct PageBar<Line: View, Buttons: View>: ViewModifier {
             beside
             if hasButtons { ToolbarItem(placement: .primaryAction) { buttons } }
         }
-    #endif
 
-    @ToolbarContentBuilder private var beside: some ToolbarContent {
-        if let first = title.beside.first {
-            ToolbarItem(placement: .primaryAction) { first }
-            ToolbarSpacer(.fixed, placement: .primaryAction)
+        @ToolbarContentBuilder private var beside: some ToolbarContent {
+            if let first = title.beside.first {
+                ToolbarItem(placement: .primaryAction) { first }
+                ToolbarSpacer(.fixed, placement: .primaryAction)
+            }
+            if title.beside.count > 1 {
+                ToolbarItem(placement: .primaryAction) { title.beside[1] }
+                ToolbarSpacer(.fixed, placement: .primaryAction)
+            }
         }
-        if title.beside.count > 1 {
-            ToolbarItem(placement: .primaryAction) { title.beside[1] }
-            ToolbarSpacer(.fixed, placement: .primaryAction)
-        }
-    }
+    #endif
 }
 
 private struct OwnBack: ViewModifier {

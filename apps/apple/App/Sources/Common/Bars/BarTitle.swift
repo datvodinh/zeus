@@ -12,14 +12,18 @@ struct BarTitle<Line: View>: View {
     let line: Line
 
     private var alone: Bool { Kit.pointer && place == .page && host == .alone }
-    private var glass: Bool { place == .page && !alone && (action != nil || title.menu != nil) }
+    private var presses: Bool { action != nil || title.menu != nil }
+    /// What scrolls goes on behind a title in the pane, so there each has glass of its own.
+    private var glass: Bool { !alone && (place == .page ? presses : !title.name.isEmpty || title.look != nil || title.field != nil) }
+    private var high: CGFloat { Kit.pick(44, pad: 44, mac: place == .page ? 40 : 34) }
+    private var side: CGFloat { Kit.pick(18, pad: 18, mac: place == .page ? 18 : 14) }
     private var lone: Bool { title.look == nil && Line.self == EmptyView.self }
     private var said: String { title.label.isEmpty ? title.name : title.label }
     private var lead: CGFloat { host == .column && place == .page ? title.lead - Kit.pick(4, pad: 4, mac: 0) : alone ? 4 : 8 }
 
     var body: some View {
         if let field = title.field {
-            field.padding(.horizontal, 8).frame(height: Kit.pick(44, pad: 44, mac: 40)).frame(maxWidth: room, alignment: .leading)
+            field.padding(.horizontal, glass ? side : 8).frame(height: high).modifier(OnCapsule(on: glass)).frame(maxWidth: room, alignment: .leading)
         } else if let menu = title.menu {
             Menu {
                 menu
@@ -41,7 +45,7 @@ struct BarTitle<Line: View>: View {
                 .accessibilityIdentifier(title.id)
                 .modifier(OpensSettings(project: title.project))
         } else {
-            words.accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader).accessibilityIdentifier(title.id)
+            words.modifier(OnCapsule(on: glass)).accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader).accessibilityIdentifier(title.id)
         }
     }
 
@@ -75,10 +79,16 @@ struct BarTitle<Line: View>: View {
             }
             .lineLimit(1)
         }
-        .padding(.leading, title.look == nil ? glass ? 18 : lead : 6)
-        .padding(.trailing, glass ? 18 : 8)
-        .frame(height: Kit.pick(44, pad: 44, mac: 40))
+        .padding(.leading, title.look == nil ? glass ? side : lead : Kit.pointer && place != .page ? 3 : 6)
+        .padding(.trailing, glass ? side : 8)
+        .frame(height: high)
     }
+}
+
+private struct OnCapsule: ViewModifier {
+    let on: Bool
+
+    func body(content: Content) -> some View { if on { content.glassEffect(.regular, in: .capsule) } else { content } }
 }
 
 private struct TitlePress: ButtonStyle {

@@ -53,6 +53,28 @@ final class DeskTests: AppCase {
         see(el("side-inbox"))
     }
 
+    /// All buttons at the top are as large and as far from each other, on one line with the project's name, which stands
+    /// over the middle of its chat.
+    func testTheBarsStandOnOneLine() async throws {
+        try await start()
+        openChat("Billing web")
+        tap("open-threads")
+        see(el("new-thread"))
+        let (search, side, plus, pane) = (el("side-search").frame, el("hide-sidebar").frame, el("new-thread").frame, el("open-threads").frame)
+        let tabs = el("overview-threads").frame
+        for (name, button) in [("search", search), ("sidebar", side), ("plus", plus), ("pane", pane)] {
+            XCTAssertEqual(button.width, 44, accuracy: 0.6, name)
+            XCTAssertEqual(button.height, 44, accuracy: 0.6, name)
+        }
+        for id in ["side-name", "side-search", "project-name-capsule", "overview-threads", "new-thread", "open-threads"] {
+            XCTAssertEqual(el(id).frame.midY, side.midY, accuracy: 0.6, id)
+        }
+        XCTAssertEqual(side.minX - search.maxX, 8, accuracy: 0.6)
+        XCTAssertEqual(pane.minX - plus.maxX, 8, accuracy: 0.6)
+        XCTAssertEqual(app.windows.firstMatch.frame.maxX - pane.maxX, 20, accuracy: 0.6, "the last button is 12 from its panel, the panel 8 from the edge")
+        XCTAssertEqual(el("project-name-capsule").frame.midX, (side.maxX + 12 + tabs.minX - 16) / 2, accuracy: 0.6, "the middle of the chat")
+    }
+
     func testThePlacesAndThePalette() async throws {
         try await start()
         openChat("Billing web")

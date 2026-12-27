@@ -9,7 +9,9 @@ struct ThreadsList: View {
     @Environment(Client.self) private var client
     let project: String
     @State private var all = false
-    private static let shown = 5
+    @State private var room = Self.last
+    /// The room of the list before, so that a new one has its rows at once.
+    private static var last = CGSize(width: 392, height: 640)
 
     private var query: FileQuery { .newest(project) }
 
@@ -30,7 +32,10 @@ struct ThreadsList: View {
     private func list(_ threads: [ThreadVm], _ asking: Set<String>, _ artifacts: [ArtifactVm]) -> some View {
         let files = Dictionary(grouping: (FilesStore.shared.list(query) ?? []).filter { !$0.isDir && !$0.isFixed }, by: \.by.threadID)
         let newest = threads.sorted { $0.updatedMs > $1.updatedMs }
-        let lines = ThreadGroup.lines(newest, most: all ? nil : Self.shown) { ThreadGroup($0.phase(asked: asking.contains($0.id))) }
+        let group: (ThreadVm) -> ThreadGroup = { ThreadGroup($0.phase(asked: asking.contains($0.id))) }
+        let made = Set(files.keys).union(artifacts.map(\.thread))
+        let fits = Kit.wide && !all ? ThreadGroup.fits(newest, room: room.height, sizes: ListHead.sizes, group: group) { high($0, made) } : ThreadGroup.least
+        let lines = ThreadGroup.lines(newest, most: all ? nil : fits, group: group)
         return Listed {
             ForEach(lines) { line in
                 switch line {
@@ -43,6 +48,21 @@ struct ThreadsList: View {
         }
         .animation(.settle, value: lines.map(\.id))
         .refreshable { await client.refresh([Streams.chat(project)]) }
+        .onGeometryChange(for: CGSize.self) {
+            Kit.wide ? CGSize(width: ($0.size.width / 40).rounded() * 40, height: $0.size.height.rounded()) : .zero
+        } action: { now in
+            guard now != .zero, now != room else { return }
+            Self.last = now
+            withTransaction(\.disablesAnimations, true) { room = now }
+        }
+    }
+
+    /// About as high as its row is, told from how long its line is: the rows out of sight are not laid out to be measured.
+    private func high(_ t: ThreadVm, _ made: Set<String>) -> Double {
+        let line = CGFloat(t.line().count) * Role.sub.size * 0.49
+        let wide: CGFloat = room.width - Kit.pick(140, pad: 144, mac: 128)
+        let words = ThreadLines<EmptyView, EmptyView>.high(lines: line > wide ? 2 : 1)
+        return Double(made.contains(t.id) ? words + OverviewThread.made : words)
     }
 }
 
@@ -71,6 +91,7 @@ private struct OverviewThread: View {
         .modifier(WatchesRun(t: t, asked: asked))
     }
 
+    static var made: CGFloat { ThreadMade.high + under + Kit.pick(-1, pad: 1, mac: 1) }
     private static var side: CGFloat { Kit.pick(16, pad: 16, mac: 12) }
     private static var under: CGFloat { Kit.pick(12, pad: 10, mac: 7) }
 

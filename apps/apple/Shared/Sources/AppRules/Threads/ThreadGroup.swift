@@ -25,6 +25,38 @@ public enum ThreadGroup: String, Sendable, CaseIterable {
         }
     }
 
+    /// How many threads that are done stand in a room of this height, with the line that says how many more there are.
+    /// What needs you and what works is always there.
+    public static func fits<Row>(_ rows: [Row], room: Double, sizes: Heights, group: (Row) -> Self, high: (Row) -> Double) -> Int {
+        let groups = Dictionary(grouping: rows, by: group)
+        guard let done = groups[.done] else { return least }
+        let above = rows.filter { group($0) != .done }
+        let left = room - sizes.first - Double(groups.count - 1) * sizes.head - above.reduce(0) { $0 + high($1) }
+        var (count, before) = (0, 0.0)
+        while count < done.count {
+            let own = high(done[count])
+            guard before + own + (count + 1 < done.count ? sizes.more : 0) <= left else { break }
+            (count, before) = (count + 1, before + own)
+        }
+        return max(least, count)
+    }
+
+    /// As many as a phone shows, and as a room shows that has no place for more.
+    public static let least = 5
+
+    /// The heights of the first group's head, of the other ones, and of the line under the last thread.
+    public struct Heights: Sendable {
+        let first: Double
+        let head: Double
+        let more: Double
+
+        public init(first: Double, head: Double, more: Double) {
+            self.first = first
+            self.head = head
+            self.more = more
+        }
+    }
+
     /// The groups as one list of lines, for one `ForEach`: a lazy stack tells rows apart by their ids alone, so a row
     /// that goes from one `ForEach` to another keeps the words it had there.
     public static func lines<Row>(_ rows: [Row], most: Int?, group: (Row) -> Self) -> [Line<Row>] {

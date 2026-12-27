@@ -16,9 +16,9 @@ struct SegmentBar<Value: Hashable, Buttons: View>: ViewModifier {
 
     func body(content: Content) -> some View {
         if place.draws(host) {
-            content.modifier(DeskBar(hasButtons: adds, title: segments, buttons: buttons))
+            content.modifier(OverPane()).modifier(DeskBar(hasButtons: adds, title: segments, buttons: buttons))
         } else {
-            content.modifier(BarWords(name: Kit.pointer ? name : "")).inlineTitle().toolbar { if !covered { items } }
+            content.modifier(OverPane()).modifier(BarWords(name: Kit.pointer ? name : "")).inlineTitle().toolbar { if !covered { items } }
         }
     }
 
@@ -31,10 +31,15 @@ struct SegmentBar<Value: Hashable, Buttons: View>: ViewModifier {
             if place == .pane {
                 PaneItems(room: room, back: nil, hasButtons: adds, title: segments, buttons: buttons)
             } else {
+                let pane = host == .column && nav.hasPane && !nav.paneShown
                 BarLead(side: host == .column && !nav.sideShown, title: segments.padding(.leading, 4))
                 DeskBarCenter()
-                if adds { ToolbarItem(placement: .primaryAction) { buttons.modifier(Dims()) } }
-                BarTail(pane: host == .column && nav.hasPane && !nav.paneShown)
+                if adds || pane {
+                    BarTail {
+                        if adds { buttons }
+                        if pane { PaneToggle() }
+                    }
+                }
             }
         }
     #else

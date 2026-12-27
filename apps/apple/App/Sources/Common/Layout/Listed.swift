@@ -1,3 +1,4 @@
+import AppRules
 import DesignSystem
 import SwiftUI
 
@@ -22,6 +23,14 @@ struct Listed<Content: View>: View {
 }
 
 struct ListHead: View {
+    /// With the room a list keeps free above its first head and below its last line.
+    static var sizes: ThreadGroup.Heights {
+        let words = Double(Role.label.line) + 6
+        let free = Kit.pick(2.0, pad: 6, mac: 6) + 12
+        return ThreadGroup.Heights(
+            first: free + Kit.pick(8.0, pad: 8, mac: 4) + words, head: Kit.pick(22.0, pad: 20, mac: 16) + words, more: Kit.pick(44, pad: 44, mac: 30))
+    }
+
     private let words: String
     private let count: Int
     private let first: Bool

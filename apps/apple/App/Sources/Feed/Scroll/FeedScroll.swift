@@ -106,6 +106,7 @@ struct FeedScroll<Content: View>: View {
                 if rides || !stand.rests { $0.animation = nil }
             }
             .modifier(TopDim())
+            .modifier(OverFeed())
             .overlay(alignment: .top) { FindBar(stream: stream, items: items, proxy: proxy, stand: stand).padding(.top, 8) }
             .overlay(alignment: .bottom) {
                 if far {

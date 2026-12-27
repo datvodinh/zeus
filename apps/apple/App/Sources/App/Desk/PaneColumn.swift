@@ -7,7 +7,7 @@ struct PaneColumn: View {
 
     var body: some View {
         PanePages()
-            .modifier(TopFade())
+            .modifier(TopFade(shade: false))
             .environment(\.barPlace, .pane)
             .environment(\.covered, !nav.paneShown)
             .modifier(DeskSheet(slim: true))
