@@ -17,7 +17,7 @@ import (
 
 // ensureLogin waits until the harness is signed in on this machine by its own device sign-in; the code waits in the
 // Inbox and what the CLI writes stays here. Only the end of ctx gives up; ErrNoDevice says the harness cannot sign in
-// here at all.
+// here at all. A coordinator waits for nobody (NoLoginError).
 func (p *Place) ensureLogin(ctx context.Context, s logins.Signer) error {
 	if s.Bin == "" {
 		return errors.New(s.Harness + " is not installed on this machine")
@@ -29,6 +29,9 @@ func (p *Place) ensureLogin(ctx context.Context, s logins.Signer) error {
 		}
 		if ok {
 			return nil
+		}
+		if p.coordinates() {
+			return NoLoginError{fmt.Errorf("%s is not signed in on %s", s.Harness, p.machineName())}
 		}
 		if err := p.waitSignIn(ctx, s.Harness, p.d.logins.For(s)); err != nil {
 			return err

@@ -179,7 +179,7 @@ func (s *Coordinator) finished(ctx context.Context, d *computers.Machine, f *pb.
 	var broke *ending
 	if f.State == "failed" {
 		s.logger.Warn("a coordinator's stay failed", "stay", f.Run, "err", f.Error)
-		if broke = (&ending{outcome: "error", last: true}); f.NoLogin {
+		if broke = (&ending{outcome: "error", last: true, on: d.Name()}); f.NoLogin {
 			broke.outcome = "no_login"
 		}
 	}
@@ -278,11 +278,11 @@ func (s *Coordinator) over(ctx context.Context, r *store.CoordinatorAgent, w *st
 	if e.outcome != "ok" {
 		s.logger.Warn("coordinator wake ended without a reply", "wake", w.ID, "project", w.ProjectID, "outcome", e.outcome)
 	}
-	cs, err := s.stateOf(ctx, w.ProjectID)
+	hosts, cs, err := s.hostsOf(ctx, w.ProjectID)
 	if err != nil {
 		return
 	}
-	v := judge(w, &cs, s.host.Settings(ctx).CoordinatorHosts, e, time.Now())
+	v := judge(w, r, &cs, hosts, e, time.Now())
 	again := v.state == "queued"
 	if !again {
 		s.Messages.SettleTags(ctx, w.ProjectID, w.ID)

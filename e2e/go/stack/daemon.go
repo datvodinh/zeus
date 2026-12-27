@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -56,6 +57,8 @@ type MachineOpts struct {
 	NoSidecarFlag bool
 	// Bins override harness executables (harness=path), e.g. a broken script runner.
 	Bins map[string]string
+	// Homes are folders that the daemon has as its own for an agent (harness=path), such as one with a sign-in in it.
+	Homes map[string]string
 	// HostScripts allows scheduled scripts to run on the host when the computer has no sandbox.
 	HostScripts bool
 	// Commands is a capability node's commands file (JSON).
@@ -154,6 +157,12 @@ func (b *Broker) PairPending(o MachineOpts, code string) *Machine {
 	}
 	for k, v := range o.Bins {
 		m.args = append(m.args, "-harness-bin", k+"="+v)
+	}
+	for k, v := range o.Homes {
+		homes := filepath.Join(m.State, "homes")
+		if err := errors.Join(os.MkdirAll(homes, 0o700), os.Symlink(v, filepath.Join(homes, k))); err != nil {
+			b.t.Fatal(err)
+		}
 	}
 	for _, a := range o.Apps {
 		m.args = append(m.args, "-app", a)

@@ -5,7 +5,7 @@ import time
 
 from app import boards
 from flows.desk import billing, overview
-from flows.films import film, key, mouse, wheel
+from flows.films import film, key, mouse, top, wheel
 from tool import HOSTED, look, note
 
 # Keys as the keyboard numbers them, and the two that are held with them.
@@ -95,5 +95,6 @@ def clicks(app):
         app.until("the pane to turn", 10, lambda: says() != before)
         time.sleep(1)
         note(f"bars: a click reaches every button in the {place}")
+    film(app, "menu", 9, lambda: top(app), lambda: mouse(app, "open-threads"), lambda: top(app), lambda: mouse(app, "open-threads"))
     key(FULL, CONTROL | COMMAND)
     time.sleep(3)

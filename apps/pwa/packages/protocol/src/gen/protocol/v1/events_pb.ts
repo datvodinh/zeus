@@ -1709,7 +1709,8 @@ export const ModelsUpdatedSchema: GenMessage<ModelsUpdated> = /*@__PURE__*/
   messageDesc(file_protocol_v1_events, 38);
 
 /**
- * HostChanged is coordinator.host_changed.
+ * HostChanged is coordinator.host_changed: another host has the coordinator while the first is at its limit (limit), or the
+ * first has it again (back). For any other reason the chat has a quiet line.
  *
  * @generated from message protocol.v1.HostChanged
  */
@@ -1725,12 +1726,14 @@ export type HostChanged = Message<"protocol.v1.HostChanged"> & {
   model: string;
 
   /**
+   * When the limit is over.
+   *
    * @generated from field: int64 until_ms = 3;
    */
   untilMs: bigint;
 
   /**
-   * limit | error | limit reset | no_login
+   * limit | back. Older chats also have error, no_login, limit reset and signed_in.
    *
    * @generated from field: string reason = 4;
    */

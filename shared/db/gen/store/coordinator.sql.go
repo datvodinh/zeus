@@ -406,6 +406,16 @@ func (q *Queries) TryCoordinatorAgain(ctx context.Context, arg TryCoordinatorAga
 	return err
 }
 
+const tryFirstHosts = `-- name: TryFirstHosts :exec
+UPDATE coordinator_state SET switched_until = now() WHERE host_index > 0 AND switched_until IS NULL
+`
+
+// Somebody signed in here, so the first host is tried again wherever it was passed over for that.
+func (q *Queries) TryFirstHosts(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, tryFirstHosts)
+	return err
+}
+
 const tryWakeAgain = `-- name: TryWakeAgain :exec
 UPDATE wakes SET attempts = attempts + 1 WHERE id = $1
 `

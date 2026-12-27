@@ -80,6 +80,10 @@ SELECT * FROM coordinator_state WHERE project_id = $1;
 INSERT INTO coordinator_state (project_id, host_index, host_session, switched_until) VALUES ($1, $2, $3, $4)
 ON CONFLICT (project_id) DO UPDATE SET host_index = $2, host_session = $3, switched_until = $4;
 
+-- name: TryFirstHosts :exec
+-- Somebody signed in here, so the first host is tried again wherever it was passed over for that.
+UPDATE coordinator_state SET switched_until = now() WHERE host_index > 0 AND switched_until IS NULL;
+
 -- name: SetHostSession :exec
 INSERT INTO coordinator_state (project_id, host_session) VALUES ($1, $2) ON CONFLICT (project_id) DO UPDATE SET host_session = $2;
 

@@ -157,6 +157,7 @@ agents run, or after one of the CLIs got a new version.
 
 - `REAL=claude-code,opencode mise run e2e:real` takes only those agents, and `-- -run TestManyAgentsAtOnce` only that test.
 - `FROM=<path>` names an older daemon. The computers have it at first, and this version's from the first restart on.
-- `CODEX_HOME=<path>` is where Codex is signed in, when that is not `~/.codex`.
+- `CODEX_HOME=<path>` is where Codex is signed in, when that is not `~/.codex`. The test's daemons have that folder as
+  their own, as after a sign-in made in the app.
 
 What is left out, and why, is in its first lines, and an agent that is at its limit fails its test: leave it out then.

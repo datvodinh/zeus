@@ -169,8 +169,8 @@ sequenceDiagram
 
 A turn that its machine leaves out of two heartbeats in a row is lost there, and the project side gives the
 coordinator to that machine again (`Tend`). What becomes of a wake when its turn ends is decided in one place (`judge` in
-`project/chat/verdict.go`) and stored with it: done, once more after an error, the next host at a limit or without a
-sign-in, or nobody is left ([hosts and failover](../infrastructure/hosts.md#hosts-and-failover)). A wake is done at the
+`project/chat/verdict.go`) and stored with it: done, once more after an error, the next host while the first cannot
+answer, or nobody is left ([hosts and failover](../infrastructure/hosts.md#hosts-and-failover)). A wake is done at the
 first turn that came to its end and left nothing to do. What the host begins by itself after that, as when something in its
 background ends, is no part of the wake, however it ends and also when the project side hears of both at once. A host
 that met a limit in a turn that no wake waited for any more gets a new stay with the next one: until then it rests.

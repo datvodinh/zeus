@@ -135,8 +135,8 @@ func (s *Service) Office() (string, error) {
 }
 
 // Login settles what the host runs on for this wake, which is always this computer's own: the broker sends no sign-in
-// and no key. docs/product/infrastructure/hosts.md says what each host takes. A model with nothing to run on is an error,
-// and the project passes over the host.
+// and no key. docs/product/infrastructure/hosts.md says what each host takes; Codex and Grok Build run on what the threads
+// here run on (workplace). A model with nothing to run on is an error, and the project passes over the host.
 func (s *Service) Login(wake string, host *pb.CoordinatorHost) (env map[string]string, home string, err error) {
 	env = map[string]string{}
 	key := func(provider, variable string) error {

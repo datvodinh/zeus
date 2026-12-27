@@ -54,7 +54,7 @@ type Program struct {
 // its doors put the values of its connections, if they do.
 func (p *Place) Program(ctx context.Context, model, session, file string) (Program, error) {
 	if p.coordinates() {
-		return p.asCoordinator(model)
+		return p.asCoordinator(ctx, model)
 	}
 	h := p.a.Run.Harness
 	prog := Program{

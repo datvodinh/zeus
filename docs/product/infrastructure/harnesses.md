@@ -111,7 +111,7 @@ reads keys only from its own environment, never from the broker:
 | `XAI_API_KEY` | Grok Build, OpenCode's xAI models |
 | `OPENROUTER_API_KEY`, `GOOGLE_GENERATIVE_AI_API_KEY`, `GROQ_API_KEY`, `DEEPSEEK_API_KEY`, `MISTRAL_API_KEY`, `OPENCODE_API_KEY` | OpenCode's other providers |
 
-What each run takes (`worker/daemon/workplace/signin.go`; the coordinator's host does the same, [coordinator.md](../agents/coordinator.md)):
+What each run takes (`worker/daemon/workplace/signin.go`; what a coordinator takes is in [hosts.md](hosts.md#hosts-and-failover)):
 
 - **Claude Code** runs in the computer's own config folder (`~/.claude`, or the daemon's `CLAUDE_CONFIG_DIR`) and
   inherits the daemon's environment, so a key or a token set there reaches it. It is metered `api_key` when
@@ -143,7 +143,7 @@ daemon drops any model key variable from a lease before an agent sees it. A scri
 A worker whose Codex, OpenCode (ChatGPT) or Grok Build is not signed in runs the CLI's own device sign-in on itself
 (`worker/daemon/logins/device.go`) and sends `LoginReport {harness, code, url, expires_ms, done, ok, run, error}`. The
 Inbox shows it as `login.required` with id `login:<harness>:<machine>`: "Sign in to ChatGPT on \<machine\>: code
-ABCD-EFGH". The coordinator's host has its own, `login:<harness>:coordinator`, "… for the coordinator". What the CLI
+ABCD-EFGH". A coordinator on OpenCode has its own, `login:opencode:coordinator`, "… for the coordinator". What the CLI
 writes stays on that computer. Three things start one:
 
 - **A run that needs it.** Its thread goes `needs_you` with `sign_in` set to that item and the reason "Waiting for you

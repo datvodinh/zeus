@@ -8,11 +8,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
-	"example.com/app/project/threads"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db/gen/store"
-	"example.com/app/shared/eventlog"
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
@@ -76,14 +74,11 @@ func (s *Coordinator) hostMachine(ctx context.Context, project string) *computer
 			return nil // it may still have it: the next look says so
 		}
 	}
-	harness := "claude-code"
-	cs, err := s.stateOf(ctx, project)
+	hosts, cs, err := s.hostsOf(ctx, project)
 	if err != nil {
 		return nil
 	}
-	if hosts := s.host.Settings(ctx).CoordinatorHosts; len(hosts) > 0 {
-		harness = hosts[min(int(cs.HostIndex), len(hosts)-1)].Harness
-	}
+	harness := hosts[cs.HostIndex].Harness
 	ms, err := s.q.ListMachines(ctx)
 	if err != nil {
 		return nil
@@ -126,11 +121,11 @@ func (s *Coordinator) LoginReport(ctx context.Context, d *computers.Machine, p *
 	if pr, err := s.q.GetProject(ctx, w.ProjectID); err != nil || pr.CoordinatorMachine != d.ID {
 		return wire.Errf("forbidden", "this machine does not run that project's coordinator")
 	}
-	s.Logins.CoordinatorReport(ctx, p)
 	if p.Done && p.Ok {
-		s.backOnPrimary(ctx)
+		err = s.q.TryFirstHosts(ctx) // before you hear that it is done and write again
 	}
-	return nil
+	s.Logins.CoordinatorReport(ctx, p)
+	return err
 }
 
 // IsWake says whether an id a daemon sent as a run names a coordinator wake.
@@ -184,29 +179,4 @@ func (s *Coordinator) leaveSession(ctx context.Context, project string) {
 func (s *Coordinator) MachineGone(ctx context.Context, machine string) {
 	s.show(ctx, machine, false)
 	s.hostedChanged(ctx, machine)
-}
-
-// backOnPrimary: once the coordinator signed in for its first host, the projects in these records that passed over
-// it go back to it. The records keep each project's host, so the side that holds them does it, wherever that is.
-func (s *Coordinator) backOnPrimary(ctx context.Context) {
-	hosts := s.host.Settings(ctx).CoordinatorHosts
-	if len(hosts) == 0 || hosts[0].Harness != "opencode" || threads.ProviderOf(hosts[0].Harness, hosts[0].Model) != "openai" {
-		return
-	}
-	prs, err := s.q.ListProjects(ctx)
-	if err != nil {
-		return
-	}
-	for _, p := range prs {
-		cs, err := s.q.GetCoordinatorState(ctx, p.ID)
-		if err != nil || cs.HostIndex == 0 {
-			continue
-		}
-		if s.q.UpsertCoordinatorState(ctx, store.UpsertCoordinatorStateParams{ProjectID: p.ID}) != nil {
-			continue
-		}
-		s.host.Emit(ctx, eventlog.ChatStream(p.ID), &pb.StreamEvent{Body: &pb.StreamEvent_HostChanged{HostChanged: &pb.HostChanged{
-			Harness: hosts[0].Harness, Model: hosts[0].Model, Reason: "signed_in",
-		}}})
-	}
 }

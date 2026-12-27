@@ -3,23 +3,37 @@ package side
 import (
 	"context"
 	"encoding/json"
+	"errors"
+
+	"github.com/jackc/pgx/v5"
 
 	"example.com/app/project/policy"
 	"example.com/app/shared/db/pgval"
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
+// Settings are your workspace's, or the ones it begins with: also when they cannot be read.
 func (s *Side) Settings(ctx context.Context) *pb.Settings {
+	st, _ := s.settings(ctx)
+	return st
+}
+
+func (s *Side) settings(ctx context.Context) (*pb.Settings, error) {
 	st := &pb.Settings{
-		CoordinatorHosts:           []*pb.CoordinatorHost{{Harness: "claude-code"}},
 		MaxParallelPerSubscription: 3, DailySpendCapUsd: 20, TimeZone: "UTC",
 		ApprovalsOnPhone: true, QuietHours: "22:00-07:00", AgentMode: "auto",
 	}
-	if b, err := s.q.GetSetting(ctx, "workspace"); err == nil {
+	b, err := s.q.GetSetting(ctx, "workspace")
+	if err == nil {
 		_ = jsonIn.Unmarshal(b, st)
+	} else if errors.Is(err, pgx.ErrNoRows) {
+		err = nil
+	}
+	if len(st.CoordinatorHosts) == 0 {
+		st.CoordinatorHosts = []*pb.CoordinatorHost{{Harness: "claude-code"}}
 	}
 	st.AgentMode = policy.Mode(st.AgentMode)
-	return st
+	return st, err
 }
 
 // Envelope is the text a coordinator host reads for one wake.
