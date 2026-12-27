@@ -27,7 +27,7 @@ struct DeskRoot: View {
 
     private var columns: some View {
         #if os(macOS)
-            MacColumns(width: width)
+            MacColumns(width: width).steady()
         #else
             PadColumns(width: width)
         #endif
