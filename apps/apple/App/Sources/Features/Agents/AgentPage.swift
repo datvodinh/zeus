@@ -136,7 +136,8 @@ private struct Limits: View {
                     let cap = key.spendCapUsd
                     Meter(
                         label: "API key today",
-                        value: "$\(key.spendTodayUsd.formatted(.number.precision(.fractionLength(2)))) of $\(cap.formatted(.number.precision(.fractionLength(0))))",
+                        value: "$\(key.spendTodayUsd.formatted(.number.precision(.fractionLength(2))))"
+                            + (cap > 0 ? " of $\(cap.formatted(.number.precision(.fractionLength(0))))" : ""),
                         part: cap > 0 ? key.spendTodayUsd / cap : 0)
                 }
             }

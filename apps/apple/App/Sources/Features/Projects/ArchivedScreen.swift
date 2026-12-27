@@ -32,18 +32,26 @@ struct ArchivedScreen: View {
     }
 
     private func row(_ p: Project) -> some View {
-        ProjectRow(project: p)
-            .accessibilityIdentifier("archived-row")
-            .contentShape(Rectangle())
-            .modifier(BareRow())
-            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                Button("Unarchive") { model.bringBack(p) }.tint(Theme.bg4).accessibilityIdentifier("unarchive-project")
-            }
-            .contextMenu {
-                Button("Unarchive") { model.bringBack(p) }.accessibilityIdentifier("hold-unarchive-project")
-                Divider()
-                Button("Delete Project\u{2026}", role: .destructive) { deleting = p }.accessibilityIdentifier("hold-delete-project")
-            }
+        Menu {
+            choices(p)
+        } label: {
+            ProjectRow(project: p).contentShape(Rectangle())
+        }
+        .menuStyle(.button)
+        .buttonStyle(.row)
+        .menuIndicator(.hidden)
+        .accessibilityIdentifier("archived-row")
+        .modifier(BareRow())
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            Button("Unarchive") { model.bringBack(p) }.tint(Theme.bg4).accessibilityIdentifier("unarchive-project")
+        }
+        .contextMenu { choices(p) }
+    }
+
+    @ViewBuilder private func choices(_ p: Project) -> some View {
+        Button("Unarchive") { model.bringBack(p) }.accessibilityIdentifier("hold-unarchive-project")
+        Divider()
+        Button("Delete Project\u{2026}", role: .destructive) { deleting = p }.accessibilityIdentifier("hold-delete-project")
     }
 }
 

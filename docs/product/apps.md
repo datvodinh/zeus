@@ -409,8 +409,8 @@ project's row and a thread's row say only that something waits.
 - **The list** is the iPhone's first tab and the sidebar on the desk. A phone's row has the last words under the name;
   the sidebar has the face and the name. Holding a row offers Pin, Mute, Settings and Archive, on a phone over a peek
   of the chat. The pinned ones come first, then the latest.
-- **Archived** closes the list with its number when there are any. The page has the same rows; there a project can be
-  taken back ("P is back") or deleted.
+- **Archived** closes the list with its number when there are any. The page has the same rows; a press, a hold or a right
+  click opens what a project can do there: be taken back ("P is back") or deleted.
 - **Deleting a project** asks once, in a sheet that says what goes ("Its chat, threads, files, schedules and memory
   go, on X and its standby, and so does its backup.") and what stays (the repository). `project.delete` goes out when
   you press Delete, and your passkey is asked for only when the broker wants it. The core folds `project.removed`
@@ -583,7 +583,7 @@ it is set to.
 | Approvals | What agents ask before ([agents/approvals.md](agents/approvals.md)); whether this phone may answer; messages between threads; what you always allowed, each to take back |
 | Network | Hosts that are always blocked, and "Only listed hosts". A host is saved as you add it, and one that is not a host is refused with the line under it. Cloud metadata and link-local addresses are always blocked |
 | Backup | "A sealed copy of every project" and the recovery phrase ([Backup](#backup)) |
-| Advanced | Threads at once, the daily API key limit, the model of new threads, the time zone. Until you pick one it is your device's: the app that first loads the settings writes it (`HomeZone` in `AppRules`, `lib/settings/zone.ts`), and quiet hours, the times a coordinator goes by and new schedules follow it |
+| Advanced | Threads at once, the daily API key limit ("None" is no limit), the model of new threads, the time zone. Until you pick one it is your device's: the app that first loads the settings writes it (`HomeZone` in `AppRules`, `lib/settings/zone.ts`), and quiet hours, the times a coordinator goes by and new schedules follow it |
 
 ### Backup
 

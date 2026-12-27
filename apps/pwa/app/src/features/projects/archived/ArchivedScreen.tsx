@@ -4,7 +4,7 @@ import { useDesk } from "@app/ui";
 import { useState } from "react";
 import { Nothing } from "../../../components/chrome/Nothing.tsx";
 import { Page } from "../../../components/chrome/Page.tsx";
-import type { MenuContent } from "../../../components/menu/menu.ts";
+import { type MenuContent, openMenu, toggles } from "../../../components/menu/menu.ts";
 import { useClient } from "../../../hooks/useClient.ts";
 import { useProjects } from "../../../hooks/useProjects.ts";
 import { lastAt } from "../../../lib/project.ts";
@@ -46,14 +46,18 @@ export function ArchivedScreen() {
   return (
     <Page kind="list" title="Archived" back={wide ? undefined : "/"} testId="archived">
       {rows.length === 0 && <Nothing words="No archived projects" mood="sleep" />}
-      {rows.map((p) => (
-        <ProjectRow
-          key={p.id}
-          p={p}
-          menu={() => archivedMenu(c, p, reload, () => setDeleting(p))}
-          testId="archived-row"
-        />
-      ))}
+      {rows.map((p) => {
+        const menu = () => archivedMenu(c, p, reload, () => setDeleting(p));
+        return (
+          <ProjectRow
+            key={p.id}
+            p={p}
+            menu={menu}
+            onOpen={(from) => toggles(from) && openMenu({ ...menu(), from, label: p.name })}
+            testId="archived-row"
+          />
+        );
+      })}
       {deleting && <DeleteSheet p={deleting} onClose={() => setDeleting(null)} />}
     </Page>
   );

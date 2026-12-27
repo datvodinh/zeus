@@ -90,7 +90,8 @@ sizes ([the iPad](#the-ipad)).
 
 - A glass box with corners of 26, at most 720 wide, 16 from the bottom: your words over a row of tools, the plus at the
   left, the model, dictation and Send at the right. It grows with your words. Send is there only when there are words;
-  while a turn runs and the box is empty, Stop is.
+  while a turn runs and the box is empty, Stop is. Two filled circles never touch: while you dictate, 8 stand between
+  dictation and Send.
 - On a phone it is one row at rest, 54 high: the plus, your words, dictation. While you write it is two: your words,
   and under them the plus, the model by its name, dictation and Send. The page's end rises with it, so the last message
   stays in sight over the box and the keyboard.
