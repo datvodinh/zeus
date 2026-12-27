@@ -5,6 +5,98 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.32.0 (2026-12-27)
+
+### Everywhere
+
+- A machine without an editor installs VS Code itself: choose Install VS Code on its page and confirm with your passkey.
+  Nothing has to be typed on the machine, and on Windows you no longer sign out and in again.
+- A worker that is older than its broker gets no new agents until it has updated itself. What runs on it goes on, and its
+  page says which version it needs and how to install it by hand.
+- A project's files are drawn again only when one of them has changed. The apps had got them in another order each time.
+- A thread that you resolved, paused or stopped in the moment in which its agent wrote a line is shown so in the lists. It
+  could stay under Working, with its old words.
+- A late answer reaches an agent on Codex. It could sleep until the answer came, and never hear it.
+- A project's agent knows that you can move a thread to another agent, and where. It said that a thread keeps the one it
+  started with.
+- When something fails, the app says why instead of only that it failed: starting or deleting a project, loading the
+  repositories, opening a file or an artifact, and sending a message.
+- A machine whose daemon is too old for a request says so, with both versions.
+- "What changed" lists only what the agent changed. It also counted files of the repository that look like secrets, such
+  as `.env.example`, as deleted, and a thread that moved to another machine lost them there.
+- Agents no longer ask you to connect more repositories to a project, which the app cannot do. They pass work in another
+  repository to the project that has it, or tell you that it needs a project of its own.
+- While your coordinator works for more than a minute, its line says how long: "Thinking, 8 min".
+- A machine that keeps projects and has no thread says "Runs 1 project" instead of "Free".
+- The Agenda no longer says that a machine you removed is offline.
+- An agent whose use is not known says "No data yet" in the table of agents.
+- "Threads see" is now "Threads can read", and "API keys, a day" is "Daily API key limit".
+- A thread's line in the lists is all of the first line of what its agent said last. It was often cut after a word or
+  two, such as "Red is", also when the thread was done. Threads that are done already get their whole line too.
+- Your coordinator hears all of a thread's long answer. Of one that took more than 40 seconds to write it heard only the
+  end.
+
+### iPhone, iPad and Mac
+
+- On an iPad and a Mac every button at the top is a round of glass. They have the same size and the same distance from
+  their edge, and everything up there stands on one line.
+- The project's name stands in the middle of its chat and stays there when the threads beside it open or close.
+- Search is a button beside the one that hides the sidebar. The list of your projects starts higher for it.
+- On an iPad the sidebar says Zeus at its top.
+- Threads, Files and Schedules and the name of an open thread stand on glass.
+- The list of threads fills its column. Five of the done ones showed before, over an empty space.
+- On an iPad and a Mac a chat blurs softly as it goes under the bar, and nothing gets darker there.
+- Known in this version: on a Mac in full screen, while the menu bar is out, an empty grey band covers the project's
+  name and the buttons at the top. The next version repairs it.
+- On an iPad you make the sidebar and the pane wider or narrower by their edge, as on a Mac. They keep the width you gave
+  them, and two taps on the edge set it back.
+- On a Mac the messages go along with the edge of the sidebar or of the pane while you drag it. They had stuttered behind.
+- The messages of a chat stay in place when it gets wider, as when you go back from a file beside it. For a moment they
+  could lie over each other.
+- The app opens the project you were in last. After a start it could show the first one of the list.
+- On a Mac a chat scrolls without a stutter, down to the last bit of a swipe. With pointer colors of your own it had lost
+  every second frame.
+- On a Mac a chat that you go back to is there at once, at its end, as you left it, and so is the thread beside it. Both
+  were built again each time, which took almost half a second.
+- On a Mac a project opens as you press its row, not only as you let go.
+- On a Mac the pointer has the right shape for what lies under it when a page has stopped.
+- A project with many threads is quicker. At every change in its chat the app had worked out the short line of each of
+  its threads anew.
+- A chat no longer stops for a moment half a second after you open it.
+
+### Web and desktop
+
+- The remote desktop has its video codec in the "…" menu when the machine and the browser have both: H.264, or HEVC if
+  you pick it. The choice is kept for that machine on this device. HEVC that shows no picture becomes H.264 by itself.
+- The page goes along more smoothly while you drag the edge of the sidebar or of the pane. Each step takes about half the
+  work it did.
+- A search that failed says so instead of showing nothing.
+- "What Changed" shows gray blocks while it is read. It was empty for as long as the machine took to answer.
+
+### Broker
+
+- An upgraded broker fetches the signed daemons of its own version and has every worker update to them. You no longer copy
+  them into the downloads folder. `RELEASE_URL` in `.env` names another place to fetch them from, or `off`.
+- `mise run doctor` says when the workers cannot follow the broker's version yet.
+- The log has a line for each app request that failed, with its method and the reason.
+- A database that does not answer is no longer reported as "no such project" or "no such thread".
+
+### Daemon
+
+- A machine with the capture helper offers its screen in HEVC as well as H.264. The machine's daemon has to be of this
+  version.
+- `-editor-downloads off` (`DAEMON_EDITOR_DOWNLOADS`) keeps a machine from installing VS Code. `-lock-settings` and
+  `-editor` do too.
+- An update that found no broker, or that was stopped, is tried again. The version was refused on that worker for good.
+- A machine whose database ended just as it connected to the broker goes on by itself. Its daemon could crash instead.
+- The projects' files come back within seconds when the program that mounts them was killed. They were gone until somebody
+  took the old mount away by hand.
+- What a thread changed is read faster in a big repository: only changed files are searched for secrets, not all.
+
+### Other changes
+
+- The first answer to an agent's call counts (#329)
+
 ## 1.31.0 (2026-12-26)
 
 ### Everywhere
