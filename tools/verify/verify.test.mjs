@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { test } from "node:test";
 import { repo, tempDir } from "../testkit/fixture.mjs";
@@ -150,7 +150,10 @@ test("--list runs nothing and says what passed before, and a lane by name runs w
   const r = seeded();
   r.write({ "worker/sandbox/a.py": "x\n" });
   r.commit();
-  const out = r.verify(["--list"], { KNOWN: SIDECAR });
+  const kept = join(tempDir(), "mise/task-artifacts/v2");
+  mkdirSync(kept, { recursive: true });
+  writeFileSync(join(kept, "known.json"), "{}");
+  const out = r.verify(["--list"], { KNOWN: SIDECAR, XDG_CACHE_HOME: join(kept, "../../..") });
   assert.deepEqual(out.ran, []);
   assert.match(out.stdout, /python, e2e-go, e2e-web: 1 passed before/);
   assert.match(out.stdout, /to run: \/\/e2e\/go:group/);

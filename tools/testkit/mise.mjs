@@ -14,7 +14,12 @@ if (kind === "exec") {
   process.exit(fails(args.at(-1)) ? 1 : 0);
 }
 if (kind === "cache") {
-  console.log(JSON.stringify([{ task: args.at(-1), entries: [{ current: args.at(-1) === process.env.KNOWN }] }]));
+  console.log("[]");
+  process.exit(0);
+}
+if (args[0] === "--dry-run") {
+  for (const task of args.slice(2).filter((a) => a !== ":::"))
+    console.log(JSON.stringify({ task, cache_key: task === process.env.KNOWN ? "known" : "new" }));
   process.exit(0);
 }
 const at = args.indexOf("--report-file") + 1;
