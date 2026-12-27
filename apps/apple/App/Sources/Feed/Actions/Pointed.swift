@@ -22,6 +22,41 @@ final class Pointed {
 
     private var here: Bool { over || overTools }
 
+    #if os(macOS)
+        @ObservationIgnored private var gone = false
+        @ObservationIgnored private var spot: CGFloat?
+        private var sight: Bool { !gone && stand?.sees(spot) != false }
+        private var stands: String { "\(gone ? "gone from the stack" : "in the stack"), \(stand?.sees(spot) == false ? "out of sight" : "in sight")" }
+
+        /// Trial only: the row comes into the feed's stack, or is taken out of it.
+        func stays(_ on: Bool) {
+            if gone == on, met || shown || here { MacLaunch.says("row \(on ? "is back" : "goes") with\(met ? " words" : "")\(shown ? " tools" : "")") }
+            gone = !on
+        }
+
+        /// Trial only: the page starts to move, and what is under the pointer goes with it.
+        static func starts(in stand: FeedStand) {
+            guard let under else { return }
+            under.spot = stand.spot
+            MacLaunch.says("starts with\(under.met ? " words" : "")\(under.shown ? " tools" : "")")
+            if without("quick") { under.drops() }
+            if without("seen") { under.hides() }
+        }
+
+        /// Trial only, word `quick`: the row lets go of everything as the page starts to move, while it is still there.
+        private func drops() {
+            soon?.cancel()
+            parting?.cancel()
+            (over, overTools, shown, met) = (false, false, false, false)
+        }
+
+        /// Trial only, word `seen`: only its tools go then. Its words wait until it is in sight.
+        private func hides() {
+            soon?.cancel()
+            if shown { shown = false }
+        }
+    #endif
+
     /// A button of the mouse goes down. The row it is on may have words selected from now on, and the one before has not.
     static func presses() {
         guard let under, held !== under else { return }
@@ -41,6 +76,9 @@ final class Pointed {
     }
 
     private func turns(_ stand: FeedStand?) {
+        #if os(macOS)
+            if without("numb") { return }
+        #endif
         self.stand = stand
         let on = here
         if on {
@@ -48,7 +86,12 @@ final class Pointed {
             if stand?.flows != true || Self.pressed { meets() }
         } else {
             if Self.under === self { Self.under = nil }
-            parts()
+            #if os(macOS)
+                if !without("sticks"), !without("tools") { parts() }
+                if without("sticks") || without("words") { return }
+            #else
+                parts()
+            #endif
         }
         soon?.cancel()
         soon = nil
@@ -65,6 +108,9 @@ final class Pointed {
             meets()
             stand?.pointed = self
         }
+        #if os(macOS)
+            if !on { MacLaunch.says("tools off, \(stands)") }
+        #endif
         withAnimation(.easeOut(duration: 0.12)) { shown = on }
     }
 
@@ -82,8 +128,15 @@ final class Pointed {
         parting?.cancel()
         guard met else { return }
         parting = Task { [weak self] in
-            repeat { try? await Task.sleep(for: .seconds(1)) } while self?.stand?.flows == true && !Task.isCancelled
+            #if os(macOS)
+                repeat { try? await Task.sleep(for: .seconds(1)) } while (self?.stand?.flows == true || without("seen") && self?.sight == false) && !Task.isCancelled
+            #else
+                repeat { try? await Task.sleep(for: .seconds(1)) } while self?.stand?.flows == true && !Task.isCancelled
+            #endif
             guard !Task.isCancelled, let self, !here, Self.held !== self else { return }
+            #if os(macOS)
+                MacLaunch.says("words off, \(stands)")
+            #endif
             met = false
         }
     }
@@ -100,6 +153,7 @@ struct Selects: ViewModifier {
     @Environment(\.selects) private var said
 
     func body(content: Content) -> some View {
+        let _ = noted(said ?? true ? "words-on" : "words-off")
         if said ?? true { content.textSelection(.enabled) } else { content }
     }
 }
@@ -118,7 +172,11 @@ struct PointedWords: ViewModifier {
         @State private var own = Pointed()
 
         func body(content: Content) -> some View {
-            content.environment(\.selects, own.met).onHover { own.row($0, in: stand) }
+            #if os(macOS)
+                content.environment(\.selects, own.met).onHover { own.row($0, in: stand) }.onAppear { own.stays(true) }.onDisappear { own.stays(false) }
+            #else
+                content.environment(\.selects, own.met).onHover { own.row($0, in: stand) }
+            #endif
         }
     }
 }

@@ -21,6 +21,7 @@ struct MainApp: App {
             MacScrollBars.stayAway()
             MacPointer.rests()
             MacPageRate.stays()
+            MacTrial.starts()
         #endif
         #if os(iOS)
             _ = KeyboardWatch.shared

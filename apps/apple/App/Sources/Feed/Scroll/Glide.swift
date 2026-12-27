@@ -149,7 +149,9 @@ import SwiftUI
 
             override func viewDidMoveToWindow() {
                 super.viewDidMoveToWindow()
-                if let scroll = enclosingScrollView { stand.scroll = scroll }
+                guard let scroll = enclosingScrollView else { return }
+                stand.scroll = scroll
+                MacLaunch.follows(scroll)
             }
         }
     }

@@ -23,6 +23,10 @@ struct Tools: ViewModifier {
                 .overlay(alignment: at == .card && !slim ? .topTrailing : .topLeading) {
                     if on, pointed.shown { stands.transition(.opacity) }
                 }
+                #if os(macOS)
+                    .onAppear { pointed.stays(true) }
+                    .onDisappear { pointed.stays(false) }
+                #endif
         } else {
             content
         }

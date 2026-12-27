@@ -49,7 +49,12 @@ final class FeedStand {
         weak var scroll: UIScrollView?
         weak var content: UIView?
     #else
-        weak var scroll: NSScrollView? { didSet { quiet.page = scroll } }
+        weak var scroll: NSScrollView? {
+            didSet {
+                quiet.page = scroll
+                bar(shows: false)
+            }
+        }
     #endif
 
     var unfolding: Bool { folds > 0 }
@@ -85,6 +90,14 @@ final class FeedStand {
     }
 
     func ticks() { sinceOpenMs += FeedLaying.tickMs }
+
+    /// The bar of a page that looks for its end as it opens would show for a moment, though you have not moved it.
+    func bar(shows: Bool) {
+        #if os(macOS)
+            guard let scroll, shows || scroll.scrollerStyle == .overlay else { return }
+            scroll.verticalScroller?.alphaValue = shows ? 1 : 0
+        #endif
+    }
 
     /// One of its rows found its place.
     func lays() { if !rests { laidMs = sinceOpenMs } }
@@ -141,8 +154,13 @@ final class FeedStand {
 
     /// Whether something that has just come in shows all of itself only now, because you are about to scroll to it.
     func moves(_ phase: ScrollPhase) -> Bool {
+        let rested = !moving
         moving = phase == .tracking || phase == .interacting || phase == .decelerating
         quiet.moves(moving)
+        if moving { bar(shows: true) }
+        #if os(macOS)
+            if moving, rested { Pointed.starts(in: self) }
+        #endif
         if phase == .interacting { touched = true }
         if phase == .animating { goes() }
         guard moving, !whole.isEmpty else { return false }
@@ -199,6 +217,18 @@ final class FeedStand {
     #if os(iOS)
         private var isAtItsEnd: Bool { false }
     #else
+        /// Where in the page the pointer is.
+        var spot: CGFloat? {
+            guard let scroll, let window = scroll.window, let page = scroll.documentView else { return nil }
+            return page.convert(window.mouseLocationOutsideOfEventStream, from: nil).y
+        }
+
+        func sees(_ spot: CGFloat?) -> Bool {
+            guard let scroll, let spot else { return true }
+            let seen = scroll.documentVisibleRect
+            return seen.minY <= spot && spot <= seen.maxY
+        }
+
         /// Where the page really is. A Mac's SwiftUI is wrong about that for a while when a feed grew twice in two frames.
         private var isAtItsEnd: Bool { scroll.map { abs(Glide.left(in: $0)) <= 2 } ?? false }
     #endif

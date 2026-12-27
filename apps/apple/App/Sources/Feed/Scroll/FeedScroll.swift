@@ -24,6 +24,7 @@ struct FeedScroll<Content: View>: View {
     @State private var opening = 0
 
     var body: some View {
+        let _ = noted("feed-scroll")
         ScrollViewReader { proxy in
             ScrollView {
                 page
@@ -47,11 +48,16 @@ struct FeedScroll<Content: View>: View {
             .onScrollGeometryChange(for: FeedGeometry.self) {
                 FeedGeometry($0)
             } action: { was, now in
+                noted("geometry")
+                MacLaunch.geometry(slim ? "thread" : "chat", now, holds: stand.holds)
                 stand.page = now.page
                 settle(proxy)
                 if was.wide > 0, was.wide != now.wide { hold(proxy) }
                 if stand.holds {
-                    if now.left > 1 { proxy.scrollTo("bottom", anchor: .bottom) }
+                    if now.left > 1 {
+                        noted("to-end")
+                        if !without("trust") { proxy.scrollTo("bottom", anchor: .bottom) }
+                    }
                 } else if was.low != now.low, stand.follows, reveal == nil {
                     follows(now, proxy)
                 } else {
@@ -86,6 +92,7 @@ struct FeedScroll<Content: View>: View {
                     if stand.rests, !rested { stand.looks.again() }
                     rested = stand.rests
                 }
+                stand.bar(shows: true)
             }
             .onChange(of: last) { _, _ in
                 if stand.near { withAnimation(stand.ends ? nil : .settle) { proxy.scrollTo("bottom", anchor: .bottom) } }
