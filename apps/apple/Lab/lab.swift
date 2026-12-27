@@ -102,13 +102,17 @@ struct Root: View {
                     if n == "side" { say("edge " + model.steps.joined(separator: " ")) }
                 }
             }
-            if mode == "full" {
+            if mode.hasPrefix("full") {
                 w.toggleFullScreen(nil); try? await Task.sleep(for: .seconds(4))
                 say("full \(w.styleMask.contains(.fullScreen)) frame \(w.frame) screen \(NSScreen.screens[0].frame) inset \(w.frame.height - w.contentLayoutRect.maxY)")
                 NSApp.windows.forEach { say("window \(type(of: $0)) \($0.frame) level \($0.level.rawValue) visible \($0.isVisible) mouse \(!$0.ignoresMouseEvents)") }
-                for y in [30.0, 62] { for (n, x) in [("search", 182.0), ("page", 454), ("side", 218), ("side", 102), ("pane", w.frame.width - 30), ("pane", w.frame.width - 30)] {
+                if mode == "fullpass" { NSApp.windows.filter { "\(type(of: $0))" == "NSToolbarFullScreenWindow" }.forEach { $0.ignoresMouseEvents = true } }
+                for y in [30.0] { for (n, x) in [("search", 182.0), ("page", 454), ("side", 218), ("side", 102), ("pane", w.frame.width - 30), ("pane", w.frame.width - 30)] {
                     say("full click \(n) y \(y)"); await click(w, x, y: y); try? await Task.sleep(for: .seconds(0.9))
                 } }
+                CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: CGPoint(x: 500, y: 0), mouseButton: .left)?.post(tap: .cghidEventTap)
+                for _ in 0..<4 { try? await Task.sleep(for: .milliseconds(500)); NSApp.windows.forEach { say("top: window \(type(of: $0)) \($0.frame) mouse \(!$0.ignoresMouseEvents)") } }
+                say("light \(w.standardWindowButton(.closeButton)?.window.map { "\(type(of: $0))" } ?? "none") \(w.standardWindowButton(.closeButton)?.isHidden ?? true) inset \(w.frame.height - w.contentLayoutRect.maxY)")
                 exit(0)
             }
             let was = w.frame.origin
@@ -130,5 +134,7 @@ struct Root: View {
     }
 }
 @main struct Lab: App {
-    var body: some Scene { WindowGroup { Root() }.windowToolbarStyle(.unified(showsTitle: false)) }
+    var body: some Scene { WindowGroup { Root().modifier(Hover()) }.windowToolbarStyle(.unified(showsTitle: false)) }
 }
+
+struct Hover: ViewModifier { func body(content: Content) -> some View { content.windowToolbarFullScreenVisibility(mode == "fullhover" ? .onHover : .automatic) } }
