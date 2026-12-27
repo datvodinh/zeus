@@ -105,6 +105,27 @@ func TestControlAndInputReachTheHelper(t *testing.T) {
 	}
 }
 
+func TestWhatTheDriverHeldIsLetGoWhenTheMediaProcessEndsTheSession(t *testing.T) {
+	p := newPKI(t)
+	m := newFakeMedia(t, p)
+	inputs := filepath.Join(t.TempDir(), "inputs")
+	t.Setenv(fakeInputEnv, inputs)
+	watching(t, p, m)
+	waitFor(t, m.video, "video")
+	m.end()
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		b, _ := os.ReadFile(inputs)
+		if strings.Contains(string(b), "release") {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("the helper got inputs %q", b)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
 func TestAHelperThatExitsIsStartedAgainAndTheVideoGoesOn(t *testing.T) {
 	t.Setenv(fakeExitEnv, "20")
 	p := newPKI(t)

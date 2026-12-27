@@ -19,7 +19,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 /** The page over a faked view that is live in what it is asked for; `opened` is each codec it was. */
-async function show(codecs: string[]) {
+async function show(codecs: string[], noPicture = false, phase = "live") {
   const opened: RemoteCodec[] = [];
   const machine = create(MachineSchema, {
     id: "m1",
@@ -33,14 +33,22 @@ async function show(codecs: string[]) {
   }));
   const state = (codec: RemoteCodec) => {
     opened.push(codec);
-    return { phase: "live", stream: null, codec, fps: 60, driving: false } as RemoteState;
+    const fellBack = codec === "hevc" && noPicture;
+    return {
+      phase,
+      stream: null,
+      codec: fellBack ? "h264" : codec,
+      fps: 60,
+      fellBack,
+    } as RemoteState;
   };
   const openRemote = (_: string, changed: (s: RemoteState) => void, first: RemoteCodec) => {
     return { state: state(first), use: (c: RemoteCodec) => act(() => changed(state(c))), close: () => {} };
   };
   renderScreen(<RemotePage machine="m1" />, { client: Object.assign(client, { openRemote }), wide: true });
   const user = userEvent.setup();
-  await user.click(await screen.findByTestId("remote-more"));
+  if (phase === "live") await user.click(await screen.findByTestId("remote-more"));
+  else await vi.waitFor(() => expect(opened).toHaveLength(1));
   return { opened, user };
 }
 
@@ -57,6 +65,19 @@ test("a machine opens in the codec picked for it before", async () => {
   localStorage.setItem("remote-codec:m1", "hevc");
   const { opened } = await show(["h264", "hevc"]);
   expect(opened).toEqual(["hevc"]);
+});
+
+test("HEVC that showed nothing is not opened again next time", async () => {
+  localStorage.setItem("remote-codec:m1", "hevc");
+  await show(["h264", "hevc"], true);
+  expect(screen.getByTestId("remote-codec-h264").getAttribute("aria-checked")).toBe("true");
+  expect(localStorage.getItem("remote-codec:m1")).toBe("h264");
+});
+
+test("a machine that shows nothing in H.264 either keeps its HEVC pick: it may only be locked", async () => {
+  localStorage.setItem("remote-codec:m1", "hevc");
+  await show(["h264", "hevc"], true, "connecting");
+  expect(localStorage.getItem("remote-codec:m1")).toBe("hevc");
 });
 
 test.each([
