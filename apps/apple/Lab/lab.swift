@@ -66,7 +66,7 @@ struct Root: View {
     var body: some View {
         NavigationSplitView(columnVisibility: Binding(get: { model.side ? .all : .detailOnly }, set: { model.side = $0 != .detailOnly })) {
             Color.gray.frame(maxWidth: .infinity, maxHeight: .infinity).ignoresSafeArea()
-                .navigationSplitViewColumnWidth(240)
+                .navigationSplitViewColumnWidth(min: 200, ideal: 240, max: 320)
                 .toolbar(removing: .sidebarToggle)
         } detail: {
             NavigationStack {
@@ -87,13 +87,15 @@ struct Root: View {
             NSApp.activate(ignoringOtherApps: true)
             try? await Task.sleep(for: .seconds(3))
             guard let w = probe?.window else { say("no window"); exit(1) }
+            func splits(_ v: NSView) -> [NSSplitView] { (v as? NSSplitView).map { [$0] } ?? [] + v.subviews.flatMap(splits) }
+            splits(w.contentView!).first?.setPosition(240, ofDividerAt: 0); try? await Task.sleep(for: .milliseconds(600))
             say("\(mode) trusted \(AXIsProcessTrusted()) toolbar \(w.toolbar.map { "\($0.items.count)" } ?? "none") frame \(w.frame) key \(w.isKeyWindow) inset \(w.frame.height - w.contentLayoutRect.maxY)")
             say("edge now \(model.edge)"); for (n, x) in [("search", 182.0), ("side", 218), ("page", 454), ("empty", 700), ("pane", 970)] {
                 let v = w.contentView?.superview?.hitTest(NSPoint(x: x, y: w.frame.height - 30))
                 say("hit \(n): " + (v.map { "\(type(of: $0))".prefix(60) } ?? "nil"))
             }
             for round in 0..<2 {
-                for (n, x) in [("search", 182.0), ("page", 454), ("side", 218), ("side", 102), ("pane", 970), ("inpane", 814), ("pane", 970)] {
+                for (n, x) in [("search", 182.0), ("page", 454), ("side", model.edge - 22), ("side", 102), ("pane", 970), ("inpane", 814), ("pane", 970)] {
                     say("click \(n) \(round)"); model.steps = []
                     await click(w, x)
                     try? await Task.sleep(for: .seconds(1))
