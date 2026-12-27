@@ -1,11 +1,32 @@
+# Each check is remembered while no file of its `sources` changes (docs/engineering/ci.md, What is remembered).
+[task_config.input_groups]
+module = [
+  "**", "../proto/**", "../product.json",
+  "!../**/*.md", "!**/{bin,dist}/**", "!**/testdata/rapid/**",
+]
+
+[task_templates.remembered]
+outputs = []
+cache = { enabled = true }
+sources = ["@group:module"]
+
+[task_templates.integration]
+outputs = []
+cache = { enabled = true }
+run = "node ../tools/verify/group.mjs go integration"
+
 [tasks.lint]
+extends = "remembered"
+sources = ["@group:module", "../tools/lint/**"]
 description = "golangci-lint over this module, with the format check (config: tools/lint/golangci.yml)"
 run = "golangci-lint run -c ../tools/lint/golangci.yml ./... && golangci-lint fmt -c ../tools/lint/golangci.yml --diff ./..."
 
 [tasks.compile]
+extends = "remembered"
 run = "go build ./..."
 
 [tasks.test]
+extends = "remembered"
 description = "Unit tests, in-process integration tests and the property tests: no Docker (docs/engineering/testing.md)"
 run = "go test ./..."
 
@@ -13,9 +34,14 @@ run = "go test ./..."
 description = "Property tests for past bugs (docs/engineering/property-tests.md): they run with the unit tests"
 depends = ["test"]
 
+[tasks.vulnerabilities]
+description = "govulncheck: the known vulnerabilities that this module's code reaches"
+extends = "remembered"
+run = "govulncheck ./..."
+
 [tasks.integration]
 description = "The packages with tests that need the Postgres of e2e/compose.yaml (build tag integration); test runs the rest"
-run = "../tools/affected/integration.sh"
+depends = ["integration:*"]
 
 [tasks.check]
 depends = ["lint", "compile", "test"]
@@ -27,3 +53,6 @@ run = "sqlc generate"
 [tasks.migrate]
 description = "Apply migrations to $DATABASE_URL"
 run = "goose -dir db/migrations postgres \"$DATABASE_URL\" up"
+
+[tasks]
+"integration:all" = { extends = "integration", sources = ["@group:module", "../tools/verify/{group.mjs,database.sh}"] }

@@ -40,8 +40,10 @@ lanes_of() {
     tools/lint/*) row="ts go rust" ;;
     tools/gen-*|tools/package.json|tools/pnpm-lock.yaml) row="ts proto" ;;
     tools/affected/apple-tests.sh|tools/affected/apple-again.sh) row="ts apple" ;;
-    tools/affected/integration.sh) row="ts go" ;;
-    tools/verify/linux.Dockerfile) row="ts desktop e2e-go" ;;
+    tools/verify/group.mjs|tools/verify/database.sh) row="ts go e2e-go e2e-web" ;;
+    tools/verify/linux.Dockerfile|tools/verify/container.sh) row="ts desktop e2e-go" ;;
+    tools/verify/desktop.sh) row="ts desktop" ;;
+    tools/verify/sandbox.sh) row="ts e2e-go" ;;
     tools/*) row="ts" ;;
   esac
   # No unit test is a part of the programs that the end-to-end suites run.

@@ -3,6 +3,7 @@ import { chmodSync, readFileSync, writeFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { test } from "node:test";
 import { repo, tempDir } from "../testkit/fixture.mjs";
+import { MISE } from "../testkit/mise.mjs";
 
 const GH = `#!/bin/sh
 echo "$*" >> "$(dirname "$0")/gh.log"
@@ -28,14 +29,21 @@ function seeded(changes) {
   const bin = tempDir();
   for (const [name, text] of [
     ["gh", GH],
-    ["mise", "#!/bin/sh\nexit ${BROKEN:-0}\n"],
+    ["mise", MISE],
+    ["ran", ""],
     ["gh.log", ""],
     ["runs.json", "[]"],
   ]) {
     writeFileSync(join(bin, name), text);
     chmodSync(join(bin, name), 0o755);
   }
-  const env = { PATH: `${bin}${delimiter}${process.env.PATH}`, XDG_CACHE_HOME: bin, E2E: "" };
+  const env = {
+    PATH: `${bin}${delimiter}${process.env.PATH}`,
+    XDG_CACHE_HOME: bin,
+    E2E: "",
+    RAN: join(bin, "ran"),
+    E2E_DATABASE_URL: "postgres://none",
+  };
   return Object.assign(r, {
     origin,
     runs: (all) => writeFileSync(join(bin, "runs.json"), JSON.stringify(all)),
@@ -46,7 +54,7 @@ function seeded(changes) {
 
 test("a release starts once the tests of everything since the last one passed here", () => {
   const r = seeded({ "worker/sandbox/a.py": "x\n" });
-  const broken = r.start([], { BROKEN: "1" });
+  const broken = r.start([], { BREAK: "sandbox" });
   assert.equal(broken.code, 1);
   assert.match(broken.out, /Not released: fix what failed/);
   assert.equal(r.start(["--check"]).code, 0);

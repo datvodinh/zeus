@@ -72,7 +72,9 @@ const TABLE = [
   ["tools/verify/linux.Dockerfile", ["ts", "desktop", "e2e-go"]],
   ["tools/affected/apple-tests.sh", ["ts", "apple"]],
   ["tools/affected/apple-again.sh", ["ts", "apple"]],
-  ["tools/affected/integration.sh", ["ts", "go"]],
+  ["tools/verify/group.mjs", ["ts", "go", "e2e-go", "e2e-web"]],
+  ["tools/verify/sandbox.sh", ["ts", "e2e-go"]],
+  ["tools/verify/desktop.sh", ["ts", "desktop"]],
   ["tools/release/changelog.mjs", ["ts"]],
   ["tools/structure/check.mjs", ["ts"]],
 ];

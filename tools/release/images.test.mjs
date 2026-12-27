@@ -47,7 +47,7 @@ exit \${failing:-0}`,
 function images(env, options) {
   const s = standIns(options);
   const r = spawnSync("sh", [SCRIPT], {
-    env: { PATH: `${s.bin}:/usr/bin:/bin`, IMAGE_REPO: "ghcr.io/owner/repo", ...env },
+    env: { PATH: `${s.bin}:/usr/bin:/bin`, IMAGE_REPO: "ghcr.io/owner/repo", AGAIN_WAIT: "0", ...env },
     encoding: "utf8",
   });
   return { code: r.status, stdout: r.stdout, out: r.stdout + r.stderr, calls: s.calls() };
@@ -138,13 +138,13 @@ test("refused: no version, no repository or an unknown image name", () => {
   assert.deepEqual(out.calls, []);
 });
 
-test("a signature that fails stops the release before its SBOM and before any later image is signed", () => {
+test("a signature that fails three times stops the release before its SBOM and before any later image is signed", () => {
   const out = images({ VERSION: "1.2.0", PUSH: "1" }, { cosign: 1 });
   assert.equal(out.code, 1, out.out);
   assert.equal(out.calls.filter((c) => c.startsWith("syft") || c.startsWith("cosign attest")).length, 0);
   assert.deepEqual(
     out.calls.filter((c) => c.startsWith("cosign sign")),
-    [`cosign sign --yes ghcr.io/owner/repo/broker@${DIGEST}`],
+    Array(3).fill(`cosign sign --yes ghcr.io/owner/repo/broker@${DIGEST}`),
   );
 });
 

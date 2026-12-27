@@ -246,7 +246,8 @@ mise run release             # from an up-to-date checkout of main
 ```
 
 `mise run release` (`tools/release/start.mjs`) prints the version and its lines, runs `mise run verify` over
-everything since the last release (what passed before the pushes is not run again), checks that GitHub's Macs and
+everything since the last release from nothing (what passed before the pushes counts only for a push,
+[ci.md](ci.md#what-is-remembered)), checks that GitHub's Macs and
 Windows have passed what only they can test ([ci.md](ci.md#one-run-when-the-work-is-ready)), and only then starts
 `release.yml`. `--without-github` releases without those runs, for a fix that cannot wait.
 
