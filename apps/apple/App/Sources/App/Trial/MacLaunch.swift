@@ -1,6 +1,7 @@
 #if os(macOS)
     import AppKit
     import QuartzCore
+    import SwiftUI
 
     /// Trial only, never merged: what makes the scroll bar of a page show as the app opens, and who reads what is on it. Its
     /// lines in the log begin with K.
@@ -18,7 +19,7 @@
             }
             let names: [(Notification.Name, String)] = [
                 (NSWindow.didBecomeKeyNotification, "key"), (NSWindow.didBecomeMainNotification, "main"),
-                (NSWindow.didChangeOcclusionStateNotification, "seen or not"), (NSWindow.didResizeNotification, "resized")
+                (NSWindow.didChangeOcclusionStateNotification, "seen or not"), (NSWindow.didResizeNotification, "resized"),
             ]
             for (name, word) in names {
                 NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { _ in
