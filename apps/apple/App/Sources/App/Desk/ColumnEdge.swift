@@ -10,12 +10,17 @@ final class Edges {
     static let shared = Edges()
 
     private(set) var moves = false
-    /// The column whose edge it is: the sidebar or the pane.
-    @ObservationIgnored private(set) var column = HorizontalEdge.trailing
     @ObservationIgnored private var until = Date.distantPast
+    @ObservationIgnored private var sidebar = Date.distantPast
 
-    func steps(_ column: HorizontalEdge) {
-        self.column = column
+    /// Whether the pages get wider or narrower at the sidebar. Otherwise that is at their other side, where they end at the
+    /// pane or at the window.
+    var atSidebar: Bool { sidebar > Date() }
+
+    /// The sidebar's edge moves: a step of it, or for as long as the sidebar takes to come or to go.
+    func sidebarMoves(for seconds: Double = 0.15) { sidebar = max(sidebar, Date().addingTimeInterval(seconds)) }
+
+    func steps() {
         until = Date().addingTimeInterval(0.15)
         guard !moves else { return }
         moves = true
@@ -61,7 +66,7 @@ struct ColumnEdge: View {
             .onChanged { now in
                 let start = from ?? (width(), now.time)
                 from = start
-                Edges.shared.steps(side == .leading ? .trailing : .leading)
+                Edges.shared.steps()
                 dragged = fits(start.width + (side == .leading ? -1 : 1) * Double(now.translation.width))
             }
             .onEnded { now in

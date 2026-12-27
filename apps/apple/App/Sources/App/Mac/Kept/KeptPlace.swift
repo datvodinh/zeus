@@ -1,4 +1,5 @@
 #if os(macOS)
+    import AppRules
     import ClientKit
     import DesignSystem
     import SwiftUI
@@ -68,7 +69,7 @@
         let pages: KeptPages<Page>
         let from: CGFloat
 
-        func makeNSView(context: Context) -> Room { Room() }
+        func makeNSView(context: Context) -> Room { Room(PageTurns(widest: Double(Page.widest), second: !Page.covers)) }
 
         func updateNSView(_ room: Room, context: Context) {
             if covered { pages.clears(room, unless: page.id) } else { pages.shows(page, in: room, from: from) }
