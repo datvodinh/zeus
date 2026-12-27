@@ -1,5 +1,5 @@
 // Command capture stands in for the capture helper on its stdin and stdout: a still of a 160x96 screen, H.264 frames
-// of one color (green while a mouse button is held, else blue) while video runs, no sound, and every input it is
+// (whatever -codec says, which it adds to $FAKE_STATE/remote-codecs) of one color (green while a mouse button is held, else blue) while video runs, no sound, and every input it is
 // sent as a line of $FAKE_STATE/remote-inputs.
 package main
 
@@ -9,6 +9,7 @@ import (
 	"image/color"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync"
 	"time"
 
@@ -58,6 +59,9 @@ func (s *screen) input(op media.InputOp) {
 }
 
 func main() {
+	if i := slices.Index(os.Args, "-codec"); i > 0 && i+1 < len(os.Args) {
+		line("remote-codecs", os.Args[i+1])
+	}
 	out := bufio.NewWriter(os.Stdout)
 	var mu sync.Mutex
 	write := func(r media.Record) {
@@ -107,32 +111,38 @@ func main() {
 	}
 }
 
-func note(in media.Input) {
+// line adds a line to a file of $FAKE_STATE.
+func line(file, text string) {
 	dir := os.Getenv("FAKE_STATE")
 	if dir == "" {
 		return
 	}
-	f, err := os.OpenFile(filepath.Join(dir, "remote-inputs"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
+	f, err := os.OpenFile(filepath.Join(dir, file), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
 	if err != nil {
 		return
 	}
 	defer func() { _ = f.Close() }()
+	_, _ = fmt.Fprintln(f, text)
+}
+
+func note(in media.Input) {
+	say := func(format string, a ...any) { line("remote-inputs", fmt.Sprintf(format, a...)) }
 	switch in.Op {
 	case media.InputMove:
-		_, _ = fmt.Fprintf(f, "move %d %d\n", in.X, in.Y)
+		say("move %d %d", in.X, in.Y)
 	case media.InputButtonDown:
-		_, _ = fmt.Fprintf(f, "button down %d\n", in.Button)
+		say("button down %d", in.Button)
 	case media.InputButtonUp:
-		_, _ = fmt.Fprintf(f, "button up %d\n", in.Button)
+		say("button up %d", in.Button)
 	case media.InputKeyDown:
-		_, _ = fmt.Fprintf(f, "key down %d\n", in.Key)
+		say("key down %d", in.Key)
 	case media.InputKeyUp:
-		_, _ = fmt.Fprintf(f, "key up %d\n", in.Key)
+		say("key up %d", in.Key)
 	case media.InputWheel:
-		_, _ = fmt.Fprintf(f, "wheel %d %d\n", in.DX, in.DY)
+		say("wheel %d %d", in.DX, in.DY)
 	case media.InputText:
-		_, _ = fmt.Fprintf(f, "text %s\n", in.Text)
+		say("text %s", in.Text)
 	case media.InputReleaseAll:
-		_, _ = fmt.Fprintln(f, "release all")
+		say("release all")
 	}
 }

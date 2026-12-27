@@ -45,7 +45,11 @@ const start: RemoteState = {
   message: "",
 };
 
-function codecs(): string[] {
+export type RemoteCodec = "h264" | "hevc";
+
+/** The video codecs this browser decodes, best first. */
+export function remoteCodecs(): RemoteCodec[] {
+  if (typeof RTCRtpReceiver === "undefined") return ["h264"];
   const known = RTCRtpReceiver.getCapabilities("video")?.codecs ?? [];
   return known.some((c) => c.mimeType.toLowerCase() === "video/h265") ? ["hevc", "h264"] : ["h264"];
 }
@@ -71,6 +75,8 @@ export class RemoteView {
   /** Counts connections: what an older one still says is not heard. */
   private turn = 0;
   private closed = false;
+  /** The codec the broker opened the session in. */
+  private sent = "";
   private limit: ReturnType<typeof setTimeout> | undefined;
   private poll: ReturnType<typeof setInterval> | undefined;
   private offConnection: () => void;
@@ -79,6 +85,7 @@ export class RemoteView {
     private host: RemoteHost,
     private machine: string,
     private changed: (s: RemoteState) => void,
+    private codec: RemoteCodec = "hevc",
   ) {
     let lost = false;
     this.offConnection = host.onConnection((c) => {
@@ -95,12 +102,22 @@ export class RemoteView {
     this.open();
   }
 
+  /** Connects afresh in `codec`, or in H.264 when the browser, the computer or another app that watches lacks it. */
+  use(codec: RemoteCodec): void {
+    this.codec = codec;
+    this.open();
+  }
+
   /** Connects, afresh when it was connected or had failed. */
   open(): void {
     if (this.closed) return;
     this.hangUp();
     this.set(start);
-    this.limit = setTimeout(() => this.fail("ports", ""), FIRST_PICTURE_MS);
+    this.limit = setTimeout(() => {
+      // Connected with nothing to show: the computer has no HEVC encoder, or this browser says it decodes what it cannot.
+      if (this.pc?.connectionState === "connected" && this.sent === "hevc") this.use("h264");
+      else this.fail("ports", "");
+    }, FIRST_PICTURE_MS);
     const turn = this.turn;
     this.join(turn).catch((e: unknown) => {
       if (turn !== this.turn) return;
@@ -114,12 +131,14 @@ export class RemoteView {
       this.fail("browser", "");
       return;
     }
+    const codecs = this.codec === "hevc" ? remoteCodecs() : ["h264"];
     const live = await this.host.inTurn(async () =>
       turn === this.turn
-        ? this.host.call("remoteWatch", { machine: this.machine, on: true, codecs: codecs() }, "screenLive")
+        ? this.host.call("remoteWatch", { machine: this.machine, on: true, codecs }, "screenLive")
         : null,
     );
     if (!live || turn !== this.turn) return;
+    this.sent = live.codec;
     const pc = new RTCPeerConnection({
       iceServers: live.iceServers.map((s) => ({
         urls: s.urls,

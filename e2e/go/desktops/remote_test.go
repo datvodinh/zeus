@@ -2,6 +2,9 @@ package desktops
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -119,7 +122,7 @@ func TestRemoteDesktopVideoSession(t *testing.T) {
 
 	watch := func() *pb.ScreenLive {
 		t.Helper()
-		return app.Do(&pb.Request_RemoteWatch{RemoteWatch: &pb.RemoteWatch{Machine: mac.Id, On: true, Codecs: []string{"hevc", "h264"}}}).GetScreenLive()
+		return app.Do(&pb.Request_RemoteWatch{RemoteWatch: &pb.RemoteWatch{Machine: mac.Id, On: true, Codecs: []string{"h264"}}}).GetScreenLive()
 	}
 	desktop := "remote:" + mac.Id
 	_, err := app.Try(&pb.Request_ScreenControl{ScreenControl: &pb.ScreenControl{Desktop: desktop, TakeOver: true}})
@@ -170,4 +173,54 @@ func TestRemoteDesktopVideoSession(t *testing.T) {
 	})
 	app.Do(&pb.Request_MachineDecide{MachineDecide: &pb.MachineDecide{Machine: mac.Id, Decision: "update", RemoteDesktop: &off}})
 	stack.Eventually(t, 10*time.Second, "the session closed with the switch", func() bool { return media.Session(live.Session) == nil })
+}
+
+// A computer encodes one codec at a time, the best that everyone watching decodes: an app that opens it again with
+// another codec gets a new session in it, and so does everyone when an app without HEVC joins.
+func TestRemoteDesktopSwitchesItsCodec(t *testing.T) {
+	dir := t.TempDir()
+	media := stack.StartMedia(t, dir)
+	b := stack.StartBroker(t, stack.Options{DataDir: dir, Args: media.BrokerArgs()})
+	br, app := b.Owner()
+	app.Subscribe("fleet")
+	computer := b.Pair(app, stack.MachineOpts{Name: "pc", Role: "computer", RemoteDesktop: true})
+	pc := machineNamed(t, app, "pc")
+	if got := pc.GetScreen().GetRemote().GetCodecs(); !slices.Contains(got, "h264") || !slices.Contains(got, "hevc") {
+		t.Fatalf("the computer offers %v", got)
+	}
+	kit.StepUp(t, br)
+	on := true
+	app.Do(&pb.Request_MachineDecide{MachineDecide: &pb.MachineDecide{Machine: pc.Id, Decision: "update", RemoteDesktop: &on}})
+	app.Wait("fleet", 20*time.Second, "the remote desktop ready", func(ev *pb.StreamEvent) bool {
+		return ev.GetComputer().GetMachine().GetId() == pc.Id && ev.GetComputer().GetMachine().GetScreen().GetRemote().GetState() == "ready"
+	})
+
+	opens := func(a *stack.App, want string, codecs ...string) string {
+		t.Helper()
+		live := a.Do(&pb.Request_RemoteWatch{RemoteWatch: &pb.RemoteWatch{Machine: pc.Id, On: true, Codecs: codecs}}).GetScreenLive()
+		names := map[string]string{"h264": "H264/90000", "hevc": "H265/90000"}
+		if live.GetCodec() != want || !strings.Contains(live.GetOffer(), names[want]) {
+			t.Fatalf("opened with %v: codec %s, want %s with its offer", codecs, live.GetCodec(), want)
+		}
+		stack.Eventually(t, 20*time.Second, "video in "+want, func() bool {
+			s := media.Session(live.Session)
+			said, _ := os.ReadFile(filepath.Join(computer.FakeDir, "remote-codecs"))
+			return s != nil && s.Computer && s.Frames > 0 && strings.HasSuffix(string(said), want+"\n")
+		})
+		return live.Session
+	}
+	first := opens(app, "hevc", "hevc", "h264")
+	second := opens(app, "h264", "h264")
+	if media.Session(first) != nil {
+		t.Fatal("the session in the codec before is still open")
+	}
+	third := opens(app, "hevc", "hevc", "h264")
+	other := br.Open()
+	fourth := opens(other, "h264")
+	if second == fourth || media.Session(third) != nil {
+		t.Fatal("an app without HEVC did not start the session again")
+	}
+	if again := opens(app, "h264", "hevc", "h264"); again != fourth {
+		t.Fatalf("the first app opened session %s beside %s", again, fourth)
+	}
 }

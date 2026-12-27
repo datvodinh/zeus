@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"crypto/tls"
 	"os"
+	"slices"
 	"strconv"
 	"sync"
 	"testing"
@@ -16,6 +17,8 @@ const (
 	fakeEnv      = "REMOTE_FAKE_HELPER"
 	fakeInputEnv = "REMOTE_FAKE_INPUT"
 	fakeExitEnv  = "REMOTE_FAKE_EXIT_AFTER"
+	// fakeStoppedEnv names a file the fake writes when it is told to stop rather than killed.
+	fakeStoppedEnv = "REMOTE_FAKE_STOPPED"
 )
 
 func TestMain(m *testing.M) {
@@ -52,6 +55,9 @@ func fakeHelper() int {
 		for {
 			r, err := rd.Next()
 			if err != nil {
+				if f := os.Getenv(fakeStoppedEnv); f != "" {
+					_ = os.WriteFile(f, nil, 0o600)
+				}
 				os.Exit(0)
 			}
 			state.Lock()
@@ -71,6 +77,7 @@ func fakeHelper() int {
 			state.Unlock()
 		}
 	}()
+	codec := os.Args[slices.Index(os.Args, "-codec")+1]
 	exitAfter, _ := strconv.Atoi(os.Getenv(fakeExitEnv))
 	var index uint64
 	for range time.Tick(10 * time.Millisecond) {
@@ -84,7 +91,7 @@ func fakeHelper() int {
 			continue
 		}
 		index++
-		f := media.Frame{Index: index, Duration: 1500, Payload: []byte("frame")}
+		f := media.Frame{Index: index, Duration: 1500, Payload: []byte(codec)}
 		if key {
 			f.Flags = media.FlagKeyframe
 		}
