@@ -2,72 +2,52 @@
     import AppKit
     import SwiftUI
 
-    /// Puts the window's three buttons on the line of the bar's own. AppKit sets them back whenever it lays out the title
-    /// bar, so they are moved again right then, before anything is drawn. It also moves one without saying so, as the sidebar
-    /// comes or goes, which is looked for before the app waits for what comes next.
+    /// Puts the window's three buttons on the line of the bar's own. AppKit sets them back whenever it lays out the title bar,
+    /// at each step of the sidebar too, and it does not hear of another place for the one it moves just then. So what is left
+    /// is moved in the layout of this view, which comes later in the same pass, before anything is drawn.
     struct MacLights: NSViewRepresentable {
         func makeNSView(context: Context) -> NSView { Probe() }
         func updateNSView(_ view: NSView, context: Context) {}
 
         private final class Probe: NSView {
-            private static let kinds: [NSWindow.ButtonType] = [.closeButton, .miniaturizeButton, .zoomButton]
-            private var known: [NSButton] = []
             private var tokens: [NSObjectProtocol] = []
-            private var looks: CFRunLoopObserver?
-            private var second = 0.0
-            private var spent = 0
+            private var moves = false
 
             override func viewDidMoveToWindow() {
                 super.viewDidMoveToWindow()
-                if let looks { CFRunLoopObserverInvalidate(looks) }
-                looks = nil
-                follow()
-                guard window != nil else { return }
-                looks = CFRunLoopObserverCreateWithHandler(nil, CFRunLoopActivity.beforeWaiting.rawValue, true, CFIndex.max) { [weak self] _, _ in
-                    MainActor.assumeIsolated { self?.look() }
-                }
-                CFRunLoopAddObserver(CFRunLoopGetMain(), looks, .commonModes)
-            }
-
-            private func follow() {
                 tokens.forEach(NotificationCenter.default.removeObserver)
-                known = window.map(buttons) ?? []
-                tokens = known.map { button in
+                tokens = buttons.map { button in
                     button.postsFrameChangedNotifications = true
                     return NotificationCenter.default.addObserver(forName: NSView.frameDidChangeNotification, object: button, queue: nil) { [weak self] _ in
-                        MainActor.assumeIsolated { self?.lower() }
+                        MainActor.assumeIsolated {
+                            guard let self, !moves else { return }
+                            lower()
+                            needsLayout = true
+                        }
                     }
                 }
                 lower()
             }
 
-            private func look() {
-                guard let window else { return }
-                if buttons(of: window) == known { lower() } else { follow() }
+            override func layout() {
+                super.layout()
+                lower()
             }
 
-            private func buttons(of window: NSWindow) -> [NSButton] { Self.kinds.compactMap { window.standardWindowButton($0) } }
+            private var buttons: [NSButton] {
+                [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton].compactMap { window?.standardWindowButton($0) }
+            }
 
             private func lower() {
-                guard let window, !window.styleMask.contains(.fullScreen) else { return }
-                for button in buttons(of: window) { lower(button, in: window) }
-            }
-
-            private func lower(_ button: NSButton, in window: NSWindow) {
-                guard let bar = button.superview else { return }
-                let middle = bar.convert(NSPoint(x: 0, y: window.frame.height - OnTheLine.middle), from: nil).y
-                let y = middle - button.frame.height / 2
-                guard abs(button.frame.minY - y) > 0.25, mayAgain() else { return }
-                button.setFrameOrigin(NSPoint(x: button.frame.minX, y: y))
-                CFRunLoopWakeUp(CFRunLoopGetMain())
-            }
-
-            /// Were AppKit to answer each move with one of its own, the two would never end.
-            private func mayAgain() -> Bool {
-                let now = Date.timeIntervalSinceReferenceDate
-                if now - second > 1 { (second, spent) = (now, 0) }
-                spent += 1
-                return spent < 1000
+                guard !moves, let window, !window.styleMask.contains(.fullScreen) else { return }
+                moves = true
+                defer { moves = false }
+                for button in buttons {
+                    guard let bar = button.superview else { continue }
+                    let middle = bar.convert(NSPoint(x: 0, y: window.frame.height - OnTheLine.middle), from: nil).y
+                    let y = middle - button.frame.height / 2
+                    if abs(button.frame.minY - y) > 0.25 { button.setFrameOrigin(NSPoint(x: button.frame.minX, y: y)) }
+                }
             }
         }
     }

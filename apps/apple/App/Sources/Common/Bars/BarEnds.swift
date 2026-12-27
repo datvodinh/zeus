@@ -102,16 +102,26 @@ struct BarIcon: ButtonStyle {
 
         var body: some View {
             configuration.label
-                .font(.system(size: Kit.pick(17, pad: 16, mac: 13), weight: .semibold))
-                .foregroundStyle(Theme.text)
-                .frame(width: BarLine.side, height: BarLine.side)
-                .background(over ? Theme.hover : .clear, in: .circle)
-                .contentShape(Circle())
-                .glassEffect(.regular.interactive(), in: .circle)
-                .scaleEffect(configuration.isPressed ? 0.94 : 1)
+                .modifier(BarRound(over: over, down: configuration.isPressed))
                 .opacity(enabled ? 1 : 0.4)
-                .animation(configuration.isPressed ? .easeOut(duration: 0.09) : .snap, value: configuration.isPressed)
                 .onHover { over = $0 && Kit.pointer }
         }
+    }
+}
+
+struct BarRound: ViewModifier {
+    let over: Bool
+    let down: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .font(.system(size: Kit.pick(17, pad: 16, mac: 13), weight: .semibold))
+            .foregroundStyle(Theme.text)
+            .frame(width: BarLine.side, height: BarLine.side)
+            .background(over ? Theme.hover : .clear, in: .circle)
+            .contentShape(Circle())
+            .glassEffect(.regular.interactive(), in: .circle)
+            .scaleEffect(down ? 0.94 : 1)
+            .animation(down ? .easeOut(duration: 0.09) : .snap, value: down)
     }
 }

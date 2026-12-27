@@ -10,6 +10,10 @@ struct DeskSidebar: View {
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
 
+    #if os(macOS)
+        @State private var tools = SideTools()
+    #endif
+
     static var edge: CGFloat { Kit.pick(8, pad: 12, mac: 8) }
 
     var body: some View {
@@ -23,7 +27,11 @@ struct DeskSidebar: View {
                         .accessibilityIdentifier("side-name")
                         .padding(.leading, 13)
                     Spacer(minLength: 0)
-                    tools
+                    HStack(spacing: BarLine.gap) {
+                        SearchButton()
+                        SideToggle(inside: true)
+                    }
+                    .buttonStyle(BarIcon())
                 }
                 .padding(BarLine.inset)
             #endif
@@ -47,27 +55,13 @@ struct DeskSidebar: View {
         .modifier(SidePanel())
         .environment(\.ground, .pane)
         #if os(macOS)
-            .toolbar {
-                if nav.sideShown {
-                    ToolbarSpacer(.flexible, placement: .primaryAction)
-                    ToolbarItem(placement: .primaryAction) { tools.modifier(OnTheLine()).modifier(Dims()) }
-                    .sharedBackgroundVisibility(.hidden)
-                }
-            }
+            .modifier(DrawsTools(tools: tools))
+            .modifier(PressesTools(tools: tools))
         #endif
         .modifier(DeskSidebarKeys())
         .region("sidebar")
         .task(id: "side") { await client.watching([Streams.inbox, Streams.fleet]) }
         .task(id: model.projects.map(\.id)) { await client.watching(model.projects.map { Streams.chat($0.id) }) }
-    }
-
-    private var tools: some View {
-        HStack(spacing: BarLine.gap) {
-            SearchButton()
-            SideToggle(inside: true)
-        }
-        .buttonStyle(BarIcon())
-        .accessibilityElement(children: .contain)
     }
 
     private var head: some View {

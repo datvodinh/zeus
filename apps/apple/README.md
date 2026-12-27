@@ -134,6 +134,9 @@ and a screen is built from the parts below.
     one view for all chats, one for the threads and one for the lists of all projects (`PanePages`): made anew it costs as
     much as the page itself, most of it for the bar. So going to another project or thread may not start what only a change
     within one should, like an animation or a face that changes its hat.
+  - The two buttons over the Mac's sidebar are made the same way (`SideTools`): the sidebar draws them, and what is pressed
+    comes into the toolbar once the sidebar has its width. The toolbar gives its items there only the room the sidebar has,
+    and shows its own "more" button for one that finds none.
   - How many done threads show is counted from the room the column has (`ThreadGroup.fits`), with the height a row has at the
     chosen text size (`ThreadLines.high`), before the list is drawn. A row that gets another height changes both.
   - The word Zeus in an iPad's sidebar is a drawing (`Brand/wordmark` in the assets), so it needs no font in the app.
