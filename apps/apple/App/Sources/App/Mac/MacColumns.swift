@@ -15,6 +15,9 @@
         let width: CGFloat
         @State private var side = Side()
         @State private var arrived = true
+        @State private var chats = KeptPages<MacChat>()
+        @State private var threads = KeptPages<MacThread>()
+        @State private var overviews = KeptPages<MacOverview>()
 
         var body: some View {
             let _ = noted("columns")
@@ -28,8 +31,15 @@
                     }
                     .modifier(SideWidth(on: nav.sideShown))
             } detail: {
-                NavigationStack { PageAndPane(width: width, side: side) }.steady()
+                if without("nostack") {
+                    PageAndPane(width: width, side: side).steady()
+                } else {
+                    NavigationStack { PageAndPane(width: width, side: side) }.steady()
+                }
             }
+            .environment(\.chats, without("twice") ? nil : chats)
+            .environment(\.threads, without("twice") ? nil : threads)
+            .environment(\.overviews, without("twice") ? nil : overviews)
             .navigationSplitViewStyle(.balanced)
             .overlay(alignment: .leading) {
                 if #available(macOS 27, *) { Seam(side: side).opacity(nav.sideShown && arrived ? 1 : 0) }
@@ -120,6 +130,8 @@
         @AppStorage("paneWideWidth") private var wide = DeskColumns.mac.paneWide
         @State private var room = PaneRoom()
         @State private var leaves = false
+        @Environment(\.threads) private var threadsAbove
+        @Environment(\.overviews) private var overviewsAbove
         @State private var threads = KeptPages<MacThread>()
         @State private var overviews = KeptPages<MacOverview>()
         let width: CGFloat
@@ -132,8 +144,8 @@
                 if shown || leaves {
                     PaneColumn()
                         .environment(\.paneRoom, room)
-                        .environment(\.threads, threads)
-                        .environment(\.overviews, overviews)
+                        .environment(\.threads, threadsAbove ?? threads)
+                        .environment(\.overviews, overviewsAbove ?? overviews)
                         .modifier(NotFound())
                         .overlay(alignment: .leading) {
                             ColumnEdge(side: .leading, width: { Double(room.width) }, dragged: $room.dragged, fits: fits, keeps: keep)

@@ -8,7 +8,9 @@ struct DeskMain: View {
     @Environment(Nav.self) private var nav
     @State private var way = Way()
     #if os(macOS)
-        @State private var chats = KeptPages<MacChat>()
+        @Environment(\.chats) private var above
+        @State private var own = KeptPages<MacChat>()
+        private var chats: KeptPages<MacChat> { above ?? own }
     #endif
 
     var body: some View {

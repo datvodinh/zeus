@@ -72,12 +72,17 @@
         func makeNSView(context: Context) -> Room { Room(widest: Page.widest) }
 
         func updateNSView(_ room: Room, context: Context) {
+            room.covered = covered
             if covered { pages.clears(room, unless: page.id) } else { pages.shows(page, in: room, from: from) }
         }
 
         func sizeThatFits(_ proposal: ProposedViewSize, nsView: Room, context: Context) -> CGSize? { proposal.replacingUnspecifiedDimensions() }
 
-        static func dismantleNSView(_ room: Room, coordinator: ()) { room.empties() }
+        static func dismantleNSView(_ room: Room, coordinator: ()) {
+            room.covered = true
+            MacLaunch.says("room \(room.made) is gone")
+            room.empties()
+        }
     }
 
     struct MacChat: KeptPage {
@@ -121,6 +126,7 @@
 
     extension EnvironmentValues {
         /// What stays in the pane as it was, beside the chats.
+        @Entry var chats: KeptPages<MacChat>?
         @Entry var threads: KeptPages<MacThread>?
         @Entry var overviews: KeptPages<MacOverview>?
     }

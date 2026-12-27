@@ -31,6 +31,7 @@
             init(_ page: Page, on day: Date) {
                 self.page = page
                 self.day = day
+                MacLaunch.says("builds \(page.id)")
                 host = PageHost(rootView: page)
                 MacReads.listens(to: host, as: MacLaunch.word(Page.self))
                 host.sizingOptions = []
@@ -45,9 +46,23 @@
 
         private var last = LastPages<String>()
         private var all: [String: One] = [:]
+        private weak var place: Room?
+        private var opened = false
 
         func shows(_ next: Page, in room: Room, from: CGFloat) {
             noted("kept-shows")
+            if without("late"), !opened {
+                Task {
+                    self.opened = true
+                    self.shows(next, in: room, from: from)
+                }
+                return
+            }
+            if let place, place !== room, place.made > room.made, !place.covered {
+                MacLaunch.says("an older room asks for \(next.id), left out")
+                return
+            }
+            place = room
             MacLaunch.says("shows \(next.id), room \(room.bounds.size), top \(next.around.top) bottom \(next.around.bottom), \(next.around.phase)")
             let (old, today) = (room.front, Calendar.current.startOfDay(for: Date()))
             last.forgets { all[$0]?.page.around.client !== next.around.client || all[$0]?.day != today }
@@ -125,12 +140,17 @@
 
     /// Where the page stands. While another leaves over it, only the one that stays takes the pointer.
     final class Room: NSView {
+        private static var rooms = 0
         private(set) weak var front: NSView?
+        let made: Int
+        var covered = false
         private let widest: CGFloat
         private var resting: Task<Void, Never>?
 
         init(widest: CGFloat) {
             self.widest = widest
+            Self.rooms += 1
+            made = Self.rooms
             super.init(frame: .zero)
         }
 
@@ -139,6 +159,7 @@
         override var isFlipped: Bool { true }
 
         override func hitTest(_ point: NSPoint) -> NSView? {
+            if without("deaf"), ProcessInfo.processInfo.systemUptime - Self.began < 3 { return nil }
             if let page = Quiet.now?.page, let front, page.isDescendant(of: front) { return frame.contains(point) ? page : nil }
             return front?.hitTest(convert(point, from: superview))
         }
@@ -191,6 +212,8 @@
             if !bounds.isEmpty { view.frame = bounds }
             addSubview(view, positioned: place, relativeTo: nil)
         }
+
+        private static let began = ProcessInfo.processInfo.systemUptime
 
         func clears() { for view in subviews where view !== front { view.removeFromSuperview() } }
 
