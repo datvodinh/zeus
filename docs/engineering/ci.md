@@ -45,7 +45,7 @@ the database tests. The end-to-end suites come last, once everything before them
 
 | Option | Effect |
 | --- | --- |
-| `--list` | Runs nothing: the lanes, the tasks that would run, and the lanes only GitHub's Macs and Windows can test |
+| `--list` | Runs nothing: the lanes, the tasks that would run, and the lanes only GitHub's Macs and Windows can test. What another worktree passed of the web app is listed as to run, and is then skipped |
 | `--since <ref>` | The change since that commit instead of `origin/main` |
 | `--all` | Every lane, touched or not, with the checked models |
 | Names of lanes | Those lanes: `mise run verify go e2e-go` |
