@@ -108,6 +108,9 @@ mise run rename              # apply product.json across the repo
   fails. Run `mise run verify` first, in the background: it takes minutes, it remembers what passed, and the push
   after it takes seconds. Never use `--no-verify`. Decide whether the change needs the end-to-end suites: for one that
   alters no behavior, `E2E=0 git push` leaves them out; say so in the pull request.
+- What passed is remembered for each group of tests, a mise task with its `sources` (`docs/engineering/ci.md`, What is
+  remembered). When a test starts to read files of another folder, add that folder to them: a change there is skipped
+  otherwise. A new package with tests in `e2e/go` or for Postgres in `project/` gets its line in the folder's `mise.toml`.
 - GitHub is only for what needs a Mac or Windows, and for the release. No push, pull request or schedule starts a run.
   Think before you start one: the work is finished, `mise run verify` passed, and everything that waits for a Mac
   goes in one run (`mise run verify:github --start`). Never start a run to see whether something passes.

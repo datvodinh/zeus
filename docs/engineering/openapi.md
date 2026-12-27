@@ -51,9 +51,9 @@ flowchart LR
   `TestWebStack`). A test that breaks the spec on purpose takes its violations with `Broker.TakeAPIViolations`.
 - **The check checks itself.** `e2e/go/openapi` `TestCheckCatchesWhatBreaksTheSpec` sends a body of the wrong shape,
   a missing required field, the wrong content type and a missing parameter, and fails unless each is reported.
-- **Coverage.** `mise run e2e:openapi` runs `e2e:go` and `e2e:web` with `E2E_OPENAPI_COVER`, so every broker keeps
-  its report, then `TestEverySpecOperationIsDriven` fails if any operation in either spec was never answered with
-  success, or any request anywhere broke the spec. Run it after changing a route, or before a release.
+- **Coverage.** every group of the two suites collects its brokers' reports (`E2E_OPENAPI_COVER`) and prints the
+  operations they answered with success, which stays with its remembered output. `mise run e2e:openapi` gathers them, and
+  `TestEverySpecOperationIsDriven` fails if any operation in either spec is in none. Run it after changing a route, or before a release.
 - **Speed tests** (`e2e/go/perf`) start their brokers with `NoAPICheck`, so the numbers measure the broker alone.
 
 The Apple apps' UI tests (`e2e/apple`) run against the brokers of the same web stack, so their sign-in, upload and

@@ -51,81 +51,14 @@ func RecordsVersion(t testing.TB) int64 {
 	return newest
 }
 
-var (
-	buildOnce sync.Once
-	errBuild  error
-	binDir    string
-)
-
 // AdminDB is the Postgres of e2e/compose.yaml.
-var AdminDB = envOr("E2E_DATABASE_URL", "postgres://app:app-dev@127.0.0.1:54329/app?sslmode=disable")
+var AdminDB = envOr("E2E_DATABASE_URL", "postgres://app:app-dev@127.0.0.1:54330/app?sslmode=disable")
 
 func envOr(k, d string) string {
 	if v := os.Getenv(k); v != "" {
 		return v
 	}
 	return d
-}
-
-// Bin returns a built binary path (broker, daemon, claude).
-func Bin(t testing.TB, name string) string {
-	buildOnce.Do(build)
-	if errBuild != nil {
-		t.Fatalf("build: %v", errBuild)
-	}
-	return filepath.Join(binDir, name)
-}
-
-// sweepBins removes the binaries of test processes that ended: no package here has an end of its own to do it at.
-func sweepBins() {
-	dirs, _ := filepath.Glob(filepath.Join(os.TempDir(), "e2e-bin-*-*"))
-	for _, d := range dirs {
-		var pid int
-		if _, err := fmt.Sscanf(filepath.Base(d), "e2e-bin-%d-", &pid); err == nil && errors.Is(syscall.Kill(pid, 0), syscall.ESRCH) {
-			_ = os.RemoveAll(d)
-		}
-	}
-}
-
-func build() {
-	sweepBins()
-	binDir, errBuild = os.MkdirTemp("", fmt.Sprintf("e2e-bin-%d-", os.Getpid()))
-	if errBuild != nil {
-		return
-	}
-	for _, c := range []struct{ dir, pkg, out, tags string }{
-		// The broker checks its HTTP against proto/openapi (apicheck.go).
-		{"broker", "./cmd/broker", "broker", "apicheck"},
-		// A broker that starts without OpenBao, as releases before connectors P4 did: it makes their data folders.
-		{"broker", "./cmd/broker", "broker-files", "apicheck"},
-		{"worker/daemon", "./cmd/daemon", "daemon", ""},
-		{"broker", "./cmd/media", "media", ""},
-		{"worker/daemon", "./cmd/release", "release", ""},
-		{"e2e/go", "./fakes/claude", "claude", ""},
-		{"e2e/go", "./fakes/codex", "codex", ""},
-		{"e2e/go", "./fakes/acp", "opencode", ""},
-		{"e2e/go", "./fakes/acp", "gemini", ""},
-		{"e2e/go", "./fakes/acp", "grok", ""},
-		// A stand-in for an editor server, under the two names the daemon tells apart.
-		{"e2e/go", "./fakes/editor", "openvscode-server", ""},
-		{"e2e/go", "./fakes/editor", "code-server", ""},
-		// A stand-in for the remote desktop's capture helper.
-		{"e2e/go", "./fakes/capture", "capture-helper", ""},
-	} {
-		args := []string{"build", "-tags", c.tags, "-o", filepath.Join(binDir, c.out)}
-		if c.out == "broker-files" {
-			args = append(args, "-ldflags", "-X main.keysInFiles=1")
-		}
-		cmd := exec.Command("go", append(args, c.pkg)...)
-		cmd.Dir = filepath.Join(Root, c.dir)
-		if out, err := cmd.CombinedOutput(); err != nil {
-			errBuild = fmt.Errorf("%s: %w\n%s", c.out, err, out)
-			return
-		}
-	}
-	if errBuild = ensurePostgres(); errBuild == nil {
-		errBuild = ensureOpenBao()
-	}
 }
 
 // The OpenBao of e2e/compose.yaml, on the loopback port it publishes, with its placeholder token.
@@ -238,7 +171,7 @@ func ensurePostgres() error {
 		_ = c.Close(context.Background())
 		return nil
 	}
-	cmd := exec.Command("docker", "compose", "-f", filepath.Join(Root, "e2e", "compose.yaml"), "up", "-d", "--wait", "postgres")
+	cmd := exec.Command("docker", "compose", "-f", filepath.Join(Root, "e2e", "compose.yaml"), "up", "-d", "--wait", "database")
 	if out, err := cmd.CombinedOutput(); err != nil {
 		return fmt.Errorf("start postgres: %w\n%s", err, out)
 	}

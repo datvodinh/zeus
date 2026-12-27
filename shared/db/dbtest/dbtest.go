@@ -19,9 +19,9 @@ import (
 // DefaultAdminURL is the Postgres of e2e/compose.yaml.
 //
 //nolint:gosec // the local test stack's password, written in e2e/compose.yaml too
-const DefaultAdminURL = "postgres://app:app-dev@127.0.0.1:54329/app?sslmode=disable"
+const DefaultAdminURL = "postgres://app:app-dev@127.0.0.1:54330/app?sslmode=disable"
 
-const startHint = "docker compose -f e2e/compose.yaml up -d --wait postgres"
+const startHint = "docker compose -f e2e/compose.yaml up -d --wait database"
 
 func adminURL() string {
 	if v := os.Getenv("E2E_DATABASE_URL"); v != "" {

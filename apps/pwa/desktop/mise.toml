@@ -2,3 +2,15 @@
 description = "Build the Tauri shell (needs WebKitGTK on Linux)"
 dir = "{{config_root}}/../../shared"
 run = "cargo build -p desktop --release"
+
+# Remembered while no file of its `sources` changes (docs/engineering/ci.md, What is remembered).
+[tasks.check]
+description = "The Linux shell: clippy, its tests and one package (tools/verify/desktop.sh)"
+outputs = []
+cache = { enabled = true }
+sources = [
+  "**", "../*.{json,yaml}", "../../shared/**", "../../../proto/**", "../../../product.json",
+  "../../../tools/verify/{desktop,container}.sh", "../../../tools/verify/linux.Dockerfile",
+  "!node_modules/**", "!src-tauri/gen/schemas/linux-schema.json", "!../../shared/{target,**/target}/**", "!../../../**/*.md",
+]
+run = "../../../tools/verify/desktop.sh"

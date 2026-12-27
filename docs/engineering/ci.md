@@ -12,7 +12,7 @@ whether something passes. Find that out here first.
 
 ```sh
 mise run verify            # the tests of the lanes your change touches; run it before you push
-mise run verify --list     # what it would run, and what passed before
+mise run verify --list     # its lanes, how many of their tasks passed before, and what would run
 git push                   # the hook runs whatever has not passed yet, and refuses the push when it fails
 ```
 
@@ -23,20 +23,21 @@ The git hooks hold it (`mise install` sets them up, `mise run hooks` by hand):
 | `pre-commit` | The formatters and fast linters for the staged files' languages, and the check that no dated audit or finished project changes | A second or two |
 | `pre-push` | `mise run verify` for the pushed commit | Seconds when `verify` passed before, else as long as the tests |
 
-`mise run verify` (`tools/verify/verify.mjs`) finds the lanes the change touches ([Lanes](#lanes)) and runs each one's
-steps. First come the rules every change is held to: the structure, docs and changelog checks and the full linters of
-the languages the branch touched. When one fails nothing else runs, because the fix would make the tests run again.
-The end-to-end suites come last, once everything before them passed.
+`mise run verify` (`tools/verify/verify.mjs`) finds the lanes the change touches ([Lanes](#lanes)) and runs the mise
+tasks of each. First come the rules every change is held to: the structure, docs and changelog checks, the check of
+the test groups ([below](#what-is-remembered)) and the full linters of the languages the branch touched. When one fails
+nothing else runs, because the fix would make the tests run again. Then the checks of each lane, two at a time, then
+the database tests. The end-to-end suites come last, once everything before them passed.
 
-- **It remembers what passed.** A lane that passed is kept in the repository's `.git/verified/` under a hash of every
-  committed file that feeds it, for every worktree of the computer. The same files are not tested twice: not by the
-  push after `verify`, not after a commit that only changes docs, not on `main` after the merge.
-- **It tests what is committed.** Files that are not committed are tested by `mise run verify` and not remembered, and
-  a push is refused while a lane it needs has some, because the tests would read what the push does not carry.
+- **It remembers what passed**, group by group ([What is remembered](#what-is-remembered)): the push after `verify`
+  tests nothing again, nor does `main` after the merge, and after a failure only what failed or changed runs.
+- **It tests what is committed.** A commit that passed whole, in a folder that held it from the start to the end, may
+  be pushed at once, also while you edit the next thing. Any other push is refused while a lane it needs has files that
+  are not committed, because the tests would read what the push does not carry.
 - **Run it before the push, in the background.** An end-to-end suite takes longer than a tool call may.
   One end-to-end run is on a computer at a time; another waits for it.
-- **Fix, then run it again.** Only the lanes that failed run. While you work on a failure, run the one test
-  ([development.md](development.md#tests)). Each step's whole log is in `.git/verified/logs/` for a month.
+- **Fix, then run it again.** Only the groups that failed run, and those your fix touches. While you work on a failure,
+  run the one test ([development.md](development.md#tests)). The whole logs are in `.git/verified/logs/` for a month.
 - **Decide whether the change needs the end-to-end suites.** Docs and stylesheets touch no such lane. For another
   change that alters no behavior (a comment, a name, a look written in a component), `E2E=0 git push` leaves them out
   and says so; say it in the pull request too. They still run before the release.
@@ -44,7 +45,7 @@ The end-to-end suites come last, once everything before them passed.
 
 | Option | Effect |
 | --- | --- |
-| `--list` | Runs nothing: the lanes to run, those that passed, and those only GitHub's Macs and Windows can test |
+| `--list` | Runs nothing: the lanes, the tasks that would run, and the lanes only GitHub's Macs and Windows can test. What another worktree passed of the web app is listed as to run, and is then skipped |
 | `--since <ref>` | The change since that commit instead of `origin/main` |
 | `--all` | Every lane, touched or not, with the checked models |
 | Names of lanes | Those lanes: `mise run verify go e2e-go` |
@@ -54,21 +55,56 @@ The end-to-end suites come last, once everything before them passed.
 | Lane | Runs |
 | --- | --- |
 | `proto` | `buf lint` and the format check, `buf breaking` against where the branch left `main`, and the generated-code check (`mise run gen:verify`, [development.md](development.md#generated-code)) |
-| `go` | Lint, build and the unit and property tests of the four Go modules (`mise run //<module>:check`), `govulncheck`, and `mise run integration`: the packages with Go tests that need Postgres |
+| `go` | Lint, build and the unit and property tests of the four Go modules (`mise run //<module>:check`), `govulncheck`, and the database tests (`mise run integration`): the packages with Go tests that need Postgres |
 | `rust` | Lint and the tests of the client core, `cargo deny`, and the wasm build |
 | `ts` | Lint, type-check and the Vitest tests of the web app and its packages; the landing page; the repo's own checks and their tests; the web app's build |
 | `python` | ruff and pytest for the sidecar, and its build |
 | `desktop` | `tools/verify/desktop.sh`: clippy on the Tauri shell, its tests, and its Linux build packaged as a `.deb` |
 | `formal` | `mise run formal`: TLC over every checked model ([formal/README.md](formal/README.md#running-them)) |
-| `e2e-go` | `mise run e2e:go`, the Go end-to-end suite, four packages at a time, then `tools/verify/sandbox.sh` |
+| `e2e-go` | `mise run e2e:go`, the Go end-to-end suite, and `tools/verify/sandbox.sh` |
 | `e2e-web` | `mise run e2e:web`: the wasm core, the web app, then Playwright at Mac and iPhone widths |
 
-Other work on the computer can stall an end-to-end test, so a failed one runs once more, alone, and passes when it
-passes then: up to three in the Go suite (`tools/verify/e2e-go.mjs`), any in the web suite (Playwright's `retries`).
-The step's log names each. One that shows up there again and again is a bug to fix.
+### The suites
 
-When a change to the contract needs both suites, they run as `mise run e2e:openapi`: under the OpenAPI check, then
-every operation of the spec must have been driven ([openapi.md](openapi.md)).
+The database tests and the two end-to-end suites are lists of groups (`tools/verify/suites.mjs`): a Go package each, or
+a part of one that takes minutes (`chat-2of5` is every fifth test of `chat`), and four equal parts of the Playwright
+suite. The groups of a suite run side by side:
+
+- **Six at a time, fewer while the computer is busy** (down to two), at a low priority, so other work on the
+  computer goes first. A test here mostly waits: more lanes would end sooner and load the computer more.
+- **One suite at a time on a computer**, whichever worktree starts it (`~/.cache/app-verify-e2e.lock`).
+- **The database is in memory** (`database` in `e2e/compose.yaml`, on 54330): a day of tests had written hundreds of
+  gigabytes to the disk. A run first drops databases older than two hours, which tests that were killed left there.
+- **The programs are built once a run**, and each group links them (`E2E_BIN_DIR`, `e2e/go/stack/programs.go`).
+- **A second try**: other work can stall a test, so when at most three groups failed, those run once more, one at a time, and
+  pass when they pass then. The run names their tests. In the web suite Playwright tries a test again itself
+  (`retries`). One that shows up there again and again is a bug to fix.
+
+When a change to the contract needs both suites, every operation of the spec must also have been driven, as in
+`mise run e2e:openapi` ([openapi.md](openapi.md)).
+
+### What is remembered
+
+Each check and each group is a mise task with a list of `sources` and [mise's task
+cache](https://mise.jdx.dev/tasks/caching.html) (experimental, so `mise.toml` asks for the version it was tried with).
+A task that passed is skipped, on this computer and in every worktree, until one of its sources, its own `mise.toml`
+or the version of a tool changes. What failed is not remembered, nor what ran while one of its sources changed; a
+commit of other files meanwhile does not matter. It is the content that counts: what passed before the commit counts
+after it.
+
+- **A file that a task reads and its `sources` do not name is a change that goes untested.** So the lists are wide:
+  every end-to-end group has the whole broker, daemon, project side and sidecar, because it starts them, and only its
+  own tests on top.
+- **`tools/verify/groups.mjs` holds the lists to that** on every `verify`: each package with tests has its groups, all parts of
+  them, and every file that brings a lane into a push ([Lanes](#lanes)) is a source of one of the lane's tasks.
+- **To see what a task really reads**, add `audit = true` to its `cache` and run it with `--force`: mise then names what it
+  read and did not list. Set `GOFLAGS=-buildvcs=false`, or `git status` makes every file look read. Do it when a test
+  starts to read files of another folder.
+- **`!@gitignore` is no exclusion here**: the folder of the worktrees is itself ignored, so it drops every source.
+- **To run a task whatever passed**: `mise run --force //e2e/go:group:inbox`. `mise cache task '//e2e/go:group:*'` lists
+  what is kept, in `~/.cache/mise/task-artifacts` for 30 days.
+- **A release starts from nothing**: `mise run release` keeps its results apart, so everything since the last version is
+  tested once again before it, and a release that is tried again goes on where it stopped.
 
 Two steps use Docker for what the computer lacks, in the image of `tools/verify/linux.Dockerfile`, with the
 checkout and the pinned tools of the computer mounted at their own paths (`tools/verify/container.sh`):
@@ -119,8 +155,10 @@ first row a path matches decides:
 | `tools/lint/` | ts, go, rust (the Go config and the Rust lane's lint script live there) |
 | `tools/gen-*`, `tools/package.json`, `tools/pnpm-lock.yaml` | ts, proto (the generated-code check) |
 | `tools/affected/apple-tests.sh`, `tools/affected/apple-again.sh` | ts, apple |
-| `tools/affected/integration.sh` | ts, go |
-| `tools/verify/linux.Dockerfile` | ts, desktop, e2e-go |
+| `tools/verify/group.mjs`, `tools/verify/database.sh` | ts, go, e2e-go, e2e-web |
+| `tools/verify/linux.Dockerfile`, `tools/verify/container.sh` | ts, desktop, e2e-go |
+| `tools/verify/desktop.sh` | ts, desktop |
+| `tools/verify/sandbox.sh` | ts, e2e-go |
 | `tools/` (the rest) | ts |
 | Anything else (`changes/`, `docs/` outside pages, `product.json`, `LICENSE`) | none |
 
@@ -137,7 +175,7 @@ Four workflows, each started by hand (`workflow_dispatch`); no push, pull reques
 | --- | --- | --- |
 | `apple.yml` | `mise run verify:github --start` | Lint, the unit tests, the build of the iPhone, iPad and Mac apps, and the iPhone UI tests the change touches: on a branch its change against `main`, on `main` everything since the last release. Inputs ask for the whole suite, some classes, the iPad, screenshots or the Mac app's pictures ([apple-runner.md](apple-runner.md)) |
 | `native.yml` | `mise run verify:github --start` | The other code that is different on each system, or meets another file system and git there: the tests of the daemon's keeper, what it stands on, the agents with their folders, saves and desktops, its updates and the editor, on macOS and Windows with Go alone (how a process outlives the one that started it, and ends with all that it started), VS Code's own server on Windows, whose pipes another account tries to open, and the Windows desktop shell with its installers. Its inputs `keeper` and `desktop` leave one out |
-| `release.yml` | `mise run release` | Cuts the next version of every part from what was merged since the last one ([development.md](development.md#releases)), one run at a time. `cut` writes the version's lines into `CHANGELOG.md` from the files in `changes/` and the titles of commits that brought none, deletes those files, writes the version into the Apple project, commits that to `main` and tags it `v<version>`; with nothing to release it stops and every other job is skipped. `notes` opens the GitHub release with those lines. Then, at the tag: the broker, web and backup images for `linux/amd64` and `linux/arm64` on GHCR, built side by side and then, one at a time, each signed with cosign keyless and given a signed SPDX SBOM ([run-a-broker.md](../product/infrastructure/run-a-broker.md#released-images)). GoReleaser builds every `daemon-<os>-<arch>` and `checksums.txt` (from a Go build cache each version saves and the next starts from, which only a run on `main` can write) into Cloudflare R2 (`daemon/v<version>/`, `daemon/latest/`), onto the GitHub release and into a workflow artifact, the darwin binaries Developer ID signed and notarized when the certificate secrets are set; the release manifest is signed offline, with `mise run release:sign` ([infrastructure/updates.md](../product/infrastructure/updates.md#self-update)). On `xcode-27`, the Mac app archived, signed with the Developer ID in a keychain the job makes and deletes, notarized and stapled, in a DMG signed, notarized and stapled the same way, uploaded to the GitHub release (`apps/apple/mac-release.sh`); nothing opens the app, and the job is skipped while `APPLE_DEVELOPER_ID_P12_BASE64` is not set. It uploads nothing to TestFlight. Its secrets: `APPLE_DEVELOPER_ID_P12_BASE64`, `APPLE_DEVELOPER_ID_P12_PASSWORD`, `APPLE_TEAM_ID` and the `ASC_*` key. A failed job is run again alone |
+| `release.yml` | `mise run release` | Cuts the next version of every part from what was merged since the last one ([development.md](development.md#releases)), one run at a time. `cut` writes the version's lines into `CHANGELOG.md` from the files in `changes/` and the titles of commits that brought none, deletes those files, writes the version into the Apple project, commits that to `main` and tags it `v<version>`; with nothing to release it stops and every other job is skipped. `notes` opens the GitHub release with those lines. Then, at the tag: the broker, web and backup images for `linux/amd64` and `linux/arm64` on GHCR, built side by side and then, one at a time, each signed with cosign keyless and given a signed SPDX SBOM ([run-a-broker.md](../product/infrastructure/run-a-broker.md#released-images)). GoReleaser builds every `daemon-<os>-<arch>` and `checksums.txt` (from a Go build cache that is saved once for each state of the modules, which only a run on `main` can write) into Cloudflare R2 (`daemon/v<version>/`, `daemon/latest/`), onto the GitHub release and into a workflow artifact, the darwin binaries Developer ID signed and notarized when the certificate secrets are set; the release manifest is signed offline, with `mise run release:sign` ([infrastructure/updates.md](../product/infrastructure/updates.md#self-update)). On `xcode-27`, the Mac app archived, signed with the Developer ID in a keychain the job makes and deletes, notarized and stapled, in a DMG signed, notarized and stapled the same way, uploaded to the GitHub release (`apps/apple/mac-release.sh`); nothing opens the app, and the job is skipped while `APPLE_DEVELOPER_ID_P12_BASE64` is not set. It uploads nothing to TestFlight. Its secrets: `APPLE_DEVELOPER_ID_P12_BASE64`, `APPLE_DEVELOPER_ID_P12_PASSWORD`, `APPLE_TEAM_ID` and the `ASC_*` key. What is sent to a registry or a store is tried three times (`tools/release/again.sh`); a job that still fails is run again alone |
 | `testflight.yml` | `mise run testflight`, only when the owner says so | The signed iPhone build of a released version, at its tag, uploaded to TestFlight ([development.md](development.md#testflight)) |
 
 ### One run, when the work is ready
@@ -229,10 +267,12 @@ its own. The action's key hashes every `mise.toml` whole, so a task's edit empti
 ten minutes of installs a Mac job. `tools/affected/tools-key.sh` hashes only the `[tools]` and `[settings]` tables, so
 the cache lasts until a tool changes or its 30 days are up.
 
-A run reads the caches of its own branch and of `main`. So the Go cache of the web stack (`apple-go-`) is saved by a
-run of `apple.yml` on `main`, and the daemon's (`release-daemon-go-`) by each release. The Rust core for Apple
-(`coreffi-`) is keyed on `apps/shared/` and `proto/`, and compiles through sccache when it is not cached. The
-repository has 10 GB for all of its caches, past which GitHub drops the ones used longest ago.
+A run reads the caches of its own branch and of `main`. The Go cache of the web stack (`apple-go-`) is saved once for
+each state of the Go code, by the first part of a run of `apple.yml`, and the next state starts from it. The daemon's
+(`release-daemon-go-`) is saved by a release when a Go module it uses changed. The Rust core for Apple (`coreffi-`) is keyed on
+`apps/shared/` and `proto/` as they are checked out, and compiles through sccache when it is not cached. The
+repository has 10 GB for all of its caches, past which GitHub drops the ones used longest ago: two daemon caches of
+3 GB had pushed out every job's tools.
 
 ## Self-hosted runners and forks
 
