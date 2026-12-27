@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/ed25519"
+	"encoding/json"
 	"log/slog"
 	"net/http"
 	"path/filepath"
@@ -13,6 +14,7 @@ import (
 
 	"google.golang.org/protobuf/proto"
 
+	"example.com/app/shared/common"
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db/gen/store"
 	pb "example.com/app/shared/gen/protocolv1"
@@ -21,6 +23,8 @@ import (
 // InstallConfig is where the daemon is downloaded from and where it connects, and how its release is checked.
 type InstallConfig struct {
 	PublicURL, DaemonURL, DownloadDir string
+	// FetchedDir is where Fetch puts the release of the broker's own version; empty when it fetches none.
+	FetchedDir string
 	// ReleaseKey checks release.json; without it no release is signed as far as this broker knows.
 	ReleaseKey ed25519.PublicKey
 	// Unsigned serves the binaries of a folder with no signed release, with the sha256 the broker computed (D4).
@@ -36,6 +40,8 @@ type Installs struct {
 	cache  releaseCache
 	// offered is the signed manifest daemons were last offered (housekeeping goroutine only).
 	offered string
+	// Changed sends a computer's row to the apps.
+	Changed func(ctx context.Context, machines ...string)
 }
 
 func NewInstalls(cfg InstallConfig, q *store.Queries, online *computers.Online, logger *slog.Logger) *Installs {
@@ -66,7 +72,7 @@ func (s *Installs) Download(w http.ResponseWriter, r *http.Request) {
 	case c.signed && name == "release.json.sig":
 		http.ServeContent(w, r, name, time.Time{}, bytes.NewReader(c.sig))
 	case downloadName.MatchString(name) && c.files[name] != "":
-		http.ServeFile(w, r, filepath.Join(s.cfg.DownloadDir, name))
+		http.ServeFile(w, r, filepath.Join(c.dir, name))
 	default:
 		w.Header().Del("Content-Type")
 		http.NotFound(w, r)
@@ -112,6 +118,25 @@ func (s *Installs) Setup(items []*pb.SetupItem, osName string) []*pb.SetupItem {
 	return out
 }
 
+// updateItem is the line of a computer that gets no new agents until it has the release.
+func (s *Installs) updateItem(to, osName string) *pb.SetupItem {
+	it := &pb.SetupItem{Key: "update", Title: "It needs version " + to, Text: "It updates itself, and gets no new agents until then."}
+	if s.cfg.PublicURL != "" {
+		it.Text += " If it stays like this, run this once on this machine:"
+		it.Command = s.ServiceCommand(osName)
+	}
+	return it
+}
+
+// Behind is the signed release that a daemon on this version is too old for, or "". One that is newer than the release
+// is not held back: it takes no older one.
+func (s *Installs) Behind(running string) string {
+	if c := s.release(); c.signed && common.NewerVersion(c.version, running) {
+		return c.version
+	}
+	return ""
+}
+
 // OfferUpdate tells a daemon about the signed release when it runs another version; the daemon decides.
 func (s *Installs) OfferUpdate(ctx context.Context, d *computers.Machine, running string) {
 	c := s.release()
@@ -122,20 +147,35 @@ func (s *Installs) OfferUpdate(ctx context.Context, d *computers.Machine, runnin
 	_ = d.Conn.Push(ctx, &pb.Event{Kind: &pb.Event_DaemonUpdate{DaemonUpdate: &pb.DaemonUpdate{Manifest: c.manifest, Signature: c.sig}}})
 }
 
-// ReleaseTick offers a newly placed signed release to every connected daemon.
+// ReleaseTick tells every connected daemon of a signed release that is new here, and holds back the older ones.
 func (s *Installs) ReleaseTick(ctx context.Context) {
 	c := s.release()
-	if !c.signed || string(c.manifest) == s.offered {
+	if string(c.manifest) == s.offered {
 		return
 	}
-	first := s.offered == ""
 	s.offered = string(c.manifest)
-	if first {
+	for _, d := range s.online.All() {
+		m, err := s.q.GetMachine(ctx, d.ID)
+		if err != nil {
+			continue
+		}
+		s.mark(ctx, &m)
+		s.OfferUpdate(ctx, d, m.Version)
+	}
+}
+
+// mark writes down which release a computer is too old for, for the project side to place no agent there.
+func (s *Installs) mark(ctx context.Context, m *store.Machine) {
+	to := s.Behind(m.Version)
+	if computers.FactsOf(*m).UpdateTo == to {
 		return
 	}
-	for _, d := range s.online.All() {
-		if m, err := s.q.GetMachine(ctx, d.ID); err == nil {
-			s.OfferUpdate(ctx, d, m.Version)
-		}
+	patch, _ := json.Marshal(map[string]string{"updateTo": to})
+	if _, err := s.q.MergeMachineFacts(ctx, store.MergeMachineFactsParams{ID: m.ID, Patch: patch}); err != nil {
+		s.logger.Error("a computer's update is not written down", "machine", m.ID, "err", err)
+		return
+	}
+	if s.Changed != nil {
+		s.Changed(ctx, m.ID)
 	}
 }

@@ -4,8 +4,10 @@ package fleet
 
 import (
 	"bytes"
+	"context"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -31,6 +33,8 @@ func TestReleaseTickOffersANewlyPlacedReleaseToDaemonsOnAnotherVersion(t *testin
 	links["m_unknown"] = &link{}
 	r.online.Add(computers.NewMachine("m_unknown", "not in the records", links["m_unknown"]))
 
+	var changed []string
+	r.installs.Changed = func(_ context.Context, machines ...string) { changed = append(changed, machines...) }
 	r.installs.ReleaseTick(ctx)
 	for id, l := range links {
 		if n := len(l.pushed()); n != 0 {
@@ -48,6 +52,12 @@ func TestReleaseTickOffersANewlyPlacedReleaseToDaemonsOnAnotherVersion(t *testin
 	got := links["m_old"].pushed()
 	if len(got) != 1 || !bytes.Equal(got[0].GetDaemonUpdate().GetManifest(), manifest) || !bytes.Equal(got[0].GetDaemonUpdate().GetSignature(), sig) {
 		t.Fatalf("the daemon on 1.4.0 got %v", got)
+	}
+	if to := computers.FactsOf(r.get(t, "m_old")).UpdateTo; to != "1.5.0" || !slices.Equal(changed, []string{"m_old"}) {
+		t.Fatalf("the daemon on 1.4.0 is held back for %q, and the apps heard of %v", to, changed)
+	}
+	if to := computers.FactsOf(r.get(t, "m_new")).UpdateTo; to != "" {
+		t.Fatalf("the daemon on the release is held back for %q", to)
 	}
 	if n := len(links["m_new"].pushed()); n != 0 {
 		t.Fatal("a daemon already on the release was offered it")

@@ -103,32 +103,6 @@ func ReleaseKey(dir string) ed25519.PublicKey {
 	return k
 }
 
-// semver parses MAJOR.MINOR.PATCH (a leading v is fine).
-func semver(v string) ([3]int, bool) {
-	var out [3]int
-	parts := strings.Split(strings.TrimPrefix(v, "v"), ".")
-	if len(parts) != 3 {
-		return out, false
-	}
-	for i, p := range parts {
-		n, err := strconv.Atoi(p)
-		if err != nil || n < 0 {
-			return out, false
-		}
-		out[i] = n
-	}
-	return out, true
-}
-
-func newer(a, b [3]int) bool {
-	for i := range a {
-		if a[i] != b[i] {
-			return a[i] > b[i]
-		}
-	}
-	return false
-}
-
 func binaryName() string {
 	n := "daemon-" + runtime.GOOS + "-" + runtime.GOARCH
 	if runtime.GOOS == "windows" {
@@ -164,15 +138,15 @@ func (d *Updater) Offer(ctx context.Context, u *pb.DaemonUpdate) {
 		d.log.Warn("update refused: unreadable release", "err", err)
 		return
 	}
-	to, ok := semver(rel.Version)
-	from, ok2 := semver(common.Version)
+	to, ok := common.ParseVersion(rel.Version)
+	from, ok2 := common.ParseVersion(common.Version)
 	switch {
 	case !ok || !ok2:
 		d.log.Warn("update refused: not a release version", "from", common.Version, "to", rel.Version)
 		return
 	case rel.Version == common.Version || to == from:
 		return
-	case !newer(to, from):
+	case !common.NewerVersion(rel.Version, common.Version):
 		d.log.Warn("update refused: refusing to downgrade", "from", common.Version, "to", rel.Version)
 		return
 	case slices.Contains(refused(d.dir), rel.Version):

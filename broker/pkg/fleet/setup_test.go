@@ -62,3 +62,23 @@ func TestMachineViewCarriesItsSetupList(t *testing.T) {
 		}
 	}
 }
+
+// A computer that is too old for the release says so first, with the command that installs it by hand; one that is away
+// says nothing.
+func TestMachineViewSaysWhyItGetsNoNewAgents(t *testing.T) {
+	t.Parallel()
+	online := computers.NewOnline()
+	s := NewMachines(nil, nil, nil, online, nil, installs(InstallConfig{PublicURL: "https://app.example.com"}), viewHost{})
+	m := store.Machine{ID: "m_1", Os: "linux", Facts: []byte(`{"updateTo":"1.5.0"}`)}
+	if v := s.View(context.Background(), m); len(v.Setup) != 0 {
+		t.Fatalf("offline: %v", v.Setup)
+	}
+	d := computers.NewMachine(m.ID, "box", nil)
+	d.SetSetup([]*pb.SetupItem{{Key: "linger", Title: "It stops when you log out"}})
+	online.Add(d)
+	v := s.View(context.Background(), m)
+	if len(v.Setup) != 2 || v.Setup[0].Key != "update" || v.Setup[0].Title != "It needs version 1.5.0" ||
+		v.Setup[0].Command != "curl -fsSL https://app.example.com/v1/install.sh | sh -s -- --service" {
+		t.Fatalf("setup %v", v.Setup)
+	}
+}

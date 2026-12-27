@@ -73,6 +73,13 @@ type edge struct {
 	content *content.Service
 }
 
+// Installs is where the daemons of this broker's computers come from.
+func (cfg *Config) Installs() fleet.InstallConfig {
+	return fleet.InstallConfig{
+		PublicURL: cfg.PublicURL, DaemonURL: cfg.DaemonURL, DownloadDir: cfg.DownloadDir, FetchedDir: cfg.FetchedDir, ReleaseKey: cfg.ReleaseKey, Unsigned: cfg.UnsignedDownloads,
+	}
+}
+
 //nolint:gocritic // hugeParam: called once at start
 func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) features {
 	online := computers.NewOnline()
@@ -101,9 +108,8 @@ func newFeatures(s *Server, cfg Config, pool *pgxpool.Pool, q *store.Queries) fe
 	}
 	gh.permits = f.push
 	gh.writes = func(ctx context.Context, host, repo string) error { return f.homes.Writes(ctx, host, repo) }
-	f.installs = fleet.NewInstalls(fleet.InstallConfig{
-		PublicURL: cfg.PublicURL, DaemonURL: cfg.DaemonURL, DownloadDir: cfg.DownloadDir, ReleaseKey: cfg.ReleaseKey, Unsigned: cfg.UnsignedDownloads,
-	}, q, online, s.logger)
+	f.installs = fleet.NewInstalls(cfg.Installs(), q, online, s.logger)
+	f.installs.Changed = controlHost{s}.MachinesChanged
 	f.pairing = pair
 	f.cards = fleet.NewCards(pool, cardsHost{controlHost{s}}, s.logger)
 	f.logins = logins.New(loginsHost{s})

@@ -12,7 +12,7 @@ import (
 
 	"example.com/app/broker/internal/server"
 	"example.com/app/broker/pkg/fleet"
-
+	"example.com/app/shared/common"
 	"example.com/app/shared/db/gen/store"
 )
 
@@ -60,9 +60,11 @@ func FirstRun(ctx context.Context, cfg server.Config) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	installs := cfg.Installs()
 	r := firstRun{
 		started: row.StartedAt.Time, passkeys: row.Passkeys, pairedName: row.PairedName,
-		downloads: downloads(cfg.DownloadDir), release: fleet.CheckDownloads(cfg.DownloadDir, cfg.ReleaseKey, cfg.UnsignedDownloads), downloadDir: cfg.DownloadDir, mail: mailHost(cfg.SMTPURL),
+		downloads: downloads(cfg.DownloadDir), release: fleet.CheckDownloads(&installs), downloadDir: cfg.DownloadDir, mail: mailHost(cfg.SMTPURL),
+		version: common.Version, fetches: cfg.FetchedDir != "",
 		outbox: cfg.MailOutbox, githubApp: cfg.GitHubAppID != "",
 	}
 	if row.ClaimedAt.Valid {
@@ -132,6 +134,9 @@ type firstRun struct {
 	downloadDir, mail                 string
 	githubApp, outbox                 bool
 	release                           fleet.DownloadsCheck
+	// version is the broker's own, and fetches that it gets the daemons of that version itself.
+	version string
+	fetches bool
 }
 
 type step struct {
@@ -144,8 +149,8 @@ func (r *firstRun) render() string {
 	var b strings.Builder
 	b.WriteString("Broker\n")
 	switch {
-	case len(r.downloads) > 0 && r.release.Signed:
-		fmt.Fprintf(&b, "  ✓ Daemon downloads: %s\n", strings.Join(r.downloads, ", "))
+	case r.release.Signed:
+		fmt.Fprintf(&b, "  ✓ Daemon downloads: %s\n", strings.Join(r.release.Names, ", "))
 	case len(r.downloads) > 0 && r.release.Served:
 		fmt.Fprintf(&b, "  ! Daemon downloads: %s, unsigned: installs are checked against this broker only, and machines paired now never update themselves.\n", strings.Join(r.downloads, ", "))
 		b.WriteString("      Build them with RELEASE_KEY and sign them: docs/product/infrastructure/updates.md\n")
@@ -157,6 +162,7 @@ func (r *firstRun) render() string {
 	default:
 		b.WriteString("  ! No daemon downloads: machines cannot install the daemon. Build them: mise run downloads\n")
 	}
+	b.WriteString(r.behind())
 	switch {
 	case r.mail != "":
 		fmt.Fprintf(&b, "  ✓ Mail via %s\n", r.mail)
@@ -221,6 +227,22 @@ func (r *firstRun) render() string {
 		}
 	}
 	return b.String()
+}
+
+// behind says that the workers are not kept at the broker's version, and what that waits for.
+func (r *firstRun) behind() string {
+	if _, ok := common.ParseVersion(r.version); !ok || r.release.Signed && !common.NewerVersion(r.version, r.release.Version) {
+		return ""
+	}
+	has := "no signed daemons"
+	if r.release.Signed {
+		has = "the daemons of " + r.release.Version
+	}
+	out := fmt.Sprintf("  ! Workers are not updated to this broker's version: it is %s and has %s.\n", r.version, has)
+	if r.fetches {
+		return out + "      It fetches them once that release is signed: docs/product/infrastructure/updates.md\n"
+	}
+	return out + "      Put the signed release in the downloads folder: docs/product/infrastructure/updates.md\n"
 }
 
 // since says how long after from a step was done, "" when either is unknown.

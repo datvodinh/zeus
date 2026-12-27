@@ -66,6 +66,7 @@ The install script prints it last (`daemon setup`), and the apps show it on the 
 | `linger` | Linux booted with systemd, and `/var/lib/systemd/linger/<user>` is missing | It stops when you log out; `sudo loginctl enable-linger <user>` |
 | `autologin` | macOS with no `autoLoginUser` in `/Library/Preferences/com.apple.loginwindow`, or Windows with `AutoAdminLogon` not `1` | It waits for a login after a reboot; where to turn on automatic login (an administrator, once) |
 | `harness` | No agent CLI on the daemon's `PATH` and none given with `-harness-bin` | It can't run projects yet; install Claude Code, Codex or another agent for the account. It goes within a minute of the install |
+| `update` | The worker is older than the signed release its broker has (the broker adds this one, not the daemon) | It needs version 1.32.0; it updates itself and gets no new agents until then, and the `--service` command installs it by hand ([updates.md](updates.md#workers-follow-the-broker)) |
 
 A setting the daemon cannot read (linger without systemd, a command that cannot run) leaves its item out.
 

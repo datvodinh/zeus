@@ -52,11 +52,14 @@ serves the binaries anyway, the scripts check them against the SHA-256 the broke
 checked against this broker only", and no update is ever offered. That protects a download from a cache or proxy
 on the way, not from the folder: anyone who can write it can change what is installed.
 
+A released broker also fetches the signed daemons of its own version, and serves the newer of those and the folder's
+([updates.md](updates.md#workers-follow-the-broker)).
+
 ## Broker
 
 | Flag | Env | Default | Meaning |
 | --- | --- | --- | --- |
-| `-data` | `BROKER_DATA_DIR` | `./data` | Keys, tokens, the blob store and the pinned libraries artifacts' pages load (`lib/`) |
+| `-data` | `BROKER_DATA_DIR` | `./data` | Keys, tokens, the blob store, the pinned libraries artifacts' pages load (`lib/`) and the daemons it fetched (`daemon-release/`, about 200 MB, fetched again when lost) |
 | `-db` | `DATABASE_URL` | the dev Postgres | Postgres URL |
 | `-migrate` | `BROKER_MIGRATE` | `1` | Run migrations on start |
 | `-http` | `BROKER_HTTP_ADDR` | `127.0.0.1:8080` | App, auth and coordinator listener (plain HTTP) |
@@ -70,6 +73,7 @@ on the way, not from the folder: anyone who can write it can change what is inst
 | `-web-url` | `BROKER_WEB_URL` | none | The web server that serves the web app, `http://host:port` and nothing after it. The broker passes it every `GET` outside `/v1` and stays the one address the apps open; the web server gets no cookie and sets none, and while it is away a page load gets a page that loads again by itself ([apps.md](../apps.md#web-app)). Unset, nothing is served at `/` |
 | `-downloads` | `BROKER_DOWNLOAD_DIR` | none | Daemon binaries and the signed release for the install scripts ([Daemon downloads](#daemon-downloads)) |
 | `-release-key` | `BROKER_RELEASE_KEY` | the key built in | The base64 Ed25519 public key daemon releases are signed with; only a release it checks is served and offered |
+| `-release-url` | `BROKER_RELEASE_URL` (`RELEASE_URL` in the stack's `.env`) | the version's GitHub release, built into a released broker | Where the signed daemons of the broker's own version are fetched from, with `{version}` in it; `off` fetches none ([updates.md](updates.md#workers-follow-the-broker)) |
 | `-trusted-proxy` | `BROKER_TRUSTED_PROXY` | none | Addresses or CIDRs, comma-separated, of proxies in front of the broker: only from them is `X-Forwarded-For` believed for the address a sign-in is audited with. The stack has none: the broker ends its own TLS, and Docker's published ports show its gateway as every client, so trusting that would let anyone write the address |
 | `-unsigned-downloads` | `BROKER_UNSIGNED_DOWNLOADS` | off (`1` sets it) | Serve downloads with no signed release; installs check them against this broker only and they are never offered as an update |
 | `-heartbeat` | `BROKER_HEARTBEAT` | `15s` | Daemon heartbeat; two missed = offline |
@@ -407,7 +411,8 @@ Migrations (goose, embedded in the binary) run on start. Stop the broker, replac
 retrying while it is down and reconnect by themselves. Agents keep working: a command or an approval asked meanwhile
 waits for the broker, and an approval that was already in the Inbox still counts when you answer it afterwards
 ([workers.md](workers.md#connection)). In the stack an upgrade is a new `BROKER_VERSION` and `mise run up`
-([Released images](#released-images)).
+([Released images](#released-images)). The workers follow by themselves once that version's daemons are signed
+([updates.md](updates.md#workers-follow-the-broker)).
 
 ### Updating
 

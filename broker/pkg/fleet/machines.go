@@ -129,6 +129,9 @@ func (s *Machines) View(ctx context.Context, m store.Machine) *pb.Machine {
 		if items := d.Setup(); len(items) > 0 {
 			v.Setup = s.installs.Setup(items, m.Os)
 		}
+		if to := computers.FactsOf(m).UpdateTo; to != "" {
+			v.Setup = append([]*pb.SetupItem{s.installs.updateItem(to, m.Os)}, v.Setup...)
+		}
 	}
 	v.Editor = v.Editor && s.host.EditorOn()
 	v.Settings = computers.SettingsView(m.Role, computers.FactsOf(m), s.host.EditorOn())

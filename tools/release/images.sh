@@ -25,7 +25,7 @@ fi
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-export VERSION RELEASE_KEY="${RELEASE_KEY:-}" KO_CONFIG_PATH="$root/deploy/docker/broker.ko.yaml"
+export VERSION RELEASE_KEY="${RELEASE_KEY:-}" RELEASE_URL="${RELEASE_URL:-}" KO_CONFIG_PATH="$root/deploy/docker/broker.ko.yaml"
 
 broker() {
   if [ -n "$push" ]; then

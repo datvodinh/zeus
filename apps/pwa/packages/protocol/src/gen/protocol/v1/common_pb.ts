@@ -786,7 +786,8 @@ export const MachineSchema: GenMessage<Machine> = /*@__PURE__*/
   messageDesc(file_protocol_v1_common, 5);
 
 /**
- * SetupItem is one thing to finish on a computer, in its daemon's words. key: service | linger | autologin | harness.
+ * SetupItem is one thing to finish on a computer, in its daemon's words. key: service | linger | autologin | harness, or
+ * the broker's own: update (its daemon is older than the signed release, and gets no new agents until it has it).
  * command is what fixes it, to copy and run there; empty when it is a setting to change by hand.
  *
  * @generated from message protocol.v1.SetupItem

@@ -9,43 +9,6 @@ import (
 	"testing"
 )
 
-func TestSemverTakesThreeNonNegativeNumbersAndALeadingV(t *testing.T) {
-	t.Parallel()
-	good := map[string][3]int{"1.2.3": {1, 2, 3}, "v1.2.3": {1, 2, 3}, "0.0.0": {0, 0, 0}, "10.20.30": {10, 20, 30}, "01.2.3": {1, 2, 3}}
-	for in, want := range good {
-		if got, ok := semver(in); !ok || got != want {
-			t.Errorf("semver(%q) = %v, %v, want %v", in, got, ok, want)
-		}
-	}
-	bad := []string{"", "dev", "1", "1.2", "1.2.3.4", "1.2.x", "1.2.-3", "1.2.3-rc1", "1.2.3+build", "a.b.c", "1..3", " 1.2.3", "1.2.3 ", "vv1.2.3", "1.2.99999999999999999999"}
-	for _, in := range bad {
-		if _, ok := semver(in); ok {
-			t.Errorf("semver(%q) is accepted", in)
-		}
-	}
-}
-
-func TestNewerComparesMajorThenMinorThenPatch(t *testing.T) {
-	t.Parallel()
-	cases := []struct {
-		a, b [3]int
-		want bool
-	}{
-		{[3]int{1, 2, 3}, [3]int{1, 2, 3}, false},
-		{[3]int{1, 2, 4}, [3]int{1, 2, 3}, true},
-		{[3]int{1, 2, 3}, [3]int{1, 2, 4}, false},
-		{[3]int{1, 3, 0}, [3]int{1, 2, 9}, true},
-		{[3]int{2, 0, 0}, [3]int{1, 9, 9}, true},
-		{[3]int{1, 9, 9}, [3]int{2, 0, 0}, false},
-		{[3]int{1, 10, 0}, [3]int{1, 9, 0}, true},
-	}
-	for _, c := range cases {
-		if got := newer(c.a, c.b); got != c.want {
-			t.Errorf("newer(%v, %v) = %v, want %v", c.a, c.b, got, c.want)
-		}
-	}
-}
-
 func TestPinReleaseKeyKeepsTheFirstKeyAndRefusesWhatIsNotOne(t *testing.T) {
 	t.Parallel()
 	pub, _, _ := ed25519.GenerateKey(nil)

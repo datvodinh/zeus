@@ -176,6 +176,13 @@ request it opens.
 Thread history and state live in the project's records ([hosts.md](hosts.md#a-project-on-its-computer)), never on
 the worker that runs the thread, so a move loses nothing but the process and, for computer threads, the desktop.
 
+### A worker that is too old
+
+A worker that is older than the signed release its broker has ([updates.md](updates.md#workers-follow-the-broker)) is given no
+agent and no scheduled script until it has updated itself. The broker writes the version it needs beside what it knows of the
+worker (`computers.Facts.UpdateTo`), and the mirror takes it to the computers that hold projects. A thread that fits only
+there waits with "Every machine that fits has an older version of the app", and starts when one has updated itself.
+
 ### What is from before the journals
 
 Agents have a journal since 1.30 ([protocol.md](protocol.md#journals)). What is older goes on like this:
