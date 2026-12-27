@@ -80,7 +80,7 @@ struct ThreadScreen: View {
         return BarName(
             name: tv.thread?.title ?? "", look: Kit.wide && inbox == nil ? nil : model.look(tv.thread?.project ?? ""), extra: tv.step?.short ?? "",
             says: Kit.wide && inbox == nil ? tv.status(asks: tv.items.openQuestions.first != nil) : "",
-            id: "thread-capsule", action: { press(tv) }, back: inbox?.back, width: inbox == nil ? min(480, max(120, wide - 136)) : nil)
+            id: "thread-capsule", action: { press(tv) }, back: inbox?.back, feeds: true, width: inbox == nil ? min(480, max(120, wide - 136)) : nil)
     }
 
     @ViewBuilder private func line(_ tv: ThreadView) -> some View {

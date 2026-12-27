@@ -25,6 +25,20 @@ struct ThreadGroupTests {
         #expect(Self.lines(Array(seven.prefix(6))).last == "6")
     }
 
+    @Test func aListShowsAsManyDoneThreadsAsItsRoomHolds() {
+        let sizes = ThreadGroup.Heights(first: 40, head: 50, more: 30)
+        func fits(_ done: Int, _ busy: Int = 0, room: Double) -> Int {
+            let rows = (0..<done).map { Row(id: "d\($0)", group: .done) } + (0..<busy).map { Row(id: "b\($0)", group: .works) }
+            return ThreadGroup.fits(rows, room: room, sizes: sizes, group: \.group) { _ in 60 }
+        }
+        #expect(fits(20, room: 40 + 8 * 60 + 30) == 8)
+        #expect(fits(20, room: 40 + 8 * 60 + 29) == 7)
+        #expect(fits(8, room: 40 + 8 * 60) == 8, "the last one needs no line under it")
+        #expect(fits(20, 2, room: 40 + 50 + 8 * 60 + 30) == 6)
+        #expect(fits(20, room: 100) == ThreadGroup.least)
+        #expect(fits(0, 3, room: 1000) == ThreadGroup.least)
+    }
+
     /// Whatever becomes of the threads, each is one row under one head, by one id that says nothing of its group.
     @Test(arguments: UInt64(1)...60) func aThreadIsTheSameRowInEveryGroup(_ seed: UInt64) {
         var r = SplitMix(seed)

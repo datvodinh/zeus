@@ -31,7 +31,7 @@ struct InboxDesk: View {
             $0.size.width
         } action: {
             tight = $0 < 620
-            room.width = $0 - ($0 < 620 ? 8 : Self.list) - Kit.pick(8, pad: 8, mac: 20)
+            room.width = $0 - ($0 < 620 ? 8 : Self.list) - Kit.pick(8, pad: 8, mac: 24)
         }
     }
 
@@ -123,7 +123,7 @@ private struct OpenItem: View {
             }
         }
         .id(item.id)
-        .modifier(TopFade())
+        .modifier(TopFade(shade: false))
         .modifier(DeskSheet())
         .environment(\.barPlace, .panel)
         .transition(.opacity)

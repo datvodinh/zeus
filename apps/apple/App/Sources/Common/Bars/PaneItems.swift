@@ -15,7 +15,7 @@ final class PaneRoom {
     /// because AppKit lays out the whole toolbar for an item of another width. The bar itself goes along with the pane.
     var stood: CGFloat?
 
-    init(less: CGFloat = 20) { self.less = less }
+    init(less: CGFloat = 24) { self.less = less }
 
     private var now: CGFloat { dragged.map { CGFloat($0) } ?? width }
     var bar: CGFloat { now - less }
@@ -39,8 +39,8 @@ struct PaneRow<Title: View, Buttons: View>: View {
 
     var body: some View {
         let icons = CGFloat(beside.count + (hasButtons ? 1 : 0) + (back == nil ? 0 : 1))
-        let taken = Kit.pick(10, pad: 10, mac: 20) + end + icons * Kit.pick(44, pad: 44, mac: 30)
-        HStack(spacing: 0) {
+        let taken = BarLine.inset + end + icons * (BarLine.side + BarLine.gap)
+        HStack(spacing: BarLine.gap) {
             if let back {
                 Button(action: back) { Image(systemName: "chevron.left") }
                     .help("Back (\u{2318}[)")
@@ -49,10 +49,8 @@ struct PaneRow<Title: View, Buttons: View>: View {
             }
             title.environment(\.titleRoom, max(60, (room?.bar ?? 380) - taken)).layoutPriority(1)
             Spacer(minLength: 0)
-            HStack(spacing: Kit.pick(0, pad: 0, mac: 2)) {
-                ForEach(beside.indices, id: \.self) { beside[$0] }
-                if hasButtons { buttons }
-            }
+            ForEach(beside.indices, id: \.self) { beside[$0] }
+            if hasButtons { buttons }
         }
         .menuStyle(.button)
         .buttonStyle(BarIcon())
@@ -71,16 +69,14 @@ struct PaneRow<Title: View, Buttons: View>: View {
         let buttons: Buttons
 
         var body: some ToolbarContent {
-            let end: CGFloat = toggles ? 32 : 0
+            let end = toggles ? BarLine.side + BarLine.gap : 0
             ToolbarItem(placement: .primaryAction) {
                 PaneRow(room: room, end: end, back: back, hasButtons: hasButtons, title: title, beside: beside, buttons: buttons)
                     .modifier(WithThePane(room: room))
-                    .mask { Rectangle().padding(.trailing, end).padding([.leading, .vertical], -20) }
-                    .overlay(alignment: .trailing) { if toggles { PaneToggle().buttonStyle(BarIcon(on: true)) } }
-                    .padding(.trailing, 8)
+                    .overlay(alignment: .trailing) { if toggles { PaneToggle().buttonStyle(BarIcon()) } }
                     .modifier(AsWide(room: room))
-                    .modifier(PanelTools())
-                    .offset(x: -2)
+                    .modifier(BarEdge())
+                    .modifier(OnTheLine())
                     .padding(.leading, 15)
                     .modifier(Dims())
             }
@@ -109,12 +105,6 @@ struct PaneRow<Title: View, Buttons: View>: View {
                     $0.animation = .travel
                 }
                 .onAppear { here = true }
-        }
-    }
-
-    struct PanelTools: ViewModifier {
-        func body(content: Content) -> some View {
-            content.menuStyle(.button).buttonStyle(BarIcon()).offset(y: 6)
         }
     }
 #endif

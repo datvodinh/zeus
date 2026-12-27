@@ -88,13 +88,12 @@
 
     private struct StandingToggle: View {
         @Environment(\.deskTop) private var top
-        @Environment(Nav.self) private var nav
 
         var body: some View {
             PaneToggle()
-                .buttonStyle(BarIcon(on: nav.paneShown, glass: !nav.paneShown))
-                .padding(.trailing, 12)
-                .padding(.top, nav.paneShown ? top + 4 : top)
+                .buttonStyle(BarIcon())
+                .padding(.trailing, BarLine.panel + BarLine.inset)
+                .padding(.top, top + BarLine.inset)
         }
     }
 

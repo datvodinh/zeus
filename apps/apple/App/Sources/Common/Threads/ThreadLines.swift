@@ -30,6 +30,12 @@ struct ThreadLines<Lead: View, Aside: View>: View {
         self.aside = aside()
     }
 
+    static func high(lines: Int) -> CGFloat {
+        let free: CGFloat = Kit.pick(22, pad: 18, mac: 12) + 1
+        let words = Role.strong.line + CGFloat(lines) * Role.sub.line
+        return max(Kit.pointer ? 44 : 0, free + words)
+    }
+
     var body: some View {
         HStack(alignment: lines > 1 ? .top : .center, spacing: RowIcon.gap) {
             lead

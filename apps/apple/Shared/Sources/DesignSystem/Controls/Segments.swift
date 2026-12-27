@@ -38,7 +38,7 @@ public struct Segments<Value: Hashable>: View {
         } label: {
             Text(option.label)
                 .font(.role(font, .semibold))
-                .foregroundStyle(on ? Theme.text : place == .tabs || place == .pane ? Theme.text3 : Theme.text2)
+                .foregroundStyle(on ? Theme.text : place == .tabs ? Theme.text3 : Theme.text2)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
                 .padding(.horizontal, side)
@@ -57,16 +57,15 @@ public struct Segments<Value: Hashable>: View {
 
     private var inset: CGFloat {
         switch place {
-        case .pane: 0
         case .tabs: 4
-        case .bar, .top, .sheet: Kit.pick(4, pad: 4, mac: 3)
+        case .bar, .top, .sheet, .pane: Kit.pick(4, pad: 4, mac: 3)
         }
     }
 
     private var high: CGFloat {
         switch place {
         case .tabs: Kit.pick(44, pad: 44, mac: 40)
-        case .pane: Kit.pick(36, pad: 36, mac: 28)
+        case .pane: Kit.pick(44, pad: 44, mac: 28)
         case .bar, .top, .sheet: Kit.pick(44, pad: 44, mac: 32)
         }
     }
@@ -76,7 +75,7 @@ public struct Segments<Value: Hashable>: View {
         case .top, .sheet: 4
         case .bar: 18
         case .tabs: tight ? 7 : 15
-        case .pane: 12
+        case .pane: Kit.pick(14, pad: 14, mac: 12)
         }
     }
 }
@@ -87,9 +86,8 @@ private struct SegmentGround: ViewModifier {
     func body(content: Content) -> some View {
         switch place {
         case .sheet: content.background(Theme.well, in: .capsule)
-        case .pane: content
         case .top: content.floats(in: .capsule)
-        case .bar, .tabs: content.glassEffect(.regular, in: .capsule)
+        case .bar, .tabs, .pane: content.glassEffect(.regular, in: .capsule)
         }
     }
 }

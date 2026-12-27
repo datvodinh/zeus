@@ -86,7 +86,7 @@
         let id: String
         var around: Around
 
-        var body: some View { ChatPage(project: id).modifier(TopFade()).modifier(around) }
+        var body: some View { ChatPage(project: id).modifier(TopFade(shade: false)).modifier(around) }
     }
 
     /// A thread in the pane.

@@ -44,7 +44,7 @@ struct DeskMain: View {
                 #if os(macOS)
                     KeptPlace(pages: chats, from: from) { MacChat(id: chat, around: $0) }.modifier(ChatAround(project: chat))
                 #else
-                    ChatScreen(project: chat).modifier(TopFade())
+                    ChatScreen(project: chat).modifier(TopFade(shade: false))
                 #endif
             } else if model.projectsLoaded {
                 DeskFirstRun().modifier(TopFade())

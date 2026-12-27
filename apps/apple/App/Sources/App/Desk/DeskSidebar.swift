@@ -16,14 +16,18 @@ struct DeskSidebar: View {
         VStack(spacing: 0) {
             #if os(iOS)
                 HStack(spacing: 0) {
+                    Image("wordmark")
+                        .foregroundStyle(Theme.text)
+                        .accessibilityLabel(AppInfo.product)
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier("side-name")
+                        .padding(.leading, 13)
                     Spacer(minLength: 0)
-                    SideToggle(inside: true).buttonStyle(BarIcon())
+                    tools
                 }
-                .frame(height: 48, alignment: .top)
-                .padding(.trailing, Self.edge)
+                .padding(BarLine.inset)
             #endif
             VStack(spacing: 0) {
-                find
                 SideRow("tab-inbox", "Inbox", on: nav.tab == .inbox) {
                     nav.select(.inbox)
                 } aside: {
@@ -46,7 +50,7 @@ struct DeskSidebar: View {
             .toolbar {
                 if nav.sideShown {
                     ToolbarSpacer(.flexible, placement: .primaryAction)
-                    ToolbarItem(placement: .primaryAction) { SideToggle(inside: true).buttonStyle(BarIcon()).offset(x: 4).modifier(Dims()) }
+                    ToolbarItem(placement: .primaryAction) { tools.offset(x: 4).modifier(OnTheLine()).modifier(Dims()) }
                     .sharedBackgroundVisibility(.hidden)
                 }
             }
@@ -57,31 +61,12 @@ struct DeskSidebar: View {
         .task(id: model.projects.map(\.id)) { await client.watching(model.projects.map { Streams.chat($0.id) }) }
     }
 
-    private var find: some View {
-        Button {
-            nav.select(.search)
-        } label: {
-            HStack(spacing: Kit.pick(6, pad: 10, mac: 6)) {
-                Image(systemName: "magnifyingglass")
-                    .font(.system(size: Kit.pick(17, pad: 17, mac: 13), weight: .medium))
-                    .frame(width: SideRow<EmptyView>.column)
-                    .accessibilityHidden(true)
-                Text("Search").font(.role(.body, .regular))
-                Spacer(minLength: 0)
-                if Kit.pointer {
-                    Text(verbatim: "\u{2318}K").font(.system(size: CGFloat(11).grown, weight: .medium)).tracking(0.44).accessibilityHidden(true)
-                }
-            }
-            .foregroundStyle(Theme.text3)
-            .padding(.horizontal, 8)
-            .frame(height: Kit.pick(44, pad: 44, mac: 32))
-            .background(Theme.well, in: .capsule)
-            .contentShape(Capsule())
+    private var tools: some View {
+        HStack(spacing: BarLine.gap) {
+            SearchButton()
+            SideToggle(inside: true)
         }
-        .buttonStyle(.press)
-        .padding(.bottom, 8)
-        .accessibilityLabel("Search")
-        .accessibilityIdentifier("side-search")
+        .buttonStyle(BarIcon())
     }
 
     private var head: some View {

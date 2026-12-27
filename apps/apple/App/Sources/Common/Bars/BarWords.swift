@@ -13,12 +13,3 @@ struct BarWords: ViewModifier {
         #endif
     }
 }
-
-#if os(macOS)
-    struct DeskBarCenter: ToolbarContent {
-        var body: some ToolbarContent {
-            ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) }
-                .sharedBackgroundVisibility(.hidden)
-        }
-    }
-#endif

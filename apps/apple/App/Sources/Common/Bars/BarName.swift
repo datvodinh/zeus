@@ -22,6 +22,8 @@ struct BarName {
     var beside: [AnyView] = []
     var choice: AnyView?
     var shares = false
+    /// Its page is a chat or a thread, which has the blur under the bar itself (`FeedScroll`).
+    var feeds = false
     var width: CGFloat?
     var lead: CGFloat = 20
 
