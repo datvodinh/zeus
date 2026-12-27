@@ -41,3 +41,17 @@ func mirrorFleet(ctx context.Context, tx pgx.Tx, machines []*structpb.Value) err
 	_, err := tx.Exec(ctx, `UPDATE machines SET status = 'revoked' WHERE id <> ALL($1) AND status <> 'revoked'`, ids)
 	return err
 }
+
+// freeing says whether apply leaves a computer that was held back until it updated itself no longer so.
+func freeing(ctx context.Context, tx pgx.Tx, apply func() error) (bool, error) {
+	var held []string
+	if err := tx.QueryRow(ctx, `SELECT coalesce(array_agg(id), '{}') FROM machines WHERE facts->>'updateTo' <> ''`).Scan(&held); err != nil {
+		return false, err
+	}
+	if err := apply(); err != nil || len(held) == 0 {
+		return false, err
+	}
+	var freed bool
+	err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM machines WHERE id = ANY($1) AND coalesce(facts->>'updateTo', '') = '')`, held).Scan(&freed)
+	return freed, err
+}

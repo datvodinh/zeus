@@ -259,10 +259,10 @@ func (d *Updater) Trial(ctx context.Context, u Release) error {
 	}
 	exited := make(chan error, 1)
 	go func() { exited <- cmd.Wait() }()
-	var away atomic.Bool
+	var away brokerWatch
 	watch, stop := context.WithCancel(ctx)
 	defer stop()
-	go d.watchBroker(watch, &away)
+	go away.run(watch, d.brokerAnswers)
 	deadline := time.After(d.healthAfter)
 	tick := time.NewTicker(200 * time.Millisecond)
 	defer tick.Stop()
@@ -278,10 +278,16 @@ func (d *Updater) Trial(ctx context.Context, u Release) error {
 				return ErrRestart
 			}
 		case err := <-exited:
+			// A service manager and a shutdown stop both at once, and the trial may be the first to go.
+			select {
+			case <-ctx.Done():
+				return rollback("stopped", false)
+			case <-time.After(stopGrace):
+			}
 			return rollback(fmt.Sprintf("the new version exited: %v", err), true)
 		case <-deadline:
 			why := "no healthy connection within " + d.healthAfter.String()
-			if away.Load() {
+			if away.was() {
 				return rollback(why+", and the broker was away", false)
 			}
 			return rollback(why, true)
@@ -291,16 +297,35 @@ func (d *Updater) Trial(ctx context.Context, u Release) error {
 	}
 }
 
-// watchBroker notes in away when the broker did not answer once, until ctx ends.
-func (d *Updater) watchBroker(ctx context.Context, away *atomic.Bool) {
+// stopGrace is how long after the trial's end this daemon may still hear that it is stopped too.
+const stopGrace = time.Second
+
+// lostInARow is how many requests in a row without an answer make a broker that is away.
+const lostInARow = 3
+
+// probeEvery is the pause between two requests.
+var probeEvery = time.Second
+
+// brokerWatch tells a broker that was away during a trial from a line that lost a request.
+type brokerWatch struct {
+	lost atomic.Int32 // requests in a row without an answer
+	long atomic.Bool
+}
+
+// was says that the broker was away for a while, or is now that the trial ends.
+func (b *brokerWatch) was() bool { return b.long.Load() || b.lost.Load() > 0 }
+
+func (b *brokerWatch) run(ctx context.Context, answers func(context.Context) bool) {
 	for ctx.Err() == nil {
-		if !d.brokerAnswers(ctx) && ctx.Err() == nil {
-			away.Store(true)
+		if answers(ctx) {
+			b.lost.Store(0)
+		} else if ctx.Err() == nil && b.lost.Add(1) >= lostInARow {
+			b.long.Store(true)
 			return
 		}
 		select {
 		case <-ctx.Done():
-		case <-time.After(time.Second):
+		case <-time.After(probeEvery):
 		}
 	}
 }

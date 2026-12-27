@@ -32,8 +32,11 @@ func (s *Service) mirror(ctx context.Context, body []byte) error {
 	s.mirroring.Lock()
 	defer s.mirroring.Unlock()
 	var keys []string
-	err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
-		if err := mirrorFleet(ctx, tx, snap.Fields["machines"].GetListValue().GetValues()); err != nil {
+	var freed bool
+	err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) (err error) {
+		if freed, err = freeing(ctx, tx, func() error {
+			return mirrorFleet(ctx, tx, snap.Fields["machines"].GetListValue().GetValues())
+		}); err != nil {
 			return err
 		}
 		for key, v := range snap.Fields["settings"].GetStructValue().GetFields() {
@@ -42,13 +45,17 @@ func (s *Service) mirror(ctx context.Context, body []byte) error {
 				return err
 			}
 		}
-		_, err := tx.Exec(ctx, `DELETE FROM settings WHERE (key IN ('workspace', 'agents', 'policy.saved') OR key LIKE 'models:%') AND key <> ALL($1)`, keys)
+		_, err = tx.Exec(ctx, `DELETE FROM settings WHERE (key IN ('workspace', 'agents', 'policy.saved') OR key LIKE 'models:%') AND key <> ALL($1)`, keys)
 		return err
 	})
 	if err != nil {
 		return err
 	}
 	s.connected(ctx, snap.Fields["online"].GetListValue().GetValues())
+	if freed {
+		// It may have been connected all along as this computer saw it, so nothing else places what waited for it.
+		go sd.Hub.ReplacePaused(context.WithoutCancel(ctx))
+	}
 	var away []string
 	for _, id := range snap.Fields["away"].GetListValue().GetValues() {
 		away = append(away, id.GetStringValue())
