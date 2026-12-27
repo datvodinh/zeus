@@ -1,9 +1,11 @@
 # Tests before a push, and what GitHub runs
 
-Every test that Linux can run, runs on the computer the change is made on, before the push: lint, builds, unit,
-integration and end-to-end tests ([testing.md](testing.md)). GitHub runs nothing for a pull request or a push. It has
-two uses left, both started on purpose: what only a Mac or Windows can test, in one run when the work is ready, and
-the release, which carries everything merged since the last one ([development.md](development.md#releases)).
+A change is ready when it builds, its quick checks pass and someone has tried it in the release build
+([testing.md](testing.md#try-it-by-hand)). The quick checks are lint, unit and database tests, and they run on the
+computer the change is made on, before the push. The end-to-end tests run once a day, on `main`
+([The daily run](#the-daily-run)); no push and no release waits for them (the owner's rule, 2026-12-27). GitHub runs nothing for a pull request or a push. It has
+three uses left: what only a Mac or Windows can build and check, in one run when the work is ready, the daily run's
+iPhone, iPad, Mac and Windows tests, and the release, which carries everything merged since the last one ([development.md](development.md#releases)).
 
 Runs on GitHub are slow, wait for each other and are shared by everything in flight, so a run is never started to see
 whether something passes. Find that out here first.
@@ -11,7 +13,7 @@ whether something passes. Find that out here first.
 ## Before a push
 
 ```sh
-mise run verify            # the tests of the lanes your change touches; run it before you push
+mise run verify            # the builds and quick checks of the lanes your change touches; run it before you push
 mise run verify --list     # its lanes, how many of their tasks passed before, and what would run
 git push                   # the hook runs whatever has not passed yet, and refuses the push when it fails
 ```
@@ -27,20 +29,18 @@ The git hooks hold it (`mise install` sets them up, `mise run hooks` by hand):
 tasks of each. First come the rules every change is held to: the structure, docs and changelog checks, the check of
 the test groups ([below](#what-is-remembered)) and the full linters of the languages the branch touched. When one fails
 nothing else runs, because the fix would make the tests run again. Then the checks of each lane, two at a time, then
-the database tests. The end-to-end suites come last, once everything before them passed.
+the database tests. The end-to-end suites are left to the daily run, and `verify` says so. With `--e2e` they come
+last, once everything before them passed.
 
 - **It remembers what passed**, group by group ([What is remembered](#what-is-remembered)): the push after `verify`
   tests nothing again, nor does `main` after the merge, and after a failure only what failed or changed runs.
 - **It tests what is committed.** A commit that passed whole, in a folder that held it from the start to the end, may
   be pushed at once, also while you edit the next thing. Any other push is refused while a lane it needs has files that
   are not committed, because the tests would read what the push does not carry.
-- **Run it before the push, in the background.** An end-to-end suite takes longer than a tool call may.
-  One end-to-end run is on a computer at a time; another waits for it.
+- **Run it before the push, in the background.** It can take longer than a tool call may, and one run with the
+  database is on a computer at a time; another waits for it.
 - **Fix, then run it again.** Only the groups that failed run, and those your fix touches. While you work on a failure,
   run the one test ([development.md](development.md#tests)). The whole logs are in `.git/verified/logs/` for a month.
-- **Decide whether the change needs the end-to-end suites.** Docs and stylesheets touch no such lane. For another
-  change that alters no behavior (a comment, a name, a look written in a component), `E2E=0 git push` leaves them out
-  and says so; say it in the pull request too. The release does not run them either.
 - `git push --no-verify` is not used: nothing after the push would catch what it lets through.
 
 | Option | Effect |
@@ -48,6 +48,7 @@ the database tests. The end-to-end suites come last, once everything before them
 | `--list` | Runs nothing: the lanes, the tasks that would run, and the lanes only GitHub's Macs and Windows can test. What another worktree passed of the web app is listed as to run, and is then skipped |
 | `--since <ref>` | The change since that commit instead of `origin/main` |
 | `--all` | Every lane, touched or not, with the checked models |
+| `--e2e` | The end-to-end suites of those lanes too, as the daily run has them. Not for a change |
 | Names of lanes | Those lanes: `mise run verify go e2e-go` |
 
 ### What each lane runs
@@ -72,7 +73,7 @@ suite. The groups of a suite run side by side:
 
 - **Six at a time, fewer while the computer is busy** (down to two), at a low priority, so other work on the
   computer goes first. A test here mostly waits: more lanes would end sooner and load the computer more.
-- **One suite at a time on a computer**, whichever worktree starts it (`~/.cache/app-verify-e2e.lock`).
+- **One suite at a time on a computer**, whichever worktree or the daily run starts it (`~/.cache/app-verify-e2e.lock`).
   A run whose groups are all remembered does not wait. In a worktree that never ran the browser tests it still does,
   because mise cannot tell there ahead of the run that they passed in another one.
 - **The database is in memory** (`database` in `e2e/compose.yaml`, on 54330): a day of tests had written hundreds of
@@ -87,8 +88,8 @@ suite. The groups of a suite run side by side:
   pass when they pass then. The run names their tests. In the web suite Playwright tries a test again itself
   (`retries`). One that shows up there again and again is a bug to fix.
 
-When a change to the contract needs both suites, every operation of the spec must also have been driven, as in
-`mise run e2e:openapi` ([openapi.md](openapi.md)).
+When both suites run over a change to the contract, as in the daily run, every operation of the spec must also have
+been driven, as in `mise run e2e:openapi` ([openapi.md](openapi.md)).
 
 ### What is remembered
 
@@ -176,12 +177,13 @@ new folder lands, give it a row here and in `tools/affected/affected.test.mjs`.
 
 ## What GitHub still runs
 
-Four workflows, each started by hand (`workflow_dispatch`); no push, pull request or schedule starts any.
+Four workflows, each started by a command (`workflow_dispatch`); no push or pull request starts any, and only the
+daily run starts one by itself.
 
 | Workflow | Started by | What it does |
 | --- | --- | --- |
-| `apple.yml` | `mise run verify:github --start` | Lint, the unit tests and the build of the iPhone, iPad and Mac apps (`build_only`). Started by hand with no input, also the iPhone UI tests the change touches: on a branch its change against `main`, on `main` everything since the last release. Other inputs ask for the whole suite, some classes, the iPad, screenshots or the Mac app's pictures ([apple-runner.md](apple-runner.md)) |
-| `native.yml` | `mise run verify:github --start` | The other code that is different on each system, or meets another file system and git there: the tests of the daemon's keeper, what it stands on, the agents with their folders, saves and desktops, its updates and the editor, on macOS and Windows with Go alone (how a process outlives the one that started it, and ends with all that it started), VS Code's own server on Windows, whose pipes another account tries to open, and the Windows desktop shell with its installers. Its inputs `keeper` and `desktop` leave one out |
+| `apple.yml` | `mise run verify:github --start`, and the daily run for every UI test | Lint, the unit tests and the build of the iPhone, iPad and Mac apps (`build_only`). Started by hand with no input, also the iPhone UI tests the change touches: on a branch its change against `main`, on `main` everything since the last release. Other inputs ask for the whole suite, some classes, the iPad, screenshots or the Mac app's pictures ([apple-runner.md](apple-runner.md)) |
+| `native.yml` | `mise run verify:github --start`, and the daily run | The other code that is different on each system, or meets another file system and git there: the tests of the daemon's keeper, what it stands on, the agents with their folders, saves and desktops, its updates and the editor, on macOS and Windows with Go alone (how a process outlives the one that started it, and ends with all that it started), VS Code's own server on Windows, whose pipes another account tries to open, and the Windows desktop shell with its installers. Its inputs `keeper` and `desktop` leave one out |
 | `release.yml` | `mise run release` | Cuts the next version of every part from what was merged since the last one ([development.md](development.md#releases)), one run at a time. `cut` writes the version's lines into `CHANGELOG.md` from the files in `changes/` and the titles of commits that brought none, deletes those files, writes the version into the Apple project, commits that to `main` and tags it `v<version>`; with nothing to release it stops and every other job is skipped. `notes` opens the GitHub release with those lines. Then, at the tag: the broker, web and backup images for `linux/amd64` and `linux/arm64` on GHCR, built side by side and then, one at a time, each signed with cosign keyless and given a signed SPDX SBOM ([run-a-broker.md](../product/infrastructure/run-a-broker.md#released-images)). GoReleaser builds every `daemon-<os>-<arch>` and `checksums.txt` (from a Go build cache that is saved once for each state of the modules, which only a run on `main` can write) into Cloudflare R2 (`daemon/v<version>/`, `daemon/latest/`), onto the GitHub release and into a workflow artifact, the darwin binaries Developer ID signed and notarized when the certificate secrets are set; the release manifest is signed offline, with `mise run release:sign` ([infrastructure/updates.md](../product/infrastructure/updates.md#self-update)). On `xcode-27`, the Mac app archived, signed with the Developer ID in a keychain the job makes and deletes, notarized and stapled, in a DMG signed, notarized and stapled the same way, uploaded to the GitHub release (`apps/apple/mac-release.sh`); nothing opens the app, and the job is skipped while `APPLE_DEVELOPER_ID_P12_BASE64` is not set. It uploads nothing to TestFlight. Its secrets: `APPLE_DEVELOPER_ID_P12_BASE64`, `APPLE_DEVELOPER_ID_P12_PASSWORD`, `APPLE_TEAM_ID` and the `ASC_*` key. What is sent to a registry or a store is tried three times (`tools/release/again.sh`); a job that still fails is run again alone |
 | `testflight.yml` | `mise run testflight`, only when the owner says so | The signed iPhone build of a released version, at its tag, uploaded to TestFlight ([development.md](development.md#testflight)) |
 
@@ -201,14 +203,33 @@ is still going is not started again. Before you start one:
 A run of `apple.yml` with an input that narrows it further (`only`, `lint`, `unit`, `shots`, `mac_pictures`) covers
 nothing for a release; its title says what it was.
 
-### Why the release's Linux jobs stay there
+## The daily run
+
+`mise run daily` (`tools/daily/run.mjs`) runs every end-to-end test on the newest `main`, once a day:
+
+- **Here**: `mise run verify --all --e2e`, so the quick checks of every lane and then both suites with every operation
+  of the contract. Groups that passed for the same files are skipped ([What is remembered](#what-is-remembered)).
+- **On GitHub**: `apple.yml` with `full` and `pad` (the iPhone suite in six parts and the iPad's tests) and
+  `native.yml`, on standard runners. A lane whose files passed there already is not started again.
+- **Nothing** on a day when `main` has not changed since the last run (`--force` runs it all the same).
+
+`tools/daily/install.sh [HH:MM]` sets it up on a computer that stays on: a systemd timer of your user (01:30 when no
+time is named, never made up for later when the computer was off), with a checkout of its own in
+`~/.local/share/app-daily`, at the lowest priority. `--remove` takes the timer away. One computer does it for everybody.
+
+`mise run daily --report` prints what the last run found: the commit, what failed here with its log, the runs on GitHub
+that failed, and the last commit where everything passed. The change that broke a test is between those two commits.
+What it finds is fixed the same day. Whoever fixes it runs the one test that failed ([development.md](development.md#tests)),
+not the suite.
+
+## Why the release's Linux jobs stay on GitHub
 
 The broker's stacks accept only images signed by this repository's `release.yml` on `main`
 ([run-a-broker.md](../product/infrastructure/run-a-broker.md#released-images)), an identity that exists only in a
 GitHub run, and the daemon's binaries are signed with secrets that live only in the repository's settings.
 They run once a release, and none of them is a test.
 
-### Xcode Cloud
+## Xcode Cloud
 
 Xcode Cloud starts nothing by itself either. Its workflows live in App Store Connect, not in this repo, and each has
 only a manual start: until 2026-12-24 one of them archived the iPhone app on every push to `main` that touched it

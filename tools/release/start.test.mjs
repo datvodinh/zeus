@@ -40,7 +40,6 @@ function seeded(changes) {
   const env = {
     PATH: `${bin}${delimiter}${process.env.PATH}`,
     XDG_CACHE_HOME: bin,
-    E2E: "",
     RAN: join(bin, "ran"),
     E2E_DATABASE_URL: "postgres://none",
   };
@@ -63,7 +62,7 @@ test("a release starts once the builds and quick checks of everything since the 
   const out = r.start();
   assert.equal(out.code, 0, out.out);
   assert.match(out.stdout, /1\.0\.1[\s\S]*A change/);
-  assert.match(out.stdout, /leaves out e2e-go, e2e-web/);
+  assert.match(out.stdout, /left to the daily run: e2e-go, e2e-web/);
   assert.equal(r.started(), true);
 });
 

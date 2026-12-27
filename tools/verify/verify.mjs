@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Runs on this computer the tests a change needs that did not pass before (docs/engineering/ci.md, Before a push).
-// verify.mjs [--since <ref>] [--all] [--list] [lanes] | --push (the pre-push hook, with git's list of refs on stdin)
-// E2E=0 leaves the end-to-end suites out, for a change that alters no behavior.
+// verify.mjs [--since <ref>] [--all] [--e2e] [--list] [lanes] | --push (the pre-push hook, git's list of refs on stdin)
+// The end-to-end suites run once a day (tools/daily), and here only with --e2e or by the name of their lane.
 import { spawnSync } from "node:child_process";
 import {
   closeSync,
@@ -60,11 +60,11 @@ export const DATABASE = { go: SUITES.database };
 export const PROGRAMS = { "e2e-go": [...SUITES.go, "//e2e/go:sandbox"], "e2e-web": SUITES.web };
 
 export function parseArgs(argv) {
-  const args = { since: MAIN, e2e: process.env.E2E !== "0", all: false, list: false, push: false, lanes: [] };
+  const args = { since: MAIN, e2e: false, all: false, list: false, push: false, lanes: [] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--since" && argv[i + 1]) args.since = argv[++i];
-    else if (a === "--all" || a === "--list" || a === "--push") args[a.slice(2)] = true;
+    else if (["--all", "--e2e", "--list", "--push"].includes(a)) args[a.slice(2)] = true;
     else if (HERE.includes(a)) args.lanes.push(a);
     else throw new Error(`${a} is not a lane or an option; the lanes are ${HERE.join(", ")}`);
   }
@@ -162,9 +162,9 @@ export function verify(root, args, commit = git(root, "rev-parse", "HEAD"), cach
   }
   const touched = plan(root, args, commit);
   const wanted = HERE.filter((l) => touched.includes(l));
-  const skipped = args.e2e ? [] : wanted.filter((l) => E2E.includes(l));
-  const todo = wanted.filter((l) => !skipped.includes(l));
-  if (skipped.length > 0) console.log(`verify: leaves out ${skipped.join(", ")}`);
+  const daily = args.e2e || args.lanes.length > 0 ? [] : wanted.filter((l) => E2E.includes(l));
+  const todo = wanted.filter((l) => !daily.includes(l));
+  if (daily.length > 0) console.log(`verify: left to the daily run: ${daily.join(", ")}`);
   if (args.list) {
     const tasks = [CHECKS, DATABASE, PROGRAMS].flatMap((t) => of(t, todo));
     const { before, open } = passedBefore(root, tasks);
@@ -185,8 +185,7 @@ export function verify(root, args, commit = git(root, "rev-parse", "HEAD"), cach
     return false;
   }
 
-  const held =
-    args.lanes.length === 0 && args.since === MAIN && skipped.length === 0 && holds(root, commit, todo);
+  const held = args.lanes.length === 0 && args.since === MAIN && holds(root, commit, todo);
   const logs = kept(root, "logs");
   if (!rules(root, logs)) return false;
   if (todo.length > 0) console.log(`verify: ${todo.join(", ")}`);

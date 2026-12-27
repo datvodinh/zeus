@@ -113,12 +113,16 @@ run = [
 ]
 
 [tasks.verify]
-description = "The tests your change needs, by lane, on this computer: build, unit, integration and end-to-end. What passed is remembered, so the push that follows is quick (--list, --all, --since <ref>, or lanes by name; E2E=0 leaves the end-to-end suites out)"
+description = "What your change needs before a push, by lane, on this computer: builds, lint, unit and database tests. What passed is remembered (--list, --all, --since <ref>, or lanes by name; --e2e adds the end-to-end suites, which the daily run has)"
 run = "node tools/verify/verify.mjs"
 
 [tasks."verify:github"]
 description = "Which Mac and Windows runs on GitHub the work still needs; --start starts them once, for the pushed commit"
 run = "node tools/verify/github.mjs"
+
+[tasks.daily]
+description = "The full end-to-end tests of main, here and on GitHub's Macs: a timer runs it once a day (tools/daily/install.sh); --report prints what the last run found"
+run = "node tools/daily/run.mjs"
 
 [tasks.release]
 description = "Release what is on main since the last version: tests it here, checks the Mac and Windows runs, then starts release.yml (--check starts nothing)"

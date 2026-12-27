@@ -1,6 +1,6 @@
 #!/bin/sh
 # Refuses a push whose commits have not passed what they need (docs/engineering/ci.md, Before a push): the quick rules,
-# then the build, unit, integration and end-to-end tests of the lanes they touch, except those that passed before for
-# the same files. `mise run verify` runs the same ahead of the push. GitHub runs none of it.
+# then the builds, unit and database tests of the lanes they touch, except those that passed before for the same files.
+# `mise run verify` runs the same ahead of the push. GitHub runs none of it, and the end-to-end tests run once a day.
 root="$(git rev-parse --show-toplevel)"
 exec node "$root/tools/verify/verify.mjs" --push

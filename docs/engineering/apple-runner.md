@@ -6,7 +6,8 @@ is public. Only standard runners are used: `xcode-27-xlarge` and the other large
 runs at most five macOS jobs at once. `apple.yml` holds at most four of them, in four lanes shared by every run, so
 the fifth is free for a release; a test job waits when its lane is busy ([ci.md](ci.md)).
 
-`apple.yml` runs only when someone starts it, once the work is finished: `mise run verify:github --start`
+The daily run starts `apple.yml` with every UI test ([ci.md](ci.md#the-daily-run)). Otherwise it runs only when someone
+starts it, once the work is finished: `mise run verify:github --start`
 ([ci.md](ci.md#one-run-when-the-work-is-ready)). That run is `build_only`: it builds the apps, lints and runs the unit
 tests in one macOS job, and it is all a release asks for. With no input a run also takes the UI tests of the change: a
 branch against `main`, and on `main` everything since the last release. Its jobs:
@@ -25,8 +26,8 @@ app, only when the owner says so (`mise run testflight`, [development.md](develo
 ## Which UI tests a run takes
 
 The whole iPhone suite is about 200 minutes of tests on these runners (a test takes one to three minutes), and the
-account has five Macs. So a run takes the classes the change touches, and the whole suite only with `-f full=true`, in
-six parts.
+account has five Macs. So a run started by hand takes the classes the change touches, and the daily run the whole suite,
+with `-f full=true`, in six parts.
 
 `tools/affected/apple-tests.sh` reads the changed paths and prints the classes
 (`git diff --name-only origin/main... | tools/affected/apple-tests.sh`):

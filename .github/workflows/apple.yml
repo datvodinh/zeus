@@ -45,7 +45,8 @@ permissions:
   actions: read
 
 concurrency:
-  group: apple-${{ github.ref }}
+  # The daily run of every test and a release's builds are both on main: neither ends the other.
+  group: apple-${{ github.ref }}${{ inputs.full && '-full' || '' }}
   cancel-in-progress: true
 
 # The account runs five Mac jobs at once and a release needs one of them the moment it is cut. Every job here takes

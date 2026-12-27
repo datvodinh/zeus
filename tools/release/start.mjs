@@ -38,7 +38,7 @@ function main(argv) {
   console.log(next);
   if (next.startsWith("Nothing to release")) return;
   const since = lastTag(root);
-  if (!verify(root, { ...parseArgs([]), since, e2e: false }, commit, fresh(root, since)))
+  if (!verify(root, { ...parseArgs([]), since }, commit, fresh(root, since)))
     throw new Error("Not released: fix what failed first");
 
   const open = state(root, since, commit).filter((s) => !s.passed);

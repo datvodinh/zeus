@@ -20,7 +20,6 @@ function seeded() {
   const env = {
     PATH: `${bin}${delimiter}${process.env.PATH}`,
     XDG_CACHE_HOME: bin,
-    E2E: "",
     RAN: ran,
     E2E_DATABASE_URL: "postgres://none",
   };
@@ -48,7 +47,7 @@ test("a change runs the tasks of the lanes it touches", () => {
   const r = seeded();
   r.write({ "worker/sandbox/a.py": "x\n" });
   r.commit();
-  assert.deepEqual(r.verify().ran, [SIDECAR, ...PROGRAMS]);
+  assert.deepEqual(r.verify(["--e2e"]).ran, [SIDECAR, ...PROGRAMS]);
 
   r.git("update-ref", "refs/remotes/origin/main", "HEAD");
   r.write({ "docs/a.md": "x\n", "apps/apple/a.swift": "x\n" });
@@ -59,14 +58,14 @@ test("a change runs the tasks of the lanes it touches", () => {
 
   r.write({ "e2e/go/inbox/a_test.go": "x\n" });
   r.commit();
-  assert.deepEqual(r.verify().ran, GO_SUITE);
+  assert.deepEqual(r.verify(["--e2e"]).ran, GO_SUITE);
 });
 
 test("the end-to-end suites wait until the rest passes", () => {
   const r = seeded();
   r.write({ "worker/sandbox/a.py": "x\n" });
   r.commit();
-  const out = r.verify([], { BREAK: SIDECAR });
+  const out = r.verify(["--e2e"], { BREAK: SIDECAR });
   assert.equal(out.code, 1);
   assert.deepEqual(out.ran, [SIDECAR]);
   assert.match(out.stderr, /sandbox:check FAILED\n--- FAIL: TestBroken[\s\S]*end-to-end\]: not run/);
@@ -77,12 +76,12 @@ test("a group that failed runs once more by itself, and what passed only then is
   r.write({ "worker/sandbox/a.py": "x\n" });
   r.commit();
   const web = "//apps/pwa:e2e:*";
-  const stalled = r.verify([], { ONCE: web });
+  const stalled = r.verify(["--e2e"], { ONCE: web });
   assert.equal(stalled.code, 0, stalled.out);
   assert.deepEqual(stalled.ran, [SIDECAR, ...PROGRAMS, web]);
   assert.match(stalled.stdout, /Passed on the second try: .*TestBroken/);
 
-  assert.equal(r.verify([], { BREAK: web }).code, 1);
+  assert.equal(r.verify(["--e2e"], { BREAK: web }).code, 1);
 });
 
 test("a run waits for its turn only when a group of its suite is not remembered", () => {
@@ -96,7 +95,7 @@ test("a run waits for its turn only when a group of its suite is not remembered"
   const turn = join(caches, "app-verify-e2e.lock");
   const waits = (known) => {
     rmSync(turn, { force: true });
-    const out = r.verify([], { KNOWN: known.join(" "), XDG_CACHE_HOME: caches });
+    const out = r.verify(["--e2e"], { KNOWN: known.join(" "), XDG_CACHE_HOME: caches });
     assert.deepEqual([out.code, out.ran], [0, GO_SUITE], out.out);
     return existsSync(turn);
   };
@@ -113,13 +112,14 @@ test("a change that breaks a quick rule runs nothing else", () => {
   assert.deepEqual(out.ran, []);
 });
 
-test("E2E=0 leaves the end-to-end suites out", () => {
+test("the end-to-end suites are left to the daily run, unless they are asked for", () => {
   const r = seeded();
   r.write({ "worker/sandbox/a.py": "x\n" });
   r.commit();
-  const out = r.verify([], { E2E: "0" });
+  const out = r.verify([]);
   assert.deepEqual(out.ran, [SIDECAR]);
-  assert.match(out.stdout, /verify: leaves out e2e-go, e2e-web/);
+  assert.match(out.stdout, /left to the daily run: e2e-go, e2e-web/);
+  assert.deepEqual(r.verify(["e2e-web"]).ran, ["//apps/pwa:e2e:*"]);
 });
 
 test("a push is tested as it is committed: loose files of its lanes and another branch's commit stop it", () => {
@@ -139,8 +139,7 @@ test("a push is tested as it is committed: loose files of its lanes and another 
 
   r.write({ "notes.txt": "x\n" });
   const last = refs(r.head());
-  assert.equal(r.verify(["--push"], { E2E: "0" }, last).code, 0);
-  assert.deepEqual(r.verify(["--push"], {}, last).ran, [SIDECAR, ...PROGRAMS]);
+  assert.deepEqual(r.verify(["--push"], {}, last).ran, [SIDECAR]);
   r.write({ "worker/sandbox/next.py": "x\n" });
   const passed = r.verify(["--push"], {}, last);
   assert.deepEqual([passed.code, passed.ran], [0, []]);
@@ -172,7 +171,7 @@ test("--list runs nothing and says what passed before, and a lane by name runs w
   const kept = join(tempDir(), "mise/task-artifacts/v2");
   mkdirSync(kept, { recursive: true });
   writeFileSync(join(kept, "known.json"), "{}");
-  const out = r.verify(["--list"], { KNOWN: SIDECAR, XDG_CACHE_HOME: join(kept, "../../..") });
+  const out = r.verify(["--list", "--e2e"], { KNOWN: SIDECAR, XDG_CACHE_HOME: join(kept, "../../..") });
   assert.deepEqual(out.ran, []);
   assert.match(out.stdout, /python, e2e-go, e2e-web: 1 passed before/);
   assert.match(out.stdout, /to run: \/\/e2e\/go:group/);
