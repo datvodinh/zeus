@@ -49,7 +49,12 @@ final class FeedStand {
         weak var scroll: UIScrollView?
         weak var content: UIView?
     #else
-        weak var scroll: NSScrollView? { didSet { quiet.page = scroll } }
+        weak var scroll: NSScrollView? {
+            didSet {
+                quiet.page = scroll
+                bar(shows: false)
+            }
+        }
     #endif
 
     var unfolding: Bool { folds > 0 }
@@ -85,6 +90,14 @@ final class FeedStand {
     }
 
     func ticks() { sinceOpenMs += FeedLaying.tickMs }
+
+    /// A page finds its end in a few steps as it opens, and a Mac shows its scroll bar for each. You have not scrolled yet.
+    func bar(shows: Bool) {
+        #if os(macOS)
+            guard let scroll, shows || scroll.scrollerStyle == .overlay else { return }
+            scroll.verticalScroller?.alphaValue = shows ? 1 : 0
+        #endif
+    }
 
     /// One of its rows found its place.
     func lays() { if !rests { laidMs = sinceOpenMs } }
@@ -143,6 +156,7 @@ final class FeedStand {
     func moves(_ phase: ScrollPhase) -> Bool {
         moving = phase == .tracking || phase == .interacting || phase == .decelerating
         quiet.moves(moving)
+        if moving { bar(shows: true) }
         if phase == .interacting { touched = true }
         if phase == .animating { goes() }
         guard moving, !whole.isEmpty else { return false }

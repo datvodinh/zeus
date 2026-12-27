@@ -86,6 +86,7 @@ struct FeedScroll<Content: View>: View {
                     if stand.rests, !rested { stand.looks.again() }
                     rested = stand.rests
                 }
+                stand.bar(shows: true)
             }
             .onChange(of: last) { _, _ in
                 if stand.near { withAnimation(stand.ends ? nil : .settle) { proxy.scrollTo("bottom", anchor: .bottom) } }
