@@ -17,6 +17,7 @@ apps/apple/*.xcodeproj
 apps/apple/*.xcworkspace
 apps/apple/Derived/
 apps/apple/Shared/CoreFFI.xcframework/
+apps/apple/Shared/Package.resolved
 # local env and secrets
 .env
 .env.*

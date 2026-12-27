@@ -28,15 +28,17 @@ every module has unit and integration tests, and the end-to-end suites are in `e
 ```sh
 mise install                 # every pinned tool
 mise run gen                 # proto + tokens + the looks of Glass + Swift core bindings (commit the output)
-mise run verify              # the tests your change needs, end-to-end included; run it before you push (--list shows them)
+mise run verify              # the builds and quick checks your change needs; run it before you push (--list shows them)
+mise run daily --report      # what the daily run of every end-to-end test found last
 mise run verify:github       # the Mac and Windows runs the finished work still needs (--start starts them once)
+mise run verify:mac          # on a Mac: builds the Apple apps and runs their quick checks; a release counts it
 mise run release             # release everything merged since the last version (--check starts nothing)
 mise run testflight          # upload a released version's iPhone app to TestFlight: only when the owner says so
 mise run check               # lint, type-check, build and unit-test every lane, touched or not
 mise run //broker:check      # one Go module (shared, project, broker, worker/daemon)
 mise run test                # every unit and in-process integration test (also part of each //<lane>:check)
 mise run integration         # the Go tests that need Postgres (starts the one in e2e/compose.yaml)
-mise run e2e                 # every end-to-end test: e2e:go, then e2e:web (broad changes only, see docs/engineering/ci.md)
+mise run e2e                 # every end-to-end test: e2e:go, then e2e:web (the daily run has them, not a change)
 mise run configure           # the broker stack: .env, volumes/, start, doctor (then up, down, logs, doctor)
 mise run affected            # lanes your diff touches
 mise run lint                # lint and format checks for every language; lint:fix rewrites (docs/engineering/development.md)
@@ -104,14 +106,17 @@ mise run rename              # apply product.json across the repo
   when it needs Postgres), one test per behavior, and a bug fix also ships a property test for the rule it restored
   (`*_prop_test.go`, `docs/engineering/property-tests.md`).
 - Everything Linux can test is tested here, never on GitHub (`docs/engineering/ci.md`). The pre-commit hook runs the
-  quick checks and the pre-push hook every test the change needs, end-to-end included, and refuses the push when one
-  fails. Run `mise run verify` first, in the background: it takes minutes, it remembers what passed, and the push
-  after it takes seconds. Never use `--no-verify`. Decide whether the change needs the end-to-end suites: for one that
-  alters no behavior, `E2E=0 git push` leaves them out; say so in the pull request.
+  fast linters and the pre-push hook the builds, lint, unit and database tests the change needs, and refuses the push
+  when one fails. Run `mise run verify` first, in the background: it remembers what passed, and the push after it takes
+  seconds. Never use `--no-verify`.
+- Do not run the end-to-end suites for a change, before a push or before a release: they run once a day on `main`
+  (`docs/engineering/ci.md`, The daily run). Once the change builds and its unit tests pass, try it by hand in the release
+  build, on a Mac or in a simulator (`docs/engineering/testing.md`, Try it by hand), and say in the pull request what you
+  tried and saw. Run a single end-to-end test only while you write it or fix it.
 - What passed is remembered for each group of tests, a mise task with its `sources` (`docs/engineering/ci.md`, What is
   remembered). When a test starts to read files of another folder, add that folder to them: a change there is skipped
   otherwise. A new package with tests in `e2e/go` or for Postgres in `project/` gets its line in the folder's `mise.toml`.
-- GitHub is only for what needs a Mac or Windows, and for the release. No push, pull request or schedule starts a run.
+- GitHub is only for what needs a Mac or Windows, and for the release. No push or pull request starts a run.
   Think before you start one: the work is finished, `mise run verify` passed, and everything that waits for a Mac
   goes in one run (`mise run verify:github --start`). Never start a run to see whether something passes.
 - TestFlight is by hand: no merge and no release uploads the iPhone app. Run `mise run testflight` only when the owner

@@ -9,7 +9,7 @@ The end-to-end suites are the base. They start the real binaries, so one test ru
 machine takes it, and together they run most of the code: 81% of the Go statements any test ran when it was measured
 ([tests_2026-12-17](../audits/tests_2026-12-17.md)). A unit or integration test is written for what those flows cannot
 show: an error path no flow takes, a table of inputs, a rule about timing or limits, the security packages. A test
-that only repeats a flow costs time before every push and breaks on a refactor without catching anything the flow misses,
+that only repeats a flow costs time and breaks on a refactor without catching anything the flow misses,
 so the repo keeps none.
 
 ## Test layers
@@ -19,7 +19,7 @@ so the repo keeps none.
 | **Unit** | What no flow shows of one package or module alone: its refusals, tables of inputs to its parsing and state machines, its rules about timing and limits | Everything outside the package | `mise run test`, and in `mise run //<lane>:check` |
 | **Property** | The rule a fixed bug broke, against generated inputs ([property-tests.md](property-tests.md)) | The same | With the unit tests |
 | **Integration** | Two or more packages of one module wired together, where no flow crosses: a handler and its store, the egress proxy and an upstream, a feature screen and a faked client | Only what lies outside the module | With the unit tests when it runs in process; `mise run integration` when it needs Postgres |
-| **End-to-end** | A flow across modules: real broker, real daemons, a fake harness CLI, a real app ([e2e/README.md](../../e2e/README.md)) | The harness CLIs and nothing between the modules | `mise run e2e:go`, `mise run e2e:web`, `apple.yml` |
+| **End-to-end** | A flow across modules: real broker, real daemons, a fake harness CLI, a real app ([e2e/README.md](../../e2e/README.md)) | The harness CLIs and nothing between the modules | Once a day on `main` ([ci.md](ci.md#the-daily-run)) |
 | **Real programs** | What the fakes cannot tell: that the agents' own CLIs go on after a restart, a power cut, an update, a switch and the loss of their computer, many at once, and refuse a step that nobody could be asked about ([below](#the-agents-own-programs)) | Nothing | `mise run e2e:real`, by hand |
 | **Speed** | The paths people wait on ([performance.md](performance.md)) | Nothing | `mise run perf`, by hand |
 | **Checked model** | Every order of events in the parts where order decides what is right: runs, delivery, subscriptions ([formal/README.md](formal/README.md)) | The code: a TLA+ model of its design | `mise run formal`, and in `mise run verify` when a model changed |
@@ -53,6 +53,27 @@ Exceptions to rule 1: a comment-only edit, regenerated code, a refactor whose be
 A package with nothing from rule 3 has no unit test file: its flows are its tests. Where the logic of a package sits
 inside calls to a database or another computer, the decisions move into small functions whose cases are a table
 (`project/carry`, `broker/internal/worker/standby`) and the calls stay with the integration and end-to-end tests.
+
+## Try it by hand
+
+Once the change builds and its unit tests pass, try it yourself in the release build, the way a person would. This
+takes the place of an end-to-end run before the merge (the owner's rule, 2026-12-27).
+
+| Changed | The release build to try |
+| --- | --- |
+| The Mac app | `apps/apple/mac-install.sh` on a Mac with Apple silicon puts the Release app in Applications; open it there |
+| The iPhone or iPad app | The app in a simulator on a Mac, from scheme `App` built with `-configuration Release` and, as the Rust core has no x86_64 slice, `ARCHS=arm64` |
+| The web app | `mise run //apps/pwa:build`, served by a broker |
+| The broker or the daemon | A stack of its own on a laptop, `mise run configure` ([run-a-broker.md](../product/infrastructure/run-a-broker.md#the-stack)) |
+
+- Walk the flow you changed from its start to its end, then what stands next to it on the same screen. Try what goes
+  wrong too: no connection, an empty list, a second press.
+- Say in the pull request what you tried, on what, and what you saw. When you could not try it, say that instead.
+- Never on the broker, projects or data that people work with, unless its owner asked for that.
+- Docs, tests and tools have nothing to try.
+
+An end-to-end test that you write or change is run alone, to see it pass once. The rest of its suite waits for the
+daily run.
 
 ## Writing a test
 

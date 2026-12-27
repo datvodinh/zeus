@@ -7,6 +7,7 @@ The repo's own checks and generators, in Node and shell, one pnpm project (`pack
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `affected/`  | Print the lanes a diff touches (`mise run affected`), and pick the Apple tests of a change                                                              |
 | `verify/`    | The tests before a push (`mise run verify`, the pre-push hook), their groups (`groups.mjs`) and the Mac and Windows runs still needed (`verify:github`) |
+| `daily/`     | Every end-to-end test of `main` once a day (`mise run daily`), its report and its timer                                                                 |
 | `lint/`      | Lint and format for every language (`lint.sh`), the comments and colors checks, `golangci.yml`                                                          |
 | `structure/` | File and folder size, generated names; `baseline.json` only ever shrinks                                                                                |
 | `docs/`      | Docs check (links, headings, Mermaid) and the frozen-folder check of the pre-commit hook                                                                |
