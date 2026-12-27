@@ -27,6 +27,7 @@ function show(place: Place, host: Host = {}, { path, wide }: { path?: string; wi
 
 const scrolled = vi.fn();
 const state = () => screen.getByTestId("change-state").textContent;
+const title = () => screen.getByTestId("title").textContent;
 
 beforeEach(() => {
   scrolled.mockClear();
@@ -103,6 +104,7 @@ describe("a pull request's files", () => {
       "Couldn’t load the changesgithub.com does not answerTry Again",
     );
     expect(screen.queryByTestId("change-loading")).toBeNull();
+    expect(title()).toBe("#7");
     const waiting: ((answer: Reply) => void)[] = [];
     client
       .on("prGet", () => ({ case: "pullRequest", value: pullRequest() }))

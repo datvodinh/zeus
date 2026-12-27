@@ -123,11 +123,12 @@ function NoFiles({ change }: { change: Change }) {
 const views = ["Unified", "Split"] as const;
 
 export function ChangePage({ place, path }: { place: Place; path?: string }) {
-  const change = useChange(place.target, place.stream);
-  const { pull, files, thread } = change;
+  const { target } = place;
+  const change = useChange(target, place.stream);
+  const { project, pull, files, thread } = change;
   const wide = useDesk();
   const alone = usePlace() === "main" && wide;
-  const look = useLook(pull?.project ?? thread?.project ?? "");
+  const look = useLook(project);
   const [view, setView] = useState<(typeof views)[number]>("Unified");
   const [folds, setFolds] = useState<ReadonlyMap<string, boolean>>(new Map());
   const box = useRef<HTMLDivElement>(null);
@@ -167,7 +168,8 @@ export function ChangePage({ place, path }: { place: Place; path?: string }) {
   };
 
   if (change.gone) return <Gone what="Thread" home="/" />;
-  const about = thread?.title || pull?.threadTitle || (pull ? `#${pull.number}` : "");
+  const number = project && target.kind === "pull" ? `#${target.number}` : "";
+  const about = thread?.title || pull?.threadTitle || number;
   return (
     <Page
       testId="change"

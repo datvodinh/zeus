@@ -16,6 +16,10 @@ struct ChangePage: View {
     @State private var folds: [String: Bool] = [:]
 
     private var alone: Bool { Kit.wide && place == .page }
+    /// What is known of a pull request before it is read.
+    private var asked: (project: String, name: String) {
+        if case .pull(let project, _, let number, _) = target { (project, "#\(number)") } else { ("", "") }
+    }
 
     var body: some View {
         let change = ChangeModel.of(target)
@@ -86,9 +90,7 @@ struct ChangePage: View {
     }
 
     private func about(_ pull: PullVm?, _ thread: ThreadVm?) -> String {
-        if let title = thread?.title, !title.isEmpty { return title }
-        guard let pull else { return "" }
-        return pull.threadTitle.isEmpty ? "#\(pull.number)" : pull.threadTitle
+        [thread?.title, pull?.threadTitle].compactMap { $0 }.first { !$0.isEmpty } ?? asked.name
     }
 
     private func title(
@@ -98,7 +100,7 @@ struct ChangePage: View {
         let about = about(pull, thread)
         let name = Kit.wide || about.isEmpty ? "What Changed" : about
         return BarName(
-            name: name, look: Kit.wide ? nil : model.look(pull?.project ?? thread?.project ?? ""),
+            name: name, look: Kit.wide ? nil : model.look(pull?.project ?? thread?.project ?? asked.project),
             label: files.count > 1 ? "\(name), \(Fmt.count(files.count, "file"))" : "",
             menu: files.count > 1 ? AnyView(list(files, names, scroll)) : nil,
             beside: place == .pane ? [AnyView(WindowButton(page: .change(target), id: "expand"))] : [],

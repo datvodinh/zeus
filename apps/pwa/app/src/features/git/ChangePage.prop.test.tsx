@@ -20,7 +20,7 @@ const places: Place[] = [
 test("a pull request's page never waits without a question on its way", async () => {
   // Property: whatever is known of a pull request at first, in whatever order its questions are answered and whichever
   // of them fail, its page waits as long as no answer for the files came. Once all are answered it has the files, or
-  // says what is wrong and offers to try again.
+  // says what is wrong and offers to try again. Its title names it all the time.
   await fc.assert(
     fc.asyncProperty(
       fc.record({
@@ -56,6 +56,7 @@ test("a pull request's page never waits without a question on its way", async ()
             if (!waiting.length) break;
             const waits = screen.queryByTestId("change-loading") ?? screen.queryByTestId("file");
             expect(waits ?? (failed.has("prFiles") && screen.queryByTestId("change-failed"))).toBeTruthy();
+            expect(screen.getByTestId("title").textContent).toMatch(/^(#7|Fix the login page)$/);
             const answers = waiting.splice(pick % waiting.length, 1)[0];
             // oxlint-disable-next-line no-await-in-loop -- one answer after the other is what is tried
             await act(() => Promise.resolve(answers?.()));

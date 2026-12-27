@@ -8,6 +8,8 @@ export type Target =
   | { kind: "work"; thread: string };
 
 export interface Change {
+  /** Empty until the thread it was opened from is known. */
+  project: string;
   pull?: PullVm;
   thread?: ThreadVm;
   files: ChangedFile[];
@@ -104,6 +106,7 @@ export function useChange(target: Target, stream: string): Change {
   );
   if (pull)
     return {
+      project,
       pull: p,
       thread,
       files: files.data ?? [],
@@ -121,6 +124,7 @@ export function useChange(target: Target, stream: string): Change {
       },
     };
   return {
+    project: thread?.project ?? "",
     thread,
     files: work.data?.files ?? [],
     work: work.data,
