@@ -339,6 +339,15 @@ What a step had cost, the largest first:
 - **That a chat holds on to its end** while its width changes was a state of the page, so each step went through the
   page once more. It is none now (`FeedStand.holds`).
 
+The web app had two causes of its own. Each step rendered the window again and with it both pages, and the two widths were
+handed down to every element, so all of them were styled anew. A step writes only the two widths now, and only the columns
+take them (`MacShell`, `frame.css`). In Chromium on the Linux server, a chat with 30 long answers beside an open thread:
+
+| Main thread for a step | Before | Now |
+| --- | --- | --- |
+| The sidebar's edge | 12.7 ms | 5.4 ms |
+| The pane's edge | 13.2 ms | 8.2 ms |
+
 ### The durable core (2026-12-25)
 
 Each step of an agent is on disk before anything acts on it: what is said to it in the journal, the order to its program,
