@@ -39,7 +39,7 @@ public struct Face: View {
             .frame(width: size, height: size, alignment: .topLeading)
             .allowsHitTesting(false)
             .accessibilityElement()
-            .accessibilityHidden(label == nil)
+            .accessibilityHidden(true, isEnabled: label == nil)
             .accessibilityLabel(label ?? "")
             .accessibilityAddTraits(.isImage)
     }

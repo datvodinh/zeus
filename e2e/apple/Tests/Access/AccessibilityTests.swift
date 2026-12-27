@@ -1,8 +1,8 @@
 #if os(iOS)
     import XCTest
 
-    /// VoiceOver: XCUITest's accessibility audit finds no element without a description and no wrong trait on
-    /// Projects, a chat, a thread, the Inbox, Machines and Settings. On the iPad it runs on the desk, turned on its side.
+    /// VoiceOver: XCUITest's accessibility audit finds no element without a description and no wrong trait on Projects, a
+    /// chat, a thread, a project's threads, the Inbox, Machines and Settings. On the iPad it runs on the desk, turned on its side.
     final class AccessibilityTests: AppCase {
         func testTheMainScreens() async throws {
             landscape()
@@ -11,38 +11,50 @@
             try await broker.machine("linux-02")
             try await launch()
             see(el("project-row"))
-            try audit("Projects")
+            var found = try audit("Projects")
 
             openChat("Billing web")
-            try audit("Chat")
+            found += try audit("Chat")
 
             send("start: push the branch")
             see(asking(), 60)
-            try audit("Question")
+            found += try audit("Question")
             openThread(threadLink())
             see(el("thread-more"))
-            try audit("Thread")
+            found += try audit("Thread")
+
+            leave()
+            openOverview()
+            see(threadRow("push the branch"))
+            found += try audit("Threads")
 
             openInbox()
             see(el("item-title"))
-            try audit("Inbox")
+            found += try audit("Inbox")
 
             openMachines()
             see(el("machine-card"))
-            try audit("Machines")
+            found += try audit("Machines")
 
             openSettings()
-            try audit("Settings")
+            found += try audit("Settings")
+            XCTAssertTrue(found.isEmpty, found.joined(separator: "; "))
         }
 
-        private func audit(_ screen: String) throws {
-            try XCTContext.runActivity(named: "Accessibility audit: \(screen)") { _ in
+        /// What it finds is told at the end: a test stops at its first failure, and the screens after that one would go unseen.
+        private func audit(_ screen: String) throws -> [String] {
+            try XCTContext.runActivity(named: "Accessibility audit: \(screen)") { _ -> [String] in
+                var found: [String] = []
                 try app.performAccessibilityAudit(for: [.sufficientElementDescription, .trait]) { issue in
                     // DEBUG builds mark regions for the tests with a 1-point element named by its identifier
                     // (`region`, DesignSystem/Pages); no person reaches it, so its issues are not the screen's.
-                    guard let e = issue.element else { return false }
-                    return !e.identifier.isEmpty && e.label == e.identifier
+                    let e = issue.element
+                    if let e, !e.identifier.isEmpty, e.label == e.identifier { return true }
+                    let place = e.map { "\"\($0.label)\" at \($0.frame)" } ?? "no element"
+                    found.append("\(screen): \(issue.compactDescription), \(place)")
+                    return true
                 }
+                return found
             }
         }
     }

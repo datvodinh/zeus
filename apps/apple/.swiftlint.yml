@@ -138,3 +138,14 @@ custom_rules:
     regex: 'ASWebAuthenticationSession\([^\n]*\)\s*\{'
     message: "Hand the session a @Sendable function (WebAuth.ended): the Mac calls it off the main thread."
     severity: error
+  # `accessibilityHidden(false)` does not leave things as they are: it takes back the `true` of a shade or a picture inside,
+  # and VoiceOver finds a piece without a name (the audit of a thread's page, 2026-12-27).
+  hidden_while_a_condition_holds:
+    name: "Hidden from VoiceOver while a condition holds"
+    regex: 'accessibilityHidden\((?!true\b)'
+    excluded_match_kinds:
+      - comment
+      - doccomment
+      - string
+    message: "Write accessibilityHidden(true, isEnabled: condition): false takes back the true of what is hidden inside."
+    severity: error

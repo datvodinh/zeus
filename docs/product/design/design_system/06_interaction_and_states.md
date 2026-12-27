@@ -178,6 +178,9 @@ ended while you watch, a failure.
 - **VoiceOver says each thing once.** A control with only an icon has its name; a chosen row says it is selected; a
   value that is on its way says so.
 - **What is covered is out of reach.** While the plan lies over a thread, VoiceOver finds the plan and not the page under it.
+  In Swift that is `accessibilityHidden(true, isEnabled: covered)`. With `accessibilityHidden(covered)` a page that nothing
+  covers says `false`, which takes back the `true` of a shade inside it: VoiceOver finds the shade, and it has no name.
+  SwiftLint refuses that form.
 - **Identifiers** for tests go on the control itself. A place that only holds others uses `.region("id")` in Swift, a
   point that exists in Debug builds only.
 
