@@ -60,7 +60,7 @@ export const DATABASE = { go: SUITES.database };
 export const PROGRAMS = { "e2e-go": [...SUITES.go, "//e2e/go:sandbox"], "e2e-web": SUITES.web };
 
 export function parseArgs(argv) {
-  const args = { since: MAIN, all: false, list: false, push: false, lanes: [] };
+  const args = { since: MAIN, e2e: process.env.E2E !== "0", all: false, list: false, push: false, lanes: [] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--since" && argv[i + 1]) args.since = argv[++i];
@@ -162,9 +162,9 @@ export function verify(root, args, commit = git(root, "rev-parse", "HEAD"), cach
   }
   const touched = plan(root, args, commit);
   const wanted = HERE.filter((l) => touched.includes(l));
-  const skipped = process.env.E2E === "0" ? wanted.filter((l) => E2E.includes(l)) : [];
+  const skipped = args.e2e ? [] : wanted.filter((l) => E2E.includes(l));
   const todo = wanted.filter((l) => !skipped.includes(l));
-  if (skipped.length > 0) console.log(`verify: E2E=0 leaves out ${skipped.join(", ")}`);
+  if (skipped.length > 0) console.log(`verify: leaves out ${skipped.join(", ")}`);
   if (args.list) {
     const tasks = [CHECKS, DATABASE, PROGRAMS].flatMap((t) => of(t, todo));
     const { before, open } = passedBefore(root, tasks);

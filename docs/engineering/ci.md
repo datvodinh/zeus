@@ -40,7 +40,7 @@ the database tests. The end-to-end suites come last, once everything before them
   run the one test ([development.md](development.md#tests)). The whole logs are in `.git/verified/logs/` for a month.
 - **Decide whether the change needs the end-to-end suites.** Docs and stylesheets touch no such lane. For another
   change that alters no behavior (a comment, a name, a look written in a component), `E2E=0 git push` leaves them out
-  and says so; say it in the pull request too. They still run before the release.
+  and says so; say it in the pull request too. The release does not run them either.
 - `git push --no-verify` is not used: nothing after the push would catch what it lets through.
 
 | Option | Effect |
@@ -108,8 +108,8 @@ after it.
 - **`!@gitignore` is no exclusion here**: the folder of the worktrees is itself ignored, so it drops every source.
 - **To run a task whatever passed**: `mise run --force //e2e/go:group:inbox`. `mise cache task '//e2e/go:group:*'` lists
   what is kept, in `~/.cache/mise/task-artifacts` for 30 days.
-- **A release starts from nothing**: `mise run release` keeps its results apart, so everything since the last version is
-  tested once again before it, and a release that is tried again goes on where it stopped.
+- **A release starts from nothing**: `mise run release` keeps its results apart, so the builds and quick checks of
+  everything since the last version run once again before it, and a release that is tried again goes on where it stopped.
 
 Two steps use Docker for what the computer lacks, in the image of `tools/verify/linux.Dockerfile`, with the
 checkout and the pinned tools of the computer mounted at their own paths (`tools/verify/container.sh`):
@@ -178,7 +178,7 @@ Four workflows, each started by hand (`workflow_dispatch`); no push, pull reques
 
 | Workflow | Started by | What it does |
 | --- | --- | --- |
-| `apple.yml` | `mise run verify:github --start` | Lint, the unit tests, the build of the iPhone, iPad and Mac apps, and the iPhone UI tests the change touches: on a branch its change against `main`, on `main` everything since the last release. Inputs ask for the whole suite, some classes, the iPad, screenshots or the Mac app's pictures ([apple-runner.md](apple-runner.md)) |
+| `apple.yml` | `mise run verify:github --start` | Lint, the unit tests and the build of the iPhone, iPad and Mac apps (`build_only`). Started by hand with no input, also the iPhone UI tests the change touches: on a branch its change against `main`, on `main` everything since the last release. Other inputs ask for the whole suite, some classes, the iPad, screenshots or the Mac app's pictures ([apple-runner.md](apple-runner.md)) |
 | `native.yml` | `mise run verify:github --start` | The other code that is different on each system, or meets another file system and git there: the tests of the daemon's keeper, what it stands on, the agents with their folders, saves and desktops, its updates and the editor, on macOS and Windows with Go alone (how a process outlives the one that started it, and ends with all that it started), VS Code's own server on Windows, whose pipes another account tries to open, and the Windows desktop shell with its installers. Its inputs `keeper` and `desktop` leave one out |
 | `release.yml` | `mise run release` | Cuts the next version of every part from what was merged since the last one ([development.md](development.md#releases)), one run at a time. `cut` writes the version's lines into `CHANGELOG.md` from the files in `changes/` and the titles of commits that brought none, deletes those files, writes the version into the Apple project, commits that to `main` and tags it `v<version>`; with nothing to release it stops and every other job is skipped. `notes` opens the GitHub release with those lines. Then, at the tag: the broker, web and backup images for `linux/amd64` and `linux/arm64` on GHCR, built side by side and then, one at a time, each signed with cosign keyless and given a signed SPDX SBOM ([run-a-broker.md](../product/infrastructure/run-a-broker.md#released-images)). GoReleaser builds every `daemon-<os>-<arch>` and `checksums.txt` (from a Go build cache that is saved once for each state of the modules, which only a run on `main` can write) into Cloudflare R2 (`daemon/v<version>/`, `daemon/latest/`), onto the GitHub release and into a workflow artifact, the darwin binaries Developer ID signed and notarized when the certificate secrets are set; the release manifest is signed offline, with `mise run release:sign` ([infrastructure/updates.md](../product/infrastructure/updates.md#self-update)). On `xcode-27`, the Mac app archived, signed with the Developer ID in a keychain the job makes and deletes, notarized and stapled, in a DMG signed, notarized and stapled the same way, uploaded to the GitHub release (`apps/apple/mac-release.sh`); nothing opens the app, and the job is skipped while `APPLE_DEVELOPER_ID_P12_BASE64` is not set. It uploads nothing to TestFlight. Its secrets: `APPLE_DEVELOPER_ID_P12_BASE64`, `APPLE_DEVELOPER_ID_P12_PASSWORD`, `APPLE_TEAM_ID` and the `ASC_*` key. What is sent to a registry or a store is tried three times (`tools/release/again.sh`); a job that still fails is run again alone |
 | `testflight.yml` | `mise run testflight`, only when the owner says so | The signed iPhone build of a released version, at its tag, uploaded to TestFlight ([development.md](development.md#testflight)) |
@@ -193,11 +193,11 @@ is still going is not started again. Before you start one:
 1. The work is finished: no more commits are planned for it. Several finished changes go in one run, on `main`,
    before the release.
 2. Everything Linux can test passed (`mise run verify`).
-3. For a failure, fix it with what the run says and start only what failed: `gh workflow run apple.yml --ref <branch>
-   -f only=AppUITests/<Class>`, several with spaces between them. When all of it is fixed, one full run closes it.
+3. For a failure, fix it with what the run says, then start the run again. For a UI test that failed, start that one
+   alone: `gh workflow run apple.yml --ref <branch> -f only=AppUITests/<Class>`, several with spaces between them.
 
-A run of `apple.yml` with an input that narrows it (`only`, `lint`, `unit`, `build_only`, `shots`, `mac_pictures`)
-covers nothing for a release; its title says what it was.
+A run of `apple.yml` with an input that narrows it further (`only`, `lint`, `unit`, `shots`, `mac_pictures`) covers
+nothing for a release; its title says what it was.
 
 ### Why the release's Linux jobs stay there
 

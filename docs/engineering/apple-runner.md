@@ -7,8 +7,9 @@ runs at most five macOS jobs at once. `apple.yml` holds at most four of them, in
 the fifth is free for a release; a test job waits when its lane is busy ([ci.md](ci.md)).
 
 `apple.yml` runs only when someone starts it, once the work is finished: `mise run verify:github --start`
-([ci.md](ci.md#one-run-when-the-work-is-ready)). With no input it tests the change: a branch against `main`, and on
-`main` everything since the last release. Its jobs:
+([ci.md](ci.md#one-run-when-the-work-is-ready)). That run is `build_only`: it builds the apps, lints and runs the unit
+tests in one macOS job, and it is all a release asks for. With no input a run also takes the UI tests of the change: a
+branch against `main`, and on `main` everything since the last release. Its jobs:
 
 - `plan`, on Linux, decides which UI tests run and in how many parts, and gives each macOS job the lane with the
   fewest jobs in it at that moment, so no job waits in one lane while another is empty.
@@ -89,8 +90,8 @@ to the end of its range, and each query takes half a second there.
 ## Inputs (manual runs)
 
 `gh workflow run apple.yml --ref <branch>` with no input tests the change, with lint and the unit tests. Each input
-below asks for something else, and only `full` and the run with no input count for a release: the run's title says
-which it was.
+below asks for something else, and only `build_only`, `full` and the run with no input count for a release: the run's
+title says which it was.
 
 | Input | Effect |
 | --- | --- |
@@ -98,7 +99,7 @@ which it was.
 | `only` | `-only-testing` filter, e.g. `AppUITests/InboxTests`: those tests on the iPhone, or with `pad` on the iPad alone. More than six names go to several Macs, in turn, so put the longest classes side by side in the list. With `mac_pictures`, the boards to take: the files in `e2e/apple/mac/flows/`, e.g. `desk settings` |
 | `shots` | Captures the design-review screenshots, and films of what moves on the iPhone and, with `pad`, on the iPad (`e2e/apple/films.py`), instead of running the tests (`shots` artifact, a second part's in `shots-2`); serial, one simulator, with the photos allowed. A pictures test gets 15 minutes instead of four: it walks a dozen boards, slowly on a hosted runner. One that is lost with the simulator is taken a second time. The stack behind them lives 80 minutes, so take the iPhone's walks and films in more than one run (`only`) |
 | `pad` | Also runs the iPad's own tests (`DeskTests`, `WideTests` and `LiveScreenTests`) as a part of their own, or its screenshots with `shots`. Without it only the iPhone suite runs |
-| `build_only` | Only compiles the iPhone and Mac apps and their tests. No simulator run, no tests |
+| `build_only` | Compiles the iPhone and Mac apps and their tests, and runs lint and the unit tests. No simulator run, no UI test. What `mise run verify:github --start` asks for |
 | `mac_pictures` | Only the Mac app's pictures, every board in dark and in light, taken with agent-desktop while the app stays in the background (`mac-pictures` artifact). The run installs agent-desktop when the runner lacks it and sets the display to 1920 by 1080 (a hosted runner starts at 1024 by 768, where the window loses its sidebar). It needs Accessibility and Screen Recording for the runner's process and stops before building when either is missing |
 | `lint` | Only the `swift format` check and SwiftLint over the hand-written Swift (`mise run //apps/apple:lint`), then the Swift wire types against `proto/` (`mise run //apps/apple:gen:verify`). Nothing is built |
 | `unit` | Only the unit tests: `swift test` in the Shared package (`mise run //apps/apple:test`). No simulator and no UI test |
