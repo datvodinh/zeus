@@ -160,6 +160,7 @@ func (s *Service) Leave(ctx context.Context, v Viewer, machine string) {
 }
 
 func (s *Service) drop(ctx context.Context, ss *session, vid string) {
+	ctx = context.WithoutCancel(ctx)
 	_, _ = s.Media.call(ctx, http.MethodDelete, []string{"sessions", ss.id, "viewers", vid}, nil, nil)
 	delete(ss.viewers, vid)
 	if ss.driver == vid {
@@ -201,7 +202,9 @@ func (s *Service) end(ctx context.Context, machine string) {
 	}
 }
 
+// close ends a session for everyone who watches it, also when the app that asked is gone by now.
 func (s *Service) close(ctx context.Context, ss *session) {
+	ctx = context.WithoutCancel(ctx)
 	_, _ = s.Media.call(ctx, http.MethodDelete, []string{"sessions", ss.id}, nil, nil)
 	delete(s.sessions, ss.machine)
 	s.tellWatch(ctx, ss, false)

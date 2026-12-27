@@ -141,7 +141,8 @@ worker/
     cmd/daemon/  cmd/release/  cmd/helper/ (the remote desktop's capture helper)
     link/          the broker connection every part shares: Call, HTTPClient, Life; linktest/ is a broker for the parts' tests
     workplace/     what an agent has on this computer: its folder, the project's files, sign-in, connections, desktop, tools, brief and checkpoints
-    runenv/  coordinator/  logins/  records/  host/  update/  editor/  checkpoint/  egress/  sidecar/  hook/  mcp/
+    runenv/  coordinator/  logins/  records/  host/  update/  checkpoint/  egress/  sidecar/  hook/  mcp/
+    editor/        the editors a person opens here; vscode/ installs VS Code's own command
     desktops/      the desktops here and the real screen; holder/ has an agent's in a process of its own (`daemon desk`)
     doors/         what an agent's program reaches outside its folder: our tools and hooks, git's credentials, the network, its keys and values
     agents/        the agents that are here, threads' and coordinators': agent/ is an agent's journal and what to do next, disk/ keeps the journals

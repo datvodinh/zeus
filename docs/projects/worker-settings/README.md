@@ -92,7 +92,9 @@ Turning anything off, or removing a checkout, asks nothing.
 
 The daemon looks for the tools it knows (each a name and a command written in the daemon) at start and every hour, as
 it does for Finish Setup, and reports the names. The app sends a name back, never a command. So the most a broker or a
-stolen session can start is an editor the person installed, with the arguments the daemon has for it.
+stolen session can start is an editor the person installed, with the arguments the daemon has for it. Since 2026-12-27
+(D6) it is also VS Code, which the daemon installs once it is chosen
+([workers.md](../../product/infrastructure/workers.md#installing-vs-code)).
 
 VS Code's own server needs Microsoft's license accepted (`--accept-server-license-terms`), and the product accepts
 nothing for a person: its passkey sheet says so and Continue is the acceptance.
@@ -137,7 +139,7 @@ closes open editors at once, since that is what the person asked for.
 | D3 | Can a computer refuse settings from the page altogether? | A: yes, a flag `-lock-settings`; B: no | A | 60%: it keeps H8's promise for those who want it, for one flag; changes if nobody would use it | A: `-lock-settings` | Owner, 2026-12-23 |
 | D4 | What asks for your passkey? | A: the editor, Run Outside the Sandbox and adding a checkout; B: every setting; C: the editor only | A | 80%: these reach the computer itself (H10, H11); the others do not | A | Owner, 2026-12-23 |
 | D5 | Which other flags come to the page? | A: checkouts, by typing a path; B: checkouts and apps; C: neither for now | A | 60%: H12 says most never need a checkout, H13 that apps do nothing yet | A: checkouts, by path | Owner, 2026-12-23 |
-| D6 | A tool is missing: what does the page do? | A: shows the command to run there; B: the daemon installs it when asked | A | 75%: as Finish Setup does; B needs root on most systems and makes us its installer | A | Owner, 2026-12-23 |
+| D6 | A tool is missing: what does the page do? | A: shows the command to run there; B: the daemon installs it when asked | A | 75%: as Finish Setup does; B needs root on most systems and makes us its installer | B for VS Code, in place of A: its own program needs no root, no `PATH` and no new sign-in. A for the rest | Owner, 2026-12-27 (A on 2026-12-23) |
 | D7 | What is on without asking once it is found? | A: agent desktops; B: nothing; C: desktops and the editor | A | 65%: the gaps list wants desktops by default and they are contained; an editor is a terminal | A: agent desktops | Owner, 2026-12-23 |
 | D8 | A setting changes while agents work: what happens to them? | A: they go on, new work takes it; B: it waits until the worker is idle; C: they restart | A | 85%: B may wait for days on a busy worker | A | Owner, 2026-12-23 |
 | D9 | Can you change an offline worker's settings? | A: yes, applied when it is back; B: no | A | 85%: the real screen and remote desktop switches do | A | Owner, 2026-12-23 |

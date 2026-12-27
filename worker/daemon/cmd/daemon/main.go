@@ -105,6 +105,7 @@ func main() {
 	remoteHelper := fs.String("remote-helper", os.Getenv("DAEMON_REMOTE_HELPER"), "the capture helper for the remote desktop (off unless set; macOS and Windows)")
 	remoteSunshine := fs.String("remote-sunshine", os.Getenv("DAEMON_REMOTE_SUNSHINE"), "the encoder the capture helper starts (the Sunshine fork)")
 	editorCmd := fs.String("editor", os.Getenv("DAEMON_EDITOR"), "command of an editor server you may open from the web app, e.g. \"code serve-web --accept-server-license-terms\", openvscode-server or code-server (unset: the one its owner chose on this computer's page)")
+	editorDownloads := fs.String("editor-downloads", os.Getenv("DAEMON_EDITOR_DOWNLOADS"), "where VS Code is downloaded from when its owner chooses it on this computer's page and it is not here (default: Microsoft's update service); off installs nothing")
 	idle := fs.Duration("idle", settings.DefaultIdle, "close a session's process this long after its last turn (unset: the time chosen on this computer's page)")
 	lockSettings := fs.Bool("lock-settings", os.Getenv("DAEMON_LOCK_SETTINGS") == "1", "take no setting from this computer's page in the apps")
 	sock := fs.String("sock", "", "session socket (hook, mcp)")
@@ -123,7 +124,7 @@ func main() {
 			WorkDir: *work, Repos: pairs(repos), Apps: apps, HarnessBins: pairs(bins), SidecarCmd: strings.Fields(*sidecarCmd), HostScreenCmd: strings.Fields(*hostScreen), RemoteHelper: *remoteHelper, RemoteSunshine: *remoteSunshine,
 			Local:       settings.Local{Editor: strings.Fields(*editorCmd), EditorSet: *editorCmd != "", Idle: *idle, Lock: *lockSettings},
 			HealthAfter: *health, SignInLook: *signInLook, RecordsURL: *recordsURL, RecordsBin: *recordsBin,
-			Rclone: *rclone, RcloneDir: *rcloneDir,
+			Rclone: *rclone, RcloneDir: *rcloneDir, EditorDownloads: *editorDownloads,
 			Service: os.Getenv("DAEMON_SERVICE"),
 		}
 		fs.Visit(func(f *flag.Flag) {

@@ -115,7 +115,11 @@ func (s *Service) Set(ctx context.Context, id who.Identity, machine string, want
 	if err := s.merge(ctx, machine, patch); err != nil {
 		return err
 	}
-	s.host.Audit(ctx, id.UserID, "machine.settings", audited(m, want))
+	detail := audited(m, want)
+	if want.Editor != nil && slices.Contains(f.SettingsSaid.GetInstalls(), *want.Editor) {
+		detail["installs"] = true
+	}
+	s.host.Audit(ctx, id.UserID, "machine.settings", detail)
 	s.tell(ctx, machine, now)
 	if changed && !on(now) {
 		s.host.CloseEditors(machine)
@@ -208,7 +212,7 @@ func check(m store.Machine, f computers.Facts, want *pb.MachineSettings) error {
 		return nil
 	case !slices.Contains(computers.Editors, *want.Editor):
 		return wire.Errf("bad_request", "no such editor")
-	case !slices.Contains(said.Editors, *want.Editor):
+	case !slices.Contains(said.Editors, *want.Editor) && !slices.Contains(said.Installs, *want.Editor):
 		return refuse("unavailable", "missing", *want.Editor+" is not installed on "+m.Name)
 	}
 	return nil

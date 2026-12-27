@@ -76,6 +76,9 @@ type Config struct {
 	// Rclone is the rclone that mounts the projects' assets in place of the pinned download ("off": no mount), and
 	// RcloneDir where the download is kept (<state>/bin when empty).
 	Rclone, RcloneDir string
+	// EditorDownloads is where VS Code comes from once it is chosen on this computer's page: Microsoft's update service
+	// when empty, "off" to install none.
+	EditorDownloads string
 	// Service is the service manager that runs this daemon (launchd, systemd, task), or empty when none does.
 	Service string
 	// RemoteHelper is the capture helper and RemoteSunshine the encoder it starts; with no helper this computer has

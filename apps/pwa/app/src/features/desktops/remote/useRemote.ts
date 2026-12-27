@@ -22,6 +22,12 @@ export function useRemote(machine: string, driver: string | undefined) {
     return () => v.close();
   }, [c, machine]);
 
+  // Once H.264 shows a picture: a computer that shows none in it either may only be locked.
+  const fellBack = state?.fellBack && state.phase === "live";
+  useEffect(() => {
+    if (fellBack) keepCodec(machine, "h264");
+  }, [fellBack, machine]);
+
   useEffect(() => {
     if (!view) return;
     let away: ReturnType<typeof setTimeout> | undefined;
@@ -54,7 +60,7 @@ export function useRemote(machine: string, driver: string | undefined) {
     take: () => void view?.take().catch(say),
     handBack: () => void view?.handBack().catch(say),
     retry: () => view?.open(),
-    /** Opens it again in `codec`, and from now on on this device. */
+    /** The video in `codec`, and from now on on this device. */
     use: (codec: RemoteCodec) => {
       keepCodec(machine, codec);
       view?.use(codec);

@@ -2,6 +2,8 @@ package remotedesktop
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"example.com/app/shared/computers"
@@ -96,5 +98,26 @@ func TestTheCodecIsTheAppsFirstThatEveryoneHas(t *testing.T) {
 		if got := pickCodec(c.app, c.others, c.computer); got != c.want {
 			t.Errorf("pickCodec(%v, %v, %v) = %s, want %s", c.app, c.others, c.computer, got, c.want)
 		}
+	}
+}
+
+// Another app that asked for a new session may be gone before the old one is closed: the apps watching that one learn of
+// its end only from the media process.
+func TestASessionIsClosedOnTheMediaProcessAlsoForAnAppThatIsGone(t *testing.T) {
+	t.Parallel()
+	var got []string
+	media := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		got = append(got, r.Method+" "+r.URL.Path)
+	}))
+	defer media.Close()
+	s := New(nil, nil, computers.NewOnline(), nil)
+	s.Media = Media{API: media.URL, Host: "media"}
+	ss := &session{id: "rs_1", machine: "m", viewers: map[string][]string{"v": nil}}
+	s.sessions["m"] = ss
+	gone, cancel := context.WithCancel(t.Context())
+	cancel()
+	s.close(gone, ss)
+	if len(got) != 1 || got[0] != "DELETE /v1/sessions/rs_1" {
+		t.Fatalf("the media process heard %q", got)
 	}
 }

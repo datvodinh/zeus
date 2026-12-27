@@ -17,6 +17,7 @@ type fakeMedia struct {
 	t      *testing.T
 	ln     *quic.Listener
 	mu     sync.Mutex
+	conn   *quic.Conn
 	peer   *x509.Certificate
 	hellos []media.Hello
 	video  chan media.Frame
@@ -42,6 +43,13 @@ func newFakeMedia(t *testing.T, p *pki) *fakeMedia {
 
 func (m *fakeMedia) addr() string { return m.ln.Addr().(*net.UDPAddr).String() }
 
+// end closes the computer's link, as the media process does with a session the broker closed.
+func (m *fakeMedia) end() {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	_ = m.conn.CloseWithError(0, "session closed")
+}
+
 func (m *fakeMedia) serve() {
 	for {
 		conn, err := m.ln.Accept(context.Background())
@@ -49,6 +57,7 @@ func (m *fakeMedia) serve() {
 			return
 		}
 		m.mu.Lock()
+		m.conn = conn
 		m.peer = conn.ConnectionState().TLS.PeerCertificates[0]
 		m.mu.Unlock()
 		go func() {

@@ -89,9 +89,7 @@ export function RemotePage({ machine }: { machine: string }) {
           label: codecName[codec] ?? codec,
           on: codec === now,
           divider: i === 0,
-          onClick: () => {
-            if (codec !== now) r.use(codec);
-          },
+          onClick: () => r.use(codec),
           testId: `remote-codec-${codec}`,
         }))
       : []),

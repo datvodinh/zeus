@@ -889,6 +889,9 @@ public nonisolated struct Protocol_V1_MachineSettingsState: Sendable {
   /// The broker has an address to show editors on; the broker fills it.
   public var editorAddress: Bool = false
 
+  /// The editors it does not have and installs itself once you choose one, by name (v1.105).
+  public var installs: [String] = []
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -2610,7 +2613,7 @@ nonisolated extension Protocol_V1_MachineCheckout: SwiftProtobuf.Message, SwiftP
 
 nonisolated extension Protocol_V1_MachineSettingsState: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".MachineSettingsState"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}chosen\0\u{1}applied\0\u{1}editors\0\u{3}desktops_found\0\u{1}local\0\u{1}locked\0\u{1}errors\0\u{3}editor_address\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}chosen\0\u{1}applied\0\u{1}editors\0\u{3}desktops_found\0\u{1}local\0\u{1}locked\0\u{1}errors\0\u{3}editor_address\0\u{1}installs\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2626,6 +2629,7 @@ nonisolated extension Protocol_V1_MachineSettingsState: SwiftProtobuf.Message, S
       case 6: try { try decoder.decodeSingularBoolField(value: &self.locked) }()
       case 7: try { try decoder.decodeMapField(fieldType: SwiftProtobuf._ProtobufMap<SwiftProtobuf.ProtobufString,SwiftProtobuf.ProtobufString>.self, value: &self.errors) }()
       case 8: try { try decoder.decodeSingularBoolField(value: &self.editorAddress) }()
+      case 9: try { try decoder.decodeRepeatedStringField(value: &self.installs) }()
       default: break
       }
     }
@@ -2660,6 +2664,9 @@ nonisolated extension Protocol_V1_MachineSettingsState: SwiftProtobuf.Message, S
     if self.editorAddress != false {
       try visitor.visitSingularBoolField(value: self.editorAddress, fieldNumber: 8)
     }
+    if !self.installs.isEmpty {
+      try visitor.visitRepeatedStringField(value: self.installs, fieldNumber: 9)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -2672,6 +2679,7 @@ nonisolated extension Protocol_V1_MachineSettingsState: SwiftProtobuf.Message, S
     if lhs.locked != rhs.locked {return false}
     if lhs.errors != rhs.errors {return false}
     if lhs.editorAddress != rhs.editorAddress {return false}
+    if lhs.installs != rhs.installs {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

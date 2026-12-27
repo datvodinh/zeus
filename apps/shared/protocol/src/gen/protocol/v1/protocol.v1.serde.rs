@@ -24310,6 +24310,9 @@ impl serde::Serialize for MachineSettingsState {
         if self.editor_address {
             len += 1;
         }
+        if !self.installs.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.MachineSettingsState", len)?;
         if let Some(v) = self.chosen.as_ref() {
             struct_ser.serialize_field("chosen", v)?;
@@ -24335,6 +24338,9 @@ impl serde::Serialize for MachineSettingsState {
         if self.editor_address {
             struct_ser.serialize_field("editorAddress", &self.editor_address)?;
         }
+        if !self.installs.is_empty() {
+            struct_ser.serialize_field("installs", &self.installs)?;
+        }
         struct_ser.end()
     }
 }
@@ -24355,6 +24361,7 @@ impl<'de> serde::Deserialize<'de> for MachineSettingsState {
             "errors",
             "editor_address",
             "editorAddress",
+            "installs",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -24367,6 +24374,7 @@ impl<'de> serde::Deserialize<'de> for MachineSettingsState {
             Locked,
             Errors,
             EditorAddress,
+            Installs,
             __SkipField__,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
@@ -24397,6 +24405,7 @@ impl<'de> serde::Deserialize<'de> for MachineSettingsState {
                             "locked" => Ok(GeneratedField::Locked),
                             "errors" => Ok(GeneratedField::Errors),
                             "editorAddress" | "editor_address" => Ok(GeneratedField::EditorAddress),
+                            "installs" => Ok(GeneratedField::Installs),
                             _ => Ok(GeneratedField::__SkipField__),
                         }
                     }
@@ -24424,6 +24433,7 @@ impl<'de> serde::Deserialize<'de> for MachineSettingsState {
                 let mut locked__ = None;
                 let mut errors__ = None;
                 let mut editor_address__ = None;
+                let mut installs__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Chosen => {
@@ -24476,6 +24486,12 @@ impl<'de> serde::Deserialize<'de> for MachineSettingsState {
                             }
                             editor_address__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::Installs => {
+                            if installs__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("installs"));
+                            }
+                            installs__ = Some(map_.next_value()?);
+                        }
                         GeneratedField::__SkipField__ => {
                             let _ = map_.next_value::<serde::de::IgnoredAny>()?;
                         }
@@ -24490,6 +24506,7 @@ impl<'de> serde::Deserialize<'de> for MachineSettingsState {
                     locked: locked__.unwrap_or_default(),
                     errors: errors__.unwrap_or_default(),
                     editor_address: editor_address__.unwrap_or_default(),
+                    installs: installs__.unwrap_or_default(),
                 })
             }
         }

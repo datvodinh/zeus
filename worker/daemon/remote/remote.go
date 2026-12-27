@@ -164,7 +164,7 @@ func (r *Remote) watchEnds(l *link) {
 	r.mu.Unlock()
 	if mine && h != nil {
 		r.cfg.Log.Info("remote: the media link ended", "err", l.err)
-		h.control(media.OpVideoStop)
+		h.unwatched()
 	}
 }
 
@@ -188,7 +188,7 @@ func (r *Remote) Unwatch() {
 	if l != nil {
 		l.close()
 		if h != nil {
-			h.control(media.OpVideoStop)
+			h.unwatched()
 		}
 	}
 }

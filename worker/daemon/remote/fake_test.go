@@ -70,7 +70,11 @@ func fakeHelper() int {
 				ask = true
 			case r.Kind == media.KindInput:
 				if f, err := os.OpenFile(os.Getenv(fakeInputEnv), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600); err == nil {
-					_, _ = f.WriteString(strconv.Itoa(int(r.Input.X)) + "\n")
+					line := strconv.Itoa(int(r.Input.X))
+					if r.Input.Op == media.InputReleaseAll {
+						line = "release"
+					}
+					_, _ = f.WriteString(line + "\n")
 					_ = f.Close()
 				}
 			}

@@ -1,6 +1,6 @@
 // Package settings is what this computer's owner set for it on its page in the apps. It takes names and numbers from
-// the broker, never a command: what a name starts is written here, and only a tool found on this computer counts. A
-// flag the daemon was started with wins over the page, and -lock-settings takes nothing from it.
+// the broker, never a command, and starts only a tool found on this computer, or VS Code, which it installs once that is
+// chosen. A flag the daemon was started with wins over the page, and -lock-settings takes nothing from it.
 package settings
 
 import (
@@ -21,6 +21,7 @@ import (
 	"example.com/app/shared/computers"
 	pb "example.com/app/shared/gen/protocolv1"
 	"example.com/app/worker/daemon/editor"
+	"example.com/app/worker/daemon/editor/vscode"
 )
 
 // DefaultIdle is how long a session may sit idle when nobody chose a time.
@@ -31,7 +32,7 @@ const DefaultIdle = 10 * time.Minute
 var commands = map[string][]string{
 	"code-server":       {"code-server"},
 	"openvscode-server": {"openvscode-server"},
-	"vscode":            {"code", "serve-web", "--accept-server-license-terms"},
+	vscodeName:          {"code", "serve-web", "--accept-server-license-terms"},
 }
 
 // Local is what this computer itself says, by the daemon's flags.
@@ -59,6 +60,8 @@ type Config struct {
 	Has func(program string) bool
 	// Engine says whether containers run here; nil asks Docker and Podman.
 	Engine func() bool
+	// VSCode installs VS Code here when it is chosen and missing; nil installs nothing.
+	VSCode *vscode.CLI
 	// EditorOff ends the editors that are open.
 	EditorOff func()
 	// Report tells the broker what holds. It may wait for the connection.
@@ -72,7 +75,12 @@ type Service struct {
 
 	mu     sync.Mutex
 	chosen *pb.MachineSettings
-	found  []string
+	// found are the commands of the editors that are here, by name.
+	found map[string][]string
+	// installing: VS Code is on its way. tried is when that last began, failed why it did not come.
+	installing bool
+	tried      time.Time
+	failed     string
 	// desks: desktops can run here. held and refused are what the chosen checkouts came to.
 	desks         bool
 	held, refused map[string]string
@@ -106,9 +114,13 @@ func (s *Service) Take(ctx context.Context, all *pb.MachineSettings) {
 	if !s.cfg.Local.Lock {
 		held, refused := s.checkouts(all.GetCheckouts())
 		s.mu.Lock()
+		if all.GetEditor() != s.chosen.GetEditor() {
+			s.tried, s.failed = time.Time{}, ""
+		}
 		s.chosen, s.held, s.refused = proto.CloneOf(all), held, refused
 		off := s.editor() == nil
 		s.mu.Unlock()
+		s.install(ctx)
 		if err := s.keep(all); err != nil {
 			s.cfg.Log.Warn("the settings were not kept here", "err", err)
 		}
@@ -141,6 +153,7 @@ func (s *Service) Watch(ctx context.Context, every time.Duration) {
 			return
 		case <-t.C:
 			s.look()
+			s.install(ctx)
 			s.report(ctx, false)
 		}
 	}
@@ -159,11 +172,14 @@ func (s *Service) report(ctx context.Context, asked bool) {
 }
 
 func (s *Service) look() {
-	var found []string
-	for _, n := range computers.Editors {
-		if editor.Runs(commands[n]) && s.cfg.Has(commands[n][0]) {
-			found = append(found, n)
+	found := map[string][]string{}
+	for n, c := range commands {
+		if editor.Runs(c) && s.cfg.Has(c[0]) {
+			found[n] = c
 		}
+	}
+	if own := s.cfg.VSCode; found[vscodeName] == nil && own != nil && own.Installed() {
+		found[vscodeName] = append([]string{own.Path()}, commands[vscodeName][1:]...)
 	}
 	desks := s.cfg.Has(sidecar) && s.cfg.Engine()
 	s.mu.Lock()
@@ -193,10 +209,7 @@ func (s *Service) editor() []string {
 		}
 		return nil
 	}
-	if n := s.chosen.GetEditor(); slices.Contains(s.found, n) {
-		return commands[n]
-	}
-	return nil
+	return s.found[s.chosen.GetEditor()]
 }
 
 // Idle is how long a session may sit idle from now.
@@ -225,7 +238,7 @@ func (s *Service) State() *pb.MachineSettingsState {
 	desks := len(s.sidecar()) > 0
 	st := &pb.MachineSettingsState{
 		Applied: &pb.MachineSettings{Editor: &name, IdleMinutes: &minutes, Desktops: &desks, Checkouts: &pb.MachineCheckouts{}},
-		Editors: slices.Clone(s.found), DesktopsFound: s.desks, Locked: s.cfg.Local.Lock, Errors: map[string]string{},
+		Editors: s.names(), Installs: s.installs(), DesktopsFound: s.desks, Locked: s.cfg.Local.Lock, Errors: map[string]string{},
 	}
 	if s.cfg.Local.EditorSet {
 		st.Local = append(st.Local, "editor")
@@ -250,13 +263,32 @@ func (s *Service) State() *pb.MachineSettingsState {
 	if !s.cfg.Local.SidecarSet && s.chosen.GetDesktops() && !s.desks {
 		st.Errors["desktops"] = "this machine needs the sandbox sidecar, and Docker or Podman running"
 	}
-	if e := s.chosen.GetEditor(); !s.cfg.Local.EditorSet && e != "" && e != computers.EditorOff && !slices.Contains(s.found, e) {
-		st.Errors["editor"] = e + " was not found on this machine"
+	if why := s.missing(); why != "" {
+		st.Errors["editor"] = why
 	}
 	if m := s.chosen.GetIdleMinutes(); !s.cfg.Local.IdleSet && m != 0 && !slices.Contains(computers.IdleMinutes, m) {
 		st.Errors["idle"] = "this machine does not know that time"
 	}
 	return st
+}
+
+// names are the editors that are here, in the order the page lists them.
+func (s *Service) names() []string {
+	return slices.DeleteFunc(slices.Clone(computers.Editors), func(n string) bool { return s.found[n] == nil })
+}
+
+// missing is why the chosen editor does not hold here, "" where it does or is on its way.
+func (s *Service) missing() string {
+	e := s.chosen.GetEditor()
+	switch {
+	case s.cfg.Local.EditorSet, e == "", e == computers.EditorOff, s.found[e] != nil:
+		return ""
+	case e == vscodeName && s.installing:
+		return ""
+	case e == vscodeName && s.failed != "":
+		return "VS Code could not be installed: " + s.failed
+	}
+	return e + " was not found on this machine"
 }
 
 // editorName is the offered editor's name, or its program's for one a flag gave that has no name here.

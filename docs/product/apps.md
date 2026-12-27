@@ -461,8 +461,9 @@ run. Four things: the face, the name, the code and where it runs.
   Checkouts, the folders threads work in. The editor and a new checkout ask for your passkey, and VS Code says whose
   license you accept. On the web Remote desktop (`RemoteRow.tsx`) stands with them, on with your passkey; a machine
   without the capture helper has no such row. A row shows what holds on the machine: dimmed while a change is on its way, "When it is back
-  online", "Set on the machine itself" where a flag holds it, or the machine's own words in red. Editor says "Not
-  installed" or "Not set up on the server" and opens what to run there (on Windows, how to install VS Code). A machine
+  online", "Set on the machine itself" where a flag holds it, or the machine's own words in red. Editor offers
+  Install VS Code where the machine can install it itself, with the same passkey. Where it cannot, Editor says "Not
+  installed", and without an address "Not set up on the server", and opens what to run there. A machine
   that takes no settings says "Locked on the machine itself", a daemon too old for them "After its next update".
 - **Agents there** and **Projects there** are its two lists: each agent with its plan or Sign In and whether it is
   allowed on this machine; each project with Always, This thread or Ask, saved at once.
@@ -821,7 +822,7 @@ A machine's own screen as video, with its sound, mouse and keyboard
   machine). It also has the codec when the machine offers both and the browser decodes both: H.264 until you pick
   HEVC. Picking one opens the video again in it, watching, and is kept for that machine on this device
   (`remote/codec.ts`). The video is in HEVC only while every app that watches has it picked, and HEVC that gives no
-  picture in 10 seconds becomes H.264 by itself.
+  picture in 10 seconds becomes H.264 by itself, and the choice with it once that shows one.
 - **Driving on a desk:** the picture takes the pointer and every key the browser gives, Escape too. Keys and buttons
   stay down for as long as you hold them, and all are let go when the picture loses the keyboard. In Full Screen the
   browser also hands over its own shortcuts, if it can.
