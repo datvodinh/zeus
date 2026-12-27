@@ -214,7 +214,7 @@ private struct OnlyMoves: ViewModifier {
 
     func body(content: Content) -> some View {
         #if os(iOS)
-            if on, Kit.wide { content.modifier(KeepsWidth(least: FeedStand.widest)) } else { content }
+            if on, Kit.wide { content.modifier(KeepsWidth(least: FeedStand.widest)) } else if Kit.wide { content.steady() } else { content }
         #else
             content.steady()
         #endif

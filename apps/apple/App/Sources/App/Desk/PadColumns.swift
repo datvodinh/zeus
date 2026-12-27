@@ -25,7 +25,7 @@
                 HStack(spacing: 0) {
                     DeskMain()
                         .environment(\.barHost, .column)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .steady()
                         .overlay(alignment: .leading) { if !nav.sideShown { EdgeDrag { nav.showSide(true) } } }
                     if nav.paneShown {
                         PaneColumn()

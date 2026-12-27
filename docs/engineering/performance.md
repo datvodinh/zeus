@@ -326,8 +326,19 @@ What a step had cost, the largest first:
 - **A wide chat was laid out for nothing.** No chat has anything outside its middle 776 points (`FeedStand.widest`), so
   while the page is wider it only moves, and is laid out once when the edge has rested for 150 ms (`Room` on a Mac,
   `KeepsWidth` on an iPad).
+- **A chat and the thread beside it were laid out at the same step**, 3 to 5 ms each, more than a picture of a fast
+  display has room for. On a display with more than 75 pictures a second they take turns, one at this step and the other
+  at the next (`PageTurns`). The edge goes along in each picture, the words in every second one.
 - **The line around a panel** has more than one color, which Core Graphics paints on the processor, as large as the
   whole panel and again at each new size. It is now what shows of one fill under another (`PanelBack`).
+- **The window's toolbar.** The bar over the pane is one item of it, and AppKit lays out all of the toolbar for an item of
+  another width. The item keeps the width it had until the edge rests, and only the bar in it goes along
+  (`PaneRoom.stood`).
+- **Words that can be selected.** SwiftUI lays an AppKit view over each text for that, which lays out the words a second
+  time. It was so for every row the pointer had ever been on. Now it is the row under the pointer, until a second after,
+  and the one that was pressed last (`Pointed`).
+- **How small the feed could be.** The box under it asks that before it takes its own room, and the answer took a layout
+  of every row. A layout around the feed answers without asking the rows (`.steady()`).
 - **The list of threads under an open thread** was laid out with it, though nobody sees it there. It keeps its width.
 - **The pointer.** Its picture was drawn anew and what lies under it was looked up at each step. A button that is held
   down draws no pointer it has drawn already (`PointerRest`), and nothing is found on the pages while an edge moves

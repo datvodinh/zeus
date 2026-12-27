@@ -107,7 +107,11 @@ and a screen is built from the parts below.
     - How much room there is for the pane is decided as the two are laid out (`Beside`, on an iPad in `PadColumns`). A
       width that is measured first and set after that lays both out twice.
     - A page with nothing beside its column only moves, and is laid out when the edge has come to rest: `Room` on the
-      Mac, `KeepsWidth` on an iPad and for the page under another one in the pane.
+      Mac, `KeepsWidth` on an iPad and for the page under another one in the pane. A chat and a thread that both have to
+      be laid out take turns on a fast display (`PageTurns`). That goes by how fast the steps come, so it is the same
+      while a column comes or goes and while the window changes its size.
+    - The bar over the pane keeps its width in the Mac's toolbar meanwhile, and only what is in it goes along: AppKit lays
+      out all of the toolbar for an item of another width.
     - Nothing is looked up under the pointer meanwhile (`Edges`, `NotFound`, `Quieted`).
     - What a column stands on is plain fills one over the other (`PanelBack`). A line with more than one color is painted
       by the processor, at each step as large as the column.
@@ -123,8 +127,9 @@ and a screen is built from the parts below.
   - A view of the window that reads what changes with the open project is drawn again on every switch, with all it
     holds. So `DeskRoot`, its columns and what a row draws (`ThreadRow`) read none of it, and each part that does is a
     small view of its own.
-  - No column on the Mac says how large its content is (`.steady()`): a size that follows an animation makes AppKit
-    measure the window again without end, and then it ends the app.
+  - No column on the Mac says how large its content is, nor does a feed (`.steady()`): a size that follows an animation
+    makes AppKit measure the window again without end, and then it ends the app, and for a feed each answer is a layout
+    of all its rows.
 - **Windows** (`Mac/MacScenes.swift`): a file, an artifact, a change and a live screen open alone in a `page` window,
   a thread's screen in a small one that stays above the others, and Settings, About and the menu bar's panel are
   scenes of their own. An iPad shows them over the desk (`FullPages`).
