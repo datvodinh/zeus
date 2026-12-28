@@ -70,7 +70,7 @@ struct OnMachine: View {
     /// iPad, it stands where both names are whole. The thread's count and its second line give way before (`BarTitle`).
     private var fits: Bool {
         guard let room, let widths else { return true }
-        return bothWhole(in: room) || Kit.pointer && widths.bar > DeskWidths.columns.pane - 1
+        return bothWhole(in: room) || !Try.off("machine") && Kit.pointer && widths.bar > DeskWidths.columns.pane - 1
     }
 
     private var most: CGFloat {

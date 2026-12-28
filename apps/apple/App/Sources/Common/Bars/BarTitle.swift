@@ -75,10 +75,14 @@ struct BarTitle<Line: View>: View {
     }
 
     /// What stands behind the name goes before the name itself is cut.
-    private var name: some View {
-        ViewThatFits(in: .horizontal) {
+    @ViewBuilder private var name: some View {
+        if Try.off("title") {
             whole
-            called
+        } else {
+            ViewThatFits(in: .horizontal) {
+                whole
+                called
+            }
         }
     }
 

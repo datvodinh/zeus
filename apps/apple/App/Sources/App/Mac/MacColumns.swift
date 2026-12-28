@@ -11,7 +11,7 @@
         var body: some View {
             NavigationStack { Columned(widths: widths).toolbar { DeskBarCenter() } }
                 .windowToolbarFullScreenVisibility(.onHover)
-                .background { MacLights(cover: cover).frame(width: 0, height: 0) }
+                .background { if !Try.off("mainlights") { MacLights(cover: cover).frame(width: 0, height: 0) } }
                 .modifier(MovesDown(cover: cover))
                 .environment(\.kept, kept)
         }

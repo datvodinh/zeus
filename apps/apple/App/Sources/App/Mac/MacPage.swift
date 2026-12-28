@@ -19,7 +19,7 @@
                     .toolbar { DeskBarCenter() }
             }
             .windowToolbarFullScreenVisibility(.onHover)
-            .background { MacLights(cover: cover).frame(width: 0, height: 0) }
+            .background { if !Try.off("pagelights") { MacLights(cover: cover).frame(width: 0, height: 0) } }
             .modifier(MovesDown(cover: cover))
             .frame(minWidth: 480, idealWidth: size.width, maxWidth: .infinity, minHeight: 360, idealHeight: size.height, maxHeight: .infinity)
             .toolbar(removing: .title)

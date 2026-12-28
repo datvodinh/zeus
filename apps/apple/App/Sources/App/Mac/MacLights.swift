@@ -42,7 +42,8 @@
             private func answers() {
                 guard !moves else { return }
                 lower()
-                guard asked < 4 else { return }
+                Try.says("lights window \(window?.windowNumber ?? 0) asked \(asked)")
+                guard asked < 4 || Try.off("cap") else { return }
                 asked += 1
                 needsLayout = true
                 guard asked == 1 else { return }
@@ -54,6 +55,7 @@
 
             override func layout() {
                 super.layout()
+                Try.says("lights layout window \(window?.windowNumber ?? 0)")
                 lower()
             }
 

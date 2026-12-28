@@ -56,7 +56,7 @@ struct SoftBand: View {
     }
 
     private var soft: some View {
-        Softened().overlay {
+        Group { if Try.off("band") { Color.clear } else { Softened() } }.overlay {
             LinearGradient(
                 stops: Self.marks.map { .init(color: ground.back.opacity(SoftEdge.desk.veil($0)), location: $0) }, startPoint: .top, endPoint: .bottom)
         }
