@@ -18,8 +18,9 @@ struct Hung: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             switch line.item {
-            case .thread(_, _, let t): ThreadName(thread: t.id, title: t.title, side: .below, state: t.state)
-            case .relay(let id, let ts, let thread, let title, let text): ToldLine(id: id, ts: ts, thread: thread, title: title, text: text)
+            case .thread(_, _, let t): ThreadName(thread: t.id, title: t.title, side: .below, state: t.state, goesOn: !line.last)
+            case .relay(let id, let ts, let thread, let title, let text):
+                ToldLine(id: id, ts: ts, thread: thread, title: title, text: text, goesOn: !line.last)
             default: EmptyView()
             }
         }
@@ -28,14 +29,14 @@ struct Hung: View {
         .padding(.bottom, line.hasRoom ? Self.low : 0)
     }
 
-    /// From its curve down to the next one, over whatever stands open between them.
+    /// From where the line beside its curve ends down to the next curve, over whatever stands open between them.
     private var stem: some View {
-        let from = Curved.high / 2 - Curve.starts
+        let next = Self.apart + Curved.high / 2 - Curve.starts - Curve.line / 2
         return Theme.text3
             .frame(width: Curve.line)
             .padding(.leading, Curved.left + 1 - Curve.line / 2)
-            .padding(.top, from)
-            .padding(.bottom, -Self.apart - from)
+            .padding(.top, Curved.high / 2)
+            .padding(.bottom, -next)
             .accessibilityHidden(true)
     }
 }
@@ -49,11 +50,12 @@ private struct ToldLine: View {
     let thread: String
     let title: String
     let text: String
+    let goesOn: Bool
     @State private var open = false
 
     var body: some View {
         let name = [place.titles[thread] ?? "", title].first { !$0.isEmpty } ?? "the thread"
-        FoldButton(open: $open) { Curved(words: "Told \(name)", side: .below, open: open) }
+        FoldButton(open: $open) { Curved(words: "Told \(name)", side: .below, open: open, goesOn: goesOn) }
             .buttonStyle(.lightPress)
             .accessibilityIdentifier("relay-sent")
         Unfold(open: open, gap: 7) { said }

@@ -11,6 +11,8 @@ struct Curve: Shape {
     static let starts: CGFloat = 13.3
 
     let side: Side
+    /// The line goes on to the next one. It is one stroke with this curve, as each of them lets the ground through.
+    var goesOn = false
 
     func path(in rect: CGRect) -> Path {
         var path = Path()
@@ -21,6 +23,10 @@ struct Curve: Shape {
         case .below:
             path.move(to: CGPoint(x: 1, y: 0.7))
             path.addCurve(to: CGPoint(x: 14.3, y: 14), control1: CGPoint(x: 1, y: 8.5), control2: CGPoint(x: 6, y: 14))
+            if goesOn {
+                path.move(to: CGPoint(x: 1, y: 0.7))
+                path.addLine(to: CGPoint(x: 1, y: 0.7 + Self.starts - Self.line / 2))
+            }
         }
         return path.offsetBy(dx: rect.minX, dy: rect.minY + (side == .above ? 6.5 : -6.5))
     }
@@ -34,6 +40,7 @@ struct Curved: View {
     var on = false
     /// Whether what it holds shows, for one that opens in place.
     var open: Bool?
+    var goesOn = false
 
     static var high: CGFloat { CGFloat(18).grown }
     static let left: CGFloat = 7
@@ -43,7 +50,7 @@ struct Curved: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Curve(side: side)
+            Curve(side: side, goesOn: goesOn)
                 .stroke(Theme.text3, style: StrokeStyle(lineWidth: Curve.line, lineCap: .round))
                 .frame(width: Curve.size, height: Curve.size)
             HStack(spacing: 5) {

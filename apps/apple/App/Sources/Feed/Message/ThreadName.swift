@@ -14,13 +14,14 @@ struct ThreadName: View {
     let side: Curve.Side
     var state: String?
     var at: ThreadTarget?
+    var goesOn = false
 
     var body: some View {
         let words = [place.titles[thread] ?? "", title].first { !$0.isEmpty } ?? "Thread"
         Button {
             if let at { nav.openThread(thread, at: at) } else { nav.open(.thread(thread)) }
         } label: {
-            Curved(words: words, side: side, on: Kit.wide && nav.top(.thread(thread)))
+            Curved(words: words, side: side, on: Kit.wide && nav.top(.thread(thread)), goesOn: goesOn)
         }
         .buttonStyle(.lightPress)
         .contextMenu {

@@ -169,7 +169,8 @@ is at most 480 wide: glass over the conversation on an iPad, under the header's 
   It unfolds in place into a list of steps; a step unfolds into its command, its result, its lines or its picture.
 - A step says what it did, with a file's name in code and at the far end what came of it ("+12 −3", "4 s", "failed" in
   red). Steps of one kind that follow each other are one ("Read 5 files").
-- The agent's own bookkeeping is left out. While work runs, only the last line of the conversation moves.
+- The agent's own bookkeeping is left out, and in the chat what has a line of its own there, such as a thread that was
+  started or told something. While work runs, only the last line of the conversation moves.
 
 ### Questions
 

@@ -11,7 +11,7 @@ struct HousekeepingTests {
     }
 
     @Test func whatTheChatDrawsItselfIsHiddenUnlessItFailed() {
-        for native in ["mcp__coordinator__start_thread", "mcp__coordinator__request_decision", "mcp__coordinator__post_message"] {
+        for native in ["start_thread", "message_thread", "request_decision", "post_message"].map({ "mcp__coordinator__" + $0 }) {
             #expect(Housekeeping.hides(native), "\(native)")
             #expect(!Housekeeping.hides(native, failed: true), "\(native)")
         }

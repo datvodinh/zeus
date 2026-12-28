@@ -11,7 +11,9 @@ public struct AtMost: Layout {
         guard let view = subviews.first else { return .zero }
         let room = min(width, proposal.width ?? width)
         let own = view.sizeThatFits(ProposedViewSize(width: nil, height: proposal.height))
-        return own.width <= room ? own : view.sizeThatFits(ProposedViewSize(width: room, height: proposal.height))
+        // It is laid out on whole pixels. With the last part of a point gone, its words would be cut.
+        if own.width <= room { return CGSize(width: min(own.width.rounded(.up), room), height: own.height) }
+        return view.sizeThatFits(ProposedViewSize(width: room, height: proposal.height))
     }
 
     public func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {

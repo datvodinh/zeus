@@ -18,7 +18,7 @@ export type Row = Item | CallsRow;
 const reached = "Reached ";
 
 const drawnInChat =
-  /^mcp__coordinator__(start_thread|request_(decision|machine)|(post|forward)_message|react)$/;
+  /^mcp__coordinator__((start|message)_thread|request_(decision|machine)|(post|forward)_message|react)$/;
 
 export const bookkeeping = (t: Tool) =>
   t.native === "ToolSearch" ||
