@@ -12,13 +12,11 @@ struct Made: View {
     var artifacts: [ArtifactRefVm] = []
 
     var body: some View {
-        Theirs {
-            Lined {
-                ForEach(artifacts, id: \.name) { artifact($0) }
-                ForEach(files, id: \.path) { file($0) }
-            }
-            .card()
+        Lined {
+            ForEach(artifacts, id: \.name) { artifact($0) }
+            ForEach(files, id: \.path) { file($0) }
         }
+        .card()
     }
 
     private func artifact(_ a: ArtifactRefVm) -> some View {

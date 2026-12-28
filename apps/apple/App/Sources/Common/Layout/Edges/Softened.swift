@@ -65,7 +65,8 @@ private enum VariableBlur {
         func makeUIView(context: Context) -> UIView { Pane() }
         func updateUIView(_ view: UIView, context: Context) {}
 
-        /// The system's blur with its own filter and its tint taken away. It puts them back when its look changes.
+        /// The system's blur with its own filter, without its tint, and with every pixel of the page behind it: the system takes
+        /// one in four each way, and where the blur is weak that shows as blocks. It puts all of it back when its look changes.
         private final class Pane: UIVisualEffectView {
             private var soft = false
 
@@ -99,6 +100,7 @@ private enum VariableBlur {
                     return
                 }
                 back.filters = [filter]
+                back.setValue(1, forKey: "scale")
                 for tint in subviews.dropFirst() { tint.isHidden = true }
             }
         }

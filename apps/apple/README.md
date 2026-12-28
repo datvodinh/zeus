@@ -170,7 +170,8 @@ and a screen is built from the parts below.
   it (`Softened`, a filter of its compositor), and the app does nothing at a scroll but tell whether something lies above
   the page. The filter has no public name. It is looked up by its name, and where a system no longer has it the page
   scrolls under the bar without a blur. Nothing public blurs by a slope without a tint of its own: the system's edge
-  effect darkens, and a material turns white gray.
+  effect darkens, and a material turns white gray. On an iPad the filter sits in the system's own blur view, which takes
+  one pixel in four each way: `Softened` sets that to every pixel, or the weak end of the blur breaks into blocks.
 - What an agent did between its words is one line (`Calls/Steps.swift`) that unfolds in place; its words are
   `CallWords`. The last line, Mochi and what is done now, is `Tail`.
 - A question (`Question/`) is one view for the chat, the thread, the Inbox and the menu bar; an answer waits in

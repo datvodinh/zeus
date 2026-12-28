@@ -69,12 +69,9 @@ button.quietline {
 .me > .mtools {
   right: calc(100% + 6px);
 }
-.says > .mtools {
-  left: calc(100% + 6px);
-}
-.plainsay > .mtools,
-.slim .says > .mtools {
-  top: -24px;
+.says > .mtools,
+.plainsay > .mtools {
+  top: -22px;
   left: max(100% - 116px, 0px);
   box-shadow: var(--lit);
 }

@@ -7,7 +7,6 @@ struct Tools: ViewModifier {
     @Environment(AppModel.self) private var model
     @Environment(Nav.self) private var nav: Nav?
     @Environment(\.feedStand) private var stand
-    @Environment(\.slim) private var slim
     let m: MessageRef
     let marks: MarksVm?
     let on: Bool
@@ -20,7 +19,7 @@ struct Tools: ViewModifier {
             content
                 .environment(\.selects, pointed.met)
                 .onHover { pointed.row($0, in: stand) }
-                .overlay(alignment: at == .card && !slim ? .topTrailing : .topLeading) {
+                .overlay(alignment: .topLeading) {
                     if on, pointed.shown { stands.transition(.opacity) }
                 }
         } else {
@@ -28,16 +27,16 @@ struct Tools: ViewModifier {
         }
     }
 
-    /// Beside the message, or over the corner of one that can fill the page.
+    /// Beside your message. One that can fill the page has them in the gap over its corner, where they cover no words of
+    /// either side.
     @ViewBuilder private var stands: some View {
         let bar = bar.onHover { pointed.tools($0, in: stand) }
-        switch at {
-        case .mine: bar.padding(.trailing, 6).frame(width: 0, alignment: .trailing).offset(y: 4)
-        case .card where !slim: bar.padding(.leading, 6).frame(width: 0, alignment: .leading).offset(y: 4)
-        default:
+        if at == .mine {
+            bar.padding(.trailing, 6).frame(width: 0, alignment: .trailing).offset(y: 4)
+        } else {
             bar.padding(.trailing, 8)
                 .frame(minWidth: 116, maxWidth: .infinity, alignment: .trailing)
-                .offset(y: at == .plain ? -28 : -24)
+                .offset(y: at == .plain ? -28 : -22)
         }
     }
 

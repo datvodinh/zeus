@@ -102,7 +102,7 @@ One box in the chat, a thread and a new thread: glass, your words, the plus, the
 | Who | Look |
 | --- | --- |
 | You | A bubble in the accent at the right, at most 312 or 88% of a phone, 72% on the desk |
-| The coordinator, in the chat | One card in the page's card gray at the left, no name and no face. Messages of one turn join |
+| The coordinator, in the chat | One card in the page's card gray, no name and no face, across the whole conversation on every device: its edges are the message box's, however few its words are. Messages of one turn join |
 | An agent, in its thread | Plain words on the page: a thread reads as a document |
 | What a thread is told | A `bubble` gray bubble at the right with the project's name small under it |
 | How a thread started | A quiet line in the middle, your own message if you started it, then the brief |
@@ -116,7 +116,8 @@ One box in the chat, a thread and a new thread: glass, your words, the plus, the
   the words that were sent. In the thread it is "Sent to the project".
 - **What a turn made** (a file, an artifact, a pull request, a change) stands under its message as a row with its icon,
   its name and what it is. A photo you sent stands as the photo.
-- **Threads a message started** are one card of thread rows under it.
+- **Threads a message started** are one card of thread rows under it. Every card under a message is as wide as the
+  message.
 - **Under a message**: "Not sent" with Retry, "Edited", who it was forwarded to, the reactions.
 - **Actions on a message** are Reply, Copy, Edit (yours), Forward and Delete under five reactions
   ([holding](06_interaction_and_states.md#holding-swiping-and-scrolling)).

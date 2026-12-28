@@ -91,15 +91,13 @@ private struct StartedThreads: View {
     let asking: Set<String>
 
     var body: some View {
-        Theirs {
-            Lined {
-                ForEach(threads) { t in
-                    ThreadRow(t: t, asked: asking.contains(t.id), bare: false, id: "thread-chip")
-                        .modifier(HoldsThread(t: t, asked: asking.contains(t.id), inChat: true))
-                }
+        Lined {
+            ForEach(threads) { t in
+                ThreadRow(t: t, asked: asking.contains(t.id), bare: false, id: "thread-chip")
+                    .modifier(HoldsThread(t: t, asked: asking.contains(t.id), inChat: true))
             }
-            .card()
         }
+        .card()
     }
 }
 
@@ -122,7 +120,7 @@ private struct Finished: View {
             if place.inThread {
                 MarkdownText(summary).padding(.horizontal, 2)
             } else {
-                Theirs { SaysCard { MarkdownText(summary) } }
+                SaysCard { MarkdownText(summary) }
             }
         }
         .region("finished")

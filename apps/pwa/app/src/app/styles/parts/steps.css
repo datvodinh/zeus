@@ -64,13 +64,6 @@
   font-size: 13px;
   line-height: 18px;
 }
-[data-desk] .turn > .under-line {
-  align-self: flex-start;
-  width: calc(100% - 118px);
-}
-[data-desk] .slim .turn > .under-line {
-  width: 100%;
-}
 
 .step-body {
   display: flex;

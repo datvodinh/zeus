@@ -16,7 +16,7 @@ struct Relay: View {
             FoldLine(words: thread.isEmpty ? "Sent to the project" : "Told \(title.isEmpty ? "the thread" : title)", open: $open)
                 .accessibilityIdentifier("relay-sent")
             Unfold(open: open, gap: Kit.pick(12, pad: 14, mac: 14)) {
-                Theirs { told }
+                told
             }
         }
     }
