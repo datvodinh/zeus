@@ -19,7 +19,7 @@ export function ItemRow({
   onDelete: () => void;
 }) {
   const wide = useDesk();
-  const { ask, from, project } = aboutOf(it);
+  const { ask, from, project, fact } = aboutOf(it);
   const look = useLook(project);
   const hold = useHold(() => ({
     testId: "inbox-menu",
@@ -47,6 +47,11 @@ export function ItemRow({
             </span>
           </span>
           <span className="t-strong two">{ask}</span>
+          {fact && (
+            <span className="fact one" data-testid="inbox-fact">
+              {fact}
+            </span>
+          )}
         </span>
       </button>
     );

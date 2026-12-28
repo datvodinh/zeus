@@ -1,3 +1,4 @@
+import type { Look } from "@app/ui";
 import { mapStore, put, useStore } from "./store.ts";
 import { toast } from "./toast.ts";
 
@@ -40,7 +41,14 @@ export function keep(id: string) {
   put(entries, id, undefined);
 }
 
-export function later(id: string, words: string, send: () => Promise<unknown>, onUndo?: () => void) {
+/** `look` is the face of what it was done to. Several of a kind are counted, and have none. */
+export function later(
+  id: string,
+  words: string,
+  send: () => Promise<unknown>,
+  onUndo?: () => void,
+  look?: Look,
+) {
   clearTimeout(entries.get().get(id)?.timer);
   const drop = () => {
     if (entries.get().get(id) === entry) put(entries, id, undefined);
@@ -68,10 +76,12 @@ export function later(id: string, words: string, send: () => Promise<unknown>, o
   put(entries, id, entry);
   if (!words) return;
   const same = [...entries.get()].flatMap(([x, e]) => (!e.sent && e.words === words ? [x] : []));
-  toast(same.length > 1 ? `${same.length} ${words.toLowerCase()}` : words, "Undo", () => {
+  const several = same.length > 1;
+  const back = () => {
     for (const x of same) undo(x);
     onUndo?.();
-  });
+  };
+  toast(several ? `${same.length} ${words.toLowerCase()}` : words, "Undo", back, several ? undefined : look);
 }
 
 export function clearLater() {

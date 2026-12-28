@@ -18,12 +18,14 @@ export function StepAsk({
   who,
   look,
   at,
+  alone,
   decide,
 }: {
   a: ApprovalVm;
   who?: ReactNode;
   look?: Look;
   at?: ReactNode;
+  alone?: boolean;
   decide: Decide;
 }) {
   const wide = useDesk();
@@ -93,7 +95,7 @@ export function StepAsk({
           {facts.map((f) => `${f.k.padEnd(long)}${f.v}`).join("\n")}
         </div>
       )}
-      {wide ? (
+      {wide && !alone ? (
         <div className="arow">
           {more}
           <span className="grow" />

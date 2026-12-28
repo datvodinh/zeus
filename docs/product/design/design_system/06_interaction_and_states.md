@@ -44,6 +44,10 @@ the app sends what waits. A refusal brings the thing back and says so for 4 seco
 | An answer in a chat or a thread | Undo under the answer |
 | Merging a pull request | The button itself: Merge, Undo, Merging, Merged |
 
+- **In the Inbox on the desk** the capsule stands in the middle of the page, 10 over the box of the item that is open now, so
+  it never covers the next answer; a page without a box has it 20 from the bottom (24 on an iPad). In front of its words is
+  the face of the project that was answered (24, 30 on an iPad), since another project's question stands beside it.
+  Several of a kind have no face.
 - **Some steps ask instead**, in a small sheet with one question: removing a machine, deleting a project with its
   data, a new backup phrase, turning the backup off.
 - **Some ask for your passkey** (Face ID, Touch ID or a security key): a new machine, Always Allow for a machine,

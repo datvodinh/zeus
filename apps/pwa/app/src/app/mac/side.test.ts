@@ -33,13 +33,18 @@ test.each([
   ["/machinesque", "/"],
 ])("%s belongs to the icon of %s", (path, home) => expect(placeOf(path)).toBe(home));
 
-test("only the Projects and the Inbox have a list beside the icons, and only the projects hide or give way", () => {
+test("only the projects and what waits have a list beside the icons, and only the projects hide or give way", () => {
   const spots = fc.constantFrom<Spot[]>("/", "/inbox", "/schedules", "/machines");
-  const projects = fc.record({ hidden: fc.boolean(), gives: fc.boolean(), slid: fc.boolean() });
+  const projects = fc.record({
+    hidden: fc.boolean(),
+    gives: fc.boolean(),
+    slid: fc.boolean(),
+    clear: fc.boolean(),
+  });
   fc.assert(
     fc.property(spots, projects, (spot, p) => {
       const side = sideOf(spot, p);
-      if (spot === "/inbox") return side === undefined;
+      if (spot === "/inbox") return side === (p.clear ? "hidden" : undefined);
       if (spot !== "/") return side === "none";
       return side === (p.gives ? (p.slid ? "over" : "tucked") : p.hidden ? "hidden" : undefined);
     }),

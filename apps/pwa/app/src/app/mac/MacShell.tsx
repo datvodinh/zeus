@@ -1,6 +1,7 @@
 import { cx, Icon } from "@app/ui";
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import { GettingStarted } from "../../features/getting-started/index.ts";
+import { useInboxClear } from "../../features/inbox/index.ts";
 import { PlaceContext } from "../../hooks/page/usePlace.ts";
 import { useWay } from "../../hooks/page/useWay.ts";
 import { useProjects } from "../../hooks/useProjects.ts";
@@ -93,8 +94,9 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
   const pane = r.pane ?? (moving === "out" ? left.pane : undefined);
   const wide = r.pane ? !!r.wide : !!left.wide;
   const narrow = winW < TIGHT;
+  const clear = useInboxClear();
   const givesFor = (pane: ReactNode) => (narrow && !!pane) || !!r.focus;
-  const sideFor = (pane: ReactNode) => sideOf(spot, { hidden, gives: givesFor(pane), slid });
+  const sideFor = (pane: ReactNode) => sideOf(spot, { hidden, gives: givesFor(pane), slid, clear });
   const side = sideFor(r.pane);
   const listed = (w: number) => clampSide(w, winW, !!r.pane && !narrow);
   const listW = listed(sideW);

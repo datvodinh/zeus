@@ -120,8 +120,8 @@ the same window in the browser. An iPad has the same parts at a finger's sizes, 
 - **The main column is a place**: the open project's chat, the Inbox, the Agenda, Machines, or the archived projects.
   An icon of the strip opens each, and Projects goes back to the project you were in.
 - **The projects stand beside the strip only in Projects**, and only there can you hide them (the button over the list,
-  Control-Command-S on the Mac). The Inbox always has what waits there. The Agenda and Machines have the whole window
-  (`DeskSide` in Swift, `sideOf` in `side.ts`).
+  Control-Command-S on the Mac). The Inbox has what waits there, and no list while nothing does. The Agenda and Machines
+  have the whole window (`DeskSide` in Swift, `sideOf` in `side.ts`).
 - **The pane is that place's second page.** Beside a chat it is the project's [Overview](#threads-files-and-schedules)
   and whatever opens from it or from the chat: a thread, a file, a change. Beside the Agenda it is a schedule or a
   run, beside Machines a machine, an agent or a key, and there it floats over the window as a card instead of standing
@@ -412,11 +412,17 @@ the Inbox's icon in the strip, on the app's icon and in the menu bar (`count.ts`
 its end, so nothing that is long done counts while an app opens.
 
 - **On the desk** the list stands in place of the projects, beside the strip (`InboxColumn`). The item fills the page: it
-  is the thread or the chat itself with the question in its box, so what led to it is right above it (`InboxDesk`). An
-  item that belongs to no thread shows the question alone.
+  is the thread or the chat itself with the question in its box, so what led to it is right above it (`InboxDesk`). A
+  sign-in and a machine that wants to join belong to no chat, so they have a page of their own (`InboxAlone`): the
+  machine's name in the header and its card in the middle. With nothing to list there is no list, and the page has the
+  room.
+- **Only what waits is listed.** What you decided is in the chat or the thread that asked, and nowhere in the Inbox.
+- **A row on the desk names the one fact you decide about** (`aboutOf`, `InboxItem.About`): the first line of the
+  command, or the code of a machine or a sign-in. A plain question has none.
 - **On a phone** the newest item is an open card you answer in place, the others are rows under it.
-- **Answering or deleting** opens the next item, and Undo brings the last one back. Delete closes a question without
-  an answer and does not allow a step.
+- **Answering or deleting** opens the next item, and Undo brings the last one back. On the desk its capsule stands
+  over the box of the item that is open now, with the face of the project that was answered (`useUndoSeat.ts`,
+  `UndoCapsule`). Delete closes a question without an answer and does not allow a step.
 - **What a step says** depends on it (`words.ts`, `StepWords` in `AppRules`): a command with its facts; a machine that
   wants to join with the code it prints ("Does linux-02 show this code?"); a thread that writes to another; a schedule
   that runs on its own; a change someone made to the project outside the app. "Ask Why" writes the question to the

@@ -36,7 +36,7 @@ final class Later {
     func waits(_ id: String) -> Bool { stages[id] == .waits }
 
     func hold(
-        _ id: String, _ words: String, model: AppModel, onUndo: (@MainActor () -> Void)? = nil, refused: (@MainActor () -> Void)? = nil,
+        _ id: String, _ words: String, project: String? = nil, model: AppModel, onUndo: (@MainActor () -> Void)? = nil, refused: (@MainActor () -> Void)? = nil,
         send: @escaping @MainActor () async throws -> Void
     ) {
         entries[id]?.timer?.cancel()
@@ -49,7 +49,7 @@ final class Later {
         stages[id] = .waits
         guard !words.isEmpty else { return }
         let same = entries.filter { stages[$0.key] == .waits && $0.value.words == words }.map(\.key)
-        model.show(same.count > 1 ? "\(same.count) \(words.lowercased())" : words, action: "Undo", seconds: Self.seconds) { [weak self] in
+        model.show(same.count > 1 ? "\(same.count) \(words.lowercased())" : words, action: "Undo", seconds: Self.seconds, project: same.count > 1 ? nil : project) { [weak self] in
             for id in same { self?.undo(id) }
             onUndo?()
         }

@@ -40,12 +40,36 @@
   overflow: visible;
 }
 
-/* Its list says what the page is while it stands beside it. */
-.window:not([data-side]) .listed > .tbar .name {
-  display: none;
+/* With nothing to list the page has the title, where the list has it. */
+.window .listed > .tbar > .ttl {
+  position: fixed;
+  left: calc(var(--strip) + 8px);
+  top: calc(var(--bar-line) + 6px);
 }
-.center.alone > .askcard {
+.window .listed > .tbar .t-strong {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+.alone {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 420px);
+  place-content: center;
+  justify-items: center;
+  gap: 22px;
+  min-height: 100%;
+  padding: calc(var(--bar-line) + 24px) var(--aside) 24px;
+}
+.alone > .askcard {
   width: 100%;
-  max-width: 480px;
-  text-align: left;
+}
+.alone .code-big {
+  font-size: 30px;
+  line-height: 40px;
+  letter-spacing: 0.06em;
+  padding: 14px 10px 16px;
+}
+.alone .pair > .btn {
+  height: 32px;
 }

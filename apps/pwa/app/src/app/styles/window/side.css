@@ -133,6 +133,17 @@
   line-height: 22px;
   font-weight: 600;
 }
+.stands,
+.stands > .slist-top,
+.stands > .slist-top > h2 {
+  --side-w: inherit;
+}
+.stands > .slist-top {
+  overflow: clip;
+}
+.stands > .slist-top > h2 {
+  transform: translateX(calc((1 - var(--side-in)) * (var(--strip) + var(--side-w) + 1px)));
+}
 .plist {
   flex: 1;
   min-height: 0;
@@ -228,6 +239,15 @@
 }
 .irow > .words2 {
   gap: 1px;
+}
+.irow .t-strong {
+  text-wrap: pretty;
+}
+.fact {
+  margin-top: 1px;
+  font: 400 calc(var(--sub) - 0.5px) / var(--sub-l) var(--code-font);
+  font-variant-ligatures: none;
+  color: var(--t2);
 }
 .words2 > .top {
   display: flex;

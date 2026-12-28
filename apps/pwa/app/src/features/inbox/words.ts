@@ -8,6 +8,8 @@ interface StepWords {
   told?: string;
   cmd?: string;
   code?: string;
+  /** The one that wants to join, where it gave its name. */
+  machine?: string;
   yes: string;
   no: string;
   done: [string, string];
@@ -28,11 +30,19 @@ const allow = { yes: "Allow", no: "Don’t Allow", done: ["Allowed", "Not allowe
 export function stepWords(a: ApprovalVm): StepWords {
   switch (a.action) {
     case "pair": {
-      const name = a.detail.replace(/ \([^)]*\)$/, "") || "this machine";
+      const machine = a.detail.replace(/ \([^)]*\)$/, "");
+      const name = machine || "this machine";
       const done: [string, string] = [`${name} joined`, "Not added"];
       return a.fingerprint
-        ? { q: `Does ${name} show this code?`, code: a.fingerprint, yes: "Yes, Add It", no: "No", done }
-        : { q: `Add ${name}?`, yes: "Add It", no: "No", done };
+        ? {
+            q: `Does ${name} show this code?`,
+            code: a.fingerprint,
+            machine,
+            yes: "Yes, Add It",
+            no: "No",
+            done,
+          }
+        : { q: `Add ${name}?`, machine, yes: "Add It", no: "No", done };
     }
     case "peer_message":
       return { q: `Let ${a.fromTitle} write to ${a.threadTitle}?`, told: a.detail, ...allow };
@@ -59,6 +69,13 @@ export function stepWords(a: ApprovalVm): StepWords {
     }
   }
 }
+
+/** The first line of a command that says something. */
+export const oneLine = (cmd: string): string =>
+  cmd
+    .split("\n")
+    .find((l) => l.trim())
+    ?.trim() ?? "";
 
 export const loginWords = (l: LoginVm): string =>
   `Sign in to ${loginName(l.harness)}${l.machine === "coordinator" ? " for your projects" : ` on ${l.machineName}`}`;

@@ -3,7 +3,7 @@ import DesignSystem
 import Mochi
 import SwiftUI
 
-/// All that waits for you, in the place of the projects. What is open of it fills the page beside (`InboxDesk`).
+/// All that waits for you and nothing else, in the place of the projects. What is open of it fills the page beside (`InboxDesk`).
 struct InboxColumn: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
@@ -13,7 +13,7 @@ struct InboxColumn: View {
     var body: some View {
         let queue = InboxQueue(client.inbox().items, model: model, nav: nav)
         TimelineView(.periodic(from: .now, by: 30)) { _ in
-            SideColumn(title: "Inbox") {
+            SideColumn(title: nil) {
                 if let queue { ForEach(queue.items) { item in row(item, queue).transition(.opacity) } }
             } buttons: {
             }
@@ -48,6 +48,14 @@ struct InboxColumn: View {
                     }
                     .words(.sub)
                     Text(about.ask).words(.strong).foregroundStyle(Theme.text).lineLimit(2).multilineTextAlignment(.leading)
+                    if !about.fact.isEmpty {
+                        Text(verbatim: about.fact)
+                            .font(Theme.code(Role.sub.size - 0.5))
+                            .foregroundStyle(Theme.text2)
+                            .lineLimit(1)
+                            .padding(.top, 2)
+                            .accessibilityIdentifier("inbox-fact")
+                    }
                 }
             }
             .padding(EdgeInsets(top: 11, leading: SideList.lead, bottom: 12, trailing: SideList.trail))

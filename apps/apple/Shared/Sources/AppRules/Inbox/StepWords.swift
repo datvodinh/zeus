@@ -6,6 +6,8 @@ public struct StepWords: Equatable, Sendable {
     public var told = ""
     public var command = ""
     public var code = ""
+    /// The one that wants to join, where it gave its name.
+    public var machine = ""
     public var yes = "Allow"
     public var no = "Don\u{2019}t Allow"
     public var allowed = "Allowed"
@@ -20,13 +22,13 @@ public struct StepWords: Equatable, Sendable {
     public init(action: String, detail: String, why: String = "", fingerprint: String = "", from: String = "", to: String = "") {
         switch action {
         case "pair":
-            let name = detail.replacing(#/ \([^)]*\)$/#, with: "")
-            let machine = name.isEmpty ? "this machine" : name
-            question = fingerprint.isEmpty ? "Add \(machine)?" : "Does \(machine) show this code?"
+            machine = detail.replacing(#/ \([^)]*\)$/#, with: "")
+            let name = machine.isEmpty ? "this machine" : machine
+            question = fingerprint.isEmpty ? "Add \(name)?" : "Does \(name) show this code?"
             code = fingerprint
             yes = fingerprint.isEmpty ? "Add It" : "Yes, Add It"
             no = "No"
-            allowed = "\(machine) joined"
+            allowed = "\(name) joined"
             denied = "Not added"
         case "peer_message":
             question = "Let \(from) write to \(to)?"
@@ -47,6 +49,14 @@ public struct StepWords: Equatable, Sendable {
             question = why.isEmpty ? Self.effects[action] ?? "Allow this step?" : Fmt.nice(why)
             command = detail == why ? "" : detail
         }
+    }
+
+    /// What you decide about, for its row in the list: the code to compare, or what would run.
+    public var fact: String { code.isEmpty ? Self.oneLine(command) : code }
+
+    /// The first line that says something.
+    public static func oneLine(_ text: String) -> String {
+        text.split(whereSeparator: \.isNewline).lazy.map { $0.trimmingCharacters(in: .whitespaces) }.first { !$0.isEmpty } ?? ""
     }
 
     public static func facts(_ facts: [String]) -> String {

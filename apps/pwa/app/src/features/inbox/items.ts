@@ -1,6 +1,7 @@
 import type { ApprovalVm, InboxView, LoginVm, QuestionVm } from "@app/client";
+import { isMachineAsk } from "../../feed/question/answers.ts";
 import { nice } from "../../lib/format.ts";
-import { loginWords, stepWords } from "./words.ts";
+import { loginWords, oneLine, stepWords } from "./words.ts";
 
 export type Item = { id: string; createdMs: number } & (
   | { kind: "question"; q: QuestionVm; step?: ApprovalVm }
@@ -33,25 +34,44 @@ export interface About {
   from: string;
   project: string;
   thread: string;
+  /** The one thing its row adds: what would run, the code to compare or the code to type. */
+  fact: string;
+  /** Whose page it is where no chat asks: a machine, and what it is to you. */
+  machine?: string;
+  kind?: string;
 }
 
 export function aboutOf(it: Item): About {
   switch (it.kind) {
     case "login":
-      return { ask: loginWords(it.l), from: it.l.machineName, project: "", thread: "" };
+      return {
+        ask: loginWords(it.l),
+        from: it.l.machineName,
+        project: "",
+        thread: "",
+        fact: it.l.code,
+        machine: it.l.machineName,
+        kind: it.l.machine === "coordinator" ? undefined : "Machine",
+      };
     case "question":
       return {
         ask: nice(it.q.items[0]?.prompt ?? ""),
         from: it.q.projectName || "Your project",
         project: it.q.project,
         thread: it.q.thread,
+        fact: isMachineAsk(it.q) ? "" : oneLine(it.q.detail),
       };
-    case "step":
+    case "step": {
+      const w = stepWords(it.a);
       return {
-        ask: stepWords(it.a).q,
+        ask: w.q,
         from: it.a.projectName || (it.a.action === "pair" ? "New machine" : "Your project"),
         project: it.a.project,
         thread: it.a.thread,
+        fact: w.code ?? oneLine(w.cmd ?? ""),
+        machine: w.machine,
+        kind: w.machine && "New machine",
       };
+    }
   }
 }

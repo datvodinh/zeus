@@ -221,6 +221,16 @@
   margin-left: 0;
   translate: -50% 0;
   border-radius: 20px;
+  transition:
+    left var(--settle),
+    bottom var(--settle);
+}
+[data-desk] .light.led {
+  padding-left: 10px;
+  gap: 7px;
+}
+.light.led > .btn {
+  margin-left: 6px;
 }
 [data-desk] .light.plain {
   left: 50%;

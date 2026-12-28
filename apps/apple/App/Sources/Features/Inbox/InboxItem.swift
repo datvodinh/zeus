@@ -13,6 +13,14 @@ enum InboxItem: Identifiable, Equatable {
         let from: String
         var project = ""
         var thread = ""
+        /// The code to compare or to type, or what would run.
+        var fact = ""
+        /// Whose page it is where no chat asks: a machine, and what it is to you.
+        var machine = ""
+        var kind = ""
+
+        /// No chat asks for it, so it has a page of its own.
+        var alone: Bool { project.isEmpty && thread.isEmpty }
     }
 
     var id: String {
@@ -33,19 +41,26 @@ enum InboxItem: Identifiable, Equatable {
 
     var about: About {
         switch self {
-        case .login(let l): About(ask: l.words, from: l.machineName)
+        case .login(let l): About(ask: l.words, from: l.machineName, fact: l.code, machine: l.machineName, kind: "Machine")
         case .question(let q, _):
-            About(ask: Fmt.nice(q.items.first?.prompt ?? ""), from: q.projectName.isEmpty ? "Your project" : q.projectName, project: q.project, thread: q.thread)
-        case .step(let a):
             About(
-                ask: a.words.question, from: a.projectName.isEmpty ? a.action == "pair" ? "New machine" : "Your project" : a.projectName, project: a.project,
-                thread: a.thread)
+                ask: Fmt.nice(q.items.first?.prompt ?? ""), from: q.projectName.isEmpty ? "Your project" : q.projectName, project: q.project, thread: q.thread,
+                fact: q.isMachineAsk ? "" : StepWords.oneLine(q.detail))
+        case .step(let a):
+            approval(a, a.words)
         }
     }
 
-    func isNamed(_ given: String) -> Bool {
-        if case .question(_, let step?) = self, step == given { return true }
-        return id == given
+    private func approval(_ a: ApprovalVm, _ words: StepWords) -> About {
+        About(
+            ask: words.question, from: a.projectName.isEmpty ? a.action == "pair" ? "New machine" : "Your project" : a.projectName, project: a.project,
+            thread: a.thread, fact: words.fact, machine: words.machine, kind: words.machine.isEmpty ? "" : "New machine")
+    }
+
+    /// A question is also known by the step it stands for.
+    var names: [String] {
+        if case .question(let q, let step?) = self { return [q.id, step] }
+        return [id]
     }
 
     var refusal: Params {

@@ -33,6 +33,12 @@ struct DeskSideTests {
         #expect(PhoneTab.allCases.filter { side.beside(on: $0, gives: false) } == (kept ? [.projects, .inbox] : [.inbox]))
         #expect(PhoneTab.allCases.filter(DeskSide.folds) == [.projects])
     }
+
+    @Test func anInboxWithNothingInItHasNoListAndTheProjectsKeepTheirs() {
+        let side = DeskSide()
+        #expect(PhoneTab.allCases.filter { side.shown(on: $0, gives: false, waits: false) } == [.projects])
+        #expect(PhoneTab.allCases.filter { side.beside(on: $0, gives: false, waits: false) } == [.projects])
+    }
 }
 
 struct DeskSidePropertyTests {

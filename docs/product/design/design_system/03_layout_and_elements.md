@@ -47,8 +47,8 @@ sizes and with an iPhone's glass at the top ([the iPad](#the-ipad)).
 - From the left: the strip of icons, the list of a place that has one, the page, and the pane while it is open. The strip
   and the list are the sidebar: one gray (`panel`) from the window's top to its foot. The page and the pane stand on the
   page's own color.
-- **The projects stand beside the strip only in Projects.** The Inbox has the list of what waits there. The Agenda and
-  Machines have no list and fill the window. Another place is there at once, with its columns.
+- **The projects stand beside the strip only in Projects.** The Inbox has the list of what waits there, while
+  something does. The Agenda and Machines have no list and fill the window. Another place is there at once, with its columns.
 - **One quiet line parts them, and nothing else does**: no gap, no frame, no rounded corner. It is 1 wide in `line`, stands
   at each edge of a column and under the header over the whole width of the window, and all of it meets. One thing floats:
   what you open in the Agenda and in Machines ([The pane](#the-pane)).
@@ -132,10 +132,15 @@ sizes and with an iPhone's glass at the top ([the iPad](#the-ipad)).
 
 ### Inbox
 
-- What waits stands in place of the projects, each item with who asks, its age and the question in two lines at most. What is
-  open of it fills the page, under the chat's own header. There is no pane.
+- What waits stands in place of the projects, and nothing else: no list of what you decided. Each item has who asks, its age,
+  the question in two lines at most, and under it the command or the code it is about. What is open of it fills the page,
+  under the chat's own header. There is no pane, and no button that hides the list.
+- A sign-in and a machine that wants to join have no chat. Their card stands in the middle of the page, 420 wide on the Mac
+  and the web and 460 on an iPad, 22 under the machine's Glass (84 and 96). The header is the machine's, where a chat's
+  header stands.
 - The first item is open until you pick one; when one is answered or deleted the next opens.
-- With nothing waiting, Glass sleeps in the middle over "Nothing needs you".
+- With nothing waiting there is no list. The page has all the room beside the strip, Glass sleeps in its middle over "Nothing
+  needs you", and the title "Inbox" stays where the list had it. The list goes and comes as the projects do.
 
 ### Settings
 

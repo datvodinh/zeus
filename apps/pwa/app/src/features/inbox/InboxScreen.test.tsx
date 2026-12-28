@@ -1,10 +1,10 @@
-import { useDesk } from "@app/ui";
+import { lookOf, useDesk } from "@app/ui";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { clearLater } from "../../lib/later.ts";
 import { match, usePath } from "../../lib/router.ts";
-import { hideToast, takeToastAction, useToast } from "../../lib/toast.ts";
+import { hideToast, takeToastAction, useToast, useToastSeat } from "../../lib/toast.ts";
 import { FakeClient } from "../../test/fakeClient.ts";
 import { renderScreen } from "../../test/render.tsx";
 import { approvalVm, inboxView, loginVm, questionVm } from "../../test/vm.ts";
@@ -29,12 +29,21 @@ const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms)
 
 function Inbox({ beside }: { beside?: (p: Place) => React.ReactNode }) {
   const said = useToast();
+  const seat = useToastSeat();
   const id = match("/inbox/:id", usePath())?.id;
   return (
     <>
       {useDesk() && <InboxColumn id={id} />}
-      <InboxScreen id={id} beside={beside} />
-      <output data-testid="said">{said?.text}</output>
+      <div className="stage">
+        <InboxScreen id={id} beside={beside} />
+      </div>
+      <output
+        data-testid="said"
+        data-face={said?.look?.color}
+        data-seat={seat ? `${seat.x} ${seat.low}` : ""}
+      >
+        {said?.text}
+      </output>
     </>
   );
 }
@@ -239,6 +248,45 @@ test("beside the list stands the chat that asks; what no project asks stands alo
   await user.click(screen.getAllByTestId("inbox-row")[1] as HTMLElement);
   expect(screen.queryByTestId("feed-of")).toBeNull();
   expect(screen.getByTestId("sign-in-page")).toBeTruthy();
+});
+
+test("a machine's card has a page of its own: whose it is, what it is, and its code in big", () => {
+  const pair = approvalVm({ id: "a1", action: "pair", detail: "Mini", project: "", fingerprint: "482 913" });
+  show({ pending: [pair] }, { wide: true, beside });
+  const page = within(screen.getByTestId("approval-detail"));
+  expect(page.getByTestId("title").parentElement?.parentElement?.textContent).toBe("MiniNew machine");
+  expect(page.getByTestId("fingerprint").textContent).toBe("482 913");
+  expect(screen.getByTestId("inbox-fact").textContent).toBe("482 913");
+});
+
+const dock = (p: Place) => (
+  <div
+    className="dockwrap"
+    ref={(el) => {
+      if (el) Object.defineProperty(el, "offsetTop", { value: 700 });
+    }}
+  >
+    {p.ask}
+  </div>
+);
+
+test("Undo stands over the box of the next question, with the face of the project that was answered", async () => {
+  const height = vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(900);
+  const width = vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(1000);
+  show(
+    { questions: [q("q1", "Older?", 1), q("q2", "Newer?", 2)], logins: [loginVm({ id: "l1" })] },
+    { wide: true, beside: dock },
+  );
+  const said = screen.getByTestId("said").dataset;
+  await user.click(screen.getAllByTestId("question-option")[0] as HTMLElement);
+  expect([said.seat, said.face]).toEqual(["500 210", lookOf("p1", "").color]);
+  await user.click(screen.getAllByTestId("question-option")[0] as HTMLElement);
+  expect(said.seat).toBe("500 20");
+  act(() => history.replaceState(null, "", "/settings"));
+  act(() => void dispatchEvent(new PopStateEvent("popstate")));
+  expect(said.seat).toBe("");
+  height.mockRestore();
+  width.mockRestore();
 });
 
 test("an item that is gone leads back to the Inbox", async () => {

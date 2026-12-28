@@ -46,6 +46,15 @@ test("Undo brings it back and sends nothing", async () => {
 
 const sent = () => Promise.resolve();
 
+test("Undo shows whose it is, but not when it takes back several", () => {
+  const now = seen();
+  const look = { hat: "classic", color: "honey", item: "" } as const;
+  act(() => later("a", "Allowed", sent, undefined, look));
+  expect(now.current.toast?.look).toBe(look);
+  act(() => later("b", "Allowed", sent, undefined, look));
+  expect(now.current.toast).toMatchObject({ text: "2 allowed", look: undefined });
+});
+
 test("several of a kind share one Undo, and it brings back all of them", () => {
   const now = seen();
   act(() => {

@@ -11,6 +11,7 @@ export function ItemAsk({
   who,
   look,
   at,
+  alone,
   onAnswer,
   decide,
   onClose,
@@ -19,6 +20,8 @@ export function ItemAsk({
   who?: ReactNode;
   look?: Look;
   at?: ReactNode;
+  /** It stands on a page of its own (`InboxAlone`). */
+  alone?: boolean;
   onAnswer: (answers: AnswerVm[]) => void;
   decide: Decide;
   onClose: () => void;
@@ -27,7 +30,7 @@ export function ItemAsk({
     case "question":
       return <Ask key={it.id} q={it.q} from="inbox" {...{ who, look, at }} onDone={onAnswer} />;
     case "step":
-      return <StepAsk key={it.id} a={it.a} {...{ who, look, at, decide }} />;
+      return <StepAsk key={it.id} a={it.a} {...{ who, look, at, alone, decide }} />;
     case "login":
       return <LoginAsk key={it.id} l={it.l} {...{ who, at, onClose }} />;
   }

@@ -55,7 +55,7 @@ final class DeskTests: AppCase {
         see(el("approval-detail"))
         see(el("inbox-row"))
         XCTAssertFalse(el("new-project").exists, "what waits stands in the place of the projects")
-        XCTAssertFalse(el("show-sidebar").exists, "only the projects can be hidden")
+        XCTAssertFalse(el("show-sidebar").exists || el("hide-sidebar").exists, "the Inbox's list is not yours to hide")
         tap("side-chats")
         see(el("composer"))
         tap("show-sidebar")
