@@ -83,6 +83,9 @@ private enum VariableBlur {
 
             override func layoutSubviews() {
                 super.layoutSubviews()
+                if soft, let back = subviews.first?.layer {
+                    NSLog("BLUR laid out %@: scale %@, filters %d", NSStringFromCGRect(frame), String(describing: back.value(forKey: "scale")), back.filters?.count ?? 0)
+                }
                 soften()
             }
 
@@ -100,7 +103,9 @@ private enum VariableBlur {
                     return
                 }
                 back.filters = [filter]
-                back.setValue(1, forKey: "scale")
+                let asked = Double(UserDefaults.standard.string(forKey: "blurScale") ?? "") ?? 1
+                NSLog("BLUR softened %@: the system had %@, asked %f", NSStringFromCGRect(frame), String(describing: back.value(forKey: "scale")), asked)
+                if asked > 0 { back.setValue(asked, forKey: "scale") }
                 for tint in subviews.dropFirst() { tint.isHidden = true }
             }
         }
