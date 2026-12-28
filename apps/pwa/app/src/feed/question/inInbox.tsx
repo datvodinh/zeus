@@ -4,7 +4,6 @@ import type { MoreItem } from "../../components/chrome/MoreMenu.tsx";
 
 export interface InInbox {
   ask: ReactNode;
-  left: ReactNode;
   menu: MoreItem[];
 }
 

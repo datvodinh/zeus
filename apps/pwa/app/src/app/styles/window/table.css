@@ -1,5 +1,5 @@
 .table {
-  padding: 0 16px;
+  padding: 0 8px;
   container-type: inline-size;
 }
 .thead {
@@ -57,7 +57,7 @@
   align-self: stretch;
 }
 .thead .track {
-  --near: 26px;
+  --near: 32px;
   container-type: inline-size;
 }
 [data-halves] .thead .track {

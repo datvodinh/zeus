@@ -302,9 +302,6 @@ button.quietline {
 .told > .btn {
   background: var(--fill);
 }
-.panel .told {
-  background: var(--fill-pane);
-}
 [data-desk] .told {
   padding: 9px 14px 12px;
   overflow-x: clip;

@@ -1,2 +1,4 @@
 export { useInboxCount } from "./count.ts";
-export { InboxScreen, type Place } from "./InboxScreen.tsx";
+export { InboxColumn } from "./InboxColumn.tsx";
+export type { Place } from "./InboxDesk.tsx";
+export { InboxScreen } from "./InboxScreen.tsx";

@@ -66,6 +66,7 @@ export function Page(props: PageProps) {
     extra,
     capsule,
     fills,
+    dots,
     onTitle,
     titleOpen,
     titleLabel,
@@ -88,7 +89,7 @@ export function Page(props: PageProps) {
       shown={!late || y === "past"}
       title={at === "phone" ? (says ?? title) : title}
       sub={at === "phone" ? undefined : (says ?? sub)}
-      {...{ face, mood, extra, capsule, fills, onTitle, titleOpen, titleLabel, titleTestId }}
+      {...{ face, mood, extra, capsule, fills, dots, onTitle, titleOpen, titleLabel, titleTestId }}
     />
   );
   const way = back !== undefined && (
@@ -119,8 +120,8 @@ export function Page(props: PageProps) {
           {children}
         </div>
       )}
-      <div className={cx("edge top", calm && "calm", y !== "top" && "on")} />
-      {(at !== "main" || dock || foot) && <div className={cx("edge bottom", !!foot && "foots")} />}
+      {at === "phone" && <div className={cx("edge top", calm && "calm", y !== "top" && "on")} />}
+      {(at === "phone" || dock || foot) && <div className={cx("edge bottom", !!foot && "foots")} />}
       {at === "phone" ? (
         <header className="nav">
           {left ?? (way || (tab ? <You /> : <span className="void" />))}

@@ -1,6 +1,6 @@
 import type { FileEntry } from "@app/protocol";
 import type { ReactNode } from "react";
-import { Listed } from "../chrome/Listed.tsx";
+import { Listed } from "../list/Listed.tsx";
 
 export function FileGroup({
   words,

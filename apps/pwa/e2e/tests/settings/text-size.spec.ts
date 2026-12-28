@@ -21,8 +21,7 @@ test("Text size has five steps, applies live, survives a reload, and a right-cli
   await expect(app.getByTestId("text-size")).toHaveValue("4");
   expect(await zoom()).toBe("1.47");
 
-  // Spike S2 in the app: a click and the glass menu land where the pointer is at a step other than the default (the
-  // fourth, so the project's row still clears the account button in this window).
+  // Spike S2 in the app: a click and the glass menu land where the pointer is at a step other than the default.
   await app.getByTestId("text-size").fill("3");
   expect(await zoom()).toBe("1.21");
   await app.goto(`${broker.url}/p/${p}`);

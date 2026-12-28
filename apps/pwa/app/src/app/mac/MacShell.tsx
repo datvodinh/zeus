@@ -1,11 +1,10 @@
-import { Badge, cx, Icon, IconButton } from "@app/ui";
+import { Icon } from "@app/ui";
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import { GettingStarted } from "../../features/getting-started/index.ts";
-import { useInboxCount } from "../../features/inbox/index.ts";
 import { PlaceContext } from "../../hooks/page/usePlace.ts";
 import { useWay } from "../../hooks/page/useWay.ts";
 import { useProjects } from "../../hooks/useProjects.ts";
-import { navigate } from "../../lib/router.ts";
+import { isSettingsPath, navigate, pageUnderSettings } from "../../lib/router.ts";
 import { paneArrowKeys } from "../../lib/window/arrowKeys.ts";
 import { useFirst } from "../../lib/window/inspector.ts";
 import { rootZoom } from "../../lib/window/textSize.ts";
@@ -13,6 +12,7 @@ import { FirstRun } from "./FirstRun.tsx";
 import { Goals, goalOf } from "./goals.ts";
 import { useDeskKeys } from "./keys.ts";
 import { MacSidebar } from "./MacSidebar.tsx";
+import { MacStrip } from "./MacStrip.tsx";
 import { Palette } from "./Palette.tsx";
 import { PaneEdge } from "./PaneEdge.tsx";
 import {
@@ -26,11 +26,12 @@ import {
   setLastProject,
   setPaneOpen,
   setPaneWidth,
+  TIGHT,
 } from "./pane.ts";
 import { usePaneMove } from "./paneMove.ts";
 import { type MacPlace, useMacRoute } from "./routes.tsx";
 import { Swap } from "./Swap.tsx";
-import { clampSide, setSideHidden, setSideWidth, sideHidden, sideWidth } from "./side.ts";
+import { clampSide, placeOf, STRIP, setSideHidden, setSideWidth, sideHidden, sideWidth } from "./side.ts";
 import { useWindowTitle } from "./title.ts";
 
 function useWindowWidth(): number {
@@ -43,7 +44,7 @@ function useWindowWidth(): number {
   return w / rootZoom();
 }
 
-const places = ["/inbox", "/schedules", "/machines"];
+const places = ["/inbox", "/schedules", "/machines"] as const;
 
 export function MacShell({ path, onNewProject }: { path: string; onNewProject: () => void }) {
   const { projects } = useProjects();
@@ -58,7 +59,6 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
   const aside = useRef<HTMLElement>(null);
   const [goals] = useState(() => new Goals());
   const winW = useWindowWidth();
-  const count = useInboxCount();
   const fallback = projects.find((p) => p.id === lastProject())?.id ?? projects[0]?.id;
   const start = <GettingStarted onNewProject={onNewProject} />;
   const r = useMacRoute(path, fallback);
@@ -81,13 +81,20 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
   const left = useMacRoute(from ?? path, fallback);
   const pane = r.pane ?? (moving === "out" ? left.pane : undefined);
   const wide = r.pane ? !!r.wide : !!left.wide;
-  const tucked = (winW < 1000 && !!r.pane) || !!r.focus;
-  const taken = (side: number) => (tucked || hidden ? 0 : side);
-  const fit = (w: number, side = sideW) => clampPane(w, winW, taken(side));
-  const roomOf = (pane: number, side = sideW) => winW - taken(side) - (r.pane ? pane : 0);
+  const narrow = winW < TIGHT;
+  const tucked = (narrow && !!r.pane) || !!r.focus;
+  const listed = (w: number) => clampSide(w, winW, !!r.pane && !narrow);
+  const listW = listed(sideW);
+  const before = (list: number, gives = tucked) => STRIP + (gives || hidden ? 0 : list);
+  /** A pane that leaves keeps its width, though the list is back by then. */
+  const fit = (w: number, list = listW) => clampPane(w, winW, before(list, tucked || (narrow && !!pane)));
+  const roomOf = (pane: number, list = listW) => winW - before(list) - (r.pane ? pane : 0);
   const width = fit(wide ? paneW.wide : paneW.base);
-  const place = places.findIndex((x) => path.startsWith(x));
-  const way = useWay(place >= 0 ? place : places.length + projects.findIndex((p) => p.id === r.project));
+  const at = (isSettingsPath(path) && pageUnderSettings()) || path;
+  const place = places.findIndex((x) => x === placeOf(at));
+  /** In the order of the list and of the strip beside it, from the top. */
+  const listedAt = at === "/archived" ? projects.length : projects.findIndex((p) => p.id === r.project);
+  const way = useWay(place >= 0 ? projects.length + 1 + place : listedAt);
   const toggleSide = () => {
     if (tucked) return setSlid((s) => !s);
     setSideHidden(!hidden);
@@ -111,24 +118,24 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
     goals.goes(
       [
         [stage.current, roomOf(to, sideTo)],
-        [aside.current, to - PANE.rim],
+        [aside.current, to],
       ],
       done,
     );
   };
   const resize = (w: number, done: boolean) => {
     setDragging(done ? undefined : "pane");
-    lay(sideW, w, done);
+    lay(listW, w, done);
     if (!done) return;
     setPaneW((was) => ({ ...was, [wide ? "wide" : "base"]: fit(w) }));
     setPaneWidth(fit(w), wide);
   };
   const resizeSide = (w: number, done: boolean) => {
     setDragging(done ? undefined : "side");
-    lay(clampSide(w), wide ? paneW.wide : paneW.base, done);
+    lay(listed(w), wide ? paneW.wide : paneW.base, done);
     if (!done) return;
-    setSideW(clampSide(w));
-    setSideWidth(w);
+    setSideW(listed(w));
+    setSideWidth(listed(w));
   };
   return (
     <div
@@ -139,19 +146,20 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
       data-side={side}
       data-tools={beside ? "" : undefined}
       data-resizing={dragging}
-      style={{ "--pane-w": `${width}px`, "--side-w": `${sideW}px`, "--way": way } as CSSProperties}
+      style={{ "--pane-w": `${width}px`, "--side-w": `${listW}px`, "--way": way } as CSSProperties}
       data-testid="mac-window"
     >
-      <MacSidebar
-        path={path}
-        project={r.chat ? r.project : undefined}
-        onNewProject={onNewProject}
+      <MacStrip
+        path={at}
+        project={fallback}
+        hides={!side || side === "over"}
+        onSide={toggleSide}
         onSearch={() => setSearching(true)}
-        onHide={toggleSide}
       />
+      <MacSidebar path={at} project={r.chat ? r.project : undefined} onNewProject={onNewProject} />
       <PaneEdge
         of="side"
-        width={sideW}
+        width={listW}
         onDrag={(w) => resizeSide(w, false)}
         onDone={(w) => resizeSide(w, true)}
       />
@@ -160,27 +168,13 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
         <PlaceContext.Provider value="main">
           <Swap>{main}</Swap>
         </PlaceContext.Provider>
-        {side && (
-          <IconButton
-            icon="sidebar"
-            label="Show Sidebar"
-            size={18}
-            weight={2}
-            glass
-            onClick={toggleSide}
-            testId="show-sidebar"
-            className="openside"
-          >
-            <Badge count={count} />
-          </IconButton>
-        )}
       </main>
       {pane && (
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the arrow keys move between its rows
         <aside
           ref={aside}
-          className="pane panel slim rim"
-          style={goalOf(width - PANE.rim)}
+          className="pane slim"
+          style={goalOf(width)}
           data-testid="pane"
           inert={!r.pane}
           onKeyDown={paneArrowKeys}
@@ -219,14 +213,14 @@ function Inspector({ place, to }: { place: MacPlace; to: string }) {
   return (
     <button
       type="button"
-      className={cx("ib itog", open && "on")}
+      className="ib press itog"
       aria-label={label}
       aria-pressed={open}
       title={label}
       onClick={() => navigate(to)}
       data-testid="open-threads"
     >
-      <Icon name="panel" size={18} />
+      <Icon name="panel" size={18} weight={2} />
     </button>
   );
 }

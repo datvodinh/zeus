@@ -92,10 +92,6 @@
 :is(.part, .docbody > .kpart) > .md > :is(.md-code, .md-table) {
   background: var(--card);
 }
-.panel .plainsay :is(.md-code, .md-table),
-.panel :is(.part, .docbody > .kpart) > .md > :is(.md-code, .md-table) {
-  background: var(--fill-pane);
-}
 :is(.part, .docbody > .kpart) > .md > .md-table table {
   width: 100%;
 }

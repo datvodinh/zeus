@@ -1,5 +1,5 @@
 import type { ThreadVm } from "@app/client";
-import { cx, Icon, LiveScreen } from "@app/ui";
+import { cx, Icon, LiveScreen, useDesk } from "@app/ui";
 import type { ReactNode } from "react";
 import { useScreen } from "../../hooks/machines/useScreen.ts";
 import { useView } from "../../hooks/useClient.ts";
@@ -26,6 +26,7 @@ const none = () => null;
 export function ThreadRow(props: ThreadRowProps) {
   const { t, asked, marked, line, menu = none, testId = "thread-card" } = props;
   const hold = useHold(menu);
+  const led = !useDesk() && marked;
   const open = usePath() === `/t/${t.id}`;
   const is = stateOf(t, asked);
   const counts = !line && is === "busy" && t.planTotal > 0;
@@ -33,14 +34,14 @@ export function ThreadRow(props: ThreadRowProps) {
     <button
       {...hold}
       type="button"
-      className={cx("thread rowpress", marked && "led tall", open && "on")}
+      className={cx("thread rowpress", led && "led tall", open && "on")}
       onClick={() => navigate(`/t/${t.id}`)}
       data-testid={testId}
       data-state={is}
     >
-      {marked && <span className="front">{is === "busy" ? <Glass t={t} /> : <Icon name="chat" />}</span>}
+      {led && <span className="front">{is === "busy" ? <Glass t={t} /> : <Icon name="chat" />}</span>}
       <span className="w t-strong one">{t.title}</span>
-      {is === "busy" && !marked ? <AtWork t={t} /> : <Time t={t} is={is} />}
+      {is === "busy" && !led ? <AtWork t={t} /> : <Time t={t} is={is} />}
       <span className={cx("w t-sub", marked ? "two" : "one", is === "failed" ? "red" : "t2")}>
         {counts && <span className="num t3">{`${t.planNow}/${t.planTotal} `}</span>}
         {line ?? lineOf(t, is)}

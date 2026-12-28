@@ -73,5 +73,8 @@
   --lead-gap: 8px;
   --lead-icon: 15px;
   --bar: var(--native-mac-bar);
-  --side-row: var(--native-mac-row);
+  --bar-line: calc(var(--bar) + 1px);
+  --column: 720px;
+  --aside: 28px;
+  --edge: 20px;
 }

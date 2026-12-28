@@ -2,14 +2,14 @@
   padding: 0 16px;
 }
 [data-desk] .tabbody > .tiles {
-  padding: 4px 24px 0;
+  padding: 9px var(--edge) 0;
 }
 .over-list {
   padding: 0 16px 14px;
 }
 [data-desk] .over-list {
   max-width: 304px;
-  padding: 0 24px 14px;
+  padding: 9px var(--edge) 4px;
 }
 .col.over-list {
   gap: 12px;

@@ -24,7 +24,7 @@ export function TreesPanel({
 }) {
   const g = groupTrees(trees, machine, showFinished);
   return (
-    <aside className="edit-side panel" data-testid="trees-panel">
+    <aside className="edit-side" data-testid="trees-panel">
       <div className="scroll stack">
         {g.here.length > 0 && (
           <Rows head={`Agents’ folders on ${machineName}`}>

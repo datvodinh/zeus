@@ -1,5 +1,5 @@
-// The wide window as a desk: the sidebar hides and drags, Inbox is a list beside its item, the window answers its
-// keys, and a message under the pointer shows its actions.
+// The wide window as a desk: the projects hide and drag beside the icons, which stay, Inbox is a list beside its item,
+// the window answers its keys, and a message under the pointer shows its actions.
 import type { Locator } from "@playwright/test";
 import { MOVES } from "../../support/pictures.ts";
 import { coordinator, worker } from "../../support/scenarios.ts";
@@ -9,7 +9,7 @@ test.use(MOVES);
 
 const rect = async (el: Locator) => (await el.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
 
-test("the sidebar hides by its button and its key, stays hidden over a reload, and drags between 200 and 320", async ({
+test("the projects hide by their button and their key, stay hidden over a reload, and drag between 220 and 340", async ({
   app,
   broker,
 }) => {
@@ -22,6 +22,7 @@ test("the sidebar hides by its button and its key, stays hidden over a reload, a
 
   await app.getByTestId("hide-sidebar").click();
   await expect(side).toBeHidden();
+  await expect(app.getByTestId("side-inbox")).toBeVisible();
   await app.reload();
   await expect(app.getByTestId("show-sidebar")).toBeVisible();
   await expect(side).toBeHidden();
@@ -40,8 +41,8 @@ test("the sidebar hides by its button and its key, stays hidden over a reload, a
     await app.mouse.move(to, 400, { steps: 6 });
     await app.mouse.up();
   };
-  await drag(284);
-  await expect.poll(width).toBeGreaterThan(265);
+  await drag(344);
+  await expect.poll(width).toBeGreaterThan(285);
   expect(await width()).toBeLessThan(300);
   await drag(700);
   await expect.poll(width).toBe(whole + 80);
@@ -52,7 +53,7 @@ test("the sidebar hides by its button and its key, stays hidden over a reload, a
   await expect.poll(width).toBe(whole - 40);
 });
 
-test("Inbox is a list beside the item it has open, and the window's keys open Inbox, Machines and the next project", async ({
+test("Inbox is a list beside the item it has open, in the place of the projects, and the window's keys open Inbox, Machines and the next project", async ({
   app,
   broker,
 }) => {
@@ -71,11 +72,12 @@ test("Inbox is a list beside the item it has open, and the window's keys open In
   const list = await row.boundingBox();
   const page = await item.boundingBox();
   expect((list?.x ?? 0) + (list?.width ?? 0)).toBeLessThanOrEqual((page?.x ?? 0) + 1);
+  await expect(app.getByTestId("side-projects")).toBeHidden();
 
   await app.keyboard.press("Control+Shift+M");
   await expect(app).toHaveURL(/\/machines$/);
   // Down and up go through the projects in the sidebar's order.
-  const names = await app.getByTestId("project-row").allInnerTexts();
+  const names = await app.getByTestId("project-row").locator(".t-strong").allInnerTexts();
   expect(names).toHaveLength(2);
   const title = app.getByTestId("project-name-capsule").getByTestId("title");
   for (const [key, name] of [
@@ -211,8 +213,8 @@ test("another page fades in over the one before it, which nobody can reach any m
     ["Inbox", "Docs site"],
   ] as const) {
     const left = await app.evaluate(async (name) => {
-      const rows = [...document.querySelectorAll<HTMLElement>('[data-testid="sidebar"] :is(a, button)')];
-      rows.find((row) => row.textContent.includes(name))?.click();
+      const rows = [...document.querySelectorAll<HTMLElement>('[data-testid="project-row"], .rail a')];
+      rows.find((row) => row.ariaLabel?.startsWith(name))?.click();
       await new Promise(requestAnimationFrame);
       await new Promise(requestAnimationFrame);
       const el = document.querySelector<HTMLElement>(".stage > .goes");

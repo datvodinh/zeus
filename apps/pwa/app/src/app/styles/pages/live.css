@@ -129,15 +129,11 @@
 }
 
 [data-desk] .lpic {
-  top: var(--bar);
+  top: var(--bar-line);
   bottom: 0;
   width: 100%;
-  height: calc(100% - var(--bar));
+  height: calc(100% - var(--bar-line));
   translate: none;
-}
-[data-desk] .at-pane > .lpic {
-  top: 48px;
-  height: calc(100% - 48px);
 }
 [data-desk] .live .screen:focus-visible {
   outline: none;
@@ -172,15 +168,15 @@
   cursor: grabbing;
 }
 .pip.at-tl {
-  left: 20px;
-  top: 64px;
+  left: 72px;
+  top: 73px;
 }
 .pip.at-tr {
   right: 20px;
-  top: 64px;
+  top: 73px;
 }
 .pip.at-bl {
-  left: 20px;
+  left: 72px;
   bottom: 20px;
 }
 .pip.at-br {

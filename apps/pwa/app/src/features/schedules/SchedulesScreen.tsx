@@ -1,5 +1,5 @@
 import type { Schedule } from "@app/protocol";
-import { useDesk } from "@app/ui";
+import { cx, useDesk } from "@app/ui";
 import { useState } from "react";
 import { Empty } from "../../components/chrome/Empty.tsx";
 import { Gone } from "../../components/chrome/Gone.tsx";
@@ -95,9 +95,9 @@ function PaneLine({ s }: { s: Schedule }) {
     <>
       <span className="grow tt">
         <span className="t-strong one">{s.name}</span>
-        <span className="ts one">{repeatWords(s)}</span>
+        <span className="t-sub t2 one">{repeatWords(s)}</span>
       </span>
-      <span className={s.state === "paused" ? "t-small num t3" : "t-small num t2"}>{nextWords(s)}</span>
+      <span className={cx("t-sub num one", s.state === "paused" ? "t3" : "t2")}>{nextWords(s)}</span>
     </>
   );
 }

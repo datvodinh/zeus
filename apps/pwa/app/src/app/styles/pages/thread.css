@@ -140,15 +140,9 @@
   transform-origin: 60px 0;
 }
 [data-desk] .at-pane > .plan {
-  left: 10px;
-  right: 10px;
-  top: 44px;
-}
-[data-desk] .at-main > .plan {
   left: 12px;
-  right: auto;
-  top: 52px;
-  width: 372px;
+  right: 12px;
+  top: calc(var(--bar-line) + 4px);
 }
 [data-desk] .plan > div {
   min-height: 28px;
@@ -227,6 +221,9 @@
   display: flex;
   align-items: center;
   gap: 2px;
+}
+[data-desk] .duo {
+  gap: 9px;
 }
 .duo.glass {
   gap: 0;

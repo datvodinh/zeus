@@ -4,7 +4,7 @@ import { expect, startThread, test } from "../../support/stack.ts";
 
 test.use(MOVES);
 
-test("sidebar as on the Mac: Machines has its three tabs, Settings opens from the account, old addresses still work", async ({
+test("the icons at the edge as on the Mac: Machines has its three tabs, Settings opens from the account, old addresses still work", async ({
   app,
   broker,
 }) => {
@@ -12,10 +12,10 @@ test("sidebar as on the Mac: Machines has its three tabs, Settings opens from th
   await broker.coordinator(coordinator);
   await broker.machine("linux-02", worker);
   await app.goto(broker.url);
-  const side = app.getByTestId("sidebar");
-  await expect(side.getByTestId("side-projects").getByTestId("project-row")).toContainText("Billing web");
+  const places = app.getByTestId("places");
+  await expect(app.getByTestId("side-projects").getByTestId("project-row")).toContainText("Billing web");
 
-  await side.getByTestId("side-machines").click();
+  await places.getByTestId("side-machines").click();
   await expect(app).toHaveURL(/\/machines$/);
   await expect(
     app.getByTestId("machines-page").getByTestId("machine-card").filter({ hasText: "linux-02" }),
@@ -31,8 +31,8 @@ test("sidebar as on the Mac: Machines has its three tabs, Settings opens from th
   await app.getByTestId("machines-tab-agents").click();
   await expect(app).toHaveURL(/\/machines\/agents$/);
 
-  // Settings opens over the page from the account's row.
-  await side.getByTestId("side-account").click();
+  // Settings opens over the page from the account's face.
+  await places.getByTestId("side-account").click();
   await expect(app.getByTestId("settings")).toBeVisible();
   await app.getByTestId("go-appearance").click();
   await expect(app).toHaveURL(/\/settings\/appearance$/);

@@ -126,7 +126,12 @@
 :root:not([data-desk]) .bare > .hunt {
   margin: 0 16px;
 }
-.panel .hunt,
+[data-desk] .bare > .hunt {
+  margin: 7px 12px 8px;
+}
+[data-desk] .bare > .hunt + .sec {
+  padding-top: 8px;
+}
 .sheet .hunt,
 .pop .hunt {
   background: var(--fill-pane);
@@ -139,9 +144,6 @@
 }
 [data-desk] .hunt > input {
   font-size: 13px;
-}
-[data-desk] .tbar > .hunt {
-  width: 200px;
 }
 
 [data-desk] .form {

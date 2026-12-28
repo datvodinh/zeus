@@ -9,9 +9,11 @@
   --t2: var(--native-color-text-2);
   --t3: var(--native-color-text-3);
   --faint: var(--native-color-sep);
+  --line: var(--native-color-line);
   --hover: var(--native-color-hover);
   --down: var(--native-color-down);
   --lens: var(--native-color-lens);
+  --picked: var(--native-color-picked);
   --fill: var(--native-color-fill);
   --fill-card: var(--native-color-fill-card);
   --fill-pane: var(--native-color-fill-pane);
@@ -72,9 +74,11 @@
   --t2: var(--native-light-text-2);
   --t3: var(--native-light-text-3);
   --faint: var(--native-light-sep);
+  --line: var(--native-light-line);
   --hover: var(--native-light-hover);
   --down: var(--native-light-down);
   --lens: var(--native-light-lens);
+  --picked: var(--native-light-picked);
   --fill: var(--native-light-fill);
   --fill-card: var(--native-light-fill-card);
   --fill-pane: var(--native-light-fill-pane);

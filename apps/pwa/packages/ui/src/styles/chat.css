@@ -167,10 +167,10 @@ button.under {
 
 [data-desk] .feed {
   --gap: 14px;
-  --col: calc(min(776px, var(--goal)) - 56px);
-  max-width: 776px;
+  --col: calc(min(var(--column) + 2 * var(--aside), var(--goal)) - 2 * var(--aside));
+  max-width: calc(var(--column) + 2 * var(--aside));
   margin: 0 auto;
-  padding: calc(68px + var(--top, 0px)) 28px calc(var(--dock, 78px) + 38px);
+  padding: calc(var(--bar-line) + 15px + var(--top, 0px)) var(--aside) calc(var(--dock, 78px) + 38px);
 }
 [data-desk] .feed > * + .when {
   margin-top: 18px;
@@ -229,9 +229,10 @@ button.under {
   }
 }
 [data-desk] .slim .feed {
-  --col: calc(var(--goal) - 32px);
+  --col: calc(var(--goal) - 2 * var(--edge));
   max-width: none;
-  padding: calc(62px + var(--top, 0px)) 16px calc(var(--dock, 78px) + 34px);
+  padding-left: var(--edge);
+  padding-right: var(--edge);
 }
 [data-desk] .slim .plainsay,
 [data-desk] .slim .brief,
@@ -292,9 +293,6 @@ button.under {
 }
 .plainsay > .rx {
   left: 0;
-}
-.panel .rx {
-  box-shadow: 0 0 0 3px var(--panel-a);
 }
 [data-desk] .rx {
   left: -8px;
