@@ -2,7 +2,7 @@
   padding: 0 16px;
 }
 [data-desk] .list > .tiles {
-  padding: 9px var(--edge) 0;
+  padding: 0 var(--edge);
 }
 .over-list {
   padding: 0 16px 14px;

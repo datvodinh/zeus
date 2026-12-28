@@ -129,10 +129,13 @@
 [data-desk] .bare > .hunt {
   margin: 7px 12px 8px;
 }
+[data-desk] .bare > .hunt:first-child {
+  margin-top: 0;
+}
 [data-desk] .bare > .hunt + .sec {
   padding-top: 8px;
 }
-.panel .hunt,
+[data-theme="dark"] .panel .hunt,
 .sheet .hunt,
 .pop .hunt {
   background: var(--fill-pane);

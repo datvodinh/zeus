@@ -7,7 +7,7 @@
   width: var(--strip);
   display: flex;
   flex-direction: column;
-  padding: 55px 0 8px;
+  padding: calc(var(--bar) + 3px) 0 8px;
 }
 /* The strip's own ground, from the bar down. With the list open it lies on the list's, which goes up to the top. */
 .rail::before {
@@ -16,7 +16,7 @@
   inset: 0;
   z-index: -1;
   background: var(--panel);
-  clip-path: inset(var(--bar) 0 0 round 0 16px 0 0);
+  clip-path: inset(var(--bar) 0 0 round 0 16px 16px 0);
 }
 .spot {
   position: relative;
@@ -124,7 +124,7 @@
   gap: 9px;
   height: 50px;
   margin-top: var(--bar);
-  padding: 0 13px 0 16px;
+  padding: 0 17px 0 16px;
 }
 .plist > .hunt {
   margin: 0 0 6px;
@@ -135,17 +135,6 @@
   font-size: 17px;
   line-height: 22px;
   font-weight: 600;
-}
-.stands,
-.stands > .slist-top,
-.stands > .slist-top > h2 {
-  --side-w: inherit;
-}
-.stands > .slist-top {
-  overflow: clip;
-}
-.stands > .slist-top > h2 {
-  transform: translateX(calc((1 - var(--side-in)) * (var(--strip) + var(--side-w) + 1px)));
 }
 .plist {
   flex: 1;
@@ -248,10 +237,6 @@
   display: grid;
   place-items: center;
   width: 38px;
-  align-self: center;
-}
-.irow > .btn {
-  align-self: center;
 }
 .irow .t-strong {
   text-wrap: pretty;

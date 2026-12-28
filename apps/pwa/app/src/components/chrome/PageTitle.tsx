@@ -12,15 +12,13 @@ export interface TitleProps {
   extra?: ReactNode;
   capsule?: boolean;
   fills?: boolean;
-  /** On the desk it stands where a list beside the page would have its title, and has no glass. */
-  listed?: boolean;
   onTitle?: (e: MouseEvent<HTMLElement>) => void;
   titleOpen?: boolean;
   titleLabel?: string;
   titleTestId?: string;
 }
 
-const faceSize: Record<Bar, number> = { phone: 32, main: 26, pane: 26 };
+const faceSize: Record<Bar, number> = { phone: 32, main: 30, pane: 30 };
 
 export function PageTitle({
   at,
@@ -32,7 +30,6 @@ export function PageTitle({
   extra,
   capsule,
   fills,
-  listed,
   onTitle,
   titleOpen,
   titleLabel,
@@ -70,7 +67,7 @@ export function PageTitle({
   );
   const kind = phone
     ? cx("glass cap", !face && "plain", fills && "fills", onTitle && "press")
-    : cx("ttl", listed ? "listed" : "glass firm", face && "faced", onTitle && "press");
+    : cx("ttl glass firm", face && "faced", onTitle && "press");
   const props = { className: cx(kind, !shown && "late"), "data-testid": titleTestId };
   return onTitle ? (
     <button type="button" {...props} aria-expanded={titleOpen} aria-label={titleLabel} onClick={onTitle}>

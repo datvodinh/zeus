@@ -164,7 +164,7 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
       style={{ "--pane-w": `${width}px`, "--side-w": `${listW}px`, "--way": way } as CSSProperties}
       data-testid="mac-window"
     >
-      <MacStrip path={at} project={fallback} onSearch={() => setSearching(true)} />
+      <MacStrip path={at} project={fallback} />
       {folds && <SideToggle open={!side || side === "over"} onPress={toggleSide} />}
       <MacSidebar path={at} project={r.chat ? r.project : undefined} onNewProject={onNewProject} />
       <PaneEdge
@@ -230,7 +230,7 @@ function SideToggle({ open, onPress }: { open: boolean; onPress: () => void }) {
       data-testid={open ? "hide-sidebar" : "show-sidebar"}
     >
       <span className="glass" />
-      <Icon name="sidebar" size={16} weight={2.2} />
+      <Icon name="sidebar" size={15} weight={2.2} />
     </button>
   );
 }
@@ -248,7 +248,7 @@ function Inspector({ place, to }: { place: MacPlace; to: string }) {
       onClick={() => navigate(to)}
       data-testid="open-threads"
     >
-      <Icon name="panel" size={16} weight={2.2} />
+      <Icon name="panel" size={15} weight={2.2} />
     </button>
   );
 }

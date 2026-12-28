@@ -19,7 +19,6 @@ export function ConnectionsColumn({ name }: { name?: string }) {
     <>
       <SideList
         title="Keys"
-        stands
         onKeyDown={arrowKeys}
         testId="connection-list"
         right={

@@ -66,7 +66,6 @@ export function Page(props: PageProps) {
     extra,
     capsule,
     fills,
-    listed,
     onTitle,
     titleOpen,
     titleLabel,
@@ -89,7 +88,7 @@ export function Page(props: PageProps) {
       shown={!late || y === "past"}
       title={at === "phone" ? (says ?? title) : title}
       sub={at === "phone" ? undefined : (says ?? sub)}
-      {...{ face, mood, extra, capsule, fills, listed, onTitle, titleOpen, titleLabel, titleTestId }}
+      {...{ face, mood, extra, capsule, fills, onTitle, titleOpen, titleLabel, titleTestId }}
     />
   );
   const way = back !== undefined && (

@@ -139,7 +139,6 @@ test("the icons at the edge, the projects by name beside them, and New Project w
     "side-machines",
     "side-agents",
     "side-keys",
-    "side-search",
     "side-account",
   ])
     await expect(app.getByTestId("places").getByTestId(id)).toBeVisible();

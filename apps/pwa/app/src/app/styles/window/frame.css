@@ -46,7 +46,7 @@
   --room: 1;
   --pane-in: 0;
   /* What the bar of a page keeps free at its start for the button of the projects while they are away. */
-  --clear: calc((1 - var(--room)) * 36px);
+  --clear: calc((1 - var(--room)) * (var(--tool) + 8px));
   transition:
     --side-in var(--travel),
     --room var(--travel),
@@ -66,7 +66,7 @@
   --room: 0;
 }
 .window[data-tools] {
-  --tools: calc((1 - var(--pane-in)) * 36px);
+  --tools: calc((1 - var(--pane-in)) * (var(--tool) + 8px));
 }
 .stage {
   position: absolute;
@@ -87,18 +87,21 @@
   background: var(--page);
   transform: translateX(calc((1 - var(--pane-in)) * 100%));
 }
-/* A pane that floats: a card a little in from the edges of the window, with its bar on the line of all bars. */
+/* A pane that floats: a card a little in from the edges of the window. Its buttons stay on the line of all bars, as far from
+   its top as from its side. */
 .pane.panel {
-  --bar: 36px;
-  right: 8px;
-  top: 8px;
-  bottom: 8px;
-  width: calc(var(--pane-w) - 8px);
-  background: var(--panel);
+  --in: 5px;
+  --bar: calc(var(--native-mac-bar) - var(--in));
+  right: var(--in);
+  top: var(--in);
+  bottom: var(--in);
+  width: calc(var(--pane-w) - var(--in));
+  border-radius: 25px;
+  background: var(--float);
   transform: translateX(calc((1 - var(--pane-in)) * (100% + 24px)));
 }
 
-/* The lines at the edges of the columns. The strip's goes over its first icon as well, round its corner and down. */
+/* The lines at the edges of the columns. The strip's goes round it: over its first icon, down and along its foot. */
 .rail::after,
 .side::after,
 .pane:not(.panel)::after {
@@ -123,8 +126,8 @@
 .rail::after {
   inset: var(--bar) -1px 0 0;
   border: solid var(--line);
-  border-width: 1px 1px 0 0;
-  border-radius: 0 16px 0 0;
+  border-width: 1px 1px 1px 0;
+  border-radius: 0 16px 16px 0;
 }
 
 .grip {
@@ -180,17 +183,22 @@
    button of the projects is plain. */
 [data-desk] .window > :is(.stog, .itog) {
   position: absolute;
-  top: 12px;
+  top: calc((var(--bar) - var(--tool)) / 2);
+  width: var(--tool);
+  height: var(--tool);
   color: var(--t1);
 }
 [data-desk] .window > .stog {
-  left: calc(var(--strip) + 12px + var(--side-in) * (var(--side-w) - 53px));
+  left: calc(
+    var(--strip) +
+    var(--ends) +
+    var(--side-in) *
+    (var(--side-w) - 2 * var(--ends) - var(--tool) - 1px)
+  );
   z-index: 46;
 }
 [data-desk] .window > .itog {
-  width: var(--press);
-  height: var(--press);
-  right: 12px;
+  right: var(--ends);
   z-index: 40;
 }
 [data-desk] .window:not([data-side]) > .stog,

@@ -36,7 +36,7 @@
   box-shadow: var(--lit);
 }
 .panel {
-  background: var(--panel);
+  background: var(--float);
   border-radius: var(--r-card);
   box-shadow: var(--glass-shadow);
 }
@@ -127,7 +127,7 @@
 [data-desk] .edge.top {
   --mist: var(--ground, var(--page));
   top: 0;
-  height: 62px;
+  height: calc(var(--bar) + 10px);
   background: linear-gradient(
     180deg,
     color-mix(in srgb, var(--mist) 67%, transparent) 30%,
@@ -140,7 +140,7 @@
   );
 }
 [data-desk] [data-kind="feed"] > .edge.top {
-  height: 76px;
+  height: calc(var(--bar) + 24px);
   opacity: 0;
   transition: opacity 0.2s;
 }
@@ -197,9 +197,14 @@
 [data-desk] .edge.top::after {
   content: none;
 }
-.panel .edge.top {
+/* Under a title without glass nothing may show. */
+[data-desk] .panel .edge.top {
+  height: calc(var(--bar) + 10px);
+  background: linear-gradient(0deg, transparent, var(--mist) 12px);
+}
+[data-theme="dark"] .panel .edge.top {
   --ground: var(--panel-a);
 }
-.panel .edge.bottom {
+[data-theme="dark"] .panel .edge.bottom {
   --ground: var(--panel-b);
 }

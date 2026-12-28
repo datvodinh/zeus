@@ -72,7 +72,9 @@ test("on the desk the first one is open until you pick, and with none the page o
   expect((await screen.findByTestId("title")).textContent).toBe("db");
   cleanup();
   renderScreen(<ConnectionsDesk />, { client: client([]), wide: true });
-  await userEvent.click(await screen.findByTestId("empty-add-connection"));
+  expect(await screen.findByTestId("empty-add-connection")).toBeTruthy();
+  expect(screen.getByTestId("title").textContent).toBe("Keys");
+  await userEvent.click(screen.getByTestId("add-connection"));
   expect(screen.getByTestId("add-credential-sheet")).toBeTruthy();
 });
 

@@ -105,7 +105,7 @@ for (const mode of ["dark", "light"] as const) {
         "search",
         async () => {
           await to(`/p/${p}`)();
-          await app.getByTestId("side-search").click();
+          await app.keyboard.press("ControlOrMeta+k");
           await app.getByTestId("search").getByRole("textbox").fill("s");
         },
       ],

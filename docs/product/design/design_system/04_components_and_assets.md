@@ -69,7 +69,7 @@ has the same name on both sides.
   24. Pressed, it shrinks to 0.965. It has no icon.
 - A button says its action ("Run Now", "End Control"), and after it what it did ("Copied", "Allowed").
 - **A round button** is an icon in a circle of 44, 40 on the pointer desk: glass over content, plain on a surface. In the
-  header of a window for a pointer it is a plain icon on a place of 28
+  header of the desk it is glass as well, 40 on the pointer desk, and in the list a plain icon on a place of 28
   ([The header](03_layout_and_elements.md#the-header)).
 
 ## Sheets, menus and popovers

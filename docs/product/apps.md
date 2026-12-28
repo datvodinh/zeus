@@ -114,7 +114,7 @@ the same window in the browser. An iPad has the same parts at a finger's sizes.
 | The list beside it: the projects, what waits in the Inbox, the agents or the keys | `DeskSidebar.swift`, `DeskProjects.swift`, `Features/Inbox/InboxColumn.swift`, `Features/Agents/AgentsDesk.swift`, `Features/Connections/KeysDesk.swift` | `MacSidebar.tsx`, `features/inbox/InboxColumn.tsx`, `features/agents/AgentsColumn.tsx`, `features/connections/ConnectionsColumn.tsx` |
 | The main column | `DeskMain.swift` | `routes.tsx` |
 | The pane | `Pane/PaneColumn.swift`, and `Pane/FloatingPane.swift` where it floats | `routes.tsx`, `paneMove.ts` |
-| Search, the last icon of the strip | `DeskPalette.swift` | `Palette.tsx` |
+| Search, over the window with Command K | `DeskPalette.swift` | `Palette.tsx` |
 | Keys | `App/Commands`, `DeskSidebarKeys.swift`, `Feed/Keyboard` | `keys.ts`, `lib/window/arrowKeys.ts` |
 
 - **The main column is a place**: the open project's chat, the Inbox, the Agenda, Machines, an agent, a key,
@@ -422,7 +422,7 @@ its end, so nothing that is long done counts while an app opens.
   is the thread or the chat itself with the question in its box, so what led to it is right above it (`InboxDesk`). A
   sign-in and a machine that wants to join belong to no chat, so they have a page of their own (`InboxAlone`): the
   machine's name in the header and its card in the middle. With nothing to list there is no list, and the page has the
-  room.
+  room and the title. A chat has "Show Threads" at the end of its header as in Projects, which opens the project.
 - **Only what waits is listed.** What you decided is in the chat or the thread that asked, and nowhere in the Inbox.
 - **A row on the desk names the one fact you decide about** (`aboutOf`, `InboxItem.About`): the first line of the
   command, or the code of a machine or a sign-in. A plain question has none.
@@ -535,8 +535,8 @@ also stands in the Inbox until you decide.
 
 `features/agents`, `Features/Agents`: the agents that run on your machines
 ([infrastructure/harnesses.md](infrastructure/harnesses.md)). A phone lists those that run projects, then the others;
-the desk has them as the list beside the strip, each with how much of its plan this session and this week is used, and the
-open one fills the page (`AgentsDesk`).
+the desk has them as the list beside the strip, each with what it does now, and the open one fills the page
+(`AgentsDesk`).
 
 - **An agent's page**: its limits as meters with when they start again, its model, and its machines. Nothing else is on
   it.

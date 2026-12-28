@@ -115,7 +115,7 @@
   margin: 0;
   background: var(--card);
 }
-.panel .cmd.log {
+[data-theme="dark"] .panel .cmd.log {
   background: var(--fill-pane);
 }
 .field.k-words {
@@ -131,7 +131,7 @@
 [data-desk] .hist i {
   border-radius: 3px;
 }
-[data-desk] .panel .hist i:not(.last, .bad) {
+[data-theme="dark"][data-desk] .panel .hist i:not(.last, .bad) {
   background: var(--fill);
 }
 [data-desk] .says-how {

@@ -81,10 +81,10 @@
   padding: calc(var(--navt) + 66px) 20px calc(var(--low) + 96px);
 }
 [data-desk] .at-pane > .scroll.doc {
-  padding: calc(var(--bar) + 16px) var(--edge) 40px;
+  padding: calc(var(--bar) + var(--head)) var(--edge) 40px;
 }
 [data-desk] .at-main > .scroll.doc {
-  padding: 90px max(28px, calc((100% - 720px) / 2)) 48px;
+  padding: calc(var(--bar) + var(--head)) max(var(--aside), calc((100% - var(--column)) / 2)) 48px;
 }
 .doc .t-title {
   text-wrap: balance;

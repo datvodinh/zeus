@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { NavButton } from "../../components/chrome/NavButton.tsx";
 import { Page } from "../../components/chrome/Page.tsx";
 import { useConnections } from "../../hooks/useConnections.ts";
 import { AddKey } from "./AddKey.tsx";
@@ -9,12 +10,18 @@ import { NoKeys } from "./NoKeys.tsx";
 export function ConnectionsDesk({ name }: { name?: string }) {
   const { list, loaded } = useConnections();
   const [adding, setAdding] = useState(false);
+  const add = () => setAdding(true);
   const open = name ?? list[0]?.name;
   if (open) return <ConnectionScreen key={open} name={open} />;
   if (!loaded) return null;
   return (
-    <Page kind="list" title="Keys" listed testId="keys-page">
-      <NoKeys onAdd={() => setAdding(true)} />
+    <Page
+      kind="list"
+      title="Keys"
+      right={<NavButton icon="plus" label="Add a Key" onClick={add} testId="add-connection" />}
+      testId="keys-page"
+    >
+      <NoKeys onAdd={add} />
       {adding && <AddKey onClose={() => setAdding(false)} />}
     </Page>
   );

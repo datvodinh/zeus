@@ -73,7 +73,12 @@
   --lead-gap: 10px;
   --lead-icon: 15px;
   --bar: var(--native-mac-bar);
+  /* All glass on it is as high: a title, the tabs, a button. As far from the window's top it is from its column's edge. */
+  --tool: 40px;
+  --ends: 10px;
   --column: 720px;
   --aside: 28px;
   --edge: 20px;
+  /* From the header to the first thing on a page or in a pane. */
+  --head: 12px;
 }

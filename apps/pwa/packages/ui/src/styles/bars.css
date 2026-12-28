@@ -29,7 +29,7 @@
   flex: none;
 }
 [data-desk] .stack {
-  padding: calc(var(--bar) + 16px) var(--edge) 20px;
+  padding: calc(var(--bar) + var(--head)) var(--edge) 20px;
   gap: 10px;
 }
 
@@ -57,6 +57,10 @@
   display: flex;
   justify-content: center;
   white-space: nowrap;
+}
+/* Its lens is right only while all parts are as wide, which takes the room of the widest for each. */
+.nav > .mid:has(> .seg) {
+  width: max-content;
 }
 .nav > .void {
   width: 44px;
@@ -109,7 +113,7 @@
 }
 [data-desk] .below {
   top: var(--bar);
-  padding: 16px var(--edge) 8px;
+  padding: var(--head) var(--edge) 8px;
 }
 
 .bar {
@@ -264,13 +268,13 @@
   padding: calc(var(--under) - 4px) 0 var(--over-bar);
 }
 [data-desk] .scroll.list {
-  padding: calc(var(--bar) + 10px) 0 40px;
+  padding: calc(var(--bar) + var(--head)) 0 40px;
 }
 [data-desk] .at-pane > .scroll.list {
-  padding: calc(var(--bar) + 8px) 8px 40px;
+  padding: calc(var(--bar) + var(--head)) 8px 40px;
 }
 [data-desk] .at-main > .stack {
-  padding: calc(var(--bar) + 16px) max(var(--aside), calc((100% - 640px) / 2)) 48px;
+  padding: calc(var(--bar) + var(--head)) max(var(--aside), calc((100% - var(--column)) / 2)) 48px;
 }
 [data-desk] .footed.at-pane > .scroll {
   padding-bottom: 72px;
@@ -301,7 +305,10 @@
 }
 .phead {
   display: flex;
-  padding: 0 48px 0 12px;
+  padding: 0 calc(var(--ends) + var(--tool) + 8px) 0 var(--ends);
+}
+.phead > .grow {
+  margin-left: -8px;
 }
 .tbar > .ends {
   display: flex;
@@ -309,11 +316,11 @@
   gap: 8px;
 }
 .tbar > .ends:first-child {
-  padding-left: calc(12px + var(--clear, 0px));
+  padding-left: calc(var(--ends) + var(--clear, 0px));
 }
 .tbar > .ends:last-child {
   grid-column: 3;
-  padding-right: calc(12px + var(--tools, 0px));
+  padding-right: calc(var(--ends) + var(--tools, 0px));
 }
 .tbar > :not(.ends),
 .tbar > .ends > :not(.grow),
@@ -321,15 +328,26 @@
   pointer-events: auto;
 }
 [data-desk] :is(.tbar, .phead) .ib {
-  width: var(--press);
-  height: var(--press);
+  width: var(--tool);
+  height: var(--tool);
   color: var(--t1);
 }
 [data-desk] .tbar .seg {
-  height: var(--press);
+  height: var(--tool);
+  padding: 4px;
+}
+[data-desk] .tbar .seg .lens {
+  left: 4px;
+  top: 4px;
+  bottom: 4px;
+  width: calc((100% - 8px) / var(--n, 2));
 }
 .panel .phead {
-  padding: 0 40px 0 4px;
+  height: calc(var(--bar) - var(--in));
+  padding: 0 calc(var(--ends) - var(--in) + var(--tool) + 8px) 0 var(--edge);
+}
+.panel .phead:has(> .ib:first-child) {
+  padding-left: calc(var(--ends) - var(--in));
 }
 .panel .page {
   background: none;
@@ -338,9 +356,9 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 36px;
+  height: var(--tool);
   min-width: 0;
-  padding: 0 14px;
+  padding: 0 16px;
   text-align: left;
 }
 .ttl.faced {
@@ -355,7 +373,7 @@
 .ttl .name > .num {
   flex: none;
 }
-.ttl:not(.listed) .t-strong {
+.ttl .t-strong {
   font-size: var(--body);
   line-height: var(--body-l);
 }
@@ -363,12 +381,16 @@
   font-size: var(--small);
   line-height: var(--small-l);
 }
+/* On the card that floats a title is one line of plain words, in line with the rows below. */
 .panel .ttl {
-  height: 28px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
-.panel .ttl > .face {
-  width: 20px;
-  height: 20px;
+.panel .ttl::before {
+  content: none;
 }
 .panel .ttl .tt {
   flex-direction: row;
@@ -396,7 +418,7 @@
   min-width: 96px;
 }
 [data-desk] .at-main > .foot {
-  left: max(var(--aside), calc((100% - 640px) / 2));
-  right: max(var(--aside), calc((100% - 640px) / 2));
+  left: max(var(--aside), calc((100% - var(--column)) / 2));
+  right: max(var(--aside), calc((100% - var(--column)) / 2));
   bottom: 24px;
 }

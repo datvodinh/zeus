@@ -5,6 +5,6 @@ export function NavButton({
   ...props
 }: Omit<IconButtonProps, "size" | "weight" | "glass"> & { bare?: boolean }) {
   const wide = useDesk();
-  const size = wide ? 16 : props.icon === "x" ? 20 : 21;
+  const size = wide ? 15 : props.icon === "x" ? 20 : 21;
   return <IconButton {...props} size={size} weight={2.2} glass={!bare} />;
 }

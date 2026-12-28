@@ -144,12 +144,6 @@ export const agentPath = (a: AgentVm) => `/machines/agents/${a.harness}`;
 export const isAgent = (a: AgentVm, id: string | undefined) =>
   !!id && (a.harness === id || a.record.id === id);
 
-export function usedLine({ limits: { session, week } }: AgentVm): string {
-  const parts = [session && `session ${percent(session)}`, week && `week ${percent(week)}`];
-  const line = parts.filter(Boolean).join(", ");
-  return line.charAt(0).toUpperCase() + line.slice(1);
-}
-
 export const percent = (of: Limit) => `${Math.round(of.used * 100)}%`;
 
 export const hostOf = (harness: string, model = ""): CoordinatorHost => ({

@@ -112,11 +112,13 @@ describe("the list", () => {
     expect(location.pathname).toBe("/machines/agents/codex");
   });
 
-  test("on the desk it says what is used, and the first one is open until you pick", async () => {
+  test("on the desk the rows say the same, and the first one is open until you pick", async () => {
     show("/machines/agents", { wide: true });
     const [claude, codex] = await screen.findAllByTestId("agent-row");
-    await waitFor(() => expect(claude?.textContent).toBe("Claude CodeRuns your projectsSession 41%"));
-    expect(codex?.textContent).toBe("CodexOn Studio");
+    expect([claude?.textContent, codex?.textContent]).toEqual([
+      "Claude CodeRuns your projects",
+      "CodexOn Studio",
+    ]);
     expect([claude?.getAttribute("aria-current"), screen.getByTestId("title").textContent]).toEqual([
       "true",
       "Claude Code",

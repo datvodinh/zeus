@@ -33,7 +33,7 @@
   font-size: var(--sub);
 }
 .sheet .btn:not(.main, .clear),
-.panel .btn:not(.main, .clear),
+[data-theme="dark"] .panel .btn:not(.main, .clear),
 .card .btn:not(.main, .clear),
 .rows .btn:not(.main, .clear),
 .table .on .btn:not(.main, .clear) {
@@ -273,7 +273,8 @@
   display: flex;
 }
 [data-desk] .seg.tabs {
-  height: 28px;
+  height: var(--tool);
+  padding: 4px;
 }
 .seg.tabs button {
   flex: 0 1 auto;
@@ -285,10 +286,13 @@
 .seg.tabs button::before,
 .seg.tabs button::after {
   content: "";
-  width: 12px;
+  width: 14px;
+  min-width: 7px;
 }
 [data-desk] .seg.tabs .lens {
   left: 0;
+  top: 4px;
+  bottom: 4px;
   width: var(--wide, 0);
   transform: translateX(var(--x, 0));
   transition:
@@ -317,7 +321,7 @@
   background: var(--fill-card);
   box-shadow: none;
 }
-.panel .field {
+[data-theme="dark"] .panel .field {
   background: var(--fill-pane);
   box-shadow: none;
 }
@@ -342,7 +346,7 @@
   border-radius: 8px;
   background: var(--card);
 }
-.panel .bone {
+[data-theme="dark"] .panel .bone {
   background: var(--fill-pane);
 }
 
