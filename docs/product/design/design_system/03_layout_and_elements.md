@@ -76,12 +76,12 @@ sizes ([the iPad](#the-ipad)).
 - The chosen place lies on a tile of 34 (`lens`, corners of 10) and is `text`, the others are `text-2`. An icon says its
   name under the pointer, and always to VoiceOver.
 - The Inbox's count stands up right of its icon, in a ring of the strip's own gray.
-- The gray begins 60 under the window's top. **It is round at both ends**: a corner of 16 at its top and at its foot,
-  and one thin line all along, over the top, down and under the foot. **Its foot stands 5 above the window's**, level with
-  a pane that floats, and below it shows the page's color, or the list's gray while the list is there. The list's gray is
-  square and goes on behind the strip, from the top of the window to its foot. In the Mac's window, which is round itself,
-  the strip's foot is round at the window's side too (21). The strip is the same whether the list is there or away, so
-  nothing on it changes as the list goes.
+- The gray begins 60 under the window's top. **It is round at its right side, above and below**: a corner of 16 at its top
+  and at its foot. Its left side is straight and lies at the window's edge. One thin line goes all along, over the top,
+  down and under the foot. **Its foot stands 5 above the window's**, level with a pane that floats, and below it shows the
+  page's color, or the list's gray while the list is there. The list's gray is square and goes on behind the strip, from
+  the top of the window to its foot. The strip is the same whether the list is there or away, so nothing on it changes as
+  the list goes.
 
 ### The list beside it
 
@@ -191,7 +191,7 @@ and shrinks.
 
 The same parts at a finger's sizes. The strip's gray is round as on the Mac. It begins below the clock, level with the top
 of a pane that floats (29 from the top, 8 in a window without a clock), and ends 8 above the foot of the screen, with
-corners of 20, and 24 at the screen's lower corner. The list's gray is square and goes from the top of the screen,
+corners of 20 at its right side. The list's gray is square and goes from the top of the screen,
 behind the clock, to its foot.
 
 - **Glass at the top.** Each title is a capsule and each button a round of glass, 44 high, under the clock (37 from the top,
