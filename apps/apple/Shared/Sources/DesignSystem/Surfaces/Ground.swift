@@ -1,7 +1,7 @@
 import SwiftUI
 
 public enum Ground: Sendable {
-    /// The pane stands on the page's own color. `side` is the gray of the sidebar, and `float` a pane that floats and has it.
+    /// The pane stands on the page's own color. `side` is the gray of the sidebar, and `float` a pane that floats.
     case page, pane, card, sheet, side, float
 
     /// Whether it is the window's own color, on which a card has its thin line of light.
@@ -10,14 +10,16 @@ public enum Ground: Sendable {
     /// Whether it is the pane's, which has less room at its sides than a page.
     public var narrow: Bool { self == .pane || self == .float }
 
-    public var gray: Bool { self == .side || self == .float }
+    /// What stands on a card of it.
+    public var within: Self { open || self == .float ? .card : self }
 
     public var fill: Color {
         switch self {
         case .page, .pane: Theme.bg2
         case .card: Theme.fill
         case .sheet: Theme.fillCard
-        case .side, .float: Theme.fillPane
+        case .side: Theme.fillPane
+        case .float: Theme.fillRaised
         }
     }
 
@@ -27,13 +29,15 @@ public enum Ground: Sendable {
         switch self {
         case .page, .pane, .card: Theme.bg
         case .sheet: Theme.sheet
-        case .side, .float: Theme.panelTop
+        case .side: Theme.panelTop
+        case .float: Theme.raisedTop
         }
     }
 }
 
 extension Kit {
-    /// From the edges of the pane to what is in it, and from the bar of any page of the desk to the first of that.
+    /// From the edges of the pane to what is in it, and from the bar of any page of the desk to its first card or to the top of its
+    /// first letters.
     public static var paneSide: CGFloat { pick(16, pad: 16, mac: 20) }
     public static var paneTop: CGFloat { pick(2, pad: 17, mac: 12) }
     /// What a row lies on when it is marked reaches this near to the edge of a column. Its words stand in by the rest.
@@ -51,7 +55,7 @@ private struct Backed: ViewModifier {
     func body(content: Content) -> some View {
         content
             .scrollContentBackground(.hidden)
-            .background { if !ground.narrow, !ground.gray { ground.back.ignoresSafeArea() } }
+            .background { if !ground.narrow, ground != .side { ground.back.ignoresSafeArea() } }
     }
 }
 

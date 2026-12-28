@@ -141,7 +141,8 @@ struct SideTitle: View {
     }
 }
 
-/// The name of a place whose list comes and goes. It stands over the list and does not move with it.
+/// The name of a place whose list comes and goes. It stands over the list and does not move with it. Without the list the page has
+/// the name in its bar.
 struct StandingTitle: View {
     @Environment(\.deskTop) private var top
     @Environment(Nav.self) private var nav
@@ -156,7 +157,7 @@ struct StandingTitle: View {
     }
 
     var body: some View {
-        Group { if let title { SideTitle(title: title) } }
+        Group { if nav.sideShown, let title { SideTitle(title: title).transition(.opacity) } }
             .frame(height: Kit.pointer ? SideList.head : BarLine.side)
             .padding(.top, top)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

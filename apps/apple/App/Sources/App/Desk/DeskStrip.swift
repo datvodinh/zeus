@@ -25,7 +25,6 @@ struct DeskStrip: View {
             place("tab-monitor", "Machines", on: nav.tab == .machines, id: "side-machines") { nav.select(.machines) }
             place("tab-agents", "Agents", on: nav.tab == .agents, id: "side-agents") { nav.select(.agents) }
             place("tab-keys", "Keys", on: nav.tab == .keys, id: "side-keys") { nav.select(.credentials) }
-            search
             Spacer(minLength: 0)
             me
         }
@@ -66,18 +65,6 @@ struct DeskStrip: View {
             .background(Theme.panelTop, in: .capsule)
             .offset(x: Kit.pick(12, pad: 12, mac: 11) - ring, y: Kit.pick(-11, pad: -11, mac: -9) - ring)
             .accessibilityIdentifier("inbox-badge")
-    }
-
-    private var search: some View {
-        Button {
-            nav.select(.search)
-        } label: {
-            Image(systemName: "magnifyingglass").font(.system(size: Kit.pick(20, pad: 20, mac: 16), weight: .semibold))
-        }
-        .buttonStyle(StripPress())
-        .help("Search (\u{2318}K)")
-        .accessibilityLabel("Search")
-        .accessibilityIdentifier("side-search")
     }
 
     private var me: some View {

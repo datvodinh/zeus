@@ -1,6 +1,7 @@
 import AppRules
 import ClientKit
 import CoreFFI
+import DesignSystem
 import Mochi
 import SwiftUI
 

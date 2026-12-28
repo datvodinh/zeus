@@ -5,15 +5,17 @@ import SwiftUI
 struct BarTitle<Line: View>: View {
     @Environment(\.connecting) private var connecting
     @Environment(\.titleRoom) private var room
+    @Environment(\.ground) private var ground
     let title: BarName
     let place: BarPlace
     let action: (() -> Void)?
     let line: Line
 
-    private var glass: Bool { !title.name.isEmpty || title.look != nil || title.field != nil }
-    private var high: CGFloat { Kit.pick(44, pad: 44, mac: 36) }
-    private var side: CGFloat { Kit.pick(18, pad: 17, mac: 14) }
-    private var lone: Bool { title.look == nil && Line.self == EmptyView.self }
+    /// On the card that floats a title is plain words, in line with the rows below.
+    private var plain: Bool { ground == .float }
+    private var glass: Bool { !plain && (!title.name.isEmpty || title.look != nil || title.field != nil) }
+    private var high: CGFloat { Kit.pick(44, pad: 44, mac: 40) }
+    private var side: CGFloat { Kit.pick(18, pad: 17, mac: 16) }
 
     var body: some View {
         if let field = title.field {
@@ -49,22 +51,29 @@ struct BarTitle<Line: View>: View {
         HStack(spacing: 9) {
             if let look = title.look {
                 // Each project has a face of its own. One for all would change its clothes on the way to the next.
-                Face(look, mood: title.mood, size: place == .page ? BarName.face : Kit.pick(32, pad: 32, mac: 28)).id(title.project)
+                Face(look, mood: title.mood, size: place == .page ? BarName.face : Kit.pick(32, pad: 32, mac: 30)).id(title.project)
             }
-            VStack(alignment: place == .page && title.look == nil ? .center : .leading, spacing: 0) {
-                name
-                below
+            if plain {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    name.layoutPriority(1)
+                    below
+                }
+            } else {
+                VStack(alignment: place == .page && title.look == nil ? .center : .leading, spacing: 0) {
+                    name
+                    below
+                }
             }
         }
         .lineLimit(1)
-        .padding(.leading, title.look != nil ? Kit.pick(6, pad: 6, mac: 5) : side)
-        .padding(.trailing, side)
+        .padding(.leading, plain ? 0 : title.look != nil ? Kit.pick(6, pad: 6, mac: 5) : side)
+        .padding(.trailing, plain ? 0 : side)
         .frame(height: high)
     }
 
     private var name: some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Text(title.name).font(place == .page && lone ? .role(.name) : .role(.body, .semibold)).foregroundStyle(Theme.text).layoutPriority(1)
+            Text(title.name).font(.role(.body, .semibold)).foregroundStyle(Theme.text).layoutPriority(1)
             if !title.extra.isEmpty {
                 Text(title.extra)
                     .font(.role(.small))
@@ -113,6 +122,9 @@ private struct TitlePress: ButtonStyle {
                     .onHover { over = $0 && Kit.pointer }
             } else {
                 configuration.label
+                    .background { Capsule().fill(over ? Theme.hover : .clear).padding(.horizontal, -8) }
+                    .scaleEffect(down ? 0.98 : 1)
+                    .onHover { over = $0 && Kit.pointer }
             }
         }
     }

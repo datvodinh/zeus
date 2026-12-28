@@ -37,8 +37,9 @@ private struct DocEdges: ViewModifier {
     @Environment(\.barPlace) private var place
 
     func body(content: Content) -> some View {
-        let alone = place == .page
-        content.padding(.horizontal, Kit.pick(20, pad: 32, mac: alone ? 28 : 32)).padding(.top, Kit.pick(8, pad: 24, mac: alone ? 38 : 20))
+        content
+            .padding(.horizontal, Kit.pick(20, pad: 32, mac: place == .page ? 28 : 32))
+            .padding(.top, Kit.wide ? Kit.paneTop - Role.title.above : 8)
     }
 }
 

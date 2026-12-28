@@ -56,7 +56,7 @@ struct GettingStarted: View {
     private func list(_ items: [StartItem]) -> some View {
         VStack(alignment: .leading, spacing: Kit.pick(10, pad: 8, mac: 7)) {
             HStack {
-                Head("Getting started", bare: true).padding(.leading, Kit.pick(18, pad: 14, mac: 12))
+                Head("Getting started", bare: true).padding(.leading, Kit.now.rowSide)
                 Spacer(minLength: 0)
                 Button {
                     kept = "dismissed"

@@ -9,7 +9,7 @@ from flows.films import film, key, mouse, top, wheel
 from tool import HOSTED, look, note
 
 # Keys as the keyboard numbers them, and the two that are held with them.
-ESCAPE, FULL = 53, 3
+FULL = 3
 CONTROL, COMMAND = 1 << 18, 1 << 20
 
 
@@ -83,12 +83,10 @@ def clicks(app):
             time.sleep(4)
             app.shot("barsFull", 1)
             app.tree("barsFull")
-        for id, then in (("hide-sidebar", "show-sidebar"), ("show-sidebar", "hide-sidebar"), ("side-search", "palette-field")):
+        for id, then in (("hide-sidebar", "show-sidebar"), ("show-sidebar", "hide-sidebar")):
             mouse(app, id)
             app.see(then, 10)
             time.sleep(1)
-        key(ESCAPE)
-        time.sleep(1)
         says = lambda: [m.get("name") for m in app.matches("open-threads")]
         before = says()
         mouse(app, "open-threads")

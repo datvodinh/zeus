@@ -44,7 +44,7 @@ private struct Card: ViewModifier {
         let shape = Theme.rounded(radius ?? Kit.now.radius.card)
         let on = ground.open
         content
-            .environment(\.ground, on ? .card : ground)
+            .environment(\.ground, ground.within)
             .clipShape(words ? AnyShape(Rectangle()) : AnyShape(shape.inset(by: on ? Theme.ringLine : 0)))
             .modifier(Lit(shape: shape, fill: ground.fill, on: on))
     }

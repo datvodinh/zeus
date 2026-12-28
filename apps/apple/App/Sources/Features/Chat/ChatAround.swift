@@ -18,7 +18,12 @@ struct ChatAround: ViewModifier {
             .bar(title) {
                 ChatLine(facts: facts)
             } buttons: {
-                if let inbox { inbox.menu } else if !Kit.wide { ThreadsButton(project: project, busy: facts.busy) }
+                if let inbox {
+                    inbox.menu
+                    ThreadsBeside(project: project)
+                } else if !Kit.wide {
+                    ThreadsButton(project: project, busy: facts.busy)
+                }
             }
     }
 

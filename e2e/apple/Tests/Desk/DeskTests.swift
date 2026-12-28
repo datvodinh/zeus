@@ -16,7 +16,7 @@ final class DeskTests: AppCase {
     func testSidebarChatAndPane() async throws {
         try await start()
         see(el("sidebar"))
-        for id in ["hide-sidebar", "side-chats", "side-inbox", "side-schedules", "side-machines", "side-agents", "side-keys", "side-search", "side-account"] {
+        for id in ["hide-sidebar", "side-chats", "side-inbox", "side-schedules", "side-machines", "side-agents", "side-keys", "side-account"] {
             see(el(id))
         }
         see(el("new-project"))
@@ -119,7 +119,7 @@ final class DeskTests: AppCase {
         tap("side-inbox")
         see(el("inbox-clear"))
 
-        tap("side-search")
+        app.typeKey("k", modifierFlags: .command)
         let field = el("palette-field")
         see(field)
         typeChecked(field, "Bi")
@@ -246,7 +246,7 @@ final class DeskTests: AppCase {
     }
 
     private func finds(_ wanted: String, in project: String) async throws {
-        tap("side-search")
+        app.typeKey("k", modifierFlags: .command)
         let field = el("palette-field")
         see(field)
         typeChecked(field, "currency")
@@ -287,7 +287,7 @@ final class DeskTests: AppCase {
 
             tap("open-threads")
             see(el("pane"))
-            tap("side-search")
+            app.typeKey("k", modifierFlags: .command)
             see(el("palette-field"))
             escape()
             gone(el("palette"))

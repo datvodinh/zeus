@@ -28,7 +28,7 @@ private struct Paged: ViewModifier {
         content
             .padding(.horizontal, ground.narrow ? Kit.paneSide : Kit.pick(16, pad: 28, mac: 28))
             .padding(.top, Kit.paneTop)
-            .frame(maxWidth: Kit.wide && !ground.narrow ? 696 : .infinity)
+            .frame(maxWidth: Kit.wide && !ground.narrow ? 776 : .infinity)
             .frame(maxWidth: .infinity)
     }
 }

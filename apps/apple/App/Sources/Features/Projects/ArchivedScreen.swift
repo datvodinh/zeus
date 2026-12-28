@@ -6,6 +6,9 @@ import SwiftUI
 struct ArchivedScreen: View {
     @Environment(AppModel.self) private var model
     @State private var deleting: Project?
+    /// The faces and the times stand as far apart as the words of a chat are wide. The rest is the row's own room, and a Mac's
+    /// list keeps 8 points free beside its rows.
+    private static var widest: CGFloat { Kit.pick(.infinity, pad: FeedStand.words + 2 * 16, mac: FeedStand.words + 2 * (14 + 8)) }
 
     var body: some View {
         Group {
@@ -18,7 +21,7 @@ struct ArchivedScreen: View {
                 .listStyle(.plain)
                 .environment(\.defaultMinListRowHeight, 0)
                 .contentMargins(.bottom, 40, for: .scrollContent)
-                .frame(maxWidth: Kit.wide ? 760 : .infinity)
+                .frame(maxWidth: Self.widest)
                 .frame(maxWidth: .infinity)
             }
         }
@@ -41,7 +44,7 @@ struct ArchivedScreen: View {
         .buttonStyle(.row)
         .menuIndicator(.hidden)
         .accessibilityIdentifier("archived-row")
-        .padding(.top, p.id == model.archived.first?.id ? Kit.pick(0, pad: 0, mac: 10) : 0)
+        .padding(.top, p.id == model.archived.first?.id ? Kit.pick(0, pad: 4, mac: 3) : 0)
         .modifier(BareRow())
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             Button("Unarchive") { model.bringBack(p) }.tint(Theme.bg4).accessibilityIdentifier("unarchive-project")

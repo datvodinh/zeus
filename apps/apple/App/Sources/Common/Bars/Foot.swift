@@ -4,6 +4,8 @@ import SwiftUI
 struct FootButtons<Buttons: View>: View {
     @Environment(\.barPlace) private var place
     @Environment(\.paneEdge) private var edge
+    /// How wide their page is at most, with its sides.
+    var widest: CGFloat = 776
     @ViewBuilder let buttons: Buttons
 
     var body: some View {
@@ -14,7 +16,9 @@ struct FootButtons<Buttons: View>: View {
                 buttons
             }
             .environment(\.asksInRow, true)
-            .padding(.horizontal, place == .page ? 24 : Kit.paneSide)
+            .padding(.horizontal, place == .page ? 28 : Kit.paneSide)
+            .frame(maxWidth: place == .page ? widest : .infinity)
+            .frame(maxWidth: .infinity)
             .padding(.top, 10)
             .padding(.bottom, place == .page ? home ? 14 : 24 : home ? edge - 4 : 16)
         } else {

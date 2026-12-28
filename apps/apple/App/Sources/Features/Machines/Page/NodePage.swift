@@ -13,7 +13,7 @@ struct NodePage: View {
 
     var body: some View {
         Page {
-            Rows("Commands") {
+            Rows("Commands", leads: true) {
                 ForEach(m.commands, id: \.name) { command in
                     Cell(command.signature, value: command.write ? "Can change things" : "Only reads", mono: true).accessibilityIdentifier("node-command")
                 }
