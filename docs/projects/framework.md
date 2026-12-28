@@ -86,7 +86,8 @@ The README is the spec. It is written so that a person who has not seen the code
 
 - **Phases.** Each phase is something that can ship alone, with a "done when" that names the checks and test items.
 - **Test design.** One row per behavior: what a caller observes, the end-to-end test that drives it (`e2e/go`,
-  `e2e/web` or `e2e/apple`) and its command. Refusal paths get rows too. There are no unit tests; a bug fix also
+  `e2e/web` or `e2e/apple`) and its command. Refusal paths get rows too. The daily run is what runs it ([ci.md](../engineering/ci.md#the-daily-run)). What no flow
+  shows gets a unit test ([testing.md](../engineering/testing.md#rules)), and a bug fix also
   names its property test ([property-tests.md](../engineering/property-tests.md)).
 - **Spikes.** A design that rests on something untested (what a harness CLI emits, whether a platform API does what
   the page says) tests it on a throwaway branch first. The result is recorded in the plan; the spike code is not
@@ -97,8 +98,8 @@ The README is the spec. It is written so that a person who has not seen the code
 
 ## Stage 4: Execute
 
-- Work phase by phase, on a branch, in the lanes the plan names. Run the checks for the lanes you touched and only
-  the end-to-end tests the change touches ([ci.md](../engineering/ci.md)).
+- Work phase by phase, on a branch, in the lanes the plan names. Run the builds and quick checks for the
+  lanes you touched, and no end-to-end test ([ci.md](../engineering/ci.md)): the daily run ticks those items.
 - Tick each checklist item with its date and a note in the same commit as the work. The checklists win over the
   status header and the index row, which are updated in that commit too.
 - A decision that changes during the build is written into the spec in the same commit, so the next session does
@@ -257,7 +258,7 @@ Pull request: <URL>.
 ```markdown
 # <Project title>: test checklist
 
-One test run per item. Authoritative for test state.
+One test run per item. Authoritative for test state. An end-to-end item is ticked with the daily run that passed it.
 
 - [ ] T.1 P1.1, e2e:go: <behavior>. `<TestName>` in `<file>`, `<command>`. Result: <date, commit>.
 - [ ] T.2 P1.1, e2e:web: <behavior>. `<spec>`, `<command>`. Result:

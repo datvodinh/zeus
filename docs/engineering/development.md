@@ -18,7 +18,7 @@ more than about 20 projects: each folder's mise tasks map one to one onto `moon.
 ```sh
 mise install                 # every pinned tool
 mise run gen                 # proto + tokens + the looks of Glass + Swift core bindings; commit the output
-mise run verify              # the tests your change needs, before you push (ci.md)
+mise run verify              # the builds and quick checks your change needs, before you push (ci.md)
 mise run check               # lint, type-check, build and unit-test every Linux lane
 mise run lint                # lint and format checks for every language (lint:fix rewrites)
 mise run //broker:check      # one Go module: shared, project, broker or worker/daemon
@@ -71,14 +71,15 @@ boundary ships with the one that drives it. Their lanes:
 | `e2e/apple` | XCUITest on the iPhone and iPad simulators and the Mac | On GitHub's `xcode-27` runners, in the daily run ([apple-runner.md](apple-runner.md)) |
 
 These suites run once a day, on `main` ([ci.md](ci.md#the-daily-run)). For a change, `mise run verify` runs the builds and
-quick checks before the push ([ci.md](ci.md#before-a-push)), and you try it in the release build
-([testing.md](testing.md#try-it-by-hand)). While you write an end-to-end test, or fix one that failed, run that one:
+quick checks before the push ([ci.md](ci.md#before-a-push)), and no end-to-end test runs, not even the one you wrote or
+fixed ([testing.md](testing.md#rules)). To look at the change, use the release build by hand
+([testing.md](testing.md#try-it-by-hand)). When the owner asks for one end-to-end test, this runs it alone:
 
 ```sh
 cd e2e/go && go test -count=1 ./inbox                                          # one feature's Go e2e tests
 cd e2e/go && go test -count=1 -p 1 -run 'TestCapability|TestRetention' ./...  # some tests by name
 pnpm --filter e2e-web exec playwright test tests/inbox.spec.ts --project=phone  # one web spec
-gh workflow run apple.yml --ref <branch> -f only=AppUITests/InboxTests         # one Apple test class that failed before
+gh workflow run apple.yml --ref <branch> -f only=AppUITests/InboxTests         # one Apple test class
 ```
 
 `E2E_LOGS=1` prints every process log. The tests start their own Postgres from `e2e/compose.yaml`; each Go test creates and
@@ -115,8 +116,8 @@ How it is enforced:
   clippy included, for the languages the branch changed against `origin/main`, then the tests ([ci.md](ci.md#before-a-push)).
 - `mise install` points git at `.githooks` (`mise run hooks` by hand). A lane whose tool is not installed is skipped
   with a warning, and so is the Go lane when golangci-lint was built with an older Go than `shared/go.mod` asks
-  for (it cannot load the module); the Swift lane runs on a Mac only (`gh workflow run apple.yml -f lint=true` from anywhere).
-- `mise run check` includes `mise run lint`. GitHub lints nothing but the Swift code, in a run of `apple.yml`.
+  for (it cannot load the module); the Swift lane runs on a Mac only (`mise run verify:mac` has it).
+- `mise run check` includes `mise run lint`. GitHub lints nothing but the Swift code, in a run of `apple.yml` for a release or the daily run.
 
 ### Comments
 
@@ -248,7 +249,7 @@ A release waits for builds and quick checks, never for end-to-end tests (the own
 `mise run release` (`tools/release/start.mjs`) prints the version and its lines, then runs the builds, linters, unit
 and database tests of `mise run verify` over everything since the last release, from nothing (what passed before the
 pushes counts only for a push, [ci.md](ci.md#what-is-remembered)). It checks that GitHub's Macs and Windows have
-built the apps and passed their quick checks ([ci.md](ci.md#one-run-when-the-work-is-ready)), or that a Mac of ours did
+built the apps and passed their quick checks ([ci.md](ci.md#one-run-before-a-release)), or that a Mac of ours did
 for the Apple apps ([ci.md](ci.md#on-a-mac-of-your-own)), and only then starts
 `release.yml`. `--without-github` releases without those runs, for a fix that cannot wait.
 
@@ -345,4 +346,5 @@ repo only.
 
 One pull request for one piece of work, with its docs and tests ([testing.md](testing.md)). A larger piece is not cut
 into a chain of small pull requests: it is pushed when it is ready and merged once. GitHub shows no checks on it, so
-its text says what `mise run verify` ran, what `E2E=0` left out, and which Mac or Windows run it had.
+its text says what `mise run verify` and `mise run verify:mac` ran, and what someone saw who used the change, or that
+nobody has yet. It is merged as soon as those pass.

@@ -53,7 +53,7 @@ flowchart LR
   a missing required field, the wrong content type and a missing parameter, and fails unless each is reported.
 - **Coverage.** every group of the two suites collects its brokers' reports (`E2E_OPENAPI_COVER`) and prints the
   operations they answered with success, which stays with its remembered output. `mise run e2e:openapi` gathers them, and
-  `TestEverySpecOperationIsDriven` fails if any operation in either spec is in none. Run it after changing a route, or before a release.
+  `TestEverySpecOperationIsDriven` fails if any operation in either spec is in none. The daily run has the same check.
 - **Speed tests** (`e2e/go/perf`) start their brokers with `NoAPICheck`, so the numbers measure the broker alone.
 
 The Apple apps' UI tests (`e2e/apple`) run against the brokers of the same web stack, so their sign-in, upload and
@@ -62,5 +62,6 @@ cover requests are checked as well; a violation fails `TestWebStack`.
 ## Changing a route
 
 1. Change the handler and the spec in the same pull request. A new route gets an `operationId`.
-2. Make sure an e2e test drives it to success, then run that test: it fails if the two disagree.
-3. Run `mise run e2e:openapi` for a new route, or when you are not sure every operation is still driven.
+2. Make sure an e2e test drives it to success. The daily run fails it if the two disagree, and no change runs it
+   ([testing.md](testing.md#rules)).
+3. The daily run also fails when an operation is driven by no test.

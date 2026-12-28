@@ -5,6 +5,25 @@ code uses neutral names. Status: the broker, the daemon (with the
 coordinator's turns), the web app and the iPhone, iPad and Mac apps are built, and `docs/engineering/gaps.md` lists what is not;
 every module has unit and integration tests, and the end-to-end suites are in `e2e/`.
 
+## Building and testing a change
+
+The owner's rules, for every agent and every change. Where another page or a habit says more, these win.
+
+1. **Before the merge, only the builds, lint and quick tests:** `mise run verify` on Linux, and for the Apple apps
+   `mise run verify:mac` on a Mac, in the background. When they pass, merge.
+2. **Never for a change, not even a single one:** an end-to-end test, a UI test in a simulator, a run that takes pictures or
+   films. And never a push or a run on GitHub to see a result.
+3. **The end-to-end tests run once a day, at night, on `main`,** and nowhere else (`mise run daily --report`). Agents
+   fix what that run finds under these same rules, and the next night's run shows whether the fix holds.
+4. **To look at a change, use the built app by hand,** on a Mac in the background or in a simulator, never through an
+   automated UI test. It holds up neither the merge nor the release: say in the pull request what you saw, or that
+   nobody has looked yet.
+5. **One pull request for one piece of work, and one release for all that is merged.** A release waits for the
+   builds, lint and quick tests and nothing else. The owner's trial server gets every release. TestFlight gets a version only
+   when the owner says so, for that version.
+
+## Folders
+
 | Folder | What | Tool |
 | --- | --- | --- |
 | `proto/` | Wire types, package `protocol.v1`. The only hand-written schema | Buf |
@@ -30,7 +49,7 @@ mise install                 # every pinned tool
 mise run gen                 # proto + tokens + the looks of Glass + Swift core bindings (commit the output)
 mise run verify              # the builds and quick checks your change needs; run it before you push (--list shows them)
 mise run daily --report      # what the daily run of every end-to-end test found last
-mise run verify:github       # the Mac and Windows runs the finished work still needs (--start starts them once)
+mise run verify:github       # the Mac and Windows builds a release still needs (--start starts them once, for a release only)
 mise run verify:mac          # on a Mac: builds the Apple apps and runs their quick checks; a release counts it
 mise run release             # release everything merged since the last version (--check starts nothing)
 mise run testflight          # upload a released version's iPhone app to TestFlight: only when the owner says so
@@ -38,7 +57,7 @@ mise run check               # lint, type-check, build and unit-test every lane,
 mise run //broker:check      # one Go module (shared, project, broker, worker/daemon)
 mise run test                # every unit and in-process integration test (also part of each //<lane>:check)
 mise run integration         # the Go tests that need Postgres (starts the one in e2e/compose.yaml)
-mise run e2e                 # every end-to-end test: e2e:go, then e2e:web (the daily run has them, not a change)
+mise run e2e                 # every end-to-end test: only the daily run has them, never a change
 mise run configure           # the broker stack: .env, volumes/, start, doctor (then up, down, logs, doctor)
 mise run affected            # lanes your diff touches
 mise run lint                # lint and format checks for every language; lint:fix rewrites (docs/engineering/development.md)
@@ -49,9 +68,9 @@ mise run //apps/apple:open   # macOS only: build core, generate Xcode project
 mise run gen:verify          # fail if generated code is out of date
 mise run structure:update    # drop fixed entries from tools/structure/baseline.json
 mise run hooks               # use the repo's git hooks: quick checks on a commit, the tests on a push
-mise run e2e:openapi         # e2e under the OpenAPI check, then fail on any undriven operation
-mise run perf                # speed tests against the real binaries (docs/engineering/performance.md)
-mise run e2e:real            # the agents' own CLIs on your sign-ins, by hand (docs/engineering/testing.md)
+mise run e2e:openapi         # the same under the OpenAPI check: the daily run has it, never a change
+mise run perf                # speed tests, only when the owner asks for numbers (docs/engineering/performance.md)
+mise run e2e:real            # the agents' own CLIs on your sign-ins, only when the owner asks (docs/engineering/testing.md)
 mise run formal              # TLC over the checked models in docs/engineering/formal
 mise run clear-data          # stop the stack and move volumes/ to volumes/_backups/
 mise run downloads           # build the daemons machines download into volumes/broker/downloads
@@ -100,7 +119,8 @@ mise run rename              # apply product.json across the repo
 - Never edit an existing file in `docs/audits/` or `docs/projects/finished/`: they are point in time and the pre-commit
   hook refuses it. A correction is a new dated audit; a finished project is reopened by moving it back out.
 - Tests (`docs/engineering/testing.md`): a change ships with its tests, written first. Start at the flow: an
-  end-to-end test (`e2e/go`, `apps/pwa/e2e`, `e2e/apple`) for what a person or a machine reaches. A unit test beside
+  end-to-end test (`e2e/go`, `apps/pwa/e2e`, `e2e/apple`) for what a person or a machine reaches, which you write and do
+  not run: the daily run is the first to run it. A unit test beside
   the code only for what no flow shows (an error path, a table of inputs, a rule about timing or limits, the security
   packages), an integration test only where no flow crosses (`*_integration_test.go` behind the `integration` tag
   when it needs Postgres), one test per behavior, and a bug fix also ships a property test for the rule it restored
@@ -109,15 +129,11 @@ mise run rename              # apply product.json across the repo
   fast linters and the pre-push hook the builds, lint, unit and database tests the change needs, and refuses the push
   when one fails. Run `mise run verify` first, in the background: it remembers what passed, and the push after it takes
   seconds. Never use `--no-verify`.
-- Do not run the end-to-end suites for a change, before a push or before a release: they run once a day on `main`
-  (`docs/engineering/ci.md`, The daily run). Once the change builds and its unit tests pass, try it by hand in the release
-  build, on a Mac or in a simulator (`docs/engineering/testing.md`, Try it by hand), and say in the pull request what you
-  tried and saw. Run a single end-to-end test only while you write it or fix it.
 - What passed is remembered for each group of tests, a mise task with its `sources` (`docs/engineering/ci.md`, What is
   remembered). When a test starts to read files of another folder, add that folder to them: a change there is skipped
   otherwise. A new package with tests in `e2e/go` or for Postgres in `project/` gets its line in the folder's `mise.toml`.
-- GitHub is only for what needs a Mac or Windows, and for the release. No push or pull request starts a run.
-  Think before you start one: the work is finished, `mise run verify` passed, and everything that waits for a Mac
-  goes in one run (`mise run verify:github --start`). Never start a run to see whether something passes.
-- TestFlight is by hand: no merge and no release uploads the iPhone app. Run `mise run testflight` only when the owner
-  has asked for that upload, never because a release or a change to the app is done.
+- GitHub is only for the daily run and the release. No push or pull request starts a run, and neither do you for a
+  change. A release may need one for the Windows builds, or for the Apple apps when no Mac is at hand: one run for
+  everything in it (`mise run verify:github --start`), after `mise run verify` passed.
+- TestFlight is by hand: no merge and no release uploads the iPhone app, and a finished release is no reason to run
+  `mise run testflight`.

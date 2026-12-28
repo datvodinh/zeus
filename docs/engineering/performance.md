@@ -6,6 +6,8 @@ fake agents that answer at once, so they show what the system itself adds. A rea
 
 ## Measure
 
+Only when the owner asks for numbers: no change and no release runs these tests by itself.
+
 ```sh
 mise run perf                                  # every speed test, one PERF line per number
 cd e2e/go && PERF=1 go test -count=1 -v -run TestSpeedIngest ./perf    # one of them

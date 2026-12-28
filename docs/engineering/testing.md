@@ -1,7 +1,7 @@
 # Testing
 
-The rules for tests in every module, for people and agents. What runs before a push, and what is left for GitHub, is in
-[ci.md](ci.md).
+The rules for tests in every module, for people and agents. What runs for a change, and what never does, is at the top
+of [AGENTS.md](../../AGENTS.md); how the runs work is in [ci.md](ci.md).
 
 ## Why the layers
 
@@ -19,15 +19,16 @@ so the repo keeps none.
 | **Unit** | What no flow shows of one package or module alone: its refusals, tables of inputs to its parsing and state machines, its rules about timing and limits | Everything outside the package | `mise run test`, and in `mise run //<lane>:check` |
 | **Property** | The rule a fixed bug broke, against generated inputs ([property-tests.md](property-tests.md)) | The same | With the unit tests |
 | **Integration** | Two or more packages of one module wired together, where no flow crosses: a handler and its store, the egress proxy and an upstream, a feature screen and a faked client | Only what lies outside the module | With the unit tests when it runs in process; `mise run integration` when it needs Postgres |
-| **End-to-end** | A flow across modules: real broker, real daemons, a fake harness CLI, a real app ([e2e/README.md](../../e2e/README.md)) | The harness CLIs and nothing between the modules | Once a day on `main` ([ci.md](ci.md#the-daily-run)) |
-| **Real programs** | What the fakes cannot tell: that the agents' own CLIs go on after a restart, a power cut, an update, a switch and the loss of their computer, many at once, and refuse a step that nobody could be asked about ([below](#the-agents-own-programs)) | Nothing | `mise run e2e:real`, by hand |
-| **Speed** | The paths people wait on ([performance.md](performance.md)) | Nothing | `mise run perf`, by hand |
+| **End-to-end** | A flow across modules: real broker, real daemons, a fake harness CLI, a real app ([e2e/README.md](../../e2e/README.md)) | The harness CLIs and nothing between the modules | Only in the daily run on `main` ([ci.md](ci.md#the-daily-run)), never for a change |
+| **Real programs** | What the fakes cannot tell: that the agents' own CLIs go on after a restart, a power cut, an update, a switch and the loss of their computer, many at once, and refuse a step that nobody could be asked about ([below](#the-agents-own-programs)) | Nothing | `mise run e2e:real`, only when the owner asks |
+| **Speed** | The paths people wait on ([performance.md](performance.md)) | Nothing | `mise run perf`, only when the owner asks |
 | **Checked model** | Every order of events in the parts where order decides what is right: runs, delivery, subscriptions ([formal/README.md](formal/README.md)) | The code: a TLA+ model of its design | `mise run formal`, and in `mise run verify` when a model changed |
 
 ## Rules
 
 1. **Test first.** New or changed behavior starts with a test that fails on the current code for the reason the
-   change addresses. A bug fix starts with a test that reproduces the bug, and also ships its property test.
+   change addresses. A bug fix starts with a test that reproduces the bug, and also ships its property test. You run
+   the unit and integration tests you write; an end-to-end test you write and do not run (rule 7).
 2. **Start at the flow.** Behavior a person or a machine reaches through the product is pinned by the end-to-end
    test of that flow. Which flows deserve one follows the product: the paths really taken, not one test per function.
    A change to what one module sends another (a wire type, an HTTP route, a daemon command, what an app reads) adds
@@ -47,6 +48,9 @@ so the repo keeps none.
 6. **Before every commit** that touches code, check whether the change needs a new test or changes an old one. When
    it needs none, say why in the pull request (a comment, regenerated code, a refactor the tests already cover, a
    path an end-to-end test already pins).
+7. **No end-to-end test runs for a change**, not a suite and not a single one, in a simulator or a browser or against
+   the binaries. The lint and the builds read a new one, and the next daily run is the first to run it. What
+   that run finds is fixed the same way: reproduce it with a unit test or by hand, and the next one shows whether the fix holds.
 
 Exceptions to rule 1: a comment-only edit, regenerated code, a refactor whose behavior existing tests cover.
 
@@ -56,24 +60,21 @@ inside calls to a database or another computer, the decisions move into small fu
 
 ## Try it by hand
 
-Once the change builds and its unit tests pass, try it yourself in the release build, the way a person would. This
-takes the place of an end-to-end run before the merge (the owner's rule, 2026-12-27).
+To see how a change looks and works, use the release build yourself, the way a person would, never through an
+automated UI test or a run that takes pictures. Neither the merge nor the release waits for it (the owner's rule, 2026-12-28).
 
 | Changed | The release build to try |
 | --- | --- |
-| The Mac app | `apps/apple/mac-install.sh` on a Mac with Apple silicon puts the Release app in Applications; open it there |
+| The Mac app | `apps/apple/mac-install.sh` on a Mac with Apple silicon puts the Release app in Applications; open it there, in the background when someone works on that Mac |
 | The iPhone or iPad app | The app in a simulator on a Mac, from scheme `App` built with `-configuration Release` and, as the Rust core has no x86_64 slice, `ARCHS=arm64` |
 | The web app | `mise run //apps/pwa:build`, served by a broker |
 | The broker or the daemon | A stack of its own on a laptop, `mise run configure` ([run-a-broker.md](../product/infrastructure/run-a-broker.md#the-stack)) |
 
 - Walk the flow you changed from its start to its end, then what stands next to it on the same screen. Try what goes
   wrong too: no connection, an empty list, a second press.
-- Say in the pull request what you tried, on what, and what you saw. When you could not try it, say that instead.
+- Say in the pull request what you tried, on what, and what you saw. When nobody has tried it yet, say that instead.
 - Never on the broker, projects or data that people work with, unless its owner asked for that.
 - Docs, tests and tools have nothing to try.
-
-An end-to-end test that you write or change is run alone, to see it pass once. The rest of its suite waits for the
-daily run.
 
 ## Writing a test
 
@@ -99,7 +100,7 @@ daily run.
   GOMAXPROCS=4 systemd-run --user --scope -q -p CPUQuota=20% /tmp/agents.test -test.v
   ```
 - A test's name states the behavior it pins (`TestRunIsLostAfterHeartbeatsInARowWithoutIt`).
-- A new test must be able to fail: break the code by hand once and see it fail.
+- A new unit or integration test must be able to fail: break the code by hand once and see it fail.
 - A test file follows the lint and comment rules like any other file and is at most 500 lines. Test files do not
   count toward a folder's 15 source files ([structure.md](structure.md)).
 
@@ -152,8 +153,8 @@ change crosses a module boundary.
 | A step that nobody could be asked about | It is not taken |
 
 It is no part of `mise run verify`, because it costs some of your subscription (short prompts to each one's smallest
-model, some 30 minutes for all) and a model's words differ from run to run. Run it before a release that changes how
-agents run, or after one of the CLIs got a new version.
+model, some 30 minutes for all) and a model's words differ from run to run. No change and no release needs it: propose it
+when how agents run has changed or a CLI got a new version, and run it when the owner says so.
 
 - `REAL=claude-code,opencode mise run e2e:real` takes only those agents, and `-- -run TestManyAgentsAtOnce` only that test.
 - `FROM=<path>` names an older daemon. The computers have it at first, and this version's from the first restart on.
