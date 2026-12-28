@@ -29,7 +29,7 @@ struct DeskStrip: View {
             Spacer(minLength: 0)
             me
         }
-        .padding(.bottom, 8 + SideGround.lift)
+        .padding(.bottom, 8 + StripGround.gap)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .ignoresSafeArea(edges: .bottom)
         .environment(\.ground, .side)

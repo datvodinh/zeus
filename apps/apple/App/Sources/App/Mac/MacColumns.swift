@@ -102,7 +102,7 @@
         }
     }
 
-    /// The gray of the sidebar from the top of the window down, with the list on it. It slides away under the strip.
+    /// The gray of the sidebar from the top of the window to its foot, with the list on it. It slides away under the strip.
     private struct MacSidebar: View {
         @Environment(Nav.self) private var nav
         @Bindable var widths: DeskWidths
@@ -111,13 +111,11 @@
         var body: some View {
             DeskSidebar()
                 .steady()
-                .padding(.leading, SideGround.strip)
-                .clipShape(SideGround.round.shape())
-                .padding(.bottom, SideGround.gap)
-                .modifier(ListGround())
+                .padding(.leading, CGFloat(DeskColumns.mac.strip))
+                .background { Theme.panel }
+                .overlay(alignment: .trailing) { Seam(.vertical).offset(x: Seam.wide) }
                 .overlay(alignment: .trailing) {
                     ColumnEdge(side: .trailing, width: { places.list }, dragged: $widths.listDragged, fits: fits) { widths.keeps(list: $0) }
-                        .padding(.bottom, SideGround.gap + SideGround.round.corner)
                         .allowsHitTesting(nav.sideBeside)
                 }
                 .accessibilityHidden(true, isEnabled: !nav.sideShown)
@@ -131,7 +129,7 @@
     }
 
     private struct MacStrip: View {
-        var body: some View { DeskStrip().padding(.bottom, SideGround.gap).modifier(StripGround(top: BarLine.high)) }
+        var body: some View { DeskStrip().modifier(StripGround(top: BarLine.high)) }
     }
 
     private struct MacPane: View {
