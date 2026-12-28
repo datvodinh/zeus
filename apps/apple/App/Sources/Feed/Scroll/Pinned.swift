@@ -7,6 +7,8 @@ extension Transaction {
     @Entry var unfolds = false
     /// Something in the feed comes, leaves or changes: its rows ride for it, and the page has its new height at once.
     @Entry var feeds = false
+    /// The page gets wider or narrower, and all words in it their new lines at once.
+    @Entry var breaks = false
 
     @MainActor static var page: Self {
         var moves = Self(animation: .settle)

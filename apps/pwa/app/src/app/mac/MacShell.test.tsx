@@ -57,6 +57,7 @@ function show(path: string, over: { projects?: Init[]; archived?: Init[] } = {})
 const win = () => screen.getByTestId("mac-window");
 const at = (testId: string) => screen.getByTestId(testId);
 const width = (name: string) => win().style.getPropertyValue(name);
+const goals = () => ["main", "pane"].map((id) => screen.queryByTestId(id)?.style.getPropertyValue("--goal"));
 const hold = (key: string, over: KeyboardEventInit = {}) =>
   fireEvent.keyDown(window, { key, metaKey: true, ...over });
 
@@ -177,6 +178,37 @@ describe("the inspector", () => {
       fireEvent.pointerUp(edge, { clientX: from + 8 * by, pointerId: 1 });
       expect(Number.parseInt(width(name), 10)).toBe(was + 24);
     }
+  });
+
+  test("the lines of the page and of the pane have the width at once that their columns are on the way to", async () => {
+    show("/p/p1");
+    expect(goals()).toEqual(["1200px", undefined]);
+    await userEvent.click(at("open-threads"));
+    expect(goals()).toEqual(["800px", "392px"]);
+    await userEvent.click(screen.getByRole("button", { name: "Hide Sidebar" }));
+    expect(goals()).toEqual(["1040px", "392px"]);
+    await userEvent.click(at("open-threads"));
+    expect(goals()[0]).toBe("1440px");
+  });
+
+  test("while an edge is dragged lines break anew only when they no longer fit, and have all their room when it is let go", () => {
+    show("/p/p1/threads");
+    const edge = at("pane-edge");
+    fireEvent.pointerDown(edge, { clientX: 1040, pointerId: 1 });
+    const step = (clientX: number) => {
+      fireEvent.pointerMove(edge, { clientX, pointerId: 1 });
+      return goals();
+    };
+    expect(step(1036)).toEqual(["800px", "392px"]);
+    expect(step(1020)).toEqual(["716px", "392px"]);
+    expect(step(960)).toEqual(["716px", "392px"]);
+    expect(step(912)).toEqual(["608px", "456px"]);
+    fireEvent.pointerUp(edge, { clientX: 912, pointerId: 1 });
+    expect(goals()).toEqual(["672px", "520px"]);
+    fireEvent.pointerDown(edge, { clientX: 912, pointerId: 1 });
+    step(800);
+    fireEvent.pointerUp(edge, { clientX: 912, pointerId: 1 });
+    expect(goals()).toEqual(["672px", "520px"]);
   });
 
   test("a sidebar that takes the page's room makes the pane narrower at each step", () => {

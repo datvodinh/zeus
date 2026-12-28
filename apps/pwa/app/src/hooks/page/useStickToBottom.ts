@@ -21,6 +21,8 @@ export function useStickToBottom(dep: unknown, loaded = true) {
   const follow = useCallback(() => {
     const el = ref.current;
     if (!el) return;
+    const column = el.firstElementChild;
+    if (column instanceof HTMLElement) rows.current?.breaks(column);
     const p = pressed.current;
     const unfolds = !!p && performance.now() < p.until && p.line.isConnected;
     if (unfolds && p.ends) {
@@ -30,8 +32,8 @@ export function useStickToBottom(dep: unknown, loaded = true) {
       const line = el.scrollTop + (p.line.getBoundingClientRect().top - box.top) / zoom;
       el.scrollTop = Math.min(endOf(el), line - ROOM);
     } else if (!unfolds && atBottom.current && !gliding(el)) el.scrollTop = el.scrollHeight;
-    const column = el.firstElementChild;
     if (!(column instanceof HTMLElement)) return;
+    if (!unfolds && !atBottom.current && !gliding(el)) rows.current?.keeps(el, NEAR);
     const rests = performance.now() - opened.current > RESTS;
     rows.current ??= new Rows();
     rows.current.go(el, column, atBottom.current, rests && !unfolds && !gliding(el));
@@ -39,9 +41,10 @@ export function useStickToBottom(dep: unknown, loaded = true) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    const column = el.firstElementChild;
     const scrolled = () => {
+      if (column instanceof HTMLElement && rows.current?.sees(el, column) === false) return;
       if (!gliding(el)) atBottom.current = endOf(el) - el.scrollTop < NEAR;
-      rows.current?.sees(el);
     };
     const lands = () => rows.current?.lands();
     const unfolds = (e: Event) => {
@@ -51,7 +54,6 @@ export function useStickToBottom(dep: unknown, loaded = true) {
     el.addEventListener("scroll", scrolled, { passive: true });
     el.addEventListener("unfolds", unfolds);
     for (const s of stops) el.addEventListener(s, lands, { passive: true });
-    const column = el.firstElementChild;
     const off = [sized(el, follow), column ? watchRows(column, follow) : undefined];
     return () => {
       stopGlide(el);

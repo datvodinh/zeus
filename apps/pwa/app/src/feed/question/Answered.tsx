@@ -93,7 +93,7 @@ function Pair({
         </Unfold>
       </div>
       <div className="me" data-testid="question-answered">
-        {saidOf(q, k, a)}
+        <div>{saidOf(q, k, a)}</div>
       </div>
     </>
   );

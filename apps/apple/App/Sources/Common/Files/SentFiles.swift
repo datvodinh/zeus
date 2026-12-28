@@ -29,7 +29,7 @@ struct SentFiles: View {
     var body: some View {
         let pictures = files.filter(\.isPicture)
         let others = files.filter { !$0.isPicture }
-        Sided(.trailing, most: Kit.wide ? .infinity : 312, part: Kit.wide ? 0.72 : 0.88) {
+        YourSide {
             VStack(alignment: .trailing, spacing: 8) {
                 if pictures.count == 1, let one = pictures.first { picture(one, alone: true) }
                 if pictures.count > 1 || !others.isEmpty {

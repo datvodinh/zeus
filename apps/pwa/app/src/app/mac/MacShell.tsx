@@ -10,6 +10,7 @@ import { paneArrowKeys } from "../../lib/window/arrowKeys.ts";
 import { useFirst } from "../../lib/window/inspector.ts";
 import { rootZoom } from "../../lib/window/textSize.ts";
 import { FirstRun } from "./FirstRun.tsx";
+import { Goals, goalOf } from "./goals.ts";
 import { useDeskKeys } from "./keys.ts";
 import { MacSidebar } from "./MacSidebar.tsx";
 import { Palette } from "./Palette.tsx";
@@ -53,6 +54,9 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
   const [hidden, setHidden] = useState(sideHidden);
   const [dragging, setDragging] = useState<"pane" | "side">();
   const root = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLElement>(null);
+  const aside = useRef<HTMLElement>(null);
+  const [goals] = useState(() => new Goals());
   const winW = useWindowWidth();
   const count = useInboxCount();
   const fallback = projects.find((p) => p.id === lastProject())?.id ?? projects[0]?.id;
@@ -78,7 +82,9 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
   const pane = r.pane ?? (moving === "out" ? left.pane : undefined);
   const wide = r.pane ? !!r.wide : !!left.wide;
   const tucked = (winW < 1000 && !!r.pane) || !!r.focus;
-  const fit = (w: number) => clampPane(w, winW, tucked || hidden ? 0 : sideW);
+  const taken = (side: number) => (tucked || hidden ? 0 : side);
+  const fit = (w: number, side = sideW) => clampPane(w, winW, taken(side));
+  const roomOf = (pane: number, side = sideW) => winW - taken(side) - (r.pane ? pane : 0);
   const width = fit(wide ? paneW.wide : paneW.base);
   const place = places.findIndex((x) => path.startsWith(x));
   const way = useWay(place >= 0 ? place : places.length + projects.findIndex((p) => p.id === r.project));
@@ -97,21 +103,29 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
   const main: ReactNode =
     r.main ?? (projects.length === 0 ? <FirstRun onNewProject={onNewProject} start={start} /> : null);
   /** A step of an edge only moves the columns. A render of the window would go through both of its pages each time. */
-  const lay = (sideTo: number, paneTo: number) => {
+  const lay = (sideTo: number, paneTo: number, done: boolean) => {
     const style = root.current?.style;
+    const to = fit(paneTo, sideTo);
     style?.setProperty("--side-w", `${sideTo}px`);
-    style?.setProperty("--pane-w", `${clampPane(paneTo, winW, tucked || hidden ? 0 : sideTo)}px`);
+    style?.setProperty("--pane-w", `${to}px`);
+    goals.goes(
+      [
+        [stage.current, roomOf(to, sideTo)],
+        [aside.current, to - PANE.rim],
+      ],
+      done,
+    );
   };
   const resize = (w: number, done: boolean) => {
     setDragging(done ? undefined : "pane");
-    lay(sideW, w);
+    lay(sideW, w, done);
     if (!done) return;
     setPaneW((was) => ({ ...was, [wide ? "wide" : "base"]: fit(w) }));
     setPaneWidth(fit(w), wide);
   };
   const resizeSide = (w: number, done: boolean) => {
     setDragging(done ? undefined : "side");
-    lay(clampSide(w), wide ? paneW.wide : paneW.base);
+    lay(clampSide(w), wide ? paneW.wide : paneW.base, done);
     if (!done) return;
     setSideW(clampSide(w));
     setSideWidth(w);
@@ -142,7 +156,7 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
         onDone={(w) => resizeSide(w, true)}
       />
       {slid && tucked && <div className="outside" aria-hidden="true" onPointerDown={() => setSlid(false)} />}
-      <main className="stage" data-testid="main">
+      <main ref={stage} className="stage" style={goalOf(roomOf(width))} data-testid="main">
         <PlaceContext.Provider value="main">
           <Swap>{main}</Swap>
         </PlaceContext.Provider>
@@ -163,7 +177,14 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
       </main>
       {pane && (
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the arrow keys move between its rows
-        <aside className="pane panel slim rim" data-testid="pane" inert={!r.pane} onKeyDown={paneArrowKeys}>
+        <aside
+          ref={aside}
+          className="pane panel slim rim"
+          style={goalOf(width - PANE.rim)}
+          data-testid="pane"
+          inert={!r.pane}
+          onKeyDown={paneArrowKeys}
+        >
           <PlaceContext.Provider value="pane">
             <Swap>{pane}</Swap>
           </PlaceContext.Provider>

@@ -9,10 +9,12 @@ struct StepRow: View {
     let step: StepRowVm?
     let live: FeedLive
     let thread: String
+    var inset: CGFloat = 0
 
     var body: some View {
         let call = entry.call
         let runs = live.inTurn && call?.running == true
+        let side: CGFloat = call == nil ? 18 : 12
         VStack(spacing: 0) {
             FoldButton(open: opened.binding(entry.id)) {
                 StepHead(
@@ -25,8 +27,8 @@ struct StepRow: View {
             .buttonStyle(.lightRow)
             .accessibilityIdentifier("call-row")
             Unfold(open: opened.has(entry.id)) {
-                StepBody(entry: entry, step: step, live: live, thread: thread)
-                    .padding(.horizontal, entry.call == nil ? 18 : 12)
+                StepBody(entry: entry, step: step, live: live, thread: thread, beside: inset + 2 * side)
+                    .padding(.horizontal, side)
                     .padding(.top, 2)
                     .padding(.bottom, entry.call == nil ? 14 : 10)
             }
@@ -67,6 +69,7 @@ struct StepRun: View {
 
     var body: some View {
         let facts = entries.compactMap { $0.call?.fact }
+        let inset: CGFloat = Kit.pick(30, pad: 14, mac: 14)
         VStack(spacing: 0) {
             FoldButton(open: opened.binding(id)) {
                 StepHead(words: CallWords.summary(facts)) {
@@ -77,9 +80,9 @@ struct StepRun: View {
             .accessibilityIdentifier("call-group")
             Unfold(open: opened.has(id)) {
                 VStack(spacing: 0) {
-                    ForEach(entries) { StepRow(entry: $0, step: steps[$0.id], live: live, thread: thread) }
+                    ForEach(entries) { StepRow(entry: $0, step: steps[$0.id], live: live, thread: thread, inset: inset) }
                 }
-                .padding(.leading, Kit.pick(30, pad: 14, mac: 14))
+                .padding(.leading, inset)
             }
         }
         .onAppear { if entries.contains(where: { opened.has($0.id) }) { opened.set(id, true) } }

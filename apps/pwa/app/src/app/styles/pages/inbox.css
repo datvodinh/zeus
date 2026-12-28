@@ -116,6 +116,7 @@
   display: none;
 }
 [data-desk] .iopen .feed {
+  --col: calc(min(776px, var(--goal) - 312px) - 56px);
   padding-top: 62px;
 }
 [data-desk] .iopen .dockwrap {
@@ -142,6 +143,9 @@
   }
   .picked > .iopen {
     display: block;
+  }
+  [data-desk] .iopen .feed {
+    --col: calc(var(--goal) - 72px);
   }
   [data-desk] .iopen .to-list {
     display: grid;

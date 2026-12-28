@@ -74,8 +74,8 @@
                 DeskMain().steady().environment(\.barHost, .column).modifier(NotFound())
                 MacPane(width: width, side: side)
             }
-            .animation(.travel, value: nav.paneShown)
-            .animation(.travel, value: nav.paneWide)
+            .animation(.travel.inStep, value: nav.paneShown)
+            .animation(.travel.inStep, value: nav.paneWide)
             .steady()
             .environment(\.sideEdge, side)
             .toolbar { DeskBarCenter() }

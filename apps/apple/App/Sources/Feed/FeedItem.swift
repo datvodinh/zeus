@@ -118,7 +118,7 @@ private struct Finished: View {
     var body: some View {
         Group {
             if place.inThread {
-                MarkdownText(summary).padding(.horizontal, 2)
+                MarkdownText(summary).modifier(KeepsLines(beside: 4, cuts: true)).padding(.horizontal, 2)
             } else {
                 SaysCard { MarkdownText(summary) }
             }

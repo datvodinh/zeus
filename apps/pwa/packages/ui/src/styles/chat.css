@@ -167,6 +167,7 @@ button.under {
 
 [data-desk] .feed {
   --gap: 14px;
+  --col: calc(min(776px, var(--goal)) - 56px);
   max-width: 776px;
   margin: 0 auto;
   padding: calc(68px + var(--top, 0px)) 28px calc(var(--dock, 78px) + 38px);
@@ -176,22 +177,31 @@ button.under {
 }
 [data-desk] .me,
 [data-desk] .brief {
-  max-width: 72%;
+  max-width: calc(var(--col, 100%) * 0.72);
   padding: 8px 14px;
 }
 [data-desk] .brief {
-  max-width: 84%;
+  max-width: calc(var(--col, 100%) * 0.84);
 }
 [data-desk] .brief .fold {
   padding: 5px 0 2px;
 }
 [data-desk] .says {
   padding: 8px 14px;
+  overflow-x: clip;
   text-wrap: pretty;
+}
+/* Its lines are those of the width the column will have, while the bubble goes along with the edge. */
+[data-desk] .says > :is(.md, .md-line, .asked, .requote) {
+  display: block;
+  width: calc(var(--col, 100% + 28px) - 28px);
+}
+[data-desk] .says > .md {
+  display: flex;
 }
 [data-desk] .plainsay {
   align-self: flex-start;
-  max-width: 100%;
+  max-width: var(--col, 100%);
   text-wrap: pretty;
 }
 [data-desk] .quiet {
@@ -219,6 +229,7 @@ button.under {
   }
 }
 [data-desk] .slim .feed {
+  --col: calc(var(--goal) - 32px);
   max-width: none;
   padding: calc(62px + var(--top, 0px)) 16px calc(var(--dock, 78px) + 34px);
 }
