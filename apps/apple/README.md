@@ -81,10 +81,15 @@ and a screen is built from the parts below.
   with the keyboard, `ChatGestureTests` how long one stood away from its end as it opened, `StepsTests` and
   `QuestionTests` how one makes room for steps you open and for a question's card, and `ThreadOpenTests` how many are
   in memory.
-- **The desk** (`DeskRoot`): a sidebar, a main column and a pane, with their widths in `DeskColumns`. In a tight window
-  the sidebar tucks away instead of squeezing the page (`Nav.tight`). Asking for it there brings it over the page on
-  an iPad and closes the pane on the Mac. An iPad that changes width keeps its place (`Nav.lay`). The pane keeps its
-  last three pages alive (`PanePages`), so going back shows a page as you left it.
+- **The desk** (`DeskRoot`): a sidebar, a main column and a pane, with their widths in `DeskColumns`. In a narrow window
+  the sidebar tucks away for the pane instead of squeezing the page (`DeskSide`). Asking for it there brings it over the
+  page on an iPad and closes the pane on the Mac. An iPad that changes width keeps its place (`Nav.lay`). The pane keeps
+  its last three pages alive (`PanePages`), so going back shows a page as you left it.
+  - **The sidebar moves one update after the pane** (`Nav.tight`), and who lays out a page may not wait for that. What
+    stands beside the page is `Nav.sideBeside`, right from the update in which the pane comes or goes. Asked what shows at
+    the moment, a page got two new widths in one picture, and what you read jumped away and rolled back. In a narrow window
+    each of the two is as wide as if there were no other (`sidebarMost`, `paneMost`), so neither lays out its own words
+    anew while it moves.
   - On the Mac the sidebar is the system's split view, and the pane is the app's own column beside the page
     (`MacColumns`): macOS 27 ends an app whose split view also has an inspector when its window changes size.
     `MacColumnPin` keeps the sidebar's width.
@@ -179,7 +184,8 @@ and a screen is built from the parts below.
   effect darkens, and a material turns white gray. On an iPad the filter sits in the system's own blur view, which takes
   one pixel in four each way: `Softened` sets that to every pixel, or the weak end of the blur breaks into blocks.
 - What an agent did between its words is one line (`Calls/Steps.swift`) that unfolds in place; its words are
-  `CallWords`. The last line, Mochi and what is done now, is `Tail`.
+  `CallWords`. What you opened is kept for each feed while the app runs (`OpenSteps`), not by the page, which is built
+  again when you come back to it. The last line, Mochi and what is done now, is `Tail`.
 - A question (`Question/`) is one view for the chat, the thread, the Inbox and the menu bar; an answer waits in
   `Answers` for its five seconds of Undo.
 - **Moves** are in `Scroll/`. `FeedStand` knows whether you are at the end. The page keeps it, so it may hold bindings

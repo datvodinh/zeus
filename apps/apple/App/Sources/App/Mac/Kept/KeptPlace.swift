@@ -19,7 +19,7 @@
         let page: (Around) -> Page
 
         var body: some View {
-            let beside = Neighbors(side: nav.sideShown, pane: nav.paneShown, wide: nav.paneWide)
+            let beside = Neighbors(side: nav.sideBeside, pane: nav.paneShown, wide: nav.paneWide)
             GeometryReader { room in
                 let (top, bottom) = (room.safeAreaInsets.top, room.safeAreaInsets.bottom)
                 let around = Around(

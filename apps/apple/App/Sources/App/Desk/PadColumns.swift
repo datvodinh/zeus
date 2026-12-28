@@ -17,10 +17,10 @@
         var body: some View {
             let cols = DeskColumns.pad
             let over = nav.sideShown && nav.tight
-            let room = over ? .infinity : cols.sidebarMost(width: Double(width), paneOpen: nav.paneShown)
+            let room = cols.sidebarMost(width: Double(width), paneOpen: nav.paneShown)
             let side = CGFloat(cols.sidebar(dragged: sideDrag ?? sideWide, most: room))
-            let lead = nav.sideShown && !over ? side : 0
-            let most = cols.paneMax(room: Double(width - lead), sidebar: lead > 0)
+            let lead = nav.sideBeside ? side : 0
+            let most = cols.paneMost(width: Double(width), sidebar: Double(lead))
             let pane = CGFloat(cols.pane(dragged: paneRoom.dragged ?? (nav.paneWide ? wide : base), most: most))
             let slides: Animation? = sideDrag == nil && paneRoom.dragged == nil ? .travel.inStep : nil
             let under = nav.paneShown ? pane : 0

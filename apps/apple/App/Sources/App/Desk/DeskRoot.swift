@@ -6,6 +6,7 @@ import SwiftUI
 /// The window. It reads nothing that changes with the project you are in: all of its columns would be built again for it.
 struct DeskRoot: View {
     @Environment(Client.self) private var client
+    @Environment(Nav.self) private var nav
     @State private var width: CGFloat = 1440
 
     var body: some View {
@@ -16,8 +17,9 @@ struct DeskRoot: View {
                 $0.size.width
             } action: {
                 width = $0
+                nav.stands(in: $0)
             }
-            .modifier(Remembers(width: width))
+            .modifier(Remembers())
             .modifier(RootSheets())
             .modifier(DeskWindow())
             .region("mac-window")
@@ -51,13 +53,10 @@ private struct Remembers: ViewModifier {
     @SceneStorage("pane") private var paneOpen = false
     @AppStorage("lastProject") private var lastProject = ""
     @AppStorage("sideHidden") private var sideHidden = false
-    let width: CGFloat
 
     func body(content: Content) -> some View {
         content
-            .onChange(of: DeskColumns.of(mac: Kit.pointer).sidebarHidden(paneOpen: nav.paneShown, width: Double(width)), initial: true) { _, tight in
-                withAnimation(.travel) { nav.tighten(tight) }
-            }
+            .onChange(of: nav.sideGives, initial: true) { _, gives in withAnimation(.travel) { nav.tighten(gives) } }
             .onAppear(perform: remember)
             .onChange(of: nav.chat(of: model.projects), initial: true) { _, now in
                 if let now, nav.lastProject != now, !nav.archived { nav.land(on: now) }

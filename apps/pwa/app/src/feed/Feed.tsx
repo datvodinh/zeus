@@ -8,6 +8,7 @@ import { removal } from "./actions/actions.ts";
 import { DeletedLine } from "./actions/Marks.tsx";
 import type { At } from "./at.ts";
 import { toolsOf } from "./calls/group.ts";
+import { useOpened } from "./calls/opened.ts";
 import { useSteps } from "./calls/useSteps.ts";
 import { isRunning, type Live } from "./calls/words.ts";
 import { FeedItem } from "./FeedItem.tsx";
@@ -49,7 +50,7 @@ export function Feed(props: FeedProps) {
   const offline = useConnection() === "offline";
   const out = useLater();
   const held = useHeld();
-  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  const opened = useOpened(stream);
   const steps = useSteps(inThread ? stream.slice("thread:".length) : "");
   const found = outbox.pair(items, posts);
   useLayoutEffect(() => outbox.arrived(found));
@@ -74,13 +75,7 @@ export function Feed(props: FeedProps) {
     live,
     steps,
     onEdit,
-    open,
-    toggle: (id) =>
-      setOpen((was) => {
-        const next = new Set(was);
-        if (!next.delete(id)) next.add(id);
-        return next;
-      }),
+    opened,
   };
   const hand = rows.findLast((r) => r.type === "calls" && toolsOf(r).some(isRunning))?.id;
   const turns = rows.map((r, i) => {
@@ -120,8 +115,8 @@ export function Feed(props: FeedProps) {
       <Tail
         now={offline && now.mood ? says() : now}
         look={look}
-        open={!!hand && open.has(hand)}
-        onOpen={hand ? () => at.toggle(hand) : undefined}
+        open={!!hand && opened.has(hand)}
+        onOpen={hand ? () => opened.toggle(hand) : undefined}
       >
         {aside}
       </Tail>

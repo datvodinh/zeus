@@ -358,8 +358,8 @@ open them (`ThreadMade`).
   failed with Run Again (`FailedCard`).
 - **The conversation** starts with who started the thread, your own words if you did, and the brief. What the agent
   does between its words is one line that unfolds in place into its steps, and a step into its command, output, lines
-  or picture (`feed/calls`, `Feed/Calls`; the words are `CallWords` in `AppRules`). A computer thread's step shows the
-  screen as it was (`Client.steps`, contract 15).
+  or picture (`feed/calls`, `Feed/Calls`; the words are `CallWords` in `AppRules`). What you opened stays open while the
+  app runs, wherever you go in between. A computer thread's step shows the screen as it was (`Client.steps`, contract 15).
 - **At the end** stands what waits: "Sign In" while the agent has no sign-in where it runs, "Mark as Done" when the
   work is ready for review.
 - **The picture of its screen** can float over the app (`pip.ts`, `PipScreen`, on the Mac `MacPip`): from the live page's

@@ -86,6 +86,7 @@ final class Nav {
     private(set) var sideShown = true
     private(set) var sideKept = true
     private(set) var tight = false
+    private(set) var narrow = false
     private var panes: [PhoneTab: Bool] = [:]
     private var barsAway: Set<PhoneTab> = []
     @ObservationIgnored private var kept: [String: Kept] = [:]
@@ -373,22 +374,36 @@ extension Nav {
 
     var mainTight: Bool { tight || Self.onMac && !sideShown && paneShown }
 
+    /// The sidebar gives way for the pane. It has done so an update later (`tight`).
+    var sideGives: Bool { narrow && paneShown }
+
+    /// Whether the sidebar takes room from the page, which hears of it in the update in which the pane comes or goes.
+    var sideBeside: Bool { DeskSide.beside(kept: sideKept, gives: sideGives) }
+
+    private var side: DeskSide {
+        get { DeskSide(shown: sideShown, kept: sideKept, tight: tight) }
+        set {
+            if sideShown != newValue.shown { sideShown = newValue.shown }
+            if sideKept != newValue.kept { sideKept = newValue.kept }
+            if tight != newValue.tight { tight = newValue.tight }
+        }
+    }
+
+    func stands(in window: CGFloat) {
+        let now = DeskColumns.of(mac: Self.onMac).narrow(Double(window))
+        if narrow != now { narrow = now }
+    }
+
     func showSide(_ on: Bool) {
         if on, tight, Self.onMac {
             sideKept = true
             pane = false
             return
         }
-        if sideShown != on { sideShown = on }
-        if !tight, sideKept != on { sideKept = on }
+        side.shows(on)
     }
 
-    func tighten(_ on: Bool) {
-        guard on != tight else { return }
-        tight = on
-        let shown = !on && sideKept
-        if sideShown != shown { sideShown = shown }
-    }
+    func tighten(_ on: Bool) { side.tightens(on) }
 
     func togglePane() {
         if paneShown {

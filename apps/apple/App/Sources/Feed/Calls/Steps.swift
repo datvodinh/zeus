@@ -9,15 +9,29 @@ struct FeedLive: Equatable {
     var blocked = false
 }
 
+/// Which steps of a feed are open. They are for as long as the app runs, though the feed's page is built again whenever you
+/// come back to it.
 @MainActor
 @Observable
 final class OpenSteps {
-    private(set) var ids: Set<String> = []
+    private static var feeds: [String: OpenSteps] = [:]
 
-    func has(_ id: String) -> Bool { ids.contains(id) }
+    private var opened = OpenedSteps()
 
-    func set(_ id: String, _ on: Bool) {
-        if on { ids.insert(id) } else { ids.remove(id) }
+    static func of(_ stream: String) -> OpenSteps {
+        let steps = feeds[stream] ?? OpenSteps()
+        feeds[stream] = steps
+        return steps
+    }
+
+    func has(_ id: String) -> Bool { opened.ids.contains(id) }
+
+    func set(_ id: String, _ on: Bool) { opened.sets(id, on) }
+
+    func groups(_ steps: [String], as id: String) {
+        var next = opened
+        next.groups(steps, as: id)
+        if next != opened { opened = next }
     }
 
     func binding(_ id: String) -> Binding<Bool> { Binding(get: { self.has(id) }, set: { self.set(id, $0) }) }

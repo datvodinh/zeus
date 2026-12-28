@@ -44,6 +44,11 @@ test("thread: the plan, one line of steps that opens to output and diff, what it
   await expect(list.getByTestId("call-output")).toContainText("2 failed, 38 passed");
   await rows.nth(1).click();
   await expect(list.getByTestId("call-diff")).toContainText("pointerup");
+  // They are still open once the pane has gone and come back.
+  await app.getByTestId("open-threads").click();
+  await expect(pane).toHaveCount(0);
+  await app.getByTestId("open-threads").click();
+  await expect(list.getByTestId("call-diff")).toContainText("pointerup");
   await line.click();
   await expect(list).toHaveCount(0);
 

@@ -23,12 +23,20 @@ public struct DeskColumns: Sendable, Equatable {
 
     public static func of(mac: Bool) -> Self { mac ? .mac : .pad }
 
-    public func sidebarHidden(paneOpen: Bool, width: Double) -> Bool { paneOpen && width < tight }
+    /// Whether a window has no room for the sidebar, a page and a pane at once. The sidebar gives way for the pane there
+    /// (`DeskSide`), so each of the two is as wide as if there were no other.
+    public func narrow(_ width: Double) -> Bool { width < tight }
 
     public func sidebar(dragged: Double, most: Double = .infinity) -> Double { min(sidebarMax, max(sidebarMin, min(dragged, most))) }
 
     /// As wide as a sidebar may be beside the page, and beside a pane that is open.
-    public func sidebarMost(width: Double, paneOpen: Bool) -> Double { width - Desk.mainMin - (paneOpen ? paneMin : 0) }
+    public func sidebarMost(width: Double, paneOpen: Bool) -> Double { width - Desk.mainMin - (paneOpen && !narrow(width) ? paneMin : 0) }
+
+    /// As wide as a pane may be in a window of which the sidebar takes this much.
+    public func paneMost(width: Double, sidebar: Double) -> Double {
+        let taken = narrow(width) ? 0 : sidebar
+        return paneMax(room: width - taken, sidebar: taken > 0)
+    }
 
     /// As wide as a pane may be in the room beside the sidebar. Without one the window's own buttons stand over the page.
     public func paneMax(room: Double, sidebar: Bool) -> Double { max(paneMin, room - (sidebar ? 0 : lights) - Desk.mainMin) }
