@@ -368,8 +368,8 @@ open them (`ThreadMade`).
   waits for, or how it ended (`ThreadStatus`, `ThreadIs` in `AppRules`).
 - **The machine it runs on** stands beside the "…" menu (`OnMachine`): on a phone a small screen icon with a dot, white
   while the machine is connected and red while it is not, and one tap gives its name; on the iPad, the Mac and the web
-  the name with the dot, which opens the machine. Where the pane is too narrow for both names it is the icon there too,
-  so the thread's name keeps the room.
+  the name with the dot, which opens the machine. In a pane of its first width (414) or wider the name always stands, and
+  the thread's name is cut if it must be. In a narrower one, and on an iPad, where both names don't fit it is the icon.
 - **The screen it works on** stands in a strip under that line and opens the [live page](#live-screens) (`ScreenStrip`).
 - **What it needs from you** is a card at the end of the conversation, with the box under it: the question, or why it
   failed with Run Again (`FailedCard`).

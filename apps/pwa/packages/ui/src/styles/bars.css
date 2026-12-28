@@ -364,11 +364,15 @@
 .ttl.faced {
   padding-left: 5px;
 }
+/* What stands behind a name goes to a second line, which is cut off, before the name itself is cut. */
 .ttl .name {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: 6px;
+  height: var(--body-l);
   min-width: 0;
+  overflow: hidden;
 }
 .ttl .name > .num {
   flex: none;
@@ -393,12 +397,11 @@
   content: none;
 }
 .panel .ttl .tt {
-  flex-direction: row;
+  flex-flow: row wrap;
   align-items: baseline;
   gap: 8px;
-}
-.panel .ttl .tt > .ts {
-  flex: 0 1000 auto;
+  height: var(--body-l);
+  overflow: hidden;
 }
 @media (hover: hover) {
   button.ttl:hover {

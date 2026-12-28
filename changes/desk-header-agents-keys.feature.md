@@ -11,7 +11,12 @@
 - What you open in the Agenda or Machines is a tidier card: its name stands in line with its rows and its buttons with
   all others, and in light it is gray with white cards, as every page.
 - Every page starts at the same height, and an agent, a key and the archived projects are as wide as the chat.
+- The panel names the machine a thread runs on also where the thread's own name is long.
 - A chat opened from the Inbox has the button for its threads as well.
+
+### iPhone, iPad and Mac
+
+- On the Mac a file, a change, an artifact or a live screen in a window of its own has the same header as the main window.
 
 ### Web and desktop
 

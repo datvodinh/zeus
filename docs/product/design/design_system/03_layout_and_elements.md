@@ -142,6 +142,8 @@ sizes ([the iPad](#the-ipad)).
   the window's edge at the top, the side and the foot. The page gives it room as it does a column. In dark it has the sidebar's gray (`panel`), in light the page's, with white cards on it as everywhere.
 - **On that card the title is plain words**, one line without glass, 20 from the side in line with the rows. The buttons
   are glass, 5 from its top and its side, so they stay on the line of all bars. What scrolls ends under the title.
+- **Where a title has too little room**, what stands behind the name (a thread's count, the project on that card) goes
+  before the name is cut.
 - Its first page is the project's Threads, Files and Schedules. The threads that are done fill the column down to its
   foot, five at the least, and what is left is one line, "12 more" (the web shows five). What you open there goes one level
   deeper in the pane; Back returns.
