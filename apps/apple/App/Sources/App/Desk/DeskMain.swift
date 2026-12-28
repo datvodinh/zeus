@@ -36,13 +36,27 @@ struct DeskMain: View {
         return nav.archived ? "archived" : Kit.pointer && chat != nil ? "chats" : "chat:\(chat ?? "")"
     }
 
-    @ViewBuilder private func page(from: CGFloat) -> some View {
+    /// A chat of a Mac goes on under the list and the pane. What stands around it, and every other page, does not.
+    private func page(from: CGFloat) -> some View {
+        #if os(macOS)
+            ZStack {
+                if nav.tab == .projects, !nav.archived, let chat, let kept {
+                    KeptPlace(pages: kept.chats, from: from) { MacChat(id: chat, around: $0) }
+                }
+                shown.modifier(Shown())
+            }
+        #else
+            shown
+        #endif
+    }
+
+    @ViewBuilder private var shown: some View {
         switch nav.tab {
         case .projects where nav.archived: ArchivedScreen().modifier(TopFade())
         case .projects:
             if let chat {
                 #if os(macOS)
-                    if let kept { KeptPlace(pages: kept.chats, from: from) { MacChat(id: chat, around: $0) }.modifier(ChatAround(project: chat)) }
+                    Color.clear.modifier(ChatAround(project: chat))
                 #else
                     ChatScreen(project: chat).modifier(TopFade())
                 #endif

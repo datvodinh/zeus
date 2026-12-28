@@ -15,6 +15,8 @@ struct PageRoom: Equatable {
 
 extension EnvironmentValues {
     @Entry var pageRoom: PageRoom?
+    /// Whether it has the little room of the pane, whatever the window is.
+    @Entry var slim = false
 }
 
 extension View {

@@ -3,7 +3,6 @@ import DesignSystem
 import SwiftUI
 
 struct RunHistory: View {
-    @Environment(\.ground) private var ground
     let runs: [ScheduleRun]
     private static let shown = 14
 
@@ -43,7 +42,7 @@ struct RunHistory: View {
                 } else {
                     let run = bars[place - young]
                     Theme.rounded(Kit.pick(6, pad: 5, mac: 3))
-                        .fill(run.isBad ? Theme.danger : run.id == last.id ? Theme.text : ground == .pane ? Theme.fill : Theme.bg4)
+                        .fill(run.isBad ? Theme.danger : run.id == last.id ? Theme.text : Theme.bg4)
                         .frame(maxWidth: 24)
                         .frame(height: max(high * 0.12, high * CGFloat(run.lasted) / CGFloat(longest)))
                 }

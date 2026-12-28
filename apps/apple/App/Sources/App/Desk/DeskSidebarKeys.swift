@@ -3,12 +3,16 @@ import ClientKit
 import DesignSystem
 import SwiftUI
 
+/// Up and Down go from one icon of the strip to the next, or from one project to the next.
 struct DeskSidebarKeys: ViewModifier {
+    enum Over { case places, projects }
+
     @Environment(AppModel.self) private var model
     @Environment(Nav.self) private var nav
     @FocusState private var focused: Bool
+    let over: Over
 
-    private static let places: [(key: String, route: Route)] = [("#inbox", .inbox), ("#agenda", .agenda), ("#machines", .machines)]
+    private static let places: [PhoneTab] = [.projects, .inbox, .agenda, .machines]
 
     func body(content: Content) -> some View {
         if Kit.pointer {
@@ -24,18 +28,22 @@ struct DeskSidebarKeys: ViewModifier {
         }
     }
 
-    private var open: String? {
-        switch nav.tab {
-        case .inbox, .search: Self.places[0].key
-        case .agenda: Self.places[1].key
-        case .machines: Self.places[2].key
-        case .projects: nav.opened(of: model.projects)
+    private func move(_ by: Int) -> KeyPress.Result {
+        switch over {
+        case .places: goes(by)
+        case .projects:
+            if let next = Desk.neighbor(of: nav.opened(of: model.projects), in: model.projects.map(\.id), by: by) { nav.select(.chat(next)) }
         }
+        return .handled
     }
 
-    private func move(_ by: Int) -> KeyPress.Result {
-        guard let next = Desk.neighbor(of: open, in: Self.places.map(\.key) + model.projects.map(\.id), by: by) else { return .handled }
-        nav.select(Self.places.first { $0.key == next }?.route ?? .chat(next))
-        return .handled
+    private func goes(_ by: Int) {
+        guard let at = Self.places.firstIndex(of: nav.tab), Self.places.indices.contains(at + by) else { return }
+        switch Self.places[at + by] {
+        case .inbox: nav.select(.inbox)
+        case .agenda: nav.select(.agenda)
+        case .machines: nav.select(.machines)
+        case .projects, .search: nav.selectProjects()
+        }
     }
 }

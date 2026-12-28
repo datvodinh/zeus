@@ -13,13 +13,14 @@
         @Environment(\.online) private var online
         @Environment(\.connecting) private var connecting
         @Environment(\.covered) private var covered
+        @Environment(\.deskWidths) private var widths
         let pages: KeptPages<Page>
         /// How far below its place a page starts that was not open yet.
         var from: CGFloat = 0
         let page: (Around) -> Page
 
         var body: some View {
-            let beside = Neighbors(side: nav.sideBeside, pane: nav.paneShown, wide: nav.paneWide)
+            let beside = Page.goesUnder ? widths?.beside(nav) : nil
             GeometryReader { room in
                 let (top, bottom) = (room.safeAreaInsets.top, room.safeAreaInsets.bottom)
                 let around = Around(
@@ -71,9 +72,9 @@
         let covered: Bool
         let pages: KeptPages<Page>
         let from: CGFloat
-        let beside: Neighbors
+        let beside: DeskBeside?
 
-        func makeNSView(context: Context) -> Room { Room(widest: Page.widest, goesUnder: Page.goesUnder) }
+        func makeNSView(context: Context) -> Room { Room(widest: Page.widest) }
 
         func updateNSView(_ room: Room, context: Context) {
             room.covered = covered

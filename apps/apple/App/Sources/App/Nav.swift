@@ -83,9 +83,7 @@ final class Nav {
     var lastProject: String? = Nav.left { didSet { went = true } }
     /// Whether you were in a project since the app started.
     @ObservationIgnored private(set) var went = false
-    private(set) var sideShown = true
-    private(set) var sideKept = true
-    private(set) var tight = false
+    private var side = DeskSide(kept: !UserDefaults.standard.bool(forKey: "sideHidden"))
     private(set) var narrow = false
     private var panes: [PhoneTab: Bool] = [:]
     private var barsAway: Set<PhoneTab> = []
@@ -148,7 +146,7 @@ final class Nav {
     func select(_ r: Route) {
         if desk {
             open(r)
-            if tight, paneShown { showSide(false) }
+            if sideOver { showSide(false) }
             return
         }
         if goes(to: r) { return }
@@ -372,22 +370,13 @@ extension Nav {
 
     func offer(_ r: Route?, for home: String) { if offers[home] != r { offers[home] = r } }
 
-    var mainTight: Bool { tight || Self.onMac && !sideShown && paneShown }
-
-    /// The sidebar gives way for the pane. It has done so an update later (`tight`).
+    /// The list gives way for the pane in a window too narrow for both and a page.
     var sideGives: Bool { narrow && paneShown }
-
-    /// Whether the sidebar takes room from the page, which hears of it in the update in which the pane comes or goes.
-    var sideBeside: Bool { DeskSide.beside(kept: sideKept, gives: sideGives) }
-
-    private var side: DeskSide {
-        get { DeskSide(shown: sideShown, kept: sideKept, tight: tight) }
-        set {
-            if sideShown != newValue.shown { sideShown = newValue.shown }
-            if sideKept != newValue.kept { sideKept = newValue.kept }
-            if tight != newValue.tight { tight = newValue.tight }
-        }
-    }
+    var sideShown: Bool { side.shown(gives: sideGives) }
+    /// Whether the list takes room from the page. Where it gives way, an iPad shows it over the page.
+    var sideBeside: Bool { side.beside(gives: sideGives) }
+    var sideOver: Bool { sideGives && sideShown }
+    var sideKept: Bool { side.kept }
 
     func stands(in window: CGFloat) {
         let now = DeskColumns.of(mac: Self.onMac).narrow(Double(window))
@@ -395,15 +384,26 @@ extension Nav {
     }
 
     func showSide(_ on: Bool) {
-        if on, tight, Self.onMac {
-            sideKept = true
-            pane = false
+        guard on, sideGives, Self.onMac else {
+            side.shows(on, gives: sideGives)
             return
         }
-        side.shows(on)
+        side.shows(true, gives: false)
+        pane = false
     }
 
-    func tighten(_ on: Bool) { side.tightens(on) }
+    /// The pane has come or gone where the list gives way for it.
+    func sideTurns() { side.turns() }
+
+    /// The projects, at the chat you were in last.
+    func selectProjects() {
+        if let lastProject {
+            select(.chat(lastProject))
+        } else {
+            comeForward()
+            land(.projects)
+        }
+    }
 
     func togglePane() {
         if paneShown {

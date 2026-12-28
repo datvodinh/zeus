@@ -72,13 +72,13 @@ private struct AgentTable: View {
                 }
                 .words(.small, .semibold)
                 .foregroundStyle(Theme.text3)
-                .padding(.horizontal, 12)
+                .padding(.horizontal, Kit.tileSide)
                 .frame(height: 26)
                 .accessibilityHidden(true)
                 ForEach(list) { row($0) }
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 12)
+            .padding(.horizontal, Kit.tileEdge)
+            .padding(.top, Kit.paneTop - 6)
             .padding(.bottom, 40)
         }
         .onGeometryChange(for: CGFloat.self) {
@@ -106,7 +106,7 @@ private struct AgentTable: View {
                     }
                 }
             }
-            .padding(.horizontal, 12)
+            .padding(.horizontal, Kit.tileSide)
             .frame(height: CGFloat(Kit.pick(48, pad: 54, mac: 48)).grown)
         }
         .buttonStyle(.row(Kit.now.radius.row, on: nav.top(.harness(a.harness))))

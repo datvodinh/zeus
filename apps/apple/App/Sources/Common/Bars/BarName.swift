@@ -21,13 +21,13 @@ struct BarName {
     var field: AnyView?
     var beside: [AnyView] = []
     var choice: AnyView?
-    /// Its page is a chat or a thread, which has the blur under the bar itself (`FeedScroll`).
+    /// Its page is a chat or a thread: the title stands over the words there, and the feed has the soft edge itself
+    /// (`FeedScroll`).
     var feeds = false
     var width: CGFloat?
     var aside: CGFloat = 0
-    var lead: CGFloat = 20
 
-    static var face: CGFloat { Kit.pick(32, pad: 34, mac: 30) }
+    static var face: CGFloat { Kit.pick(32, pad: 34, mac: 26) }
     var said: String { label.isEmpty ? name : label }
     var tells: String { [extra, says].filter { !$0.isEmpty }.joined(separator: ", ") }
 }

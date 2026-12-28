@@ -13,7 +13,7 @@
         static var covers: Bool { get }
         /// No more of its width than this has anything on it, in the middle.
         static var widest: CGFloat { get }
-        /// Whether it goes on under the pane, as far as the window.
+        /// Whether it goes on under the list and the pane, from the strip of icons to the window's edge.
         static var goesUnder: Bool { get }
     }
 

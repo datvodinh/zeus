@@ -8,14 +8,13 @@ struct ThreadLines<Lead: View, Aside: View>: View {
     private let red: Bool
     private let bare: Bool
     private let centered: Bool
-    private let small: Bool
     private let lines: Int
     private let cut: Text.TruncationMode
     private let lead: Lead
     private let aside: Aside
 
     init(
-        title: Text, line: Text?, red: Bool = false, bare: Bool = true, centered: Bool = false, small: Bool = false, lines: Int = 1,
+        title: Text, line: Text?, red: Bool = false, bare: Bool = true, centered: Bool = false, lines: Int = 1,
         cut: Text.TruncationMode = .tail, @ViewBuilder lead: () -> Lead = { EmptyView() }, @ViewBuilder aside: () -> Aside
     ) {
         self.title = title
@@ -23,7 +22,6 @@ struct ThreadLines<Lead: View, Aside: View>: View {
         self.red = red
         self.bare = bare
         self.centered = centered
-        self.small = small
         self.lines = lines
         self.cut = cut
         self.lead = lead()
@@ -31,7 +29,7 @@ struct ThreadLines<Lead: View, Aside: View>: View {
     }
 
     static func high(lines: Int) -> CGFloat {
-        let free: CGFloat = Kit.pick(22, pad: 18, mac: 12) + 1
+        let free = 2 * RowSpace.high + 1
         let words = Role.strong.line + CGFloat(lines) * Role.sub.line
         return max(Kit.pointer ? 44 : 0, free + words)
     }
@@ -43,7 +41,7 @@ struct ThreadLines<Lead: View, Aside: View>: View {
                 VStack(alignment: .leading, spacing: 1) {
                     title.words(.strong).foregroundStyle(Theme.text).lineLimit(1).truncationMode(cut)
                     line?
-                        .words(small ? .small : .sub)
+                        .words(.sub)
                         .foregroundStyle(red ? Theme.danger : Theme.text2)
                         .lineLimit(lines)
                         .multilineTextAlignment(.leading)
@@ -52,10 +50,16 @@ struct ThreadLines<Lead: View, Aside: View>: View {
                 aside.layoutPriority(1)
             }
         }
-        .padding(.horizontal, bare ? Kit.pick(16, pad: 16, mac: 12) : Kit.pick(18, pad: 16, mac: 14))
-        .padding(.vertical, bare ? Kit.pick(11, pad: 9, mac: 6) : Kit.pick(13, pad: 11, mac: 8))
+        .padding(.horizontal, bare ? RowSpace.side : Kit.pick(18, pad: 16, mac: 14))
+        .padding(.vertical, bare ? RowSpace.high : Kit.pick(13, pad: 11, mac: 8))
         .frame(minHeight: Kit.pointer ? 44 : nil)
     }
+}
+
+/// The free room in a row of a list, around its words.
+enum RowSpace {
+    static var side: CGFloat { Kit.wide ? Kit.tileSide : 16 }
+    static var high: CGFloat { Kit.pick(11, pad: 8, mac: 7) }
 }
 
 struct RowIcon: View {

@@ -5,8 +5,15 @@ private struct Upright: Shape {
     func path(in rect: CGRect) -> Path { Path(rect.insetBy(dx: -40, dy: 0)) }
 }
 
+private struct Across: Shape {
+    func path(in rect: CGRect) -> Path { Path(rect.insetBy(dx: 0, dy: -400)) }
+}
+
 extension View {
+    /// Cuts what goes over the top or the foot.
     func clippedHigh() -> some View { clipShape(Upright()) }
+    /// Cuts what goes over the sides.
+    func clippedAside() -> some View { clipShape(Across()) }
 }
 
 struct Unfold<Content: View>: View {

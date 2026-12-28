@@ -10,10 +10,11 @@ import SwiftUI
 @MainActor
 final class FeedStand {
     nonisolated static let column = "feed-column"
-    /// No feed is wider, whatever its page is.
-    nonisolated static let widest: CGFloat = 776
+    /// No feed is wider than its words and its sides, whatever its page is.
+    nonisolated static let words: CGFloat = 720
+    nonisolated static var widest: CGFloat { words + 2 * Kit.pick(16, pad: 16, mac: 28) }
     static var gap: CGFloat { Kit.pick(12, pad: 14, mac: 14) }
-    static func side(slim: Bool) -> CGFloat { slim ? 16 : Kit.pick(16, pad: 28, mac: 28) }
+    static func side(slim: Bool) -> CGFloat { slim ? Kit.paneSide : Kit.pick(16, pad: 16, mac: 28) }
 
     var near = true
     /// At its very end, not only near it.

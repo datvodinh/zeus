@@ -75,7 +75,7 @@ struct ThreadScreen: View {
         return BarName(
             name: tv.thread?.title ?? "", look: Kit.wide && inbox == nil ? nil : model.look(tv.thread?.project ?? ""), extra: tv.step?.short ?? "",
             says: Kit.wide && inbox == nil ? tv.status(asks: tv.items.openQuestions.first != nil) : "",
-            id: "thread-capsule", action: opens ? { press(tv) } : nil, back: inbox?.back, feeds: true,
+            id: "thread-capsule", action: opens ? { press(tv) } : nil, feeds: true,
             width: inbox == nil ? min(480, max(120, wide - 172)) : nil, aside: inbox == nil && !tv.runs.isEmpty ? machineWide + BarLine.gap : 0)
     }
 
@@ -207,7 +207,7 @@ struct ThreadBlocks: View {
             Bone()
             Bone(width: 210)
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, FeedStand.side(slim: true))
         .padding(.bottom, 60)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipped()

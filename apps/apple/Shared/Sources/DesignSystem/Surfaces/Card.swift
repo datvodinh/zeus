@@ -42,7 +42,7 @@ private struct Card: ViewModifier {
 
     func body(content: Content) -> some View {
         let shape = Theme.rounded(radius ?? Kit.now.radius.card)
-        let on = ground == .page
+        let on = ground.open
         content
             .environment(\.ground, on ? .card : ground)
             .clipShape(words ? AnyShape(Rectangle()) : AnyShape(shape.inset(by: on ? Theme.ringLine : 0)))

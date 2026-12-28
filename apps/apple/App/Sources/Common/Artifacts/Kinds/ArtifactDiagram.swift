@@ -77,7 +77,7 @@ private struct EdgeLabel: View {
             .fixedSize()
             .padding(.horizontal, 6)
             .frame(height: 18)
-            .background(ground == .pane ? Theme.bg4 : Theme.bg2, in: Theme.rounded(5))
+            .background(ground == .pane ? Theme.bg : Theme.bg2, in: Theme.rounded(5))
     }
 }
 

@@ -7,10 +7,12 @@ import SwiftUI
 struct DeskRoot: View {
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
+    @State private var widths = DeskWidths()
     @State private var width: CGFloat = 1440
 
     var body: some View {
         columns
+            .environment(\.deskWidths, widths)
             .background(Theme.bg.ignoresSafeArea())
             .modifier(UnderPalette())
             .onGeometryChange(for: CGFloat.self) {
@@ -29,9 +31,9 @@ struct DeskRoot: View {
 
     private var columns: some View {
         #if os(macOS)
-            MacColumns(width: width).steady()
+            MacColumns(widths: widths).steady()
         #else
-            PadColumns(width: width)
+            PadColumns(widths: widths, width: width)
         #endif
     }
 }
@@ -52,11 +54,10 @@ private struct Remembers: ViewModifier {
     @Environment(Nav.self) private var nav
     @SceneStorage("pane") private var paneOpen = false
     @AppStorage("lastProject") private var lastProject = ""
-    @AppStorage("sideHidden") private var sideHidden = false
 
     func body(content: Content) -> some View {
         content
-            .onChange(of: nav.sideGives, initial: true) { _, gives in withAnimation(.travel) { nav.tighten(gives) } }
+            .onChange(of: nav.sideGives) { _, _ in nav.sideTurns() }
             .onAppear(perform: remember)
             .onChange(of: nav.chat(of: model.projects), initial: true) { _, now in
                 if let now, nav.lastProject != now, !nav.archived { nav.land(on: now) }
@@ -64,11 +65,10 @@ private struct Remembers: ViewModifier {
             .onChange(of: model.projectsLoaded && model.projects.isEmpty, initial: true) { _, none in if none { nav.lastProject = nil } }
             .onChange(of: nav.lastProject) { _, p in lastProject = p ?? "" }
             .onChange(of: nav.pane) { _, on in if nav.tab == .projects { paneOpen = on } }
-            .onChange(of: nav.sideKept) { _, on in sideHidden = !on }
+            .onChange(of: nav.sideKept) { _, on in UserDefaults.standard.set(!on, forKey: "sideHidden") }
     }
 
     private func remember() {
-        if sideHidden { nav.showSide(false) }
         if paneOpen, !nav.went { nav.pane = true }
     }
 }

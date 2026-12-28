@@ -3,18 +3,25 @@
     import DesignSystem
     import SwiftUI
 
+    /// How far the menu bar covers the window in full screen.
+    @MainActor
+    @Observable
+    final class MenuBarCover {
+        fileprivate(set) var drop: CGFloat = 0
+    }
+
     /// In full screen the window's lights come with the menu bar, on a band of their own that macOS lays over the page as a
     /// window as high as the toolbar. The bars lie under it (`DeskBar`), so only the lights of the band are drawn, a press beside
     /// them goes on to the page, and the page moves down as far as the menu bar covers it.
     @MainActor
     final class MacFullScreen {
-        private let edge: SideEdge
+        private let cover: MenuBarCover
         private weak var window: NSWindow?
         private var tokens: [NSObjectProtocol] = []
         private var presses: Any?
         private var cut: CAShapeLayer?
 
-        init(edge: SideEdge) { self.edge = edge }
+        init(_ cover: MenuBarCover) { self.cover = cover }
 
         func watch(_ window: NSWindow?) {
             tokens.forEach(NotificationCenter.default.removeObserver)
@@ -56,7 +63,7 @@
             tokens = Array(tokens.prefix(2))
             band?.contentView?.superview?.layer?.mask = nil
             cut = nil
-            edge.drop = 0
+            cover.drop = 0
         }
 
         /// Some part of the band paints a ground, and says neither which nor how to leave it out. So of the whole band only the
@@ -79,7 +86,7 @@
             guard let window, let band else { return }
             cuts()
             let drop = band.frame.minY < window.frame.maxY ? max(0, window.frame.maxY - band.frame.maxY) : 0
-            if edge.drop != drop { withAnimation(.travel) { edge.drop = drop } }
+            if cover.drop != drop { withAnimation(.travel) { cover.drop = drop } }
         }
 
         /// Whether the band keeps this event itself.
@@ -99,8 +106,8 @@
 
     /// The columns under the menu bar of a full screen.
     struct MovesDown: ViewModifier {
-        let edge: SideEdge
+        let cover: MenuBarCover
 
-        func body(content: Content) -> some View { content.offset(y: edge.drop) }
+        func body(content: Content) -> some View { content.offset(y: cover.drop) }
     }
 #endif

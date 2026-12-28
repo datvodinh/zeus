@@ -9,11 +9,14 @@ struct Listed<Content: View>: View {
     var low: CGFloat = 40
     @ViewBuilder let content: Content
 
+    /// A row brings some of this room itself, a head does not.
+    static var top: CGFloat { Kit.wide ? Kit.paneTop - RowSpace.high : 2 }
+
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: spacing) { content }
-                .padding(.horizontal, Kit.wide ? ground == .pane ? 10 : 16 : 0)
-                .padding(.top, Kit.pick(2, pad: 6, mac: 6))
+                .padding(.horizontal, Kit.wide ? Kit.tileEdge : 0)
+                .padding(.top, Self.top)
                 .padding(.bottom, low)
                 .frame(maxWidth: Kit.wide && ground != .pane ? most : .infinity)
                 .frame(maxWidth: .infinity)
@@ -25,10 +28,18 @@ struct Listed<Content: View>: View {
 struct ListHead: View {
     /// With the room a list keeps free above its first head and below its last line.
     static var sizes: ThreadGroup.Heights {
-        let words = Double(Role.label.line) + 6
-        let free = Kit.pick(2.0, pad: 6, mac: 6) + 12
-        return ThreadGroup.Heights(
-            first: free + Kit.pick(8.0, pad: 8, mac: 4) + words, head: Kit.pick(22.0, pad: 20, mac: 16) + words, more: Kit.pick(44, pad: 44, mac: 30))
+        let words = Double(role.line + below)
+        let first = Double(Listed<EmptyView>.top + above(first: true)) + 12
+        return ThreadGroup.Heights(first: first + words, head: Double(above(first: false)) + words, more: Kit.pick(44, pad: 40, mac: 30))
+    }
+
+    private static var role: Role { Kit.wide ? .sub : .label }
+    private static var below: CGFloat { Kit.wide ? RowSpace.high : 6 }
+
+    /// What stands over it: the end of the row before, or the top of its list.
+    private static func above(first: Bool) -> CGFloat {
+        if Kit.wide { return first ? RowSpace.high : Kit.pick(22, pad: 18, mac: 17) }
+        return first ? 8 : 22
     }
 
     private let words: String
@@ -48,10 +59,10 @@ struct ListHead: View {
                 Text(verbatim: "\(count)").monospacedDigit().foregroundStyle(Theme.text3).contentTransition(.numericText(value: Double(count)))
             }
         }
-        .words(.label)
-        .padding(.horizontal, Kit.pick(16, pad: 16, mac: 12))
-        .padding(.top, first ? Kit.pick(8, pad: 8, mac: 4) : Kit.pick(22, pad: 20, mac: 16))
-        .padding(.bottom, 6)
+        .words(Self.role, .semibold)
+        .padding(.horizontal, RowSpace.side)
+        .padding(.top, Self.above(first: first))
+        .padding(.bottom, Self.below)
         .geometryGroup()
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
@@ -60,10 +71,13 @@ struct ListHead: View {
 
 struct More: View {
     private let count: Int
+    /// Whether the rows above it begin with one.
+    private let icons: Bool
     private let show: () -> Void
 
-    init(_ count: Int, show: @escaping () -> Void) {
+    init(_ count: Int, icons: Bool = false, show: @escaping () -> Void) {
         self.count = count
+        self.icons = icons
         self.show = show
     }
 
@@ -75,8 +89,8 @@ struct More: View {
                 .words(.sub)
                 .monospacedDigit()
                 .foregroundStyle(Theme.text2)
-                .padding(.leading, Kit.pick(16, pad: 16, mac: 12) + RowIcon.wide + RowIcon.gap)
-                .frame(maxWidth: .infinity, minHeight: Kit.pick(44, pad: 44, mac: 30), alignment: .leading)
+                .padding(.leading, RowSpace.side + (icons || !Kit.wide ? RowIcon.wide + RowIcon.gap : 0))
+                .frame(maxWidth: .infinity, minHeight: Kit.pick(44, pad: 40, mac: 30), alignment: .leading)
         }
         .buttonStyle(.row(Kit.wide ? Kit.now.radius.row : 0))
     }

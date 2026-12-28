@@ -46,14 +46,17 @@ public struct RowLook: ViewModifier {
     public func body(content: Content) -> some View {
         let shape = Theme.rounded(radius)
         content
-            .environment(\.ground, on && ground == .page ? .card : ground)
+            .environment(\.ground, on && ground.open ? .card : ground)
             .contentShape(shape)
-            .background { shape.fill(down ? Theme.down : on ? Theme.lens : over ? Theme.hover : .clear) }
+            .background { shape.fill(down ? Theme.down : on ? marked : over ? Theme.hover : .clear) }
             .animation(.easeOut(duration: down ? 0.05 : 0.3), value: down)
             .animation(.easeOut(duration: 0.12), value: over)
             .onHover { over = $0 && Kit.pointer && enabled }
             .geometryGroup()
     }
+
+    /// The pane's marked row looks like the sidebar's, whose gray shows through it.
+    private var marked: Color { ground == .pane ? Theme.picked : Theme.lens }
 }
 
 extension ButtonStyle where Self == Press {

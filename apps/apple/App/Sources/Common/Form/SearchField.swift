@@ -36,6 +36,6 @@ struct SearchField: View {
         }
         .padding(.horizontal, Kit.pick(16, pad: 16, mac: 12))
         .frame(height: Kit.pick(44, pad: 44, mac: 32))
-        .background(ground == .page ? Theme.bg2 : Theme.fillPane, in: .capsule)
+        .background(ground.open ? Theme.bg2 : Theme.fillPane, in: .capsule)
     }
 }

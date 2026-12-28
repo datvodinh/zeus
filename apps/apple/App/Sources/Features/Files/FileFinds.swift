@@ -19,7 +19,7 @@ struct FileFinds: View {
                     Text("Nothing for \u{201C}\(words)\u{201D}")
                         .words(.sub)
                         .foregroundStyle(Theme.text2)
-                        .padding(.horizontal, Kit.pick(16, pad: 16, mac: 12))
+                        .padding(.horizontal, RowSpace.side)
                         .padding(.vertical, 12)
                         .accessibilityIdentifier("files-none")
                 }

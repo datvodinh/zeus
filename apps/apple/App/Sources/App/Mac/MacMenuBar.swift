@@ -49,7 +49,7 @@
             }
             .padding(8)
             .frame(width: 380)
-            .environment(\.ground, .pane)
+            .environment(\.ground, .side)
             .region("menubar")
             .task(id: model.projects.map(\.id)) {
                 await client.watching([Streams.inbox, Streams.fleet] + model.projects.map { Streams.chat($0.id) })

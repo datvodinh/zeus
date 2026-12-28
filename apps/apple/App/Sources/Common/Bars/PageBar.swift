@@ -3,7 +3,7 @@ import DesignSystem
 import SwiftUI
 
 enum BarPlace {
-    case page, pane, panel
+    case page, pane
 
     @MainActor
     func draws(_ host: BarHost) -> Bool { Kit.wide && (self != .page || host != .alone) }
@@ -26,15 +26,12 @@ struct PageBar<Line: View, Buttons: View>: ViewModifier {
     func body(content: Content) -> some View {
         Group {
             if place.draws(host) {
-                content.modifier(OverPane(feeds: title.feeds)).modifier(
+                content.modifier(SoftTop(feeds: title.feeds)).modifier(
                     DeskBar(
-                        name: title.name, back: back, hasButtons: hasButtons, beside: title.beside, choice: title.choice, middle: middle, feeds: title.feeds,
-                        aside: title.aside, title: words,
-                        buttons: buttons))
+                        name: title.name, back: back, hasButtons: hasButtons, beside: title.beside, choice: title.choice, feeds: title.feeds,
+                        aside: title.aside, lead: Kit.pointer ? BarLine.lead : 0, title: words, buttons: buttons))
             } else {
-                content
-                    .modifier(OverPane(feeds: title.feeds))
-                    .modifier(BarWords(name: title.plain && says ? "Connecting" : title.name))
+                content.modifier(BarWords(name: title.plain && says ? "Connecting" : title.name))
                     .inlineTitle()
                     .modifier(OwnBack(on: title.back != nil || closes))
                     .toolbar { if !covered { items } }
@@ -45,8 +42,6 @@ struct PageBar<Line: View, Buttons: View>: ViewModifier {
 
     private var words: BarTitle<Line> { BarTitle(title: title, place: place, action: opens, line: line) }
     private var hasButtons: Bool { Buttons.self != EmptyView.self }
-    /// The project's name stands over the middle of its chat.
-    private var middle: Bool { title.project != nil && place == .page && host == .column }
     private var closes: Bool { title.closes && place == .page && !Kit.wide }
     private var says: Bool { connecting && place == .page && !Kit.wide }
 

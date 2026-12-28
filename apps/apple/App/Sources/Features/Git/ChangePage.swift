@@ -66,8 +66,8 @@ struct ChangePage: View {
                 .overlayPreferenceValue(HeldLines.Key.self) { held in
                     if let held { LinesMenu(held: held, thread: change.thread(client)).onChange(of: stage) { _, _ in held.close() } }
                 }
-                .padding(.horizontal, ground == .pane ? 10 : Kit.pick(16, pad: 28, mac: 28))
-                .padding(.top, ground == .pane ? 8 : Kit.pick(2, pad: 8, mac: 12))
+                .padding(.horizontal, ground == .pane ? Kit.paneSide : Kit.pick(16, pad: 28, mac: 28))
+                .padding(.top, ground == .pane ? Kit.paneTop : Kit.pick(2, pad: 8, mac: 12))
                 .padding(.bottom, 40)
                 .frame(maxWidth: alone ? 1136 : .infinity)
                 .frame(maxWidth: .infinity)
@@ -108,7 +108,7 @@ struct ChangePage: View {
             beside: place == .pane ? [AnyView(WindowButton(page: .change(target), id: "expand"))] : [],
             choice: alone
                 ? AnyView(
-                    Segments("view", place: Kit.pointer ? .pane : .bar, options: Lines.allCases.map { (value: $0, label: $0.rawValue) }, selection: $view)) : nil)
+                    Segments("view", place: Kit.pointer ? .tabs : .bar, options: Lines.allCases.map { (value: $0, label: $0.rawValue) }, selection: $view)) : nil)
     }
 
     private func list(_ files: [Protocol_V1_ChangedFile], _ names: [String: String], _ scroll: ScrollViewProxy) -> some View {

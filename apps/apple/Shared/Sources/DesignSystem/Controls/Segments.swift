@@ -1,6 +1,12 @@
 import SwiftUI
 
-public enum SegmentPlace: Sendable { case bar, top, sheet, tabs, pane }
+public enum SegmentPlace: Sendable {
+    /// `tabs` are the titles of a page or of the pane: on a Mac plain words, on an iPad glass.
+    case bar, top, sheet, tabs
+
+    /// Half of what stands between two plain words. A press reaches that much farther than they show.
+    public static let reach: CGFloat = 9
+}
 
 public struct Segments<Value: Hashable>: View {
     private let id: String
@@ -9,6 +15,8 @@ public struct Segments<Value: Hashable>: View {
     private let place: SegmentPlace
     private let tight: Bool
     @Namespace private var space
+
+    private var plain: Bool { place == .tabs && Kit.pointer }
 
     public init(
         _ id: String, place: SegmentPlace = .bar, tight: Bool = false, options: [(value: Value, label: String)], selection: Binding<Value>
@@ -21,12 +29,12 @@ public struct Segments<Value: Hashable>: View {
     }
 
     public var body: some View {
-        EvenRow(even: place != .tabs && place != .pane, fills: place == .top || place == .sheet) {
+        EvenRow(even: place != .tabs, fills: place == .top || place == .sheet) {
             ForEach(options, id: \.value) { option in segment(option) }
         }
         .padding(inset)
         .frame(height: place == .bar ? high : high.grown)
-        .modifier(SegmentGround(place: place))
+        .modifier(SegmentGround(place: plain ? nil : place))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(id)
     }
@@ -38,7 +46,7 @@ public struct Segments<Value: Hashable>: View {
         } label: {
             Text(option.label)
                 .font(.role(font, .semibold))
-                .foregroundStyle(on ? Theme.text : place == .tabs ? Theme.text3 : Theme.text2)
+                .foregroundStyle(on ? Theme.text : Theme.text2)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
                 .padding(.horizontal, side)
@@ -47,47 +55,36 @@ public struct Segments<Value: Hashable>: View {
         }
         .buttonStyle(.plain)
         .background {
-            if on { Capsule().fill(Theme.lens).matchedGeometryEffect(id: "lens", in: space) }
+            if on, !plain { Capsule().fill(Theme.lens).matchedGeometryEffect(id: "lens", in: space) }
         }
         .accessibilityAddTraits(on ? .isSelected : [])
         .accessibilityIdentifier("\(id)-\(option.label.lowercased())")
     }
 
-    private var font: Role { place == .tabs || place == .pane ? .body : Kit.pick(.sub, pad: .body, mac: .body) }
+    private var font: Role { plain ? .name : place == .tabs ? .body : Kit.pick(.sub, pad: .body, mac: .body) }
 
-    private var inset: CGFloat {
-        switch place {
-        case .tabs: 4
-        case .bar, .top, .sheet, .pane: Kit.pick(4, pad: 4, mac: 3)
-        }
-    }
+    private var inset: CGFloat { plain ? 0 : place == .tabs ? 4 : Kit.pick(4, pad: 4, mac: 3) }
 
-    private var high: CGFloat {
-        switch place {
-        case .tabs: Kit.pick(44, pad: 44, mac: 40)
-        case .pane: Kit.pick(44, pad: 44, mac: 28)
-        case .bar, .top, .sheet: Kit.pick(44, pad: 44, mac: 32)
-        }
-    }
+    private var high: CGFloat { place == .tabs ? Kit.pick(44, pad: 44, mac: 28) : Kit.pick(44, pad: 44, mac: 32) }
 
     private var side: CGFloat {
         switch place {
         case .top, .sheet: 4
         case .bar: 18
-        case .tabs: tight ? 7 : 15
-        case .pane: Kit.pick(14, pad: 14, mac: 12)
+        case .tabs: plain ? SegmentPlace.reach : tight ? 7 : 14
         }
     }
 }
 
 private struct SegmentGround: ViewModifier {
-    let place: SegmentPlace
+    let place: SegmentPlace?
 
     func body(content: Content) -> some View {
         switch place {
         case .sheet: content.background(Theme.well, in: .capsule)
-        case .top, .tabs, .pane: content.floats(in: .capsule)
+        case .top, .tabs: content.floats(in: .capsule)
         case .bar: content.glassEffect(.regular, in: .capsule)
+        case nil: content
         }
     }
 }

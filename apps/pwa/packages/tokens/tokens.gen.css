@@ -12,9 +12,11 @@
   --native-color-text-3: rgba(235, 235, 245, 0.53);
   --native-color-text-3-desk: rgba(235, 235, 245, 0.56);
   --native-color-sep: rgba(255, 255, 255, 0.09);
+  --native-color-line: #343337;
   --native-color-hover: rgba(255, 255, 255, 0.067);
   --native-color-down: rgba(255, 255, 255, 0.12);
   --native-color-lens: rgba(255, 255, 255, 0.16);
+  --native-color-picked: #434346;
   --native-color-fill: rgba(255, 255, 255, 0.13);
   --native-color-fill-card: rgba(255, 255, 255, 0.07);
   --native-color-fill-pane: rgba(255, 255, 255, 0.075);
@@ -56,9 +58,11 @@
   --native-light-text-3: rgba(60, 60, 67, 0.76);
   --native-light-text-3-desk: rgba(60, 60, 67, 0.76);
   --native-light-sep: rgba(60, 60, 67, 0.13);
+  --native-light-line: #dbdbde;
   --native-light-hover: rgba(0, 0, 0, 0.043);
   --native-light-down: rgba(0, 0, 0, 0.08);
   --native-light-lens: rgba(0, 0, 0, 0.07);
+  --native-light-picked: #eaeaeb;
   --native-light-fill: rgba(0, 0, 0, 0.067);
   --native-light-fill-card: #ffffff;
   --native-light-fill-pane: #f1f1f4;
@@ -187,7 +191,7 @@
   --native-mac-row: 32px;
   --native-mac-control: 28px;
   --native-mac-button: 28px;
-  --native-mac-bar: 56px;
+  --native-mac-bar: 52px;
   --native-motion-travel: 0.44s;
   --native-motion-settle: 0.36s;
   --native-motion-snap: 0.28s;

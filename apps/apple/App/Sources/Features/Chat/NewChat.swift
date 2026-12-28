@@ -21,7 +21,7 @@ struct NewChat: View {
             }
             ZStack(alignment: .bottom) { below.transition(.opacity) }.frame(maxWidth: .infinity).animation(.fade, value: project.needsRepository)
         }
-        .padding(.horizontal, Kit.pick(16, pad: 28, mac: 28))
+        .padding(.horizontal, FeedStand.side(slim: false))
         .padding(.bottom, Kit.pick(5, pad: 10, mac: 10))
         .contentShape(Rectangle())
         .modifier(TouchClosesKeyboard(alone: false))

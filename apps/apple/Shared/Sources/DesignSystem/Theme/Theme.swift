@@ -21,12 +21,15 @@ public enum Theme {
     public static let danger = Color(light: Tokens.nativeLightDanger, dark: Tokens.nativeColorDanger)
 
     public static let sep = Color(light: Tokens.nativeLightSep, dark: Tokens.nativeColorSep)
+    /// The one line between the parts of a window.
+    public static let seam = Color(light: Tokens.nativeLightLine, dark: Tokens.nativeColorLine)
     public static let fill = Color(light: Tokens.nativeLightFill, dark: Tokens.nativeColorFill)
     public static let fillCard = Color(light: Tokens.nativeLightFillCard, dark: Tokens.nativeColorFillCard)
     public static let fillPane = Color(light: Tokens.nativeLightFillPane, dark: Tokens.nativeColorFillPane)
     public static let hover = Color(light: Tokens.nativeLightHover, dark: Tokens.nativeColorHover)
     public static let down = Color(light: Tokens.nativeLightDown, dark: Tokens.nativeColorDown)
     public static let lens = Color(light: Tokens.nativeLightLens, dark: Tokens.nativeColorLens)
+    public static let picked = Color(light: Tokens.nativeLightPicked, dark: Tokens.nativeColorPicked)
     public static let well = Color(light: Tokens.nativeLightWell, dark: Tokens.nativeColorWell)
     public static let off = Color(light: Tokens.nativeLightSwitchOff, dark: Tokens.nativeColorSwitchOff)
     public static let knob = Color(light: Tokens.nativeLightKnob, dark: Tokens.nativeColorKnob)
@@ -70,14 +73,10 @@ extension Theme {
     public static let glassMenu = sheen(
         Color(light: Tokens.nativeLightGlassMenuTop, dark: Tokens.nativeColorGlassMenuTop),
         Color(light: Tokens.nativeLightGlassMenuBottom, dark: Tokens.nativeColorGlassMenuBottom))
-    public static let glassLow = Color(light: Tokens.nativeLightGlassSolid, dark: Tokens.nativeColorGlassSolid).opacity(0.7)
-    public static let rim = LinearGradient(
-        stops: [
-            .init(color: Color(light: Tokens.nativeLightRim1, dark: Tokens.nativeColorRim1), location: 0),
-            .init(color: Color(light: Tokens.nativeLightRim2, dark: Tokens.nativeColorRim2), location: 0.28),
-            .init(color: Color(light: Tokens.nativeLightRim3, dark: Tokens.nativeColorRim3), location: 0.6),
-            .init(color: Color(light: Tokens.nativeLightRim4, dark: Tokens.nativeColorRim4), location: 1)
-        ], startPoint: UnitPoint(x: 0.22, y: 0), endPoint: UnitPoint(x: 0.78, y: 1))
+    public static let glassLow = glassSolid.opacity(0.7)
+    public static let glassFirm = glassSolid.opacity(0.86)
+
+    private static let glassSolid = Color(light: Tokens.nativeLightGlassSolid, dark: Tokens.nativeColorGlassSolid)
 
     private static func sheen(_ top: Color, _ bottom: Color) -> LinearGradient {
         LinearGradient(colors: [top, bottom], startPoint: .top, endPoint: .bottom)

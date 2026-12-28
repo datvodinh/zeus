@@ -19,7 +19,8 @@ struct ArchivedScreen: View {
                 .environment(\.defaultMinListRowHeight, 0)
                 .contentMargins(.bottom, 40, for: .scrollContent)
                 .frame(maxWidth: Kit.wide ? 760 : .infinity)
-                .frame(maxWidth: .infinity)
+                .padding(.leading, Kit.pick(0, pad: 0, mac: 6))
+                .frame(maxWidth: .infinity, alignment: Kit.pointer ? .leading : .center)
             }
         }
         .screen()

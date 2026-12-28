@@ -42,11 +42,12 @@ struct ThreadBones: View {
                         Bone(width: [220, 186, 240, 204, 232, 196][i % 6], height: 9)
                     }
                 }
-                .padding(.horizontal, 16)
-                .frame(maxWidth: .infinity, minHeight: Kit.pick(66, pad: 60, mac: 48), alignment: .leading)
+                .padding(.horizontal, Kit.wide ? Kit.paneSide : 16)
+                .frame(maxWidth: .infinity, minHeight: Kit.pick(66, pad: 56, mac: 50), alignment: .leading)
             }
             Spacer(minLength: 0)
         }
+        .padding(.top, Kit.wide ? RowSpace.high : 0)
         .frame(maxHeight: .infinity, alignment: .top)
         .screen()
     }

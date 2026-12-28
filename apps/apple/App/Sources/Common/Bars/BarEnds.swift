@@ -9,64 +9,39 @@ extension EnvironmentValues {
     @Entry var covered = false
 }
 
-/// The line every top bar of the desk stands on: round buttons of one size, as far from each other and from the edges of
-/// their panel everywhere, with the page's title in the same middle.
+/// The line every top bar of the desk stands on. On a Mac it is the window's own bar, with plain icons and one line under all
+/// of it. On an iPad each button and each title is a piece of glass over the page.
 enum BarLine {
     static var side: CGFloat { Kit.pick(44, pad: 44, mac: 28) }
-    static var inset: CGFloat { Kit.pick(12, pad: 12, mac: 8) }
-    static let gap: CGFloat = 8
-    /// How far a panel stands from the window's edge.
-    static let panel: CGFloat = 8
-    /// An iPad's bar with the room it keeps free above and below its buttons.
-    static var high: CGFloat { inset + side + 4 }
+    /// From the edge of a column to its last button.
+    static var inset: CGFloat { Kit.pick(12, pad: 16, mac: 15) }
+    static var gap: CGFloat { Kit.pick(8, pad: 8, mac: 9) }
+    /// From the edge of a column to its words, also below the bar.
+    static var words: CGFloat { Kit.paneSide }
+    /// From the edge of a Mac's list to the button that hides it.
+    static let listed: CGFloat = 13
+    /// How far a title's words stand in from its own edge on a Mac, where that shows only under the pointer.
+    static let lead: CGFloat = 8
+    /// What the button of the pane takes at the end of its bar.
+    static var ends: CGFloat { inset + side + gap }
+    /// A Mac's bar, or an iPad's glass with the room it keeps free below.
+    static var high: CGFloat { Kit.pointer ? Kit.now.bar : side + 4 }
 }
 
 struct SideToggle: View {
-    @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
-    var inside = false
 
     var body: some View {
-        let what = inside ? "Hide Sidebar" : "Show Sidebar"
-        let waiting = inside ? 0 : client.inbox().waiting
+        let shown = nav.sideShown
+        let what = shown ? "Hide Sidebar" : "Show Sidebar"
         Button {
-            withAnimation(.travel) { nav.showSide(!inside) }
+            nav.showSide(!shown)
         } label: {
             Image(systemName: "sidebar.left")
         }
-        .overlay(alignment: .topTrailing) { if waiting > 0 { Waiting(count: waiting) } }
         .help("\(what) (\u{2303}\u{2318}S)")
         .accessibilityLabel(what)
-        .accessibilityValue(waiting > 0 ? "\(waiting) waiting" : "")
-        .accessibilityIdentifier(inside ? "hide-sidebar" : "show-sidebar")
-    }
-
-    private struct Waiting: View {
-        let count: Int
-
-        var body: some View {
-            Badge(count)
-                .fixedSize()
-                .background { if !Kit.pointer { Capsule().fill(Theme.bg).padding(-2) } }
-                .offset(x: Kit.pick(3, pad: 3, mac: 8), y: Kit.pick(-3, pad: -3, mac: -6))
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-        }
-    }
-}
-
-struct SearchButton: View {
-    @Environment(Nav.self) private var nav
-
-    var body: some View {
-        Button {
-            nav.select(.search)
-        } label: {
-            Image(systemName: "magnifyingglass")
-        }
-        .help("Search (\u{2318}K)")
-        .accessibilityLabel("Search")
-        .accessibilityIdentifier("side-search")
+        .accessibilityIdentifier(shown ? "hide-sidebar" : "show-sidebar")
     }
 }
 
@@ -96,16 +71,26 @@ struct BarIcon: ButtonStyle {
 
         var body: some View {
             configuration.label
-                .font(.system(size: Kit.pick(17, pad: 16, mac: 13), weight: .semibold))
-                .foregroundStyle(Theme.text)
+                .font(.system(size: Kit.pick(17, pad: 17, mac: 14), weight: Kit.pointer ? .medium : .semibold))
+                .foregroundStyle(Kit.pointer && !over ? Theme.text2 : Theme.text)
                 .frame(width: BarLine.side, height: BarLine.side)
                 .background(over ? Theme.hover : .clear, in: .circle)
                 .contentShape(Circle())
-                .floats(in: .circle, touch: true)
+                .modifier(OnGlass(on: !Kit.pointer, shape: Circle(), touch: true))
                 .scaleEffect(configuration.isPressed ? 0.94 : 1)
                 .animation(configuration.isPressed ? .easeOut(duration: 0.09) : .snap, value: configuration.isPressed)
                 .opacity(enabled ? 1 : 0.4)
                 .onHover { over = $0 && Kit.pointer }
         }
     }
+}
+
+/// On an iPad what stands in a bar is of glass. `firm` is for glass with small words on it.
+struct OnGlass<S: Shape>: ViewModifier {
+    let on: Bool
+    let shape: S
+    var touch = false
+    var firm = false
+
+    func body(content: Content) -> some View { if on { content.floats(in: shape, touch: touch, firm: firm) } else { content } }
 }

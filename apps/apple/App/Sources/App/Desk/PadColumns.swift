@@ -3,74 +3,70 @@
     import DesignSystem
     import SwiftUI
 
+    /// The columns of an iPad. The strip of icons stands still at the window's edge, and the list comes out from under it.
     struct PadColumns: View {
         @Environment(Nav.self) private var nav
-        @AppStorage("sideWidth") private var sideWide = DeskColumns.pad.sidebar
-        @AppStorage("paneWidth") private var base = DeskColumns.pad.pane
-        @AppStorage("paneWideWidth") private var wide = DeskColumns.pad.paneWide
-        @State private var sideDrag: Double?
-        @State private var paneRoom = PaneRoom()
+        @Bindable var widths: DeskWidths
         @State private var main = PageLines(widest: FeedStand.widest)
         @State private var beside = PageLines(widest: .infinity)
         let width: CGFloat
 
         var body: some View {
             let cols = DeskColumns.pad
-            let over = nav.sideShown && nav.tight
-            let room = cols.sidebarMost(width: Double(width), paneOpen: nav.paneShown)
-            let side = CGFloat(cols.sidebar(dragged: sideDrag ?? sideWide, most: room))
-            let lead = nav.sideBeside ? side : 0
-            let most = cols.paneMost(width: Double(width), sidebar: Double(lead))
-            let pane = CGFloat(cols.pane(dragged: paneRoom.dragged ?? (nav.paneWide ? wide : base), most: most))
-            let slides: Animation? = sideDrag == nil && paneRoom.dragged == nil ? .travel.inStep : nil
-            let under = nav.paneShown ? pane : 0
+            let places = cols.places(in: Double(width), widths.beside(nav))
+            let (strip, list, pane) = (CGFloat(places.strip), CGFloat(places.list), CGFloat(places.pane))
+            let slides: Animation? = widths.drags ? nil : .travel.inStep
             ZStack(alignment: .leading) {
                 HStack(spacing: 0) {
                     DeskMain()
-                        .inRoom(main.room(width - lead - under, ahead: lead, under: under))
+                        .inRoom(main.room(CGFloat(places.page), ahead: CGFloat(places.ahead), under: CGFloat(places.under)))
                         .environment(\.barHost, .column)
                         .steady()
                         .overlay(alignment: .leading) { if !nav.sideShown { EdgeDrag { nav.showSide(true) } } }
                     if nav.paneShown {
                         PaneColumn()
-                            .inRoom(beside.room(pane - DeskSheet.side))
-                            .environment(\.paneRoom, paneRoom)
+                            .inRoom(beside.room(pane))
                             .frame(width: pane)
                             .overlay(alignment: .leading) {
                                 ColumnEdge(
-                                    side: .leading, width: { Double(pane) }, dragged: $paneRoom.dragged, fits: { cols.pane(dragged: $0, most: most) },
-                                    flicked: nav.paneGoesBack ? { nav.back() } : nil, keeps: keep)
+                                    side: .leading, width: { places.pane }, dragged: $widths.paneDragged,
+                                    fits: { cols.pane(dragged: $0, most: cols.paneMost(in: Double(width), list: places.ahead)) },
+                                    flicked: nav.paneGoesBack ? { nav.back() } : nil
+                                ) { widths.keeps(pane: $0, wide: nav.paneWide) }
                             }
                             .transition(.move(edge: .trailing))
                             .zIndex(1)
                     }
                 }
                 .overlay(alignment: .topTrailing) { if nav.paneShown || nav.hasPane { StandingToggle() } }
-                .padding(.leading, lead)
-                .accessibilityHidden(true, isEnabled: over)
-                if over {
+                .padding(.leading, CGFloat(places.lead))
+                .accessibilityHidden(true, isEnabled: nav.sideOver)
+                if nav.sideOver {
                     Color.clear.contentShape(Rectangle()).onTapGesture { nav.showSide(false) }.accessibilityHidden(true)
                 }
                 DeskSidebar()
-                    .frame(width: side)
+                    .frame(width: list)
+                    .background { Theme.panel.ignoresSafeArea() }
+                    .overlay(alignment: .trailing) { Seam(.vertical).ignoresSafeArea() }
                     .overlay(alignment: .trailing) {
-                        ColumnEdge(side: .trailing, width: { Double(side) }, dragged: $sideDrag, fits: { cols.sidebar(dragged: $0, most: room) }) {
-                            sideWide = $0 ?? cols.sidebar
-                        }
+                        ColumnEdge(
+                            side: .trailing, width: { places.list }, dragged: $widths.listDragged,
+                            fits: { cols.list(dragged: $0, most: cols.listMost(in: Double(width), paned: nav.paneShown)) }
+                        ) { widths.keeps(list: $0) }
                     }
-                    .offset(x: nav.sideShown ? 0 : -side - 40)
+                    .offset(x: nav.sideShown ? strip : -list)
                     .accessibilityHidden(true, isEnabled: !nav.sideShown)
+                DeskStrip()
+                    .frame(width: strip)
+                    .background { Theme.panel.ignoresSafeArea() }
+                    .overlay(alignment: .trailing) { Seam(.vertical).ignoresSafeArea() }
             }
             .modifier(FromTheTop())
             .animation(.travel.inStep, value: nav.sideShown)
             .animation(.travel.inStep, value: nav.paneShown)
-            .animation(slides, value: side)
+            .animation(slides, value: list)
             .animation(slides, value: pane)
-            .onChange(of: pane, initial: true) { _, now in paneRoom.width = now }
-        }
-
-        private func keep(_ width: Double?) {
-            if nav.paneWide { wide = width ?? DeskColumns.pad.paneWide } else { base = width ?? DeskColumns.pad.pane }
+            .onChange(of: pane, initial: true) { _, now in widths.paneNow = now }
         }
     }
 
@@ -79,7 +75,7 @@
 
         func body(content: Content) -> some View {
             content
-                .environment(\.deskTop, clock ? 30 : 8)
+                .environment(\.deskTop, clock ? 31 : 8)
                 .ignoresSafeArea(.container, edges: .top)
                 .background {
                     Color.clear.onGeometryChange(for: Bool.self) {
@@ -94,12 +90,7 @@
     private struct StandingToggle: View {
         @Environment(\.deskTop) private var top
 
-        var body: some View {
-            PaneToggle()
-                .buttonStyle(BarIcon())
-                .padding(.trailing, BarLine.panel + BarLine.inset)
-                .padding(.top, top + BarLine.inset)
-        }
+        var body: some View { PaneToggle().buttonStyle(BarIcon()).padding(.trailing, BarLine.inset).padding(.top, top) }
     }
 
     private struct EdgeDrag: View {

@@ -10,8 +10,12 @@ struct PaneColumn: View {
             .modifier(TopFade())
             .environment(\.barPlace, .pane)
             .environment(\.covered, !nav.paneShown)
-            .modifier(DeskSheet(slim: true))
+            .environment(\.ground, .pane)
+            .environment(\.slim, true)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .clippedAside()
             .background(Theme.bg.ignoresSafeArea())
+            .overlay(alignment: .leading) { Seam(.vertical).ignoresSafeArea() }
             .region("pane")
     }
 }

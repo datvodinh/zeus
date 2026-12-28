@@ -8,40 +8,74 @@ public enum AppLayout: Sendable, Equatable {
     }
 }
 
+/// How wide the columns of a window are. The strip of icons always stands at its left edge. The list right of it and the pane
+/// at the other edge come and go.
 public struct DeskColumns: Sendable, Equatable {
-    public let sidebar: Double
-    public let sidebarMin: Double
-    public let sidebarMax: Double
+    public let strip: Double
+    public let list: Double
+    public let listMin: Double
+    public let listMax: Double
     public let pane: Double
     public let paneWide: Double
     public let paneMin: Double
-    public let lights: Double
     public let tight: Double
 
-    public static let mac = Self(sidebar: 240, sidebarMin: 200, sidebarMax: 320, pane: 400, paneWide: 560, paneMin: 320, lights: 72, tight: 1000)
-    public static let pad = Self(sidebar: 288, sidebarMin: 240, sidebarMax: 384, pane: 400, paneWide: 520, paneMin: 360, lights: 0, tight: 1100)
+    public static let mac = Self(strip: 52, list: 260, listMin: 220, listMax: 340, pane: 414, paneWide: 560, paneMin: 320, tight: 1040)
+    public static let pad = Self(strip: 66, list: 262, listMin: 232, listMax: 360, pane: 394, paneWide: 520, paneMin: 360, tight: 1100)
 
     public static func of(mac: Bool) -> Self { mac ? .mac : .pad }
 
-    /// Whether a window has no room for the sidebar, a page and a pane at once. The sidebar gives way for the pane there
+    /// Whether a window has no room for the list, a page and a pane at once. The list gives way for the pane there
     /// (`DeskSide`), so each of the two is as wide as if there were no other.
     public func narrow(_ width: Double) -> Bool { width < tight }
 
-    public func sidebar(dragged: Double, most: Double = .infinity) -> Double { min(sidebarMax, max(sidebarMin, min(dragged, most))) }
-
-    /// As wide as a sidebar may be beside the page, and beside a pane that is open.
-    public func sidebarMost(width: Double, paneOpen: Bool) -> Double { width - Desk.mainMin - (paneOpen && !narrow(width) ? paneMin : 0) }
-
-    /// As wide as a pane may be in a window of which the sidebar takes this much.
-    public func paneMost(width: Double, sidebar: Double) -> Double {
-        let taken = narrow(width) ? 0 : sidebar
-        return paneMax(room: width - taken, sidebar: taken > 0)
+    /// Where the columns stand in a window with this beside its page.
+    public func places(in window: Double, _ beside: DeskBeside) -> DeskPlaces {
+        let list = list(dragged: beside.list, most: listMost(in: window, paned: beside.paned))
+        let pane = pane(dragged: beside.pane, most: paneMost(in: window, list: beside.listed ? list : 0))
+        return DeskPlaces(window: window, strip: strip, list: list, pane: pane, ahead: beside.listed ? list : 0, under: beside.paned ? pane : 0)
     }
 
-    /// As wide as a pane may be in the room beside the sidebar. Without one the window's own buttons stand over the page.
-    public func paneMax(room: Double, sidebar: Bool) -> Double { max(paneMin, room - (sidebar ? 0 : lights) - Desk.mainMin) }
+    public func list(dragged: Double, most: Double) -> Double { min(listMax, max(listMin, min(dragged, most))) }
 
     public func pane(dragged: Double, most: Double) -> Double { min(max(paneMin, most), max(paneMin, dragged)) }
+
+    /// As wide as the list may be beside the page, and beside a pane that is open.
+    public func listMost(in window: Double, paned: Bool) -> Double {
+        window - strip - Desk.mainMin - (paned && !narrow(window) ? paneMin : 0)
+    }
+
+    /// As wide as the pane may be beside the page and a list of this width.
+    public func paneMost(in window: Double, list: Double) -> Double {
+        max(paneMin, window - strip - (narrow(window) ? 0 : list) - Desk.mainMin)
+    }
+}
+
+/// What stands beside the page of a window, and how wide you made it.
+public struct DeskBeside: Equatable, Sendable {
+    public var listed: Bool
+    public var paned: Bool
+    public var list: Double
+    public var pane: Double
+
+    public init(listed: Bool, paned: Bool, list: Double, pane: Double) {
+        (self.listed, self.paned, self.list, self.pane) = (listed, paned, list, pane)
+    }
+}
+
+/// Where the columns of a window stand. A list or a pane that is away has the width it comes back with.
+public struct DeskPlaces: Equatable, Sendable {
+    public let window: Double
+    public let strip: Double
+    public let list: Double
+    public let pane: Double
+    /// How far the list and the pane lie over the room between the strip and the window's other edge.
+    public let ahead: Double
+    public let under: Double
+
+    /// Where the page begins, and how wide it is.
+    public var lead: Double { strip + ahead }
+    public var page: Double { window - lead - under }
 }
 
 public enum Desk {
