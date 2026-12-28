@@ -118,11 +118,11 @@ and a screen is built from the parts below.
   - **One line for all bars** (`BarLine`): the height of the bar, and the side, the inset and the gap of a button.
     `MacLights` brings the window's lights to the same line. On the Mac as on an iPad a bar has no ground and no line of its
     own: each button and each title is a piece of glass over the page (`floats`). On the card that floats the title is
-    plain words in line with the rows, and what scrolls ends under it (`SoftBand`). The pictures and trees of
+    one line of plain words in line with the rows, and what scrolls ends under it (`SoftBand`). The pictures and trees of
     `flows/bars.py` say where everything stands.
   - **One distance below every bar** (`Kit.paneTop`), to the first card or to the top of the first letters (`Role.above`),
     and one width for what is read on a page: 720, a chat's (`FeedStand.words`). Only the Agenda and Machines are as wide
-    as the window.
+    as the window, and the page of a change is 1080.
   - The Mac's pane is taken out of the window half a second after it went (`MacPane`), once nothing of it shows.
   - On an iPad a bar in the pane is made anew when its page is covered and when it comes back: a button that VoiceOver
     could not reach for a while otherwise has its picture lying over it as something of its own.

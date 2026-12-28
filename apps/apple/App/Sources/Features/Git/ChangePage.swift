@@ -75,9 +75,7 @@ struct ChangePage: View {
             .screen()
             .lower {
                 if let pull, let stage {
-                    FootButtons { MergeButton(change: change, pull: pull, stage: stage) }
-                        .padding(.horizontal, alone ? 4 : 0)
-                        .frame(maxWidth: alone ? 1136 : .infinity)
+                    FootButtons(widest: 1136) { MergeButton(change: change, pull: pull, stage: stage) }
                 }
             }
             .bar(title(change, pull, thread, names, scroll)) {

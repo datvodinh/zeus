@@ -53,9 +53,16 @@ struct BarTitle<Line: View>: View {
                 // Each project has a face of its own. One for all would change its clothes on the way to the next.
                 Face(look, mood: title.mood, size: place == .page ? BarName.face : Kit.pick(32, pad: 32, mac: 28)).id(title.project)
             }
-            VStack(alignment: place == .page && title.look == nil ? .center : .leading, spacing: 0) {
-                name
-                below
+            if plain {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    name.layoutPriority(1)
+                    below
+                }
+            } else {
+                VStack(alignment: place == .page && title.look == nil ? .center : .leading, spacing: 0) {
+                    name
+                    below
+                }
             }
         }
         .lineLimit(1)
