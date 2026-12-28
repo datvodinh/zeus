@@ -21,6 +21,14 @@ export interface Item {
   check?: boolean;
 }
 
+/** Words that are one row where there is room for them: a sentence, a heading, a list of one. */
+export function isRow(all: Block[]): boolean {
+  const [b, more] = all;
+  if (!b || more) return false;
+  if (b.kind === "list") return b.items.length === 1;
+  return (b.kind === "para" || b.kind === "heading") && !b.text.includes("\n");
+}
+
 const isRule = (l: string) => /^(?:-\s*){3,}$|^(?:\*\s*){3,}$|^(?:_\s*){3,}$/.test(l);
 
 function item(raw: string): Item | undefined {

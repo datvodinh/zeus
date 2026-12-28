@@ -1,4 +1,4 @@
-import { cx, Icon } from "@app/ui";
+import { cx, Icon, KindIcon } from "@app/ui";
 import { Cut } from "../files/Cut.tsx";
 import { iconOf, kindOf } from "../files/kind.ts";
 import { size, thumbURL } from "../files/words.ts";
@@ -31,7 +31,7 @@ function Held({ project, it, u }: { project: string; it: UpItem; u: Uploads }) {
           <img src={src} alt="" draggable={false} />
         ) : (
           <>
-            <Icon name={iconOf(it.name, it.mime)} className="front" />
+            <KindIcon name={iconOf(it.name, it.mime)} className="front" />
             <span className="tt">
               <Cut words={it.name} />
               <span className="ts num">{size(it.size)}</span>

@@ -1,10 +1,10 @@
-import { cx, Icon, type IconName } from "@app/ui";
+import { cx, KindIcon, type KindName } from "@app/ui";
 import type { ReactNode } from "react";
 import type { HoldProps } from "../menu/useHold.ts";
 import { Cut } from "./Cut.tsx";
 
 interface FileRowProps {
-  icon: IconName;
+  icon: KindName;
   name: string;
   line?: ReactNode;
   at?: string;
@@ -27,7 +27,7 @@ export function FileRow({ icon, name, line, at, fresh, label, hold, onClick, tes
       data-testid={testId}
       data-path={path}
     >
-      <Icon name={icon} className="front" />
+      <KindIcon name={icon} className="front" />
       <span className="w t-strong">
         <Cut words={name} />
       </span>

@@ -2,28 +2,27 @@ import type { Item } from "@app/client";
 import { QuietLine } from "@app/ui";
 import { SentFiles } from "../components/files/SentFiles.tsx";
 import { QuoteChip } from "../components/git/index.ts";
-import { ThreadRow } from "../components/thread/ThreadRow.tsx";
 import type { Post } from "../components/upload/outbox.ts";
-import { useClient, useConnection } from "../hooks/useClient.ts";
+import { useConnection } from "../hooks/useClient.ts";
 import { dayTime } from "../lib/format.ts";
 import { navigate } from "../lib/router.ts";
+import { Attached } from "./Attached.tsx";
 import type { MessageRef } from "./actions/actions.ts";
-import { threadMenu } from "./actions/threadMenu.ts";
+import { DeletedLine } from "./actions/Marks.tsx";
 import type { At } from "./at.ts";
 import { Steps } from "./calls/Steps.tsx";
 import { markdown } from "./Markdown.tsx";
 import { Brief } from "./message/Brief.tsx";
 import { Decision } from "./message/Decision.tsx";
-import { Made } from "./message/Made.tsx";
+import { Hung } from "./message/Hung.tsx";
 import { Mine } from "./message/Mine.tsx";
 import { PostLine, usePostMenu } from "./message/Posted.tsx";
 import { Relay } from "./message/Relay.tsx";
 import { Says } from "./message/Says.tsx";
 import { Speaker } from "./message/Speaker.tsx";
 import { Started } from "./message/Started.tsx";
-import { Outputs } from "./Outputs.tsx";
 import { Answered } from "./question/Answered.tsx";
-import { endWords, type FeedRow, type ThreadsRow } from "./rows.ts";
+import { endWords, type FeedRow } from "./rows.ts";
 import { tagged } from "./tagged.tsx";
 
 const ref = (at: At, id: string, text: string, mine: boolean, author: string): MessageRef => ({
@@ -40,9 +39,19 @@ interface FeedItemProps {
   at: At;
   continued?: boolean;
   post?: Post;
+  /** It goes unless you take that back. */
+  deleted?: boolean;
 }
 
-export function FeedItem({ r, at, continued = false, post }: FeedItemProps) {
+export function FeedItem({ r, at, continued = false, post, deleted }: FeedItemProps) {
+  if (r.type === "lines") return <Hung at={at} lines={r.lines} />;
+  if (r.type === "message" && r.author === "coordinator")
+    return (
+      <Hung at={at} lines={r.lines} words={r.id}>
+        {deleted ? <DeletedLine id={r.id} theirs /> : <Message r={r} at={at} />}
+      </Hung>
+    );
+  if (deleted) return <DeletedLine id={r.id} theirs={!isYours(r)} />;
   switch (r.type) {
     case "time":
       return <span className="num">{dayTime(r.tsMs)}</span>;
@@ -91,10 +100,8 @@ export function FeedItem({ r, at, continued = false, post }: FeedItemProps) {
       );
     case "started":
       return <Started item={r} project={at.project} prose={(t) => markdown(t, at)} />;
-    case "threads":
-      return <Threads r={r} at={at} />;
     case "artifact":
-      return <Made project={at.project} artifacts={[r.artifact]} />;
+      return <Attached at={at} artifacts={[r.artifact]} />;
     case "quiet":
       return <QuietLine text={r.text} />;
     case "turnEnd":
@@ -119,7 +126,11 @@ export function FeedItem({ r, at, continued = false, post }: FeedItemProps) {
         <Answered
           q={r.question}
           from={at.inThread ? "thread" : "chat"}
-          thread={at.threads.find((t) => t.id === r.question.thread)}
+          speaker={
+            r.question.from !== "coordinator" && (
+              <Speaker at={at} thread={r.question.thread} title={r.question.threadTitle} />
+            )
+          }
         />
       );
     case "finished":
@@ -128,22 +139,20 @@ export function FeedItem({ r, at, continued = false, post }: FeedItemProps) {
           {r.summary && (r.failed || !at.inThread) && (
             <div className={at.inThread ? "plainsay" : "card says voice"}>{markdown(r.summary, at)}</div>
           )}
-          <Outputs outputs={r.outputs} at={at} />
+          <Attached at={at} outputs={r.outputs} />
         </div>
       );
     case "output":
-      return <Outputs outputs={[r.output]} at={at} />;
+      return <Attached at={at} outputs={[r.output]} />;
     case "relay":
-      return (
-        <Relay thread={r.thread} title={r.threadTitle} flush={at.inThread}>
-          {markdown(r.text, at)}
-        </Relay>
-      );
+      return <Relay>{markdown(r.text, at)}</Relay>;
     case "thought":
     case "tool":
       return null;
   }
 }
+
+const isYours = (r: FeedRow) => r.type === "you" || (r.type === "message" && r.author === "human");
 
 type Said = Extract<Item, { type: "message" }>;
 
@@ -167,43 +176,23 @@ function Yours({ r, at, post }: { r: Said; at: At; post?: Post }) {
   );
 }
 
-function Message({ r, at, continued }: { r: Said; at: At; continued: boolean }) {
+function Message({ r, at, continued }: { r: Said; at: At; continued?: boolean }) {
   const thread = r.author === "thread";
   const author = thread ? r.threadTitle : r.author === "peer" ? r.authorName : "";
-  const speaker = thread
-    ? !at.inThread && !continued && <Speaker thread={r.thread} title={r.threadTitle || "Thread"} />
-    : r.author === "peer" && <Speaker thread="" title={`From ${r.authorName}`} />;
   return (
     <>
+      {thread && !at.inThread && !continued && <Speaker at={at} thread={r.thread} title={r.threadTitle} />}
+      {r.author === "peer" && <Speaker at={at} thread="" title={`From ${r.authorName}`} />}
       {r.text && (
         <Says
           m={ref(at, r.id, r.text, false, author)}
           marks={r.marks}
-          speaker={speaker}
           testId={thread ? "thread-post" : "coordinator-message"}
         >
           {markdown(r.text, at)}
         </Says>
       )}
-      <Outputs outputs={r.outputs} at={at} />
-      <Made project={at.project} files={r.files} artifacts={r.artifacts} />
+      <Attached at={at} outputs={r.outputs} files={r.files} artifacts={r.artifacts} />
     </>
-  );
-}
-
-function Threads({ r, at }: { r: ThreadsRow; at: At }) {
-  const c = useClient();
-  return (
-    <div className="card group">
-      {r.threads.map((t) => (
-        <ThreadRow
-          key={t.id}
-          t={t}
-          asked={at.asking.has(t.id)}
-          menu={() => threadMenu(c, t.id, t)}
-          testId="thread-chip"
-        />
-      ))}
-    </div>
   );
 }

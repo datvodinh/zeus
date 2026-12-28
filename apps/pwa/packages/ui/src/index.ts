@@ -1,5 +1,6 @@
 export * from "./components/index.ts";
 export { type IconName, icons } from "./icons.ts";
+export type { KindName } from "./kinds.gen.ts";
 export { cx } from "./lib/cx.ts";
 export { holdMs } from "./lib/holdMs.ts";
 export { onTop } from "./lib/onTop.ts";

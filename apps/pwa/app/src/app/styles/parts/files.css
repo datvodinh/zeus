@@ -2,6 +2,81 @@
   margin-top: 18px;
 }
 
+.fboxes {
+  min-width: 0;
+}
+.fboxes > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.turn > * + .fboxes {
+  margin-top: calc(8px - var(--gap));
+}
+.turn > .curved + .fboxes {
+  margin-top: 0;
+}
+:root:not([data-desk]) .fboxes.along {
+  margin-inline: -16px;
+  padding-inline: 16px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+:root:not([data-desk]) .along > div {
+  flex-wrap: nowrap;
+  width: max-content;
+}
+[data-desk] .fboxes > div {
+  width: var(--col, 100%);
+}
+.fbox {
+  --h: 50px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  max-width: min(280px, 100%);
+  height: var(--h);
+  padding: 0 calc(var(--h) * 0.34) 0 calc(var(--h) * 0.27);
+  border: 1px solid var(--faint);
+  border-radius: calc(var(--h) * 0.32);
+  background: var(--raised);
+  text-align: left;
+}
+.along .fbox {
+  max-width: 280px;
+}
+.fbox > .w {
+  min-width: 0;
+}
+.fbox .nm {
+  font-size: var(--sub);
+  line-height: var(--sub-l);
+  font-weight: 600;
+}
+.fbox :is(.nm, .nm > .one, .ln) {
+  display: block;
+}
+.fbox .ln {
+  color: var(--t2);
+  font-size: var(--small);
+  line-height: var(--small-l);
+}
+[data-desk] .fbox {
+  --h: 40px;
+  gap: 9px;
+}
+[data-desk] .fbox .nm {
+  font-size: var(--body);
+  line-height: 17px;
+}
+@media (hover: hover) {
+  [data-desk] :is(a, button).fbox:not(:disabled):hover {
+    background: var(--high);
+  }
+}
+
 .scroll.doc {
   padding: calc(var(--navt) + 66px) 20px calc(var(--low) + 96px);
 }

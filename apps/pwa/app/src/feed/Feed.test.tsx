@@ -11,6 +11,10 @@ const ids = (id: string) => screen.queryAllByTestId(id);
 const words = (id: string) => ids(id).map((e) => e.textContent);
 const post = (thread: string, text: string) =>
   messageItem({ author: "thread", thread, threadTitle: thread === "t7" ? "Fix currency" : "", text });
+const started = (id: string, title: string, over = {}) => ({
+  ...item("thread", { thread: threadVm({ id, title, ...over }) }),
+  id: `card:${id}`,
+});
 const sends = (over: Partial<Post> = {}): Post => ({
   id: "m-1",
   project: "p1",
@@ -34,16 +38,20 @@ describe("messages", () => {
     expect(said.textContent).toBe("on it");
   });
 
-  test("a message from someone else says who it is from", () => {
+  test("a message from someone else says who it is from, over their words", () => {
     show([messageItem({ author: "peer", authorName: "Sam", text: "hello" })]);
-    expect(words("coordinator-message")).toEqual(["From Samhello"]);
+    expect([words("from-line"), words("coordinator-message")]).toEqual([["From Sam"], ["hello"]]);
   });
 
-  test("a thread's words carry its name once in a row, and the name opens it", async () => {
-    show([post("t7", "It **broke**"), post("t7", "Again"), post("t8", "Me too")]);
-    expect(words("thread-post")).toEqual(["Fix currencyIt broke", "Again", "ThreadMe too"]);
+  test("a thread's name stands over its words once in a row, as it is called now, and opens it", async () => {
+    show([post("t7", "It **broke**"), post("t7", "Again"), post("t8", "Me too")], {
+      threads: [threadVm({ id: "t7", title: "Fix the currency" })],
+    });
+    expect(words("thread-post")).toEqual(["It broke", "Again", "Me too"]);
+    expect(words("connector")).toEqual(["Fix the currency", "Thread"]);
     await userEvent.click(ids("connector")[0] as HTMLElement);
     expect(location.pathname).toBe("/t/t7");
+    expect(ids("connector").map((e) => e.classList.contains("on"))).toEqual([true, false]);
   });
 
   test("one on its way after a pause comes with its time, in the order it will have", () => {
@@ -76,6 +84,7 @@ describe("messages", () => {
     show([messageItem({ outputs: [outputVm()] })]);
     expect(ids("coordinator-message")).toEqual([]);
     expect(words("output-chip")).toEqual(["report.pdfexample.com"]);
+    expect(ids("coordinator-message")).toEqual([]);
   });
 
   test("your message in a thread shows the lines it is about", () => {
@@ -223,20 +232,42 @@ describe("steps", () => {
 });
 
 describe("threads in the chat", () => {
-  test("each says its name and state, and its question is asked in the box and not again here", () => {
+  const failing = { state: "failed", reason: "The disk is full", latest: "Ran the tests" } as const;
+  test("each is its name under the words that started it, with nothing of how it does, and opens", async () => {
     show([
-      item("thread", { thread: threadVm({ id: "t1", title: "Asker", latest: "Read the rates" }) }),
-      item("thread", {
-        thread: threadVm({ id: "t2", title: "Other", latest: "Ran the tests", active: true }),
-      }),
+      messageItem({ text: "I'll find out who." }),
+      started("t1", "Asker"),
+      started("t2", "Other", failing),
       item("question", { question: questionVm({ thread: "t1", threadTitle: "Asker" }) }),
     ]);
-    const rows = ids("thread-chip");
-    expect(rows.map((r) => [r.querySelector(".t-strong")?.textContent, r.dataset.state])).toEqual([
-      ["Asker", "asks"],
-      ["Other", "busy"],
-    ]);
+    expect(words("thread-chip")).toEqual(["Asker", "Other"]);
     expect(ids("question")).toEqual([]);
+    const row = screen.getByTestId("coordinator-message").closest(".row, .turn")?.parentElement;
+    expect(row?.textContent).toBe("I'll find out who.AskerOther");
+    await userEvent.click(ids("thread-chip")[1] as HTMLElement);
+    expect(location.pathname).toBe("/t/t2");
+  });
+
+  test("that one failed is not said in the chat, with what it made neither", () => {
+    const outputs = [outputVm()];
+    show([
+      messageItem({ text: "On it." }),
+      item("finished", { summary: "exit status 1", failed: true, outputs }),
+    ]);
+    expect([ids("finished"), ids("output-chip")]).toEqual([[], []]);
+    cleanup();
+    show([item("finished", { summary: "exit status 1", failed: true, outputs })], inThread());
+    expect(screen.getByTestId("finished").textContent).toContain("exit status 1");
+  });
+
+  test("what the coordinator told one opens in place, and stays open when more words come", async () => {
+    const told = item("relay", { thread: "t2", threadTitle: "Fix currency", text: "Use the **EU** rates." });
+    const client = show([told]);
+    await userEvent.click(screen.getByTestId("relay-sent"));
+    cleanup();
+    show([told, messageItem({ text: "I passed that on." })], { client });
+    const line = screen.getByTestId("relay-sent");
+    expect([line.textContent, line.getAttribute("aria-expanded")]).toEqual(["Told Fix currency", "true"]);
   });
 });
 
@@ -286,7 +317,7 @@ describe("what was made", () => {
     expect(plain?.tagName).toBe("DIV");
     await userEvent.click(run as HTMLElement);
     expect(location.pathname).toBe("/p/p1/schedules/s1/runs/r:2");
-    expect(file?.textContent).toBe("plan.mdFrom agents");
+    expect(file?.textContent).toBe("plan.mdDocument");
     await userEvent.click(file as HTMLElement);
     expect(location.pathname).toBe("/p/p1/file/outputs%2Fplan.md");
   });

@@ -1,6 +1,6 @@
 import type { ArtifactVm, ThreadVm } from "@app/client";
 import type { FileEntry } from "@app/protocol";
-import { type IconName, LiveScreen } from "@app/ui";
+import { type KindName, LiveScreen } from "@app/ui";
 import { useLayoutEffect, useRef } from "react";
 import { artifactPath, kindIcon } from "../../components/artifacts/index.ts";
 import { FileChip } from "../../components/files/FileChip.tsx";
@@ -17,7 +17,7 @@ const ROWS_FIRST = 120;
 
 interface Piece {
   key: string;
-  icon: IconName;
+  icon: KindName;
   name: string;
   open: () => void;
 }

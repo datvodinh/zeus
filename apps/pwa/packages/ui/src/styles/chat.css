@@ -98,6 +98,14 @@ button.under {
   line-height: var(--voice-l);
   overflow-wrap: anywhere;
 }
+/* One row is as wide as its words. More of them fill the chat. */
+.says:has(> :is(.md-row, .asked)) {
+  align-self: flex-start;
+  max-width: 100%;
+}
+.says.hangs {
+  min-width: calc(var(--rx) * 24px + 30px);
+}
 .plainsay {
   padding: 0 2px;
   font-size: var(--voice);
@@ -198,6 +206,11 @@ button.under {
 }
 [data-desk] .says > .md {
   display: flex;
+}
+/* With a percentage in it, the most a row may take does not count as the width the bubble asks for. */
+[data-desk] .says:has(> :is(.md-row, .asked)) > :is(.md, .md-line, .asked, .requote) {
+  width: max-content;
+  max-width: calc(var(--col, 100% + 28px) - 28px + 0%);
 }
 [data-desk] .plainsay {
   align-self: flex-start;

@@ -1,5 +1,6 @@
 import type { FileBy, FileEntry } from "@app/protocol";
 import { when } from "../../lib/format.ts";
+import { wordOf } from "./kind.ts";
 
 export function who(by: FileBy | undefined, project: string): string {
   if (by?.kind === "human") return "You";
@@ -36,6 +37,10 @@ export function trail(path: string): string {
 }
 
 export const line = (parts: string[]) => parts.filter(Boolean).join(", ");
+
+/** What a file is and how large, for the line under its name. */
+export const about = (f: { path: string; mime: string; size: number }) =>
+  line([wordOf(f.path, f.mime), f.size > 0 ? size(f.size) : ""]);
 
 export const isDir = (e: FileEntry) => e.kind === "dir";
 

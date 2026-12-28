@@ -247,6 +247,7 @@ function Body({
       return <PdfDoc src={raw.url} name={name} />;
     case "picture":
       return <PictureDoc src={raw.url} name={name} />;
+    case "archive":
     case "other":
       return (
         <Nothing

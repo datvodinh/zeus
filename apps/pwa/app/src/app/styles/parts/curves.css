@@ -1,0 +1,102 @@
+.curved {
+  position: relative;
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 8px;
+  max-width: 100%;
+  height: 18px;
+  padding-left: 7px;
+  color: var(--t2);
+  font-size: 14.5px;
+  line-height: 18px;
+  font-weight: 500;
+  text-align: left;
+}
+.curved[data-side="above"] {
+  margin-bottom: calc(8px - var(--gap));
+}
+.curved::after {
+  content: "";
+  position: absolute;
+  inset: -4px 0 -3px;
+}
+.curved[data-side="above"]::after {
+  inset: -8px 0;
+}
+.curved > .i {
+  margin-left: -3px;
+  color: var(--t3);
+  transition: transform var(--snap);
+}
+.curved.open > .i {
+  transform: rotate(90deg);
+}
+.curve {
+  width: 15px;
+  height: 15px;
+  overflow: visible;
+  fill: none;
+  stroke: var(--t3);
+  stroke-width: 1.35;
+  stroke-linecap: round;
+}
+.curve[data-side="above"] {
+  transform: translateY(6.5px);
+}
+.curve[data-side="below"] {
+  transform: translateY(-6.5px);
+}
+.curve.stem {
+  position: absolute;
+  left: 7px;
+  top: 9px;
+  height: calc(100% - 7px);
+  stroke-linecap: butt;
+  pointer-events: none;
+}
+.stem > path {
+  vector-effect: non-scaling-stroke;
+}
+
+.curves {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+  margin: calc(9px - var(--gap)) 0 7px;
+}
+.curves.alone {
+  margin: 2px 0 0;
+}
+.curves > div {
+  position: relative;
+}
+.curves > .new {
+  animation: turn-in var(--settle);
+}
+.passed {
+  padding: 7px 0 2px 30px;
+  color: var(--t2);
+  overflow-wrap: anywhere;
+}
+.passed > button {
+  display: block;
+  margin-top: 6px;
+  color: var(--t1);
+  font-size: 14.5px;
+  line-height: 18px;
+  font-weight: 600;
+}
+
+[data-desk] :is(.curved, .passed > button) {
+  font-size: 12.5px;
+}
+[data-desk] .curved.on {
+  color: var(--t1);
+}
+[data-desk] .passed {
+  overflow-x: clip;
+}
+[data-desk] .passed > .voice {
+  width: calc(var(--col, 100% + 30px) - 30px);
+}

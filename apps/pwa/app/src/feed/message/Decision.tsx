@@ -10,7 +10,7 @@ export function Decision({ d, stream }: { d: Extract<Item, { type: "decision" }>
     return (
       <div className="turn" data-testid="decision">
         <div className="card says voice">
-          <span className="md-line">{nice(d.question)}</span>
+          <span className="md-line md-row">{nice(d.question)}</span>
         </div>
         <div className="me">
           <div>{nice(d.options[d.chosen] ?? "")}</div>

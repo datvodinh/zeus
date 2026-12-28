@@ -11,7 +11,8 @@ export interface At {
   threads: ThreadVm[];
   pulls: PullVm[];
   base: string;
-  asking: ReadonlySet<string>;
+  /** It came while the page was open. */
+  isNew: (id: string) => boolean;
   live: Live;
   steps: StepsOf;
   onEdit?: (text: string) => void;

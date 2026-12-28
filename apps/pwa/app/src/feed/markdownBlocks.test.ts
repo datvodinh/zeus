@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { type Block, blocks } from "./markdownBlocks.ts";
+import { type Block, blocks, isRow } from "./markdownBlocks.ts";
 
 const kinds = (text: string) => blocks(text).map((b) => b.kind);
 const only = <K extends Block["kind"]>(text: string, kind: K): Extract<Block, { kind: K }> => {
@@ -125,4 +125,19 @@ describe("pictures", () => {
     expect(kinds("![x](a.png)")).toEqual(["para"]);
     expect(blocks("see ![x](a.png) here", true)).toEqual([{ kind: "para", text: "see ![x](a.png) here" }]);
   });
+});
+
+test.each([
+  ["214 rows, and three of them are in there **twice**.", true],
+  ["# Done", true],
+  ["- One thing", true],
+  ["On it.\nI'll write when it's done.", false],
+  ["On it.\n\nI'll write when it's done.", false],
+  ["- One\n- Two", false],
+  ["```\nls\n```", false],
+  ["> On it.", false],
+  ["---", false],
+  ["", false],
+])("%j is one row where there is room for it: %s", (text, row) => {
+  expect(isRow(blocks(text))).toBe(row);
 });

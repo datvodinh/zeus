@@ -1,7 +1,8 @@
 import type { PullVm, ThreadVm } from "@app/client";
+import { cx } from "@app/ui";
 import { Fragment, type ReactNode } from "react";
 import { CopyButton } from "../components/form/CopyButton.tsx";
-import { type Block, blocks } from "./markdownBlocks.ts";
+import { type Block, blocks, isRow } from "./markdownBlocks.ts";
 import { tagged } from "./tagged.tsx";
 
 interface At {
@@ -165,8 +166,9 @@ function block(b: Block, at: At | undefined, key: string, pics?: Pictures): Reac
 export function markdown(text: string, at?: At, pics?: Pictures): ReactNode {
   const all = blocks(text, !!pics);
   const first = all[0];
+  const row = isRow(all) && "md-row";
   // One paragraph is the common case: no wrapper, the words flow as before.
   if (all.length === 1 && first?.kind === "para")
-    return <span className="md-line">{words(first.text, at, "0")}</span>;
-  return <div className="md">{all.map((b, i) => block(b, at, String(i), pics))}</div>;
+    return <span className={cx("md-line", row)}>{words(first.text, at, "0")}</span>;
+  return <div className={cx("md", row)}>{all.map((b, i) => block(b, at, String(i), pics))}</div>;
 }

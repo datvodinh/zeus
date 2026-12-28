@@ -217,11 +217,11 @@
   grid-column: 3;
   margin-left: calc(12px - var(--lead-gap));
 }
-.front,
+.front {
+  flex: none;
+}
 .front > .i {
   --i: var(--lead-icon);
-  flex: none;
-  color: var(--t2);
 }
 .led > .front {
   grid-column: 1;
@@ -291,22 +291,19 @@
   max-width: 100%;
   height: var(--h);
   padding: 0 calc(var(--h) * 0.36) 0 calc(var(--h) * 0.3);
+  border: 1px solid var(--faint);
   border-radius: calc(var(--h) * 0.34);
-  background: var(--fill);
+  background: var(--raised);
 }
-.fchip > .i {
-  --i: calc(var(--h) * 0.42);
-  color: var(--t2);
+.fchip > .kind {
+  --i: calc(var(--h) * 0.56);
 }
 [data-desk] .fchip {
   --h: 26px;
 }
-[data-desk] .fchip > .i {
-  --i: 13px;
-}
 @media (hover: hover) {
   [data-desk] .fchip:hover {
-    background: var(--lens);
+    background: var(--high);
   }
 }
 

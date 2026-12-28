@@ -1,25 +1,23 @@
-import { useContext } from "react";
-import { useHold } from "../../components/menu/useHold.ts";
-import { ClientContext, useView } from "../../hooks/useClient.ts";
-import { navigate } from "../../lib/router.ts";
-import { threadMenu } from "../actions/threadMenu.ts";
+import type { At } from "../at.ts";
+import { Curve } from "./Curve.tsx";
+import { ThreadName } from "./ThreadName.tsx";
 
-export function Speaker({ thread, title }: { thread: string; title: string }) {
-  const c = useContext(ClientContext);
-  const t = useView(thread ? [`thread:${thread}`] : [], (c) =>
-    thread ? (c.core.thread(thread).thread ?? undefined) : undefined,
-  );
-  const hold = useHold(() => (c && thread ? threadMenu(c, thread, t) : null));
-  if (!thread) return <span className="speaker">{title}</span>;
+/** Who said the words under it, when it was not the coordinator. */
+export function Speaker({ at, thread, title }: { at: At; thread: string; title: string }) {
+  if (!thread)
+    return (
+      <span className="curved" data-side="above" data-testid="from-line">
+        <Curve side="above" />
+        <span className="one">{title}</span>
+      </span>
+    );
   return (
-    <button
-      {...hold}
-      type="button"
-      className="speaker"
-      onClick={() => navigate(`/t/${thread}`)}
-      data-testid="connector"
-    >
-      {title}
-    </button>
+    <ThreadName
+      id={thread}
+      title={title}
+      thread={at.threads.find((t) => t.id === thread)}
+      side="above"
+      testId="connector"
+    />
   );
 }

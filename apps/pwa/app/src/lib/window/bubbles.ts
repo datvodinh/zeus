@@ -1,4 +1,4 @@
-const DRAWN = ".says, .plainsay, .me, .brief, .told, .askcard";
+const DRAWN = ".says, .plainsay, .me, .brief, .told, .passed, .askcard, .fboxes";
 const ASIDE = "-9999px";
 
 interface Size {

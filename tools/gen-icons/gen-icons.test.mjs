@@ -9,6 +9,8 @@ const PLACES_TS = "apps/pwa/app/src/components/glass/places.gen.ts";
 const LOOKS_SWIFT = "apps/apple/Shared/Sources/Components/Look.gen.swift";
 const PLACES_SWIFT = "apps/apple/Shared/Sources/Mochi/Places.gen.swift";
 const GO = "project/projects/icons.gen.go";
+const KINDS_TS = "apps/pwa/packages/ui/src/kinds.gen.ts";
+const KINDS_SWIFT = "apps/apple/Shared/Sources/AppRules/Files/KindIcon.gen.swift";
 const ICONS = { icons: ["table", "database"], colors: ["amber", "blue"] };
 const both = { dark: "#ff0a00", light: "#0a0a0b" };
 const AVATARS = {
@@ -43,8 +45,21 @@ const AVATARS = {
   },
 };
 
-function generate(icons = JSON.stringify(ICONS), avatars = JSON.stringify(AVATARS)) {
-  const r = repo({ "design/icons.json": icons, "design/avatars.json": avatars });
+const KINDS = {
+  size: 24,
+  line: 2.2,
+  kinds: {
+    chart: { rest: { solid: "M1 2L3 4Z" }, main: { solid: "M-1.5 2C1 2 3 4 5 6Z" } },
+    code: { main: { line: "M7 7L2.5 12" } },
+  },
+};
+
+function generate(icons = JSON.stringify(ICONS), avatars = JSON.stringify(AVATARS), kinds = KINDS) {
+  const r = repo({
+    "design/icons.json": icons,
+    "design/avatars.json": avatars,
+    "design/kinds.json": JSON.stringify(kinds),
+  });
   const out = r.run(process.execPath, [r.tool("gen-icons/gen-icons.mjs")]);
   return { ...out, read: (path) => readFileSync(join(r.dir, path), "utf8") };
 }
@@ -52,7 +67,7 @@ function generate(icons = JSON.stringify(ICONS), avatars = JSON.stringify(AVATAR
 test("the generated files are written and named", () => {
   const out = generate();
   assert.equal(out.code, 0, out.out);
-  const files = [LOOKS_TS, PLACES_TS, LOOKS_SWIFT, PLACES_SWIFT, GO];
+  const files = [LOOKS_TS, PLACES_TS, LOOKS_SWIFT, PLACES_SWIFT, GO, KINDS_TS, KINDS_SWIFT];
   assert.equal(out.stdout, files.map((f) => `wrote ${f}\n`).join(""));
 });
 
@@ -126,6 +141,37 @@ test("a spec that is not JSON or lacks a section fails and writes nothing", () =
   for (const [icons, avatars] of bad) {
     const out = generate(icons, avatars);
     assert.notEqual(out.code, 0, `${icons} ${avatars}`);
+    assert.throws(() => out.read(GO), /ENOENT/);
+  }
+});
+
+test("the icons of files are the same two parts on both platforms", () => {
+  const out = generate();
+  const ts = out.read(KINDS_TS);
+  assert.ok(ts.includes("export const KIND_SIZE = 24;\nexport const KIND_LINE = 2.2;\n"));
+  assert.ok(
+    ts.includes('  chart: {"main":{"solid":"M-1.5 2C1 2 3 4 5 6Z"},"rest":{"solid":"M1 2L3 4Z"}},\n'),
+  );
+  assert.ok(ts.includes('  code: {"main":{"line":"M7 7L2.5 12"}},\n'));
+  const swift = out.read(KINDS_SWIFT);
+  assert.ok(swift.includes("    case chart, code\n"));
+  assert.ok(swift.includes('        case .chart: .solid("M-1.5 2C1 2 3 4 5 6Z")\n'));
+  assert.ok(swift.includes('        case .chart: .solid("M1 2L3 4Z")\n        case .code: nil\n'));
+});
+
+test("an icon that a platform could not read fails and writes nothing", () => {
+  const bad = [
+    { rest: { solid: "M1 2Z" } },
+    { main: { solid: "M1 2Z", line: "M1 2" } },
+    { main: { fill: "M1 2Z" } },
+    { main: { solid: "M1 2Z" }, back: { solid: "M1 2Z" } },
+    ...["L1 2", "m1 2", "M1 2h3", "M1,2", "M1 2 3 4", "M1 2A1 2 3 4 5 6 7"].map((d) => ({
+      main: { line: d },
+    })),
+  ];
+  for (const parts of bad) {
+    const out = generate(undefined, undefined, { ...KINDS, kinds: { chart: parts } });
+    assert.notEqual(out.code, 0, JSON.stringify(parts));
     assert.throws(() => out.read(GO), /ENOENT/);
   }
 });

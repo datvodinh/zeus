@@ -14,19 +14,6 @@
 button.quietline {
   font-weight: 600;
 }
-.speaker {
-  display: block;
-  max-width: 100%;
-  margin-bottom: 2px;
-  overflow: hidden;
-  color: var(--t2);
-  font-size: var(--sub);
-  line-height: var(--sub-l);
-  font-weight: 600;
-  text-align: left;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .requote {
   display: block;
   margin-bottom: 2px;
@@ -115,11 +102,8 @@ button.quietline {
 .sent > .photo {
   width: 148px;
 }
-.sent > .fchip {
-  --h: 46px;
-}
-[data-desk] .sent > .fchip {
-  --h: 34px;
+.sent:has(> .fbox):has(+ .me) {
+  margin-bottom: calc(8px - var(--gap));
 }
 .photo {
   aspect-ratio: 4 / 3;
@@ -144,7 +128,7 @@ button.quietline {
   max-height: 280px;
 }
 [data-desk] .sent {
-  max-width: 72%;
+  max-width: calc(var(--col, 100%) * 0.72);
 }
 
 .tray {
@@ -298,9 +282,6 @@ button.quietline {
 }
 .told > .voice {
   align-self: stretch;
-}
-.told > .btn {
-  background: var(--fill);
 }
 [data-desk] .told {
   padding: 9px 14px 12px;
