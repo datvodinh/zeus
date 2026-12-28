@@ -76,7 +76,8 @@ function Archived({ count, on }: { count: number; on: boolean }) {
   );
 }
 
-/** The list beside the strip of icons: your projects, what waits for you, the agents or the keys. */
+/** The list beside the strip of icons: your projects, what waits for you, the agents or the keys. Over it stands the app's
+ *  name, where a window of the Mac app has its three buttons, and it comes and goes with the list. */
 export function MacSidebar({
   path,
   project,
@@ -90,6 +91,9 @@ export function MacSidebar({
   const at = placeOf(path);
   return (
     <div className="side" data-testid="sidebar">
+      <span className="brand" data-testid="brand">
+        {__PRODUCT__}
+      </span>
       <SideList
         title="Projects"
         away={at === "/inbox" || at === "/machines/agents" || at === "/machines/connections"}
