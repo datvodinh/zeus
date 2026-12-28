@@ -1,51 +1,73 @@
-const HANGS = "inset(-9999px -9999px -14px)";
-const DRAWN = ".says, .me, .brief, .told, .askcard";
+const DRAWN = ".says, .plainsay, .me, .brief, .told, .askcard";
+const ASIDE = "-9999px";
 
-/** What the messages of a chat are drawn on. When their lines break anew it goes to its new height in one movement. */
+interface Size {
+  wide: number;
+  high: number;
+}
+
+interface Way {
+  of: HTMLElement;
+  to: PropertyIndexedKeyframes;
+  adds?: boolean;
+}
+
+/** What the messages of a chat are drawn on. When their lines break anew it goes to its new size in one movement, and the
+ *  words in it stand where they will be from the start. What has no room on it yet is cut. */
 export class Bubbles {
-  private highs = new Map<HTMLElement, number>();
+  private sizes = new Map<HTMLElement, Size>();
   private runs: { of: HTMLElement; run: Animation }[] = [];
 
   sees(rows: Iterable<HTMLElement>) {
-    const now = new Map<HTMLElement, number>();
+    const now = new Map<HTMLElement, Size>();
     const onWay = this.onWay();
     for (const row of rows)
       for (const bubble of bubblesOf(row))
-        now.set(bubble, (onWay.has(bubble) && this.highs.get(bubble)) || bubble.offsetHeight);
-    this.highs = now;
+        now.set(bubble, (onWay.has(bubble) && this.sizes.get(bubble)) || sizeOf(bubble));
+    this.sizes = now;
   }
 
-  /** From here on each has the height of its new lines. One that is still on its way starts from where it got to. */
+  /** From here on each has the size of its new lines. One that is still on its way starts from where it got to. */
   stops() {
-    for (const of of this.onWay()) if (this.highs.has(of)) this.highs.set(of, of.offsetHeight);
+    for (const of of this.onWay()) if (this.sizes.has(of)) this.sizes.set(of, sizeOf(of));
     for (const { run } of this.runs) run.cancel();
     this.runs = [];
   }
 
-  /** Whether they are what changed the height of a row. The row has the new one at once: what is missing of it on the way
-   *  is room under its last part, so nothing that stands outside of it is laid out again. All of it is measured first: a
-   *  page that is shorter for a moment scrolls. */
-  grows(row: HTMLElement, timing: KeyframeAnimationOptions): boolean {
-    const grown = bubblesOf(row).flatMap((of) => {
-      const [was, high] = [this.highs.get(of), of.offsetHeight];
-      return was === undefined || Math.abs(high - was) < 1 ? [] : [{ of, was, high }];
-    });
-    const less = grown.reduce((sum, { was, high }) => sum + high - was, 0);
-    const last = Array.from(row.children).findLast((el) => el instanceof HTMLElement && el.offsetHeight);
-    if (!less || !(last instanceof HTMLElement)) return false;
-    for (const { of, was, high } of grown) {
-      const cut = of.classList.contains("hangs")
-        ? { clipPath: [HANGS, HANGS] }
-        : { overflow: ["clip", "clip"] };
-      this.goes(of, { height: [`${was}px`, `${high}px`], ...cut }, timing);
-      this.highs.set(of, high);
-    }
-    this.goes(last, { marginBottom: [`${less}px`, "0px"] }, { ...timing, composite: "add" });
-    return true;
+  /** Each row keeps a `part` of its height in place. All of them are measured before the first one moves: a page that is
+   *  shorter for a moment scrolls, and each measure in between would lay it out once more. */
+  turns(rows: Iterable<[HTMLElement, { part: number }]>, timing: KeyframeAnimationOptions) {
+    const ways = Array.from(rows, ([row, { part }]) => this.grows(row, part)).flat();
+    for (const { of, to, adds } of ways)
+      this.runs.push({ of, run: of.animate(to, adds ? { ...timing, composite: "add" } : timing) });
   }
 
-  private goes(of: HTMLElement, way: PropertyIndexedKeyframes, timing: KeyframeAnimationOptions) {
-    this.runs.push({ of, run: of.animate(way, timing) });
+  /** The row has its new height at once. What its bubbles lack of it on the way is room over its first part and under its
+   *  last one, so nothing that stands outside of it is laid out again. */
+  private grows(row: HTMLElement, part: number): Way[] {
+    const ways: Way[] = [];
+    let less = 0;
+    for (const of of bubblesOf(row)) {
+      const [was, now] = [this.sizes.get(of), sizeOf(of)];
+      if (!was || (now.high === was.high && now.wide === was.wide)) continue;
+      const by = now.high - was.high;
+      less += by;
+      const to: PropertyIndexedKeyframes = { height: way(was.high, now.high), ...cut(of) };
+      const own = getComputedStyle(of).alignSelf === "flex-end" && now.wide !== was.wide;
+      if (own) Object.assign(to, { width: way(was.wide, now.wide), maxWidth: ["none", "none"] });
+      ways.push({ of, to });
+      for (const [i, words] of inFlow(of).entries()) {
+        if (own) ways.push({ of: words, to: { width: way(words.offsetWidth, words.offsetWidth) } });
+        if (!i && part * by) ways.push({ of: words, to: { marginTop: way(-part * by, 0) }, adds: true });
+      }
+      this.sizes.set(of, now);
+    }
+    const parts = inFlow(row);
+    const [first, last] = [parts[0], parts.at(-1)];
+    if (first && part && less) ways.push({ of: first, to: { marginTop: way(part * less, 0) }, adds: true });
+    if (last && part < 1 && less)
+      ways.push({ of: last, to: { marginBottom: way((1 - part) * less, 0) }, adds: true });
+    return ways;
   }
 
   private onWay() {
@@ -53,5 +75,23 @@ export class Bubbles {
   }
 }
 
+const way = (from: number, to: number) => [`${from}px`, `${to}px`];
+
+const sizeOf = (of: HTMLElement): Size => ({ wide: of.offsetWidth, high: of.offsetHeight });
+
 const bubblesOf = (row: HTMLElement) =>
   Array.from(row.querySelectorAll<HTMLElement>(DRAWN)).filter((el) => !el.parentElement?.closest(DRAWN));
+
+const inFlow = (of: HTMLElement) =>
+  Array.from(of.children).filter(
+    (el): el is HTMLElement =>
+      el instanceof HTMLElement && !!el.offsetHeight && getComputedStyle(el).position !== "absolute",
+  );
+
+/** Marks hang under a bubble, and plain words may have something wider in them. */
+function cut(of: HTMLElement): PropertyIndexedKeyframes {
+  const [plain, hangs] = [of.classList.contains("plainsay"), of.classList.contains("hangs")];
+  if (!plain && !hangs) return { overflow: ["clip", "clip"] };
+  const shows = `inset(${plain ? 0 : ASIDE} ${ASIDE} ${hangs ? "-14px" : 0})`;
+  return { clipPath: [shows, shows] };
+}

@@ -52,37 +52,69 @@ test("stays put once the reader has scrolled up more than 80 px, and follows aga
 
 // With the panel open, what you had been reading stood 22 to 44 px lower (1.33.1): the lines that came above it had pushed
 // it down.
-test("what you read keeps its place when lines come or go above it, and the end of a chat stays its end", () => {
-  const highs = [300, 100, 120, 90, 200, 80, 260, 40];
-  const feed = (dep: number) => (
+const wide = { highs: [300, 100, 120, 90, 200, 80, 260, 40], lines: 720 };
+const narrow = { highs: [388, 122, 164, 112, 266, 102, 326, 40], lines: 440 };
+
+/** A chat with these rows on a page of 400 px. */
+function chat() {
+  let dep = 0;
+  const feed = () => (
     <Box dep={dep}>
       <div data-testid="column">
-        {highs.map((_, i) => (
+        {wide.highs.map((_, i) => (
           <div key={i} />
         ))}
       </div>
     </Box>
   );
-  const { getByTestId, rerender } = render(feed(0));
+  const { getByTestId, rerender } = render(feed());
   const [el, column] = [getByTestId("box"), getByTestId("column")];
-  const turns = (now: number[], lines: number, dep: number) => {
-    lay(column, now, lines);
-    rerender(feed(dep));
+  const scrolls = (to: number) => {
+    el.scrollTop = to;
+    el.dispatchEvent(new Event("scroll"));
   };
+  const turns = ({ highs, lines }: typeof wide, itself?: number) => {
+    lay(column, highs, lines);
+    if (itself !== undefined) scrolls(itself);
+    dep++;
+    rerender(feed());
+  };
+  turns(wide);
   const topOf = (row: number) => (column.children[row] as HTMLElement).offsetTop - el.scrollTop;
-  turns(highs, 720, 1);
+  return { el, scrolls, turns, topOf };
+}
+
+test("what you read keeps its place when lines come or go above it, and the end of a chat stays its end", () => {
+  const { el, scrolls, turns, topOf } = chat();
   expect(el.scrollTop).toBe(el.scrollHeight);
-  el.scrollTop = 500;
-  el.dispatchEvent(new Event("scroll"));
+  scrolls(500);
   expect(topOf(4)).toBe(166);
-  const narrow = [388, 122, 164, 112, 266, 102, 326, 40];
-  turns(narrow, 440, 2);
+  turns(narrow);
   expect(topOf(4)).toBe(166);
-  turns(highs, 720, 3);
+  turns(wide);
   expect(topOf(4)).toBe(166);
   expect(el.scrollTop).toBe(500);
-  el.scrollTop = el.scrollHeight - 400;
-  el.dispatchEvent(new Event("scroll"));
-  turns(narrow, 440, 4);
+  scrolls(el.scrollHeight - 400);
+  turns(narrow);
+  expect(el.scrollTop).toBe(el.scrollHeight);
+});
+
+// A browser scrolls before it tells of the new heights: to hold what it takes for the first line, and off a page that got
+// shorter. Taken for your own scroll, that moved the words by up to 176 px, or took you to the end of the chat.
+test("a browser that scrolls by itself when the lines break anew takes nothing from its place", () => {
+  const { el, scrolls, turns, topOf } = chat();
+  scrolls(500);
+  turns(narrow, 676);
+  expect(topOf(4)).toBe(166);
+  turns(wide, el.scrollHeight - 400);
+  expect(topOf(4)).toBe(166);
+  expect(el.scrollTop).toBe(500);
+});
+
+test("a page that comes near the end of its chat goes there in the same movement", () => {
+  const { el, scrolls, turns } = chat();
+  turns(narrow);
+  scrolls(el.scrollHeight - 400 - 110);
+  turns(wide);
   expect(el.scrollTop).toBe(el.scrollHeight);
 });

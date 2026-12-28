@@ -21,7 +21,7 @@ export function YouMessage({
       {quote}
       <div {...bubble} className={cx("me", waiting && "wait", !!chips && "hangs")} data-testid="you-message">
         {reply}
-        {text}
+        <div>{text}</div>
         {chips}
       </div>
     </>

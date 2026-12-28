@@ -33,7 +33,7 @@ export function useStickToBottom(dep: unknown, loaded = true) {
       el.scrollTop = Math.min(endOf(el), line - ROOM);
     } else if (!unfolds && atBottom.current && !gliding(el)) el.scrollTop = el.scrollHeight;
     if (!(column instanceof HTMLElement)) return;
-    if (!unfolds && !atBottom.current && !gliding(el)) rows.current?.keeps(el);
+    if (!unfolds && !atBottom.current && !gliding(el)) rows.current?.keeps(el, NEAR);
     const rests = performance.now() - opened.current > RESTS;
     rows.current ??= new Rows();
     rows.current.go(el, column, atBottom.current, rests && !unfolds && !gliding(el));
@@ -43,8 +43,8 @@ export function useStickToBottom(dep: unknown, loaded = true) {
     if (!el) return;
     const column = el.firstElementChild;
     const scrolled = () => {
+      if (column instanceof HTMLElement && rows.current?.sees(el, column) === false) return;
       if (!gliding(el)) atBottom.current = endOf(el) - el.scrollTop < NEAR;
-      if (column instanceof HTMLElement) rows.current?.sees(el, column);
     };
     const lands = () => rows.current?.lands();
     const unfolds = (e: Event) => {

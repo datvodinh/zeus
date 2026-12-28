@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { expect, test } from "vitest";
-import { type Change, keeps, type Place, type Ride, rides } from "./rides.ts";
+import { type Change, type Place, type Read, type Ride, reads, rides, turns } from "./rides.ts";
 
 const GAP = 12;
 const PAGE = 800;
@@ -162,18 +162,81 @@ test("what comes while the others are on their way does not show over a row that
   expect(rows.get(2)).toEqual({ from: 312, to: 0, top: 0, low: [312 + 70 - 20 - GAP, -GAP] });
 });
 
-// Rule: however many lines come or go in a chat, the row you read keeps its first line where it was, and one that began
-// above the page the part of it in the middle.
-test("the row you read keeps its height on the page", () => {
-  const part = fc.integer({ min: -4_000, max: PAGE / 2 });
-  const one = fc.integer({ min: 20, max: 5_000 });
+const broken = fc.array(fc.record({ high, now: high }), { minLength: 1, maxLength: 12 }).map((rows) => ({
+  was: laid(rows.map(({ high }, id) => ({ id, high }))),
+  now: laid(rows.map(({ now }, id) => ({ id, high: now }))),
+}));
+const place = (places: Map<number, Place>, id: number) => places.get(id) as Place;
+
+/** Where the line at this part of a row stands on a page that begins `up` over the end of the chat. */
+const lineOf = (places: Map<number, Place>, id: number, up: number, part: number) =>
+  up - place(places, id).below + part * place(places, id).high;
+
+/** What you read on a page that begins `up` over the end of the chat. */
+const readAt = (places: Map<number, Place>, up: number, last?: Read<number>) =>
+  reads(
+    Array.from(places, ([row, { below, high }]) => ({ row, top: up - below, high })),
+    PAGE,
+    last,
+  );
+
+/** How far over the end of the chat the page begins that has this line where you read it. */
+function upFor(places: Map<number, Place>, { row, part, line }: Read<number>) {
+  const { below, high } = place(places, row);
+  return below - part * high + line;
+}
+
+// With the panel's width every long message broke its lines 5 to 11 times, and what you read ended 47 px lower (1.33.1).
+// Rule: lines break once, the one you read stands still at every moment, and so does the last one at the end of a chat.
+// All the others go with it as one page: the room between two messages is the same all the way.
+test("when all lines break anew, the one you read stands still and the chat stays one page", () => {
   fc.assert(
-    fc.property(part, one, fc.integer({ min: 0, max: 50_000 }), one, (top, before, now, after) => {
-      fc.pre(top + before > PAGE / 2);
-      const at = now - keeps({ top, high: before }, { top: now, high: after }, PAGE);
-      if (top >= 0) expect(at).toBeCloseTo(top);
-      else expect((PAGE / 2 - at) / after).toBeCloseTo((PAGE / 2 - top) / before);
+    fc.property(broken, fc.option(fc.integer({ min: 0, max: 9_000 })), ({ was, now }, up) => {
+      const read = up === null ? undefined : readAt(was, up);
+      fc.pre(up === null || read !== undefined);
+      const [from, to] = read ? [up ?? 0, upFor(now, read)] : [PAGE, PAGE];
+      const rows = turns(was, now, 0, read);
+      for (const left of WAYS) {
+        let under: number | undefined;
+        for (const [id, { high }] of now) {
+          const one = rows.get(id) ?? { from: Number.NaN, part: Number.NaN };
+          const drawn = high + (place(was, id).high - high) * left;
+          const line = lineOf(now, id, to, one.part) + one.from * left;
+          if (left === 1) expect(line).toBeCloseTo(lineOf(was, id, from, one.part));
+          if (read ? id === read.row : id === was.size - 1) expect(line).toBeCloseTo(read?.line ?? PAGE);
+          if (under !== undefined) expect(under - (line + (1 - one.part) * drawn)).toBeCloseTo(GAP);
+          under = line - one.part * drawn;
+        }
+      }
     }),
     { numRuns: 500 },
   );
+});
+
+test("however often the panel comes and goes, the page ends where it began", () => {
+  fc.assert(
+    fc.property(broken, fc.integer({ min: 0, max: 9_000 }), fc.nat(4), ({ was, now }, up, times) => {
+      let [at, last] = [up, readAt(was, up)];
+      fc.pre(last !== undefined);
+      for (let i = 0; i <= times * 2 + 1; i++) {
+        last = readAt(i % 2 ? now : was, at, last) as Read<number>;
+        at = upFor(i % 2 ? was : now, last);
+      }
+      expect(at).toBeCloseTo(up);
+    }),
+    { numRuns: 500 },
+  );
+});
+
+test("you read the row in the middle of the page, by its first line if the page shows it", () => {
+  const places = laid([
+    { id: 1, high: 300 },
+    { id: 2, high: 1_000 },
+    { id: 3, high: 200 },
+  ]);
+  expect(readAt(places, 1_212)).toEqual({ row: 2, part: 0, line: 0 });
+  expect(readAt(places, 1_112)).toEqual({ row: 2, part: 0.5, line: 400 });
+  expect(readAt(places, 1_500)).toEqual({ row: 2, part: 0, line: 288 });
+  expect(readAt(places, 1_650)).toEqual({ row: 1, part: 0, line: 126 });
+  expect(readAt(places, 3_000)).toBeUndefined();
 });

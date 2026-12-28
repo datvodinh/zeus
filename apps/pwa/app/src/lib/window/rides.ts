@@ -58,9 +58,52 @@ export function rides<T>(
   return { way, rows: way > page * FAR ? new Map() : rows };
 }
 
-/** Where a page scrolls to so that the row you read stands as high on it as before, now that lines came or went in it and
- *  above it. Of one that began above the page the part in the middle stays there. `was` is measured from the page's top. */
-export function keeps(was: { top: number; high: number }, now: { top: number; high: number }, page: number) {
-  const share = was.top < 0 ? (page / 2 - was.top) / was.high : 0;
-  return now.top + share * now.high - (share ? page / 2 : was.top);
+/** The line you read: in which row it is, how far down in it as a part of its height, and how far down on the page. */
+export interface Read<T> {
+  row: T;
+  part: number;
+  line: number;
+}
+
+/** Further up in a chat you read the row that covers the middle of the page, or the next one above. It keeps its first
+ *  line, and one that begins above the page the line in the middle. While nobody scrolls you go on with the `last`. */
+export function reads<T>(
+  rows: Iterable<{ row: T; top: number; high: number }>,
+  page: number,
+  last?: Read<T>,
+): Read<T> | undefined {
+  let read: { row: T; top: number; high: number } | undefined;
+  for (const one of rows) {
+    if (one.row === last?.row && Math.abs(one.top + last.part * one.high - last.line) < 1) return last;
+    if (one.top <= page / 2 && (!read || one.top > read.top)) read = one;
+  }
+  if (!read) return undefined;
+  const { row, top, high } = read;
+  const part = top < 0 ? Math.min(1, (page / 2 - top) / high) : 0;
+  return { row, part, line: top + part * high };
+}
+
+/** How the rows of a chat, the last one first, go to their places when all their lines break anew: how far under it each
+ *  starts, and which part of its height stays where it is in it. Rows above the one you read keep their last line, as all
+ *  do at the end of a chat, and those under it their first, so that no word goes further than it must. */
+export function turns<T>(
+  was: ReadonlyMap<T, Place>,
+  now: ReadonlyMap<T, Place>,
+  lift: number,
+  read?: Pick<Read<T>, "row" | "part">,
+): Map<T, { from: number; part: number }> {
+  const rows = new Map<T, { from: number; part: number }>();
+  let under = read !== undefined;
+  let from = 0;
+  for (const [row, at] of now) {
+    const mine = row === read?.row;
+    const part = mine ? read.part : under ? 0 : 1;
+    if (mine) under = false;
+    const old = was.get(row);
+    if (old) from = at.below - part * at.high - (old.below - part * old.high);
+    rows.set(row, { from, part });
+  }
+  const less = (read && rows.get(read.row)?.from) ?? 0;
+  for (const one of rows.values()) one.from += lift - less;
+  return rows;
 }

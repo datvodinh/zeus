@@ -1,7 +1,7 @@
 import { Bubbles } from "./bubbles.ts";
 import { keysHigh } from "./keyboard.ts";
 import { pages, plays, settles, travels } from "./motion.ts";
-import { type Change, keeps, type Place, type Ride, rides } from "./rides.ts";
+import { type Change, type Place, type Read, type Ride, reads, rides, turns } from "./rides.ts";
 
 const STEP = 12;
 const RIDE = "ride";
@@ -36,7 +36,9 @@ export class Rows {
   private keys = 0;
   private wide = 0;
   private words = "";
-  private turns = false;
+  private turned = false;
+  private last?: Read<HTMLElement>;
+  private hop = 0;
   private end = 0;
   private far = 0;
   private off = 0;
@@ -44,12 +46,16 @@ export class Rows {
   private cut: Animation[] = [];
   private bubbles = new Bubbles();
 
-  /** Told on every scroll. Further up than the rows are known, those that stand there are measured too. */
-  sees(page: HTMLElement, column: HTMLElement) {
+  /** Told on every scroll, and says whether it may be yours: a browser scrolls by itself when lines break anew, before
+   *  `keeps` has looked where the page stood. Near the first of the rows that are known, those above it are measured too. */
+  sees(page: HTMLElement, column: HTMLElement): boolean {
+    if (wordsOf(column) !== this.words || page.clientWidth !== this.wide) return false;
     this.at(page);
-    if (this.view >= this.far || wordsOf(column) !== this.words || page.clientWidth !== this.wide) return;
-    const [end, far] = [endOf(column) - this.low, this.view - page.clientHeight];
-    this.knows(this.lay(column, end, far), end, far);
+    if (this.view < this.far + page.clientHeight / 2) {
+      const [end, far] = [endOf(column) - this.low, this.view - page.clientHeight];
+      this.knows(this.lay(column, end, far), end, far);
+    }
+    return true;
   }
 
   private at(page: HTMLElement) {
@@ -67,28 +73,30 @@ export class Rows {
   /** Asked before anything is measured: whether the lines have broken anew since. */
   breaks(column: HTMLElement) {
     const words = wordsOf(column);
-    this.turns = !!this.words && words !== this.words;
+    this.turned = !!this.words && words !== this.words;
     this.words = words;
-    if (this.turns) this.bubbles.stops();
+    if (this.turned) this.bubbles.stops();
   }
 
-  /** What you read keeps its height on the page, wherever above it lines came or went. */
-  keeps(page: HTMLElement) {
-    const read = this.turns || page.clientWidth !== this.wide ? this.read(page) : undefined;
-    if (!read) return;
-    const now = { top: read.row.offsetTop, high: read.row.offsetHeight };
-    const to = keeps(read, now, page.clientHeight);
-    if (Math.abs(page.scrollTop - to) >= 1) page.scrollTop = to;
+  /** What you read keeps its place on the page, wherever above it lines came or went. A page that is `near` its end then
+   *  goes there in the same movement. */
+  keeps(page: HTMLElement, near: number) {
+    this.hop = 0;
+    if (!this.turned && page.clientWidth === this.wide) return;
+    this.last = reads(this.onPage(), page.clientHeight, this.last);
+    if (!this.last) return;
+    const { row, part, line } = this.last;
+    const to = row.offsetTop + part * row.offsetHeight - line;
+    page.scrollTop = page.scrollHeight - page.clientHeight - to < near ? page.scrollHeight : to;
+    this.hop = page.scrollTop - to;
   }
 
-  private read(page: HTMLElement) {
-    let read: { row: HTMLElement; top: number; high: number } | undefined;
-    for (const [row, { below, high }] of this.places) {
-      const top = this.end - below - this.view;
-      if (row.isConnected && top <= page.clientHeight / 2 && (!read || top > read.top))
-        read = { row, top, high };
-    }
-    return read;
+  private onPage() {
+    return Array.from(this.places, ([row, { below, high }]) => ({
+      row,
+      top: this.end - below - this.view,
+      high,
+    })).filter(({ row }) => row.isConnected);
   }
 
   go(page: HTMLElement, column: HTMLElement, ends: boolean, moves: boolean) {
@@ -98,12 +106,13 @@ export class Rows {
     const end = endOf(column) - low;
     const far = page.scrollTop - page.clientHeight;
     const now = this.lay(column, end, far);
-    const stands = ends ? undefined : this.turns ? this.read(page)?.row : this.onTop();
-    const follows = this.turns || page.clientWidth === this.wide;
-    if (moves && follows && now.size && (ends || stands) && plays()) {
-      const box = low - this.low - (keys - this.keys);
-      const shrinks = box <= -STEP && !page.parentElement?.querySelector(".dock.morph");
-      const lift = keys - this.keys + (shrinks ? box : 0) + this.off;
+    const stands = ends ? undefined : this.onTop();
+    const box = low - this.low - (keys - this.keys);
+    const shrinks = box <= -STEP && !page.parentElement?.querySelector(".dock.morph");
+    const lift = keys - this.keys + (shrinks ? box : 0) + this.off;
+    if (this.turned && moves && plays()) {
+      this.turn(turns(this.places, now, ends ? lift : this.hop, ends ? undefined : this.last));
+    } else if (moves && page.clientWidth === this.wide && now.size && (ends || stands) && plays()) {
       this.ride(now, {
         gap: Number.parseFloat(style.rowGap) || 0,
         lift,
@@ -134,12 +143,21 @@ export class Rows {
     }
     const { way, rows } = rides(this.places, now, { ...change, rest });
     const came = Array.from(now.keys()).some((row) => !this.places.has(row));
-    const timing = this.turns ? travels() : came && way > change.page / 2 ? pages() : settles();
-    const runs = Array.from(rows).flatMap(([row, ride]) => {
-      if (this.turns && this.bubbles.grows(row, timing)) ride.low = undefined;
-      return start(row, ride, timing);
-    });
+    const timing = came && way > change.page / 2 ? pages() : settles();
+    const runs = Array.from(rows).flatMap(([row, ride]) => start(row, ride, timing));
     if (Array.from(rows.values()).some(({ top }) => top)) this.cut = runs;
+  }
+
+  /** The lines have broken anew. Rows that are still on their way go on from where they got to, all in one step with the
+   *  bubbles. */
+  private turn(rows: Map<HTMLElement, { from: number; part: number }>) {
+    const timing = travels();
+    for (const [row, one] of rows) one.from += left(row);
+    this.bubbles.turns(rows, timing);
+    for (const [row, { from }] of rows) {
+      for (const run of running(row)) run.cancel();
+      if (Math.abs(from) >= 0.5) row.animate(alongside(from), { ...timing, id: RIDE, composite: "add" });
+    }
   }
 
   private lay(column: HTMLElement, end: number, far: number) {
@@ -170,6 +188,13 @@ const running = (row: HTMLElement) => row.getAnimations().filter(({ id }) => id 
 
 const left = (row: HTMLElement) =>
   running(row).length ? new DOMMatrixReadOnly(getComputedStyle(row).transform).m42 : 0;
+
+/** A browser draws a row that only moves ahead of the page, and the bubbles, which grow, with the page. The outline is what
+ *  keeps the two together: it cannot be drawn ahead. */
+const alongside = (from: number): PropertyIndexedKeyframes => ({
+  transform: [`translateY(${from}px)`, "translateY(0px)"],
+  outlineOffset: ["0px", "0px"],
+});
 
 /** A row that comes while the one above it is on its way goes the rest of that way with it. */
 function joins(row: HTMLElement, above: HTMLElement) {
