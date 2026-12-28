@@ -52,6 +52,24 @@ struct PaneToggle: View {
         .help("\(what) (\u{2325}\u{2318}I)")
         .accessibilityLabel(what)
         .accessibilityIdentifier("open-threads")
+        .environment(\.ground, nav.paneShown && nav.paneFloats ? .float : .page)
+    }
+}
+
+/// Where a chat has no pane beside it, as in the Inbox, the same button opens it with its threads in its project.
+struct ThreadsBeside: View {
+    @Environment(Nav.self) private var nav
+    let project: String
+
+    var body: some View {
+        Button {
+            nav.openOverview(project, .threads)
+        } label: {
+            Image(systemName: "sidebar.right")
+        }
+        .help("Show Threads")
+        .accessibilityLabel("Show Threads")
+        .accessibilityIdentifier("item-threads")
     }
 }
 
@@ -60,6 +78,7 @@ struct BarIcon: ButtonStyle {
 
     private struct Drawn: View {
         @Environment(\.isEnabled) private var enabled
+        @Environment(\.ground) private var ground
         @State private var over = false
         let configuration: Configuration
 
@@ -70,6 +89,7 @@ struct BarIcon: ButtonStyle {
                 .frame(width: BarLine.side, height: BarLine.side)
                 .background(over ? Theme.hover : .clear, in: .circle)
                 .contentShape(Circle())
+                .background(ground == .float ? Theme.fillRaised : .clear, in: .circle)
                 .floats(in: .circle, touch: true)
                 .scaleEffect(configuration.isPressed ? 0.94 : 1)
                 .animation(configuration.isPressed ? .easeOut(duration: 0.09) : .snap, value: configuration.isPressed)

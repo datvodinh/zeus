@@ -35,6 +35,9 @@ public enum Role: Sendable {
         // A Mac makes every line as high as the next whole point.
         return max(0, line - (Kit.pointer ? natural.rounded(.up) : natural))
     }
+
+    /// How far below the top of its first line the letters begin.
+    public var above: CGFloat { (leading / 2 + size * 0.25).rounded() }
 }
 
 extension Font {

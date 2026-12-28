@@ -9,6 +9,7 @@ extension EnvironmentValues {
 struct PaneRow<Title: View, Buttons: View>: View {
     @Environment(\.deskWidths) private var widths
     @Environment(\.paneEdge) private var edge
+    @Environment(\.ground) private var ground
     let back: (() -> Void)?
     let hasButtons: Bool
     let aside: CGFloat
@@ -18,7 +19,8 @@ struct PaneRow<Title: View, Buttons: View>: View {
 
     var body: some View {
         let icons = CGFloat(beside.count + (hasButtons ? 1 : 0) + (back == nil ? 0 : 1))
-        let taken = BarLine.inset - edge + BarLine.ends + icons * (BarLine.side + BarLine.gap) + aside
+        let start = ground == .float && back == nil ? Kit.paneSide : BarLine.inset - edge
+        let taken = start + BarLine.ends + icons * (BarLine.side + BarLine.gap) + aside
         HStack(spacing: BarLine.gap) {
             if let back {
                 Button(action: back) { Image(systemName: "chevron.left") }
@@ -31,7 +33,7 @@ struct PaneRow<Title: View, Buttons: View>: View {
             ForEach(beside.indices, id: \.self) { beside[$0] }
             if hasButtons { buttons }
         }
-        .padding(.leading, BarLine.inset - edge)
+        .padding(.leading, start)
         .padding(.trailing, BarLine.ends - edge)
     }
 }

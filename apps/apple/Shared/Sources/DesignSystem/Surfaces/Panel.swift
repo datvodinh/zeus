@@ -15,11 +15,11 @@ public struct PanelBack: View {
     public var body: some View {
         let shape = Theme.rounded(radius)
         ZStack {
-            shape.fill(Theme.panel)
+            shape.fill(Theme.raised)
                 .shadow(color: Theme.shadow(dark: 0.3, light: 0.06), radius: 3, y: 2)
                 .shadow(color: Theme.shadow(dark: 0.45, light: 0.1), radius: 15, y: 10)
             shape.fill(Theme.rim)
-            shape.inset(by: Self.line).fill(Theme.panel)
+            shape.inset(by: Self.line).fill(Theme.raised)
         }
     }
 }

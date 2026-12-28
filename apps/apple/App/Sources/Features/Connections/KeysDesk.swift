@@ -75,7 +75,10 @@ struct KeysDesk: View {
                 if let key = nav.shown(of: list ?? []) {
                     ConnectionPage(key: key).id(key).transition(.opacity)
                 } else {
-                    NoKeys(place: .middle).bar(bar)
+                    NoKeys(place: .middle).bar(BarName(name: "Keys", plain: true)) {
+                    } buttons: {
+                        AddKey()
+                    }
                 }
             }
         } skeleton: {

@@ -25,7 +25,7 @@ struct InboxScreen: View {
                     }
                 }
             } else {
-                Nothing("Nothing needs you", mood: .sleep, place: place).region("inbox-clear").bar(bar)
+                Nothing("Nothing needs you", mood: .sleep, place: place).region("inbox-clear").bar(BarName(name: "Inbox", plain: true))
             }
         } skeleton: {
             ThreadBones().bar(bar)

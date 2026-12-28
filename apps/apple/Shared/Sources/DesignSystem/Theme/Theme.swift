@@ -9,6 +9,8 @@ public enum Theme {
     public static let sheet = Color(light: Tokens.nativeLightSheet, dark: Tokens.nativeColorSheet)
     public static let bubble = Color(light: Tokens.nativeLightBubble, dark: Tokens.nativeColorBubble)
     public static let panelTop = Color(light: Tokens.nativeLightPanelTop, dark: Tokens.nativeColorPanelTop)
+    /// A pane that floats: the sidebar's gray in the dark, and in the light the page's, so its cards are white like all others.
+    public static let raisedTop = Color(light: Tokens.nativeLightSheet, dark: Tokens.nativeColorPanelTop)
     public static let panelBottom = Color(light: Tokens.nativeLightPanelBottom, dark: Tokens.nativeColorPanelBottom)
 
     public static let text = Color(light: Tokens.nativeLightText, dark: Tokens.nativeColorText)
@@ -26,6 +28,7 @@ public enum Theme {
     public static let fill = Color(light: Tokens.nativeLightFill, dark: Tokens.nativeColorFill)
     public static let fillCard = Color(light: Tokens.nativeLightFillCard, dark: Tokens.nativeColorFillCard)
     public static let fillPane = Color(light: Tokens.nativeLightFillPane, dark: Tokens.nativeColorFillPane)
+    public static let fillRaised = Color(light: Tokens.nativeLightFillCard, dark: Tokens.nativeColorFillPane)
     public static let hover = Color(light: Tokens.nativeLightHover, dark: Tokens.nativeColorHover)
     public static let down = Color(light: Tokens.nativeLightDown, dark: Tokens.nativeColorDown)
     public static let lens = Color(light: Tokens.nativeLightLens, dark: Tokens.nativeColorLens)
@@ -64,6 +67,7 @@ public enum Theme {
 
 extension Theme {
     public static let panel = sheen(panelTop, panelBottom)
+    public static let raised = sheen(raisedTop, Color(light: Tokens.nativeLightSheet, dark: Tokens.nativeColorPanelBottom))
     public static let glass = sheen(
         Color(light: Tokens.nativeLightGlassTop, dark: Tokens.nativeColorGlassTop),
         Color(light: Tokens.nativeLightGlassBottom, dark: Tokens.nativeColorGlassBottom))

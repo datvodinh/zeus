@@ -46,14 +46,26 @@ struct SoftBand: View {
     let reach: Reach
 
     var body: some View {
-        let color = ground.gray ? Theme.panelTop : Theme.bg
-        Softened()
-            .overlay {
-                LinearGradient(
-                    stops: Self.marks.map { .init(color: color.opacity(SoftEdge.desk.veil($0)), location: $0) }, startPoint: .top, endPoint: .bottom)
-            }
-            .frame(height: top + BarLine.high + (reach == .feed ? Kit.pick(43, pad: 43, mac: 24) : Kit.pick(12, pad: 12, mac: 10)))
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
+        let high = top + BarLine.high + (reach == .feed ? Kit.pick(43, pad: 43, mac: 24) : Kit.pick(12, pad: 12, mac: 10))
+        Group {
+            if ground == .float { solid(high) } else { soft }
+        }
+        .frame(height: high)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private var soft: some View {
+        Softened().overlay {
+            LinearGradient(
+                stops: Self.marks.map { .init(color: ground.back.opacity(SoftEdge.desk.veil($0)), location: $0) }, startPoint: .top, endPoint: .bottom)
+        }
+    }
+
+    /// Under a title without glass nothing may show.
+    private func solid(_ high: CGFloat) -> some View {
+        LinearGradient(
+            stops: [.init(color: ground.back, location: 1 - 12 / high), .init(color: ground.back.opacity(0), location: 1)], startPoint: .top,
+            endPoint: .bottom)
     }
 }

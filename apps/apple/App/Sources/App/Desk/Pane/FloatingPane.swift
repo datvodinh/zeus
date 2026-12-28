@@ -8,12 +8,13 @@ extension EnvironmentValues {
 
 /// The pane as a card over the window, a little in from its edges. Its bar stands on the line of all bars.
 struct FloatingPane: ViewModifier {
-    static let edge: CGFloat = 8
+    /// A Mac's buttons are as far from its top as from its side.
+    static var edge: CGFloat { Kit.pick(8, pad: 8, mac: 6) }
 
     @Environment(\.deskTop) private var top
 
     func body(content: Content) -> some View {
-        let radius: CGFloat = Kit.pick(26, pad: 26, mac: 18)
+        let radius: CGFloat = Kit.pick(26, pad: 26, mac: 20)
         let edges = Edges(top: Kit.pointer ? Self.edge : top - Self.edge)
         content
             .safeAreaPadding(.bottom, HomeBar.high > 0 ? 0 : Self.edge)

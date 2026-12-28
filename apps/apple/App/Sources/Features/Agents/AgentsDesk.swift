@@ -35,12 +35,6 @@ private struct SideAgent: View {
     let a: AgentFacts
     let on: Bool
 
-    private var used: String {
-        let session = a.session.map { "Session \($0.percent)%" }
-        let week = a.week.map { session == nil ? "Week \($0.percent)%" : "week \($0.percent)%" }
-        return [session, week].compactMap { $0 }.joined(separator: ", ")
-    }
-
     var body: some View {
         let open = { nav.open(.harness(a.harness)) }
         Button(action: open) {
@@ -49,7 +43,6 @@ private struct SideAgent: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(a.name).words(.strong).foregroundStyle(Theme.text)
                     Text(a.place.line).words(.sub).foregroundStyle(Theme.text2)
-                    if !used.isEmpty, !a.place.out { Text(verbatim: used).words(.sub).foregroundStyle(Theme.text3) }
                 }
                 .monospacedDigit()
                 .lineLimit(1)
