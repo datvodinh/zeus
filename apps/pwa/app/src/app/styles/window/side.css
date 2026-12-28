@@ -2,7 +2,7 @@
   position: absolute;
   left: 0;
   top: 0;
-  bottom: 0;
+  bottom: var(--in);
   z-index: 46;
   width: var(--strip);
   display: flex;
@@ -83,9 +83,10 @@
   position: absolute;
   left: 0;
   top: 0;
-  bottom: 0;
+  bottom: var(--in);
   z-index: 30;
   width: calc(var(--strip) + var(--side-w));
+  border-radius: 0 0 16px 0;
   background: var(--panel);
   transform: translateX(calc((var(--side-in) - 1) * (100% + 1px)));
 }
