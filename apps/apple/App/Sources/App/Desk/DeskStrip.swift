@@ -13,6 +13,8 @@ struct DeskStrip: View {
 
     /// From one icon to the next.
     static var step: CGFloat { Kit.pick(50, pad: 50, mac: 44) }
+    /// From a Mac's bar to the first of them.
+    static let under: CGFloat = 3
 
     var body: some View {
         VStack(spacing: 0) {
@@ -37,7 +39,7 @@ struct DeskStrip: View {
         #if os(iOS)
             StripHead()
         #else
-            Color.clear.frame(height: BarLine.high + 3)
+            Color.clear.frame(height: BarLine.high + Self.under)
         #endif
     }
 
