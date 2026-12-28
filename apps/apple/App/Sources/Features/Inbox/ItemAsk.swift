@@ -10,6 +10,8 @@ struct AskHead {
     var who = ""
     var at = ""
     var opens: (() -> Void)?
+    /// It stands on a page of its own (`InboxAlone`).
+    var alone = false
 }
 
 struct ItemAsk: View {

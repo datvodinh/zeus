@@ -26,15 +26,16 @@ struct Dock<Inside: View>: View {
 }
 
 /// It stands as far from the foot of the window, or of a pane that floats, as from the sides of its column.
-private struct DockLow: ViewModifier {
+struct DockLow: ViewModifier {
     @Environment(\.paneEdge) private var edge
     @State private var up = Keyboard.up
 
     func body(content: Content) -> some View {
-        content.padding(.bottom, up ? 8 : low).animation(.keyboard, value: up).hearsKeyboard($up)
+        content.padding(.bottom, Self.low(up: up, edge: edge)).animation(.keyboard, value: up).hearsKeyboard($up)
     }
 
-    private var low: CGFloat {
+    static func low(up: Bool = Keyboard.up, edge: CGFloat = 0) -> CGFloat {
+        guard !up else { return 8 }
         let home = HomeBar.high > 0
         return Kit.wide ? home ? edge - 4 : 16 : home ? -10 : 14
     }

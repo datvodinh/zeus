@@ -1,9 +1,12 @@
 import ClientKit
 import DesignSystem
+import Mochi
 import SwiftUI
 
 struct UndoCapsule: View {
     @Environment(AppModel.self) private var model
+    /// How high the question's box stands that it must not lie on.
+    var over: CGFloat = 0
 
     var body: some View {
         ZStack {
@@ -15,12 +18,17 @@ struct UndoCapsule: View {
         }
         .animation(.settle, value: model.toast)
         .padding(.horizontal, 16)
-        .padding(.bottom, Kit.pick(58, pad: 24, mac: 20))
+        .padding(.bottom, over > 0 ? over + DockLow.low() + 10 : Kit.pick(58, pad: 24, mac: 20))
+        .animation(.settle, value: over)
     }
 
     private func capsule(_ toast: AppModel.Toast) -> some View {
         let acts = toast.action != nil
+        let project = Kit.wide ? toast.project : nil
         return HStack(spacing: 14) {
+            if let project {
+                Face(project.isEmpty ? nil : model.look(project), size: Kit.pick(30, pad: 30, mac: 24)).padding(.trailing, Kit.pick(-5, pad: -5, mac: -7))
+            }
             Text(toast.text)
                 .words(.body, Kit.pointer ? .medium : .semibold)
                 .foregroundStyle(Theme.text)
@@ -35,7 +43,7 @@ struct UndoCapsule: View {
                 .accessibilityIdentifier("toast-action")
             }
         }
-        .padding(.leading, Kit.pick(20, pad: 18, mac: 16))
+        .padding(.leading, project == nil ? Kit.pick(20, pad: 18, mac: 16) : Kit.pick(13, pad: 13, mac: 10))
         .padding(.trailing, acts ? Kit.pick(11, pad: 10, mac: 8) : Kit.pick(20, pad: 18, mac: 16))
         .frame(minHeight: acts ? Kit.pick(58, pad: 52, mac: 40) : Kit.pick(44, pad: 44, mac: 34))
         .frame(maxWidth: acts ? 420 : nil)

@@ -55,7 +55,7 @@ final class Answers {
         model.haptic(.success)
         given[q.id] = answers
         withTransaction(.page) {
-            Later.shared.hold(Self.key(q.id), from == .inbox ? q.outcome(answers) : "", model: model, onUndo: undone) {
+            Later.shared.hold(Self.key(q.id), from == .inbox ? q.outcome(answers) : "", project: q.project, model: model, onUndo: undone) {
                 try await model.stepped(Self.request(q.id, answers, from: from))
             }
         }

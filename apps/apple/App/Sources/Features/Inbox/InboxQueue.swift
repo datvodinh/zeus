@@ -36,7 +36,7 @@ struct InboxQueue {
     private func hold(_ item: InboxItem, _ params: Params, _ words: String) {
         withAnimation(.settle) {
             pass(item)
-            Later.shared.hold(item.id, words, model: model, onUndo: { [nav] in nav.inboxItem = item.id }) { [model] in
+            Later.shared.hold(item.id, words, project: item.about.project, model: model, onUndo: { [nav] in nav.inboxItem = item.id }) { [model] in
                 try await model.stepped(params)
             }
         }

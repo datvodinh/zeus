@@ -17,11 +17,13 @@ final class WideTests: AppCase {
 
         openInbox()
         see(el("inbox-row"))
+        XCTAssertTrue(el("inbox-row").label.contains("git push origin main"), "the row has the command")
         see(el("approval-detail"))
         XCTAssertFalse(el("open-threads").exists, "the Inbox has no pane to open")
         press(option("Allow"))
         see(el("toast-action"))
         see(el("inbox-clear"))
+        gone(el("inbox-list"))
         try await eventually("allowed", 30) { try await broker.approvals().isEmpty }
         gone(el("inbox-badge"))
     }

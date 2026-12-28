@@ -21,7 +21,7 @@ struct StepAsk: View {
             }
             .opening(head.opens)
             if !words.told.isEmpty { told(words.told) }
-            if !words.code.isEmpty { BigCode(code: words.code).padding(.bottom, 10) }
+            if !words.code.isEmpty { BigCode(code: words.code, big: head.alone).padding(.bottom, 10) }
             if !words.command.isEmpty { CommandBox(text: words.command).padding(.bottom, 10) }
             if !Self.quiet.contains(a.action), !a.facts.isEmpty { CommandBox(text: StepWords.facts(a.facts), id: "facts").padding(.bottom, 10) }
             buttons(words).disabled(connecting)
@@ -46,7 +46,7 @@ struct StepAsk: View {
     }
 
     @ViewBuilder private func buttons(_ words: StepWords) -> some View {
-        if Kit.wide {
+        if Kit.wide, !head.alone {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 8) {
                     more
@@ -70,7 +70,7 @@ struct StepAsk: View {
 
     private func pair(_ words: StepWords) -> some View {
         AskPair(
-            no: words.no, yes: words.yes, ids: ("deny", "approve"), narrow: width <= 420, keys: Kit.wide && AnswerKeys.shared.keyboard
+            no: words.no, yes: words.yes, ids: ("deny", "approve"), narrow: width <= 420 && !head.alone, keys: Kit.wide && AnswerKeys.shared.keyboard
         ) { decide($0 == AnswerRules.yes, "once") }
     }
 

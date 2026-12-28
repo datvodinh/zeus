@@ -1,34 +1,28 @@
 import AppRules
 import ClientKit
+import Components
 import DesignSystem
 import SwiftUI
 
-/// What is open of the Inbox: the chat or the thread that asks, with its question in the place of the message box. All else
-/// that waits is in the list beside it (`InboxColumn`).
+/// What is open of the Inbox: the chat or the thread that asks, with its question in the place of the message box, or a page of
+/// its own (`InboxAlone`). All else that waits is in the list beside it (`InboxColumn`).
 struct InboxDesk: View {
     @Environment(Nav.self) private var nav
     let queue: InboxQueue
+    /// How high the question's box is.
+    @Binding var box: CGFloat
 
     var body: some View {
         let item = queue.shown
         let about = item.about
-        let ask = queue.ask(item, AskHead())
-        let inbox = InInbox(ask: AnyView(ask), menu: AnyView(menu(item, about)))
         ZStack {
             Group {
-                if !about.thread.isEmpty {
-                    ThreadScreen(id: about.thread, inbox: inbox)
-                } else if !about.project.isEmpty {
-                    ChatScreen(project: about.project, inbox: inbox)
+                if about.alone {
+                    alone(item, about)
+                } else if about.thread.isEmpty {
+                    ChatScreen(project: about.project, inbox: inbox(item, about))
                 } else {
-                    ask.card(Kit.now.radius.ask)
-                        .frame(maxWidth: 480)
-                        .padding(24)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .bar(BarName(name: about.from)) {
-                        } buttons: {
-                            menu(item, about)
-                        }
+                    ThreadScreen(id: about.thread, inbox: inbox(item, about))
                 }
             }
             .id(item.id)
@@ -36,6 +30,25 @@ struct InboxDesk: View {
             .transition(.opacity)
             .region("approval-detail")
         }
+    }
+
+    private func inbox(_ item: InboxItem, _ about: InboxItem.About) -> InInbox {
+        let ask = queue.ask(item, AskHead()).onGeometryChange(for: CGFloat.self) {
+            $0.size.height
+        } action: {
+            box = $0
+        }
+        return InInbox(ask: AnyView(ask), menu: AnyView(menu(item, about)))
+    }
+
+    private func alone(_ item: InboxItem, _ about: InboxItem.About) -> some View {
+        let name = about.machine.isEmpty ? about.from : about.machine
+        return InboxAlone(ask: queue.ask(item, AskHead(alone: true)))
+            .bar(BarName(name: name, look: Look(hat: "classic", color: "clear"), feeds: true)) {
+                if !about.kind.isEmpty { Text(about.kind) }
+            } buttons: {
+                menu(item, about)
+            }
     }
 
     private func menu(_ item: InboxItem, _ about: InboxItem.About) -> some View {
