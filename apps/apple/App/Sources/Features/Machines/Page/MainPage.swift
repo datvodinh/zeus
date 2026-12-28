@@ -53,7 +53,7 @@ struct MainPage: View {
         MachinePicture(m: m, threads: threads, radius: Kit.now.radius.card, open: screen.map { d in { open(d, controls: false) } })
         if !m.online {
             Lead(m.line(), leading: false).accessibilityIdentifier("machine-line")
-        } else if case .why(let words, let hint) = m.screenCard(info) {
+        } else if case .why(let words, let hint) = m.screenCard(info), screen == nil || !hint.isEmpty {
             Lead([words, hint].filter { !$0.isEmpty }.joined(separator: ". "), leading: false).accessibilityIdentifier("screen-why")
         }
     }

@@ -44,7 +44,7 @@ final class MachinesPageTests: AppCase {
     }
 
     /// The offer to picture the machine's own screen. What this stack's daemon says about its screen decides which
-    /// shows; the test follows it: the held tile's item when it offers, the page's reason when it cannot.
+    /// shows; the test follows it: the held tile's item when it offers, the page's reason when no screen opens either.
     func testTurnOnAndOffThePicturesOfTheMachinesOwnScreen() async throws {
         try XCTSkipIf(wide)
         try await broker.onboarded()
@@ -58,6 +58,8 @@ final class MachinesPageTests: AppCase {
         see(el("hold-open-machine"))
         guard el("machine-pictures").waitForExistence(timeout: 20) else {
             tap("hold-open-machine")
+            see(el("machine-detail"))
+            if el("machine-screen").exists { return }
             see(el("screen-why"))
             XCTAssertFalse(el("screen-why").label.isEmpty, "it says why plainly")
             return
