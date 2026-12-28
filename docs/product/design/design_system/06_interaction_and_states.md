@@ -59,7 +59,7 @@ the app sends what waits. A refusal brings the thing back and says so for 4 seco
 | Hold | A message, a project, a thread, an Inbox item, a schedule, a file, lines of a change | Its menu. On Apple the system's, with the thing lifted; on the web's phone pages the same is drawn: the thing on a card, the page dimmed, the menu 10 under it or above it. A message has five reactions over its menu; a project shows a peek of its chat |
 | Swipe left | An Inbox item, a project, a file that was deleted | Delete; Archive and Mute; Restore |
 | Swipe from the edge | Any pushed page; on an iPad also a quick flick from the pane's edge while its page has a Back | Back |
-| Drag the edge of a column | The sidebar and the pane, on an iPad as with a pointer | It gets wider or narrower and keeps that width. Two taps give it its own width back |
+| Drag the edge of a column | The sidebar and the pane, on an iPad as with a pointer | It gets wider or narrower and keeps that width. The page beside it goes along, and its words seldom break their lines on the way. Two taps give it its own width back |
 | Scroll up in a conversation | Chat and thread | A round glass button over the message box brings you back to the end in one press, also while the page still glides |
 | Touch the conversation | While the keyboard is up | The keyboard goes, and nothing else happens |
 | Pull down | A list | It asks the server again |
@@ -155,6 +155,9 @@ A pointer gets each spring a quarter faster.
   from behind the line of what runs, which stands still, and a long one comes in as its last page. All of it starts where
   it stood and goes the same way at the same time, so no gap opens and nothing lies over anything (`Rides`,
   `lib/window/rows.ts`). The button to the end glides there in one movement of 0.46 s, from however far up (`Glide`).
+- **What you read stands still.** When the pane or the sidebar comes, goes or is dragged, the words of a conversation take
+  their new lines once and keep their place on the page. Only what they are drawn on gets its new size, in one movement
+  with the column and the message box ([the rules](../../apps.md#the-chat)).
 - **Every frame counts.** The iPhone app asks for 120 frames a second where the display has them. Pictures are decoded
   away from the main thread, and Mochi's movement is played by the system from pictures drawn once
   ([mascot.md](../mascot.md)).

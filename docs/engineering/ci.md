@@ -192,7 +192,8 @@ daily run starts one by itself.
 
 `mise run verify:mac` (`tools/verify/mac.sh`), on a Mac with Xcode and a signed-in `gh`, does what `apple.yml` does for a
 release: lint, the unit tests, and the build of the iPhone, iPad and Mac apps with their tests. It stays in the
-background at a low priority, opens no app and runs no UI test. When all of it passed it sets the status
+background at a low priority, opens no app and runs no UI test. Of a step that fails it prints the errors, the names of the
+tests that failed and the end of the log. When all of it passed it sets the status
 `apple-on-a-mac` on the commit, which must be pushed and checked out without loose files. `mise run release` and
 `mise run verify:github` count that status for every later commit with the same Apple files. Use it first; GitHub's Mac
 is for when no Mac is at hand, and for the daily run.

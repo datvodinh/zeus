@@ -119,9 +119,13 @@ and a screen is built from the parts below.
       environment itself or in what the root reads. It is written down when you let go.
     - How much room there is for the pane is decided as the two are laid out (`Beside`, on an iPad in `PadColumns`). A
       width that is measured first and set after that lays both out twice.
-    - A page with nothing beside its column only moves, and is laid out when the edge has come to rest (`PageMoves`):
-      `Room` on the Mac, `KeepsWidth` on an iPad and for the page under another one in the pane. Any other page is laid out
-      at each step. It is the same while a column comes or goes and while the window changes its size.
+    - A chat goes on under the pane, on an iPad under the sidebar too, so its scroll view keeps its width whatever comes
+      or goes beside it: SwiftUI puts the rows of one that changes its width at a wrong place for a picture. How much of
+      the page shows, and for how wide a page its words have their lines, is its `PageRoom`. The page hears it before it is
+      laid out, on the Mac from its `Room` and on an iPad from `PadColumns`, so all of it changes in one step.
+    - On the Mac a page with nothing beside its column only moves, and is laid out when the edge has come to rest
+      (`PageStand`, `PageMoves`). `KeepsWidth` does the same for the page under another one in the pane. Any other page is
+      laid out at each step. It is the same while the sidebar comes or goes and while the window changes its size.
     - A page that nobody sees is not in the window, or keeps its width. One that is only hidden is laid out with the others.
     - Nothing is looked up under the pointer meanwhile (`Edges`, `NotFound`, `Quieted`).
     - What a column stands on is plain fills one over the other (`PanelBack`). A line with more than one color is painted
@@ -194,6 +198,14 @@ and a screen is built from the parts below.
   `FeedStand` asks the scroll view itself. `Glide` is the round button's way to the end: the page looks for its end
   behind a picture of where you were, then the picture and the end pass by together, played by Core Animation, so the
   way is as smooth from a thousand messages up as from one.
+- **Words that get other lines** when a column beside them comes, goes or is dragged
+  ([the rules](../../docs/product/apps.md#the-chat)) get them all at once, and never move by an animation of their own:
+  SwiftUI would send each piece of a line on its own way, across the others. So whatever says something in a feed has
+  `KeepsLines` if it fills its row and `StandsStill` if not, and what stands on one side of the feed is in an `OnSide` or a
+  `YourSide`. `Widens` changes the feed in one step, in which rows, bubbles and box go to their places together.
+  `StandsStill` keeps the words to one part of their row by what is still missing of its height: a `GeometryEffect`
+  (`Shifts`) hears that in each picture. `Breaks` moves the page in the same step, so that what you read stays where it is,
+  and undoes what a scroll view does by itself when it hears of a shorter feed.
 - **A step of the page has 8 ms** on a display with 120 frames a second, and a message that comes into view is built in
   one of them. So on a Mac nothing is looked up under the pointer while a feed moves (`Quiet`): AppKit and SwiftUI did
   it three times for each step. A press or a new swipe ends that before it is delivered (`MacPointer`). The pointer

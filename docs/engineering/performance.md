@@ -340,8 +340,8 @@ What a step had cost, the largest first:
   width was worked out from the sidebar's, which is known only after that, so all of it was laid out again as the window
   was drawn. The page and the pane are placed in one pass now, by what the two have together (`Beside`).
 - **A wide chat was laid out for nothing.** No chat has anything outside its middle 776 points (`FeedStand.widest`), so
-  while the page is wider it only moves, and is laid out once when the edge has rested for 150 ms (`Room` on a Mac,
-  `KeepsWidth` on an iPad).
+  while the page is wider it only moves, and is laid out once when the edge has rested for 150 ms (`Room` on a Mac). On an
+  iPad it keeps the width of the window, and its neighbors lie over it (`PageRoom`).
 - **The lists of threads of other projects.** The pane kept those you had been in, hidden but in the window. SwiftUI places
   what is hidden like all else, so each project you had opened made every step longer. They leave the window now, like the
   chats (`MacOverview`).

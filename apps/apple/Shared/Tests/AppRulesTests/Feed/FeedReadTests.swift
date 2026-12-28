@@ -41,6 +41,12 @@ struct FeedReadTests {
         #expect(FeedRead.end.gone([:]) == nil)
     }
 
+    @Test func rowsAboveKeepTheirLastLineAndThoseUnderItTheirFirst() throws {
+        let all = ["over": (above: 1_000.0, high: 286.0), "read": (above: 1_300, high: 200), "under": (above: 1_514, high: 90)]
+        let read = try #require(reads(all, gone: 1_000))
+        #expect(["over", "read", "under", "new", nil].map { read.part(of: $0) } == [1, 0, 0, 0, 0])
+    }
+
     @Test func noPageGoesPastTheStartOrTheEndOfItsFeed() throws {
         let long = ["read": (above: 1_300.0, high: 400.0), "under": (above: 1_714, high: 300)]
         let nearItsEnd = try #require(reads(long, gone: 1_200, most: 1_230))

@@ -109,7 +109,7 @@ the same columns at a finger's sizes, and the web draws the same window in the b
 
 | Part | Swift, `App/Sources/App/Desk` | Web, `apps/pwa/app/src/app/mac` |
 | --- | --- | --- |
-| The columns and their widths | `DeskRoot.swift`, with the widths in `DeskColumns` (`AppRules`). The Mac: the system's split view with the app's own pane beside the page (`App/Mac/MacColumns.swift`), their bars drawn in them (`DeskBar`) and the buttons of the window over them (`DeskTools`), since macOS 27 ends an app that has an inspector there; `MacColumnPin` puts the sidebar's edge where you left it, which the system does not do on macOS 27. The iPad: three columns with their bars in them, laid out by the app (`PadColumns.swift`, `DeskBar`), since iPadOS puts the bars of a split view and an inspector into one. Every edge you drag is a `ColumnEdge.swift`, but for the Mac's sidebar | `MacShell.tsx`, `side.ts`, `pane.ts`, `PaneEdge.tsx` |
+| The columns and their widths | `DeskRoot.swift`, with the widths in `DeskColumns` (`AppRules`). The Mac: the system's split view with the app's own pane beside the page (`App/Mac/MacColumns.swift`), their bars drawn in them (`DeskBar`) and the buttons of the window over them (`DeskTools`), since macOS 27 ends an app that has an inspector there; `MacColumnPin` puts the sidebar's edge where you left it, which the system does not do on macOS 27. The iPad: three columns with their bars in them, laid out by the app (`PadColumns.swift`, `DeskBar`), since iPadOS puts the bars of a split view and an inspector into one. Every edge you drag is a `ColumnEdge.swift`, but for the Mac's sidebar | `MacShell.tsx`, `side.ts`, `pane.ts`, `goals.ts`, `PaneEdge.tsx` |
 | The sidebar | `DeskSidebar.swift` | `MacSidebar.tsx` |
 | The main column | `DeskMain.swift` | `routes.tsx` |
 | The pane | `PaneColumn.swift` | `routes.tsx`, `paneMove.ts` |
@@ -284,6 +284,20 @@ frames before it draws it.
 In Swift the rows move only while the page stands at its very end. Up to 80 points above it, what comes takes the page
 itself to its end instead. So does a question that comes or is answered: its card takes the place of the box under the
 feed, and the page makes room in the same movement (`pages(with:)`).
+
+When a column beside a conversation comes, goes or is dragged, on an iPad, a Mac and the wide web, the words of the
+conversation take their new lines at once and stand still from then on. Only what they are drawn on goes to its new size
+in step with the column, and the messages go with it as one page, with the same room between two of them all the way. At
+the end of a conversation its last line keeps its place. Further up what you read keeps it: the message that covers the
+middle of the page, or the next one above, with its first line, or with the line in the middle if it begins above the
+page. The messages above that one keep their last line and those under it their first, so no word goes further than it
+must. While nobody scrolls it stays the same message, so however often the pane comes and goes, the page ends where it
+began (`FeedRead` in `AppRules`, `reads` and `turns` in `lib/window/rides.ts`). On the web a page that comes within 80 of
+its end that way goes there in the same movement.
+
+Words that follow an edge you drag would break their lines at nearly every step. So they keep the lines they have until
+those no longer fit by more than 8, or have 128 beside them. They break then for 64 less than there is, and for all of it
+once the edge has rested for 150 ms or you let go of it (`FeedLines`, on the web `linesIn` in `app/mac/goals.ts`).
 
 A feed that gets wider or narrower keeps to its end, and nothing in it moves by itself until its width has been the same
 for 0.7 s (`FeedWidth`, `FeedStand.holds`). For another width a lazy stack guesses the heights of all its rows anew and
