@@ -5,4 +5,5 @@
 
 ### iPhone, iPad and Mac
 
-- On the Mac a page in a window of its own can no longer end the app while the window places its buttons.
+- On the iPad the sidebar is round like on the Mac: it begins below the clock and ends a little above the foot of the
+  screen.
