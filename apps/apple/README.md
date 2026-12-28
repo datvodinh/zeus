@@ -100,7 +100,8 @@ and a screen is built from the parts below.
     column an update after the rest, and iPadOS puts the bars of both into one. On the Mac the strip and the page stand
     still: the list and the pane lie over the page's room, so what comes or goes there builds nothing in it. A chat goes on
     under them (`Room`), any other page is no wider than what shows of it (`Shown`). The gray of the strip and of the list
-    ends at a round foot, as far above the window's edge as the card that floats on the other side (`SideFoot`).
+    is round, on the iPad too, and ends as far above the window's edge as the card that floats on the other side
+    (`SideGround`).
   - **Each column draws its own bar** (`DeskBar`, the list's `SideColumn`), so the bar goes along with its column in every
     movement. On the Mac nothing stands in the window's toolbar: AppKit fades an item that goes while it moves it, beside
     the one that comes, never moves one along with a page, and lays out the whole toolbar at each step of an edge. The

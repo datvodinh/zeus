@@ -47,24 +47,21 @@
                 }
                 DeskSidebar()
                     .frame(width: list)
-                    .background { Theme.panel.ignoresSafeArea() }
-                    .overlay(alignment: .trailing) { Seam(.vertical).offset(x: Seam.wide).ignoresSafeArea() }
+                    .padding(.leading, strip)
+                    .modifier(ListGround())
                     .overlay(alignment: .trailing) {
                         ColumnEdge(
                             side: .trailing, width: { places.list }, dragged: $widths.listDragged,
                             fits: { cols.list(dragged: $0, most: cols.listMost(in: Double(width), paned: nav.paneShown)) }
                         ) { widths.keeps(list: $0) }
                     }
-                    .offset(x: nav.sideShown ? strip : -list)
+                    .offset(x: nav.sideShown ? 0 : -(strip + list + Seam.wide))
                     .accessibilityHidden(true, isEnabled: !nav.sideShown)
                 StandingTitle().offset(x: strip)
                 if nav.sideFolds {
                     StandingSide().offset(x: strip + (nav.sideShown ? list - BarLine.inset - BarLine.side : BarLine.inset))
                 }
-                DeskStrip()
-                    .frame(width: strip)
-                    .background { Theme.panel.ignoresSafeArea() }
-                    .overlay(alignment: .trailing) { Seam(.vertical).offset(x: Seam.wide).ignoresSafeArea() }
+                PadStrip().frame(width: strip)
             }
             .modifier(FromTheTop())
             .transaction(value: nav.tab) { $0.animation = nil }
@@ -88,6 +85,27 @@
                         $0.safeAreaInsets.top > 0
                     } action: {
                         clock = $0
+                    }
+                }
+        }
+    }
+
+    /// The first icon stands in line with the title beside it, and the gray begins as far above it as the pane that floats does. In
+    /// a window of its own both stand below the window's buttons.
+    private struct PadStrip: View {
+        @Environment(\.deskTop) private var top
+        @State private var corner: CGFloat = 0
+
+        var body: some View {
+            let begins = max(top, corner)
+            DeskStrip()
+                .environment(\.deskTop, begins)
+                .modifier(StripGround(top: begins - FloatingPane.edge))
+                .background(alignment: .top) {
+                    Color.clear.frame(height: 82).onGeometryChange(for: CGFloat.self) {
+                        $0.containerCornerInsets.topLeading.height
+                    } action: {
+                        corner = $0
                     }
                 }
         }
