@@ -46,13 +46,13 @@ sizes ([the iPad](#the-ipad)).
 ### The window
 
 - From the left: the strip of icons, the list of a place that has one, the page, and the pane while it is open. The strip
-  and the list are the sidebar: one gray (`panel`) from the window's top to its foot. The page and the pane stand on the
+  and the list are the sidebar: one gray (`panel`) from the window's top to 5 above its foot. The page and the pane stand on the
   page's own color.
 - **The projects stand beside the strip only in Projects.** The Inbox has the list of what waits there, while
   something does, Agents the agents, and Keys the keys, once there is one. The Agenda and Machines have no list and fill
   the window. Another place is there at once, with its columns.
-- **One quiet line parts them, and nothing else does**: no gap, no frame. It is 1 wide in `line` and stands at each edge
-  of a column, from the window's top to its foot. Only the strip's goes round its corners
+- **One quiet line parts them, and nothing else does**: no gap between two columns, no frame. It is 1 wide in `line` and
+  stands at each edge of a column. The sidebar's goes round its corners and along its foot
   ([The strip of icons](#the-strip-of-icons)), and there is none under the header. One thing floats: what you open in the
   Agenda and in Machines ([The pane](#the-pane)).
 - The strip and the header never move. The list and the pane come and go beside the page.
@@ -77,7 +77,10 @@ sizes ([the iPad](#the-ipad)).
   name under the pointer, and always to VoiceOver.
 - The Inbox's count stands up right of its icon, in a ring of the strip's own gray.
 - The gray begins 60 under the window's top. **It is round at both ends**: a corner of 16 at its top and at its foot,
-  and one thin line all along, over the top, down and under the foot. It is the same whether the list is there or away,
+  and one thin line all along, over the top, down and under the foot. **Its foot stands 5 above the window's**, level with
+  a pane that floats, and the page's color shows below it. The list's gray ends there too, round at its lower corner, and
+  its line goes on from where the strip's turns up. In the Mac's window, which is round itself, the foot is round at the
+  window's side too (21). The strip is the same whether the list is there or away,
   so nothing on the strip changes as the list goes.
 
 ### The list beside it
@@ -186,8 +189,10 @@ and shrinks.
 
 ### The iPad
 
-The same parts at a finger's sizes. The lines at the edges of the columns run from the top of the screen to its foot, the
-strip's as well.
+The same parts at a finger's sizes. The strip's gray is round as on the Mac. It begins below the clock, level with the top
+of a pane that floats (29 from the top, 8 in a window without a clock), and ends 8 above the foot of the screen, with
+corners of 20, and 24 at the screen's lower corner. The list's gray begins at the top of the screen, behind the clock, and
+ends with the strip's.
 
 - **Glass at the top.** Each title is a capsule and each button a round of glass, 44 high, under the clock (37 from the top,
   16 in a window without one) and 16 from the edge. A page's title stands in the middle of its column and gives way only to

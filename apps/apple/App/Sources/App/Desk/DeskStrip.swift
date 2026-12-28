@@ -10,6 +10,7 @@ struct DeskStrip: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
+    @Environment(\.deskTop) private var top
 
     /// From one icon to the next.
     static var step: CGFloat { Kit.pick(50, pad: 50, mac: 44) }
@@ -28,7 +29,7 @@ struct DeskStrip: View {
             Spacer(minLength: 0)
             me
         }
-        .padding(.bottom, 8)
+        .padding(.bottom, 8 + SideGround.lift)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .ignoresSafeArea(edges: .bottom)
         .environment(\.ground, .side)
@@ -36,12 +37,8 @@ struct DeskStrip: View {
         .region("places")
     }
 
-    @ViewBuilder private var head: some View {
-        #if os(iOS)
-            StripHead()
-        #else
-            Color.clear.frame(height: BarLine.high + Self.under)
-        #endif
+    private var head: some View {
+        Color.clear.frame(height: Kit.pointer ? BarLine.high + Self.under : top + (BarLine.side - Self.step) / 2)
     }
 
     private func place(_ icon: String, _ name: String, on: Bool, count: Int = 0, id: String, opens: @escaping () -> Void) -> some View {
@@ -113,23 +110,3 @@ private struct StripPress: ButtonStyle {
         }
     }
 }
-
-#if os(iOS)
-    /// The first icon stands in line with the title beside it. In a window of its own it stands below the window's buttons.
-    private struct StripHead: View {
-        @Environment(\.deskTop) private var top
-        @State private var corner: CGFloat = 0
-
-        var body: some View {
-            Color.clear
-                .frame(height: max(top, corner) + (BarLine.side - DeskStrip.step) / 2)
-                .background(alignment: .top) {
-                    Color.clear.frame(height: 82).onGeometryChange(for: CGFloat.self) {
-                        $0.containerCornerInsets.topLeading.height
-                    } action: {
-                        corner = $0
-                    }
-                }
-        }
-    }
-#endif
