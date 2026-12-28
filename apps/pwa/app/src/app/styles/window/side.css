@@ -18,6 +18,17 @@
   background: var(--panel);
   clip-path: inset(var(--bar) 0 0 round 0 16px 16px 0);
 }
+/* In line with the icons below it, on the line of all bars. */
+.brand {
+  position: absolute;
+  left: 16px;
+  top: 0;
+  font-size: 17px;
+  line-height: var(--bar);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  pointer-events: none;
+}
 .spot {
   position: relative;
   flex: none;
