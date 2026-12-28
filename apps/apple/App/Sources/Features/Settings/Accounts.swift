@@ -36,8 +36,8 @@ struct Accounts: View {
                 Cell("Add Passkey", action: add).disabled(adding).accessibilityIdentifier("add-passkey")
             }
             Rows {
-                Cell("Broker", value: model.broker?.place ?? "")
-                Cell("Use Another Broker") { model.forgetBroker() }.accessibilityIdentifier("another-broker")
+                Cell("Server", value: model.broker?.place ?? "")
+                Cell("Use Another Server") { model.forgetBroker() }.accessibilityIdentifier("another-broker")
             }
             if Kit.wide { SignOut() }
         }

@@ -8,7 +8,7 @@ struct MachinesScreen: View {
     @Environment(Nav.self) private var nav
 
     private var options: [(value: MachinesPart, label: String)] {
-        (Kit.wide ? MachinesPart.allCases : [.machines, .agents]).map { ($0, $0.rawValue) }
+        (Kit.wide ? MachinesPart.allCases : [.machines, .agents]).map { ($0, $0 == .connections ? "Keys" : $0.rawValue) }
     }
 
     var body: some View {
@@ -28,7 +28,7 @@ struct MachinesScreen: View {
     private var part: Binding<MachinesPart> { Binding(get: { nav.part }, set: { nav.turn($0) }) }
 
     private var plus: some View {
-        let words = nav.part == .connections ? "Add a Connection" : "Add a Machine"
+        let words = nav.part == .connections ? "Add a Key" : "Add a Machine"
         return Button {
             if nav.part == .connections { nav.addConnection = true } else { nav.addMachine = true }
         } label: {

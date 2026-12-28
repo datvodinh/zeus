@@ -8,6 +8,7 @@ struct RunsOn: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     let project: String
+    let edits: ProjectEdits
     @State private var asked = ""
     @State private var backups: Protocol_V1_Backups?
     @State private var restoreTo: MachineVm?
@@ -21,27 +22,19 @@ struct RunsOn: View {
                     Rows(at.restores ? "Restore to" : "Run it on") { rest(at) }
                 }
             } else {
-                Rows {
-                    here(at)
-                    rest(at)
-                }
+                Rows { ForEach(own, id: \.id) { machine($0, at) } }.region("project-access")
             }
             Rows {
                 if at.now != nil, at.home == nil, !at.others.isEmpty {
                     PickCell(
-                        "Takes over if it is off",
+                        "If \(at.now?.name ?? "it") is off",
                         selection: Binding(get: { at.standby }, set: { id in change { $0.coordinatorStandby = id.isEmpty ? "none" : id } }),
-                        options: [("", "No one")] + at.others.map { ($0.id, $0.name) }, id: "coordinator-standby")
+                        options: [("", "It waits")] + at.others.map { ($0.id, "Use \($0.name)") }, id: "coordinator-standby")
                 }
                 if at.unpushed > 0 {
                     Cell("Not pushed yet", value: Fmt.count(at.unpushed, "change"))
                         .accessibilityElement(children: .combine)
                         .accessibilityIdentifier("state-unpushed")
-                }
-                if at.backsUp {
-                    Cell("Backup", value: at.backedUpMs > 0 ? BackupWords.time(at.backedUpMs) : "Waiting")
-                        .accessibilityElement(children: .combine)
-                        .accessibilityIdentifier("coordinator-backup")
                 }
             }
         }
@@ -54,6 +47,27 @@ struct RunsOn: View {
                     restore: { try await restore($0, to: to, sealedKey: at.sealedKey) })
             }
         }
+    }
+
+    private var own: [MachineVm] { client.fleet().machines.filter { $0.status == "approved" && $0.role != "capability" } }
+
+    @ViewBuilder private func machine(_ m: MachineVm, _ at: RunsAt) -> some View {
+        let sub = m.online ? "" : "Offline"
+        if m.id == at.now?.id || at.going == m.id {
+            Cell(m.name, sub: sub, value: at.going == m.id ? "Moving here" : "Runs this project")
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("coordinator-now")
+        } else if let p = model.project(project) {
+            let moves = at.others.contains { $0.id == m.id } && !at.isOff(m)
+            PickCell(
+                m.name, sub: sub,
+                selection: Binding(get: { edits.access(p, m.id) == .always ? "always" : "ask" }, set: { choose($0, m, p) }),
+                options: [("always", "Allowed"), ("ask", "Ask me first")] + (moves ? [("runs", "Runs this project")] : []), id: "access-\(m.name)")
+        }
+    }
+
+    private func choose(_ next: String, _ m: MachineVm, _ p: Project) {
+        if next == "runs" { move(m) } else { edits.allow(p, m.id, next == "always" ? .always : .ask, model: model) }
     }
 
     private func here(_ at: RunsAt) -> some View {

@@ -40,13 +40,13 @@ struct EditorRow: View {
         let row = machine.standing(.editor, chosen: chosen, applied: applied)
         let now = chosen ?? applied
         if row.isYours, !s.editorAddress {
-            Cell("Editor", value: "Not set up on the server", chevron: true) { help = .server }.accessibilityIdentifier("setting-editor")
+            Cell("VS Code", value: "Not set up on the server", chevron: true) { help = .server }.accessibilityIdentifier("setting-editor")
         } else if row.isYours, s.editors.isEmpty, s.installs.isEmpty, now == "off" {
-            Cell("Editor", value: "Not installed", chevron: true) { help = .install }.accessibilityIdentifier("setting-editor")
+            Cell("VS Code", value: "Not installed", chevron: true) { help = .install }.accessibilityIdentifier("setting-editor")
         } else {
             let names = WorkerSetting.editorNames(found: s.editors, installs: s.installs, now: now)
             SettingPick(
-                label: "Editor", row: row, value: WorkerSetting.editorName(applied), now: now,
+                label: "VS Code", row: row, value: WorkerSetting.editorName(applied), now: now,
                 options: names.map { ($0, WorkerSetting.editorChoice($0, installs: s.installs, now: now)) }, id: "setting-editor",
                 off: Set(names.dropFirst()).subtracting(s.editors + s.installs)
             ) { name in

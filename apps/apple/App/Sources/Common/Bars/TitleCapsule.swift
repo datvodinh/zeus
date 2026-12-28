@@ -66,10 +66,11 @@ struct TitleCapsule: View {
                 .foregroundStyle(Theme.text)
                 .lineLimit(1)
                 .truncationMode(title.closes ? .middle : .tail)
-            if title.width != nil { Spacer(minLength: 0) }
+                .layoutPriority(1)
+            if title.width != nil { Spacer(minLength: 0).padding(.trailing, -8) }
             if !title.extra.isEmpty, !connecting {
                 Text(title.extra)
-                    .font(.role(title.width == nil ? .strong : .body))
+                    .font(.role(title.width == nil ? .strong : .small))
                     .monospacedDigit()
                     .foregroundStyle(title.width == nil ? Theme.text2 : Theme.text3)
                     .contentTransition(.numericText())
@@ -78,6 +79,6 @@ struct TitleCapsule: View {
         }
         .animation(.settle, value: title.extra)
         .padding(.leading, title.look == nil ? 18 : 6)
-        .padding(.trailing, title.look == nil ? 18 : 16)
+        .padding(.trailing, title.look == nil ? 18 : title.width == nil ? 16 : 14)
     }
 }

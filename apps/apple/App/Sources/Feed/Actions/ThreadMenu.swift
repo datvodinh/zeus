@@ -30,7 +30,7 @@ struct ThreadMenu: View {
         if state == "done" {
             Button("Reopen") { Task { await model.act(id, "reopen") } }.accessibilityIdentifier("hold-reopen-thread")
         } else {
-            Button("Resolve") { Task { await model.act(id, "resolve") } }.accessibilityIdentifier("hold-resolve-thread")
+            Button("Mark as Done") { Task { await model.act(id, "resolve") } }.accessibilityIdentifier("hold-resolve-thread")
         }
         if Self.runs(state) {
             Divider()

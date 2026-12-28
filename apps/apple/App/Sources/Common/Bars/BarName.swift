@@ -24,6 +24,7 @@ struct BarName {
     /// Its page is a chat or a thread, which has the blur under the bar itself (`FeedScroll`).
     var feeds = false
     var width: CGFloat?
+    var aside: CGFloat = 0
     var lead: CGFloat = 20
 
     static var face: CGFloat { Kit.pick(32, pad: 34, mac: 30) }

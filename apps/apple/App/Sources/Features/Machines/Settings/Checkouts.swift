@@ -13,12 +13,12 @@ struct Checkouts: View {
         let held = s.applied.checkouts.checkouts
         if s.applied.hasCheckouts {
             if s.locked || s.local.contains("checkouts") {
-                Rows("Checkouts", note: held.isEmpty ? "" : "Set on the machine itself.") {
+                Rows("Code folders", note: held.isEmpty ? "" : "Set on the machine itself.") {
                     ForEach(held, id: \.path) { CheckoutRow(path: $0.path, repo: $0.repo) }
                 }
                 .region("machine-checkouts")
             } else {
-                Rows("Checkouts") {
+                Rows("Code folders") {
                     ForEach(paths, id: \.self) { path in
                         CheckoutRow(
                             path: path, repo: held.first { $0.path == path }?.repo ?? "", why: s.errors["checkouts:\(path)"] ?? "",
@@ -27,7 +27,7 @@ struct Checkouts: View {
                             set(.checkouts(paths.filter { $0 != path }))
                         }
                     }
-                    Cell("Add a Checkout") { adding = true }.accessibilityIdentifier("checkout-add")
+                    Cell("Add a Folder") { adding = true }.accessibilityIdentifier("checkout-add")
                 }
                 .sheet(isPresented: $adding) { AddCheckout(machine: machine, paths: paths) }
                 .region("machine-checkouts")

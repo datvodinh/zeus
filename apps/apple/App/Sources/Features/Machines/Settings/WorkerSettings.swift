@@ -10,10 +10,8 @@ struct WorkerSettings: View {
 
     var body: some View {
         if machine.hasSettings {
-            Rows("Settings") {
+            Rows {
                 EditorRow(machine: machine, set: set)
-                if machine.settings.applied.hasDesktops { desktops }
-                idle
                 if machine.settings.locked { Cell("Locked on the machine itself").accessibilityIdentifier("setting-locked") }
             }
             .region("machine-settings")
@@ -21,40 +19,6 @@ struct WorkerSettings: View {
         } else {
             Rows("Settings") { Cell("After its next update", value: machine.version.isEmpty ? "Unknown" : machine.version).monospacedDigit() }
                 .region("machine-settings")
-        }
-    }
-
-    @ViewBuilder private var desktops: some View {
-        let s = machine.settings
-        let chosen = s.chosen.hasDesktops ? s.chosen.desktops : nil
-        let row = machine.standing(.desktops, chosen: chosen, applied: s.applied.desktops)
-        let label = "Agent desktops"
-        if !row.isYours {
-            Cell(label, sub: row.words, value: s.applied.desktops ? "On" : "Off").accessibilityIdentifier("setting-desktops")
-        } else if s.desktopsFound || chosen == true {
-            ToggleCell(label, sub: row.words, wrong: row.refusal, isOn: on(chosen ?? s.applied.desktops), id: "setting-desktops")
-        } else {
-            Cell(label, value: "Not installed").accessibilityIdentifier("setting-desktops")
-        }
-    }
-
-    private func on(_ now: Bool) -> Binding<Bool> {
-        Binding {
-            now
-        } set: { on in
-            set(.with { $0.desktops = on })
-        }
-    }
-
-    private var idle: some View {
-        let s = machine.settings
-        let applied = s.applied.hasIdleMinutes ? s.applied.idleMinutes : 10
-        let chosen = s.chosen.hasIdleMinutes ? s.chosen.idleMinutes : nil
-        return SettingPick(
-            label: "Close idle sessions", row: machine.standing(.idle, chosen: chosen, applied: applied), value: WorkerSetting.idleName(applied),
-            now: chosen ?? applied, options: WorkerSetting.idleTimes.map { ($0, WorkerSetting.idleName($0)) }, id: "setting-idle"
-        ) { minutes in
-            set(.with { $0.idleMinutes = minutes })
         }
     }
 

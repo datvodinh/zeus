@@ -31,6 +31,7 @@ struct SavedWords: View {
     let value: String
     var needed = false
     var lines = 3...12
+    var mono = false
     var id = ""
     let save: (String) -> Void
     @State private var text = ""
@@ -39,6 +40,7 @@ struct SavedWords: View {
     var body: some View {
         TextField(label, text: $text, prompt: Text(label).foregroundStyle(Theme.text3), axis: .vertical)
             .lineLimit(lines)
+            .font(.role(mono ? .code : .body))
             .field(lines: true)
             .focused($typing)
             .tapTypes($typing)

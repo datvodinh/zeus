@@ -19,6 +19,7 @@ struct DeskBar<Title: View, Buttons: View>: ViewModifier {
     var choice: AnyView?
     var middle = false
     var feeds = false
+    var aside: CGFloat = 0
     let title: Title
     let buttons: Buttons
 
@@ -48,7 +49,8 @@ struct DeskBar<Title: View, Buttons: View>: ViewModifier {
             } else {
                 HStack(spacing: BarLine.gap) {
                     if hidden, back != nil { SideToggle().buttonStyle(BarIcon()) }
-                    PaneRow(room: room, end: end, back: back, hasButtons: hasButtons, title: title, beside: beside, buttons: buttons)
+                    PaneRow(
+                        room: room, end: end + aside, tail: end, back: back, hasButtons: hasButtons, title: title, beside: beside, buttons: buttons)
                 }
                 .modifier(BesideTheTools(from: place == .panel && back != nil ? BarLine.panel : nil))
             }

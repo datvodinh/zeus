@@ -10,7 +10,6 @@ struct SchedulePage: View {
     let project: String
     let id: String
     @State private var leaving: Schedule?
-    @State private var editing = false
     private static let shown = 20
 
     var body: some View {
@@ -40,15 +39,12 @@ struct SchedulePage: View {
         return Page {
             RunHistory(runs: runs)
             ScheduleTimes(s: s)
-            Text(verbatim: s.isScript ? s.run : s.goal)
-                .words(s.isScript ? .code : .body)
-                .foregroundStyle(Theme.text)
-                .textSelection(.enabled)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, Kit.now.rowSide)
-                .padding(.vertical, Kit.pick(12, pad: 10, mac: 8))
-                .card()
-                .accessibilityIdentifier("schedule-words")
+            SavedWords(
+                label: s.isScript ? "The command" : "What to do", value: s.isScript ? s.run : s.goal, needed: true, lines: 1...12, mono: s.isScript,
+                id: "schedule-words"
+            ) { words in
+                ScheduleStore.shared.edit(s, model) { if s.isScript { $0.run = words } else { $0.goal = words } }
+            }
             Given(s: s)
             Rows { ForEach(runs.prefix(Self.shown), id: \.id) { row($0, s) } }.region("runs")
         }
@@ -70,7 +66,6 @@ struct SchedulePage: View {
                     .accessibilityIdentifier(s.isPaused ? "resume" : "run-now")
             }
         }
-        .sheet(isPresented: $editing) { NewScheduleSheet(editing: s) }
         .region("schedule-detail")
     }
 
@@ -95,7 +90,6 @@ struct SchedulePage: View {
                     Button("Pause") { act(s, "pause") }.accessibilityIdentifier("pause")
                 }
             }
-            Button("Edit\u{2026}") { editing = true }.accessibilityIdentifier("edit-schedule")
             Divider()
             Button("Delete", role: .destructive) {
                 leaving = s
@@ -127,7 +121,7 @@ private struct ScheduleTimes: View {
         Rows {
             RhythmCells(rhythm: $rhythm, saves: true)
             Cell("Next") { Text(s.next()).monospacedDigit() }.accessibilityIdentifier("schedule-next")
-            PickCell("Tell me", selection: tells, options: Schedule.tells, id: "schedule-tell")
+            PickCell("Notify me", selection: tells, options: Schedule.tells, id: "schedule-tell")
         }
         .onChange(of: s.times) { _, now in if rhythm.times != now { rhythm = Rhythm(now) } }
         .task(id: rhythm) {
@@ -153,20 +147,34 @@ private struct ScheduleTimes: View {
 }
 
 private struct Given: View {
+    @Environment(AppModel.self) private var model
     let s: Schedule
 
     var body: some View {
         Rows {
+            SavedRow(label: "Name", value: s.name, needed: true, id: "schedule-name") { name in
+                ScheduleStore.shared.edit(s, model) { $0.name = name }
+            }
+            if !s.machine.isEmpty { Cell("Machine", value: s.machine) }
+            PickCell("Time limit", selection: limit, options: limits.map { ($0, "\($0 / 60) min") }, id: "schedule-limit")
             ForEach(given, id: \.0) { Cell($0.0, value: $0.1) }
         }
         .region("schedule-grants")
     }
 
+    private var limits: [Int32] { Set([60, 300, 600, 1800, 3600, limit.wrappedValue]).sorted() }
+
+    private var limit: Binding<Int32> {
+        Binding {
+            s.timeoutS > 0 ? s.timeoutS : 600
+        } set: { next in
+            ScheduleStore.shared.edit(s, model) { $0.timeoutS = next }
+        }
+    }
+
     private var given: [(String, String)] {
         [
-            ("Runs on", s.machine),
-            ("Stops after", s.timeoutS > 0 && s.timeoutS != 600 ? "\(Int((Double(s.timeoutS) / 60).rounded())) min" : ""),
-            ("Connections", s.secrets.joined(separator: ", ")),
+            ("Keys", s.secrets.joined(separator: ", ")),
             ("Network", s.egress.joined(separator: ", ")),
             ("Commands", s.commands.joined(separator: ", "))
         ].filter { !$0.1.isEmpty }
