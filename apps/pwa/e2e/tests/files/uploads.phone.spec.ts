@@ -19,7 +19,7 @@ test("Add a File and the message box's Upload a File upload at once; the picture
   await app.getByTestId("add-file").tap();
   await (await chooser).setFiles([{ name: "brief.txt", mimeType: "text/plain", buffer: Buffer.from("hi") }]);
   const root = app.getByTestId("files-root");
-  await expect(root.getByTestId("file-folder")).toHaveText([/^Uploads.*1 file$/, /^Memory/]);
+  await expect(root.getByTestId("file-folder")).toHaveText([/^From you.*1 file$/, /^Memory/]);
   await expect(root.getByTestId("file-recent")).toContainText("brief.txt");
 
   await app.goto(`${broker.url}/p/${p}`);

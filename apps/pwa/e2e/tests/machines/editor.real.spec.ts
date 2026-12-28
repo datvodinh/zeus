@@ -14,8 +14,7 @@ test("VS Code's own server opens on a machine through the broker, connected to i
   const id = await broker.realEditorMachine("dev-box");
   await broker.stepUp();
   await app.goto(`${broker.url}/machines/${id}`);
-  await app.getByTestId("machine-more").click();
-  await app.getByTestId("hold-edit-machine").click();
+  await app.getByTestId("open-editor").click();
   await expect(app).toHaveURL(new RegExp(`/machines/${id}/editor$`));
   const inside = app.getByTestId("editor-frame").contentFrame();
   // A first start fetches the server; its waiting page reloads itself until the workbench is there.

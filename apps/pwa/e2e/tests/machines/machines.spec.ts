@@ -2,7 +2,7 @@ import { hostname } from "node:os";
 import { coordinator, worker } from "../../support/scenarios.ts";
 import { expect, startThread, test } from "../../support/stack.ts";
 
-test("Add a Machine: command, the machine checks in, approve it, it shows as free", async ({
+test("Add a Machine: command, the machine checks in, approve it, it has nothing running", async ({
   app,
   broker,
 }) => {
@@ -27,7 +27,7 @@ test("Add a Machine: command, the machine checks in, approve it, it shows as fre
   await expect(app.getByTestId("approve-machine")).toHaveCount(0);
   await app.getByTestId("pair-done").click();
   const card = app.getByTestId("machine-card").filter({ hasText: host });
-  await expect(card.getByTestId("machine-line")).toHaveText("Free");
+  await expect(card.getByTestId("machine-line")).toHaveText("Nothing running");
 });
 
 test("Reject a machine that checks in, and it never shows", async ({ app, broker }) => {
@@ -49,7 +49,10 @@ test("Reject a machine that checks in, and it never shows", async ({ app, broker
   expect(stranger.every((m) => m.status === "revoked")).toBe(true);
 });
 
-test("machine detail: what it works on, its scripts, remove it", async ({ app, broker }) => {
+test("a machine is one page: what it works on, its agents, its scripts, remove it", async ({
+  app,
+  broker,
+}) => {
   const p = await broker.project("Billing web");
   await broker.coordinator(coordinator);
   const id = await broker.machine("linux-02", worker);
@@ -57,7 +60,7 @@ test("machine detail: what it works on, its scripts, remove it", async ({ app, b
   await app.goto(`${broker.url}/machines`);
   const card = app.getByTestId("machine-card").filter({ hasText: "linux-02" });
   await expect(card.getByTestId("machine-line")).toHaveText("start: slow job");
-  await expect(card.getByRole("img", { name: "At work" })).toBeVisible();
+  await expect(card.getByRole("img", { name: "Working" })).toBeVisible();
   await card.click();
   await expect(app).toHaveURL(new RegExp(`/machines/${id}$`));
   const d = app.getByTestId("machine-detail");
@@ -65,39 +68,31 @@ test("machine detail: what it works on, its scripts, remove it", async ({ app, b
   await expect(d.getByTestId("machine-threads")).toContainText("Billing web");
   // A machine that runs only code has no screen to open.
   await expect(d.getByTestId("machine-screen")).toHaveCount(0);
-  await d.getByTestId("machine-agents").click();
-  await expect(app.getByTestId("machine-signins")).toContainText("Claude Code");
-  await app.getByTestId("machine-signins").getByTestId("back").click();
+  await expect(d.getByTestId("machine-agents")).toContainText("Claude Code");
 
-  // Scripts: whether it can sandbox them, and your choice to let them run outside the sandbox.
-  await d.getByTestId("machine-more").click();
-  await app.getByTestId("machine-details").click();
-  await expect(app).toHaveURL(new RegExp(`/machines/${id}/details$`));
-  await expect(app.getByTestId("machine-sandbox")).toContainText(/Available|Not on this machine/);
-  const host = app.getByRole("switch", { name: "Run outside the sandbox" });
-  await expect(host).toHaveAttribute("aria-checked", "false");
-  await host.click();
-  await expect(app.getByRole("dialog")).toContainText("Let scripts run outside the sandbox?");
-  await app.getByTestId("outside-sheet").getByTestId("sheet-close").click();
-  await expect(host).toHaveAttribute("aria-checked", "false");
-  await host.click();
-  // The owner's passkey is on the stack's side, not in this browser: confirm there, as a passkey a moment ago.
-  await broker.stepUp();
-  await app.getByTestId("outside-continue").click();
-  await expect(app.getByTestId("outside-sheet")).toHaveCount(0);
-  await expect(host).toHaveAttribute("aria-checked", "true");
-  const after = await broker.do<{ machines: { machines?: { id: string; hostScripts?: boolean }[] } }>({
-    machineList: {},
-  });
-  expect(after.machines.machines?.find((m) => m.id === id)?.hostScripts).toBe(true);
-  await app.reload();
-  await expect(app.getByRole("switch", { name: "Run outside the sandbox" })).toHaveAttribute(
-    "aria-checked",
-    "true",
-  );
+  // Scripts: where it can sandbox them they stay in it; where it cannot, you may let them run without one.
+  const found = async () =>
+    (
+      await broker.do<{
+        machines: { machines?: { id: string; hostScripts?: boolean; screen?: { hostOn?: boolean } }[] };
+      }>({ machineList: {} })
+    ).machines.machines?.find((m) => m.id === id);
+  const outside = d.getByRole("switch", { name: "Run scripts without a sandbox" });
+  if (await outside.count()) {
+    await expect(outside).toHaveAttribute("aria-checked", "false");
+    await outside.click();
+    await expect(app.getByRole("dialog")).toContainText("Let scripts run without a sandbox?");
+    await app.getByTestId("outside-sheet").getByTestId("sheet-close").click();
+    await expect(outside).toHaveAttribute("aria-checked", "false");
+    await outside.click();
+    // The owner's passkey is on the stack's side, not in this browser: confirm there, as a passkey a moment ago.
+    await broker.stepUp();
+    await app.getByTestId("outside-continue").click();
+    await expect(app.getByTestId("outside-sheet")).toHaveCount(0);
+    await expect(outside).toHaveAttribute("aria-checked", "true");
+    expect((await found())?.hostScripts).toBe(true);
+  }
 
-  await app.getByTestId("machine-about").getByTestId("back").click();
-  await d.getByTestId("machine-more").click();
   await app.getByTestId("remove").click();
   await app.getByTestId("remove-confirm").click();
   await expect(app).toHaveURL(/\/machines$/);

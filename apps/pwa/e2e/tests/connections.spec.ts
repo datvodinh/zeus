@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { coordinator, worker } from "../support/scenarios.ts";
-import { expect, openDetails, startThread, test } from "../support/stack.ts";
+import { expect, runsOn, startThread, test } from "../support/stack.ts";
 
 async function addKey(app: Page) {
   await app.getByTestId("add-connection").click();
@@ -106,9 +106,7 @@ test("scope: a key limited to one machine places the thread there", async ({ app
 
   await startThread(app, broker, p, "start: deploy");
   await allow(app);
-  await openDetails(app);
-  await expect(app.getByTestId("details")).toContainText("linux-03");
-  await app.getByTestId("details").getByTestId("back").click();
+  await runsOn(app, "linux-03");
   await app.getByTestId("calls-line").first().click();
   await expect(app.getByTestId("call-output")).toContainText("has-key");
 });

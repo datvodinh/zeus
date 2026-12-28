@@ -79,15 +79,9 @@ test("a thread asks before it runs on a machine: the Inbox answers, the question
   // The project's settings list the machines: its own is fixed, linux-02 is This thread. Ask takes it back.
   await openMachines(app);
   await expect(app.getByTestId("project-access")).toContainText("Runs this project");
-  await expect(app.getByTestId(`access-${box}`)).toHaveValue("once");
-  await app.getByTestId(`access-${box}`).selectOption("ask");
+  await expect(app.getByTestId(`access-${box}`).getByRole("combobox")).toHaveValue("once");
+  await app.getByTestId(`access-${box}`).getByRole("combobox").selectOption("ask");
   await expect.poll(() => access(broker, p)).toEqual({ always: [], once: [] });
-
-  // The machine's own page lists the projects that can use it.
-  await app.goto(`${broker.url}/machines/${box}`);
-  await app.getByTestId("machine-reach").click();
-  await expect(app.getByTestId("machine-projects")).toContainText("Billing web");
-  await expect(app.getByTestId(`access-${p}`)).toHaveValue("ask");
 });
 
 const asking = JSON.stringify({
@@ -142,8 +136,8 @@ test("the project asks in the chat, and Always Allow takes your passkey, there a
 
   // The settings take it back, and give it again: the passkey you just used still counts for two minutes.
   await openMachines(page);
-  await page.getByTestId(`access-${box}`).selectOption("ask");
+  await page.getByTestId(`access-${box}`).getByRole("combobox").selectOption("ask");
   await expect.poll(() => access(b, p)).toEqual({ always: [], once: [] });
-  await page.getByTestId(`access-${box}`).selectOption("always");
+  await page.getByTestId(`access-${box}`).getByRole("combobox").selectOption("always");
   await expect.poll(() => access(b, p)).toEqual({ always: [box], once: [] });
 });

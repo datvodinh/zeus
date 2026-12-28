@@ -1,5 +1,5 @@
 import { coordinator, talkers } from "../support/scenarios.ts";
-import { expect, openDetails, startThread, test } from "../support/stack.ts";
+import { expect, startThread, test } from "../support/stack.ts";
 
 test("a thread set to Ask holds messages from other threads in the Inbox", async ({ app, broker }) => {
   const p = await broker.project("Billing web");
@@ -9,22 +9,27 @@ test("a thread set to Ask holds messages from other threads in the Inbox", async
 
   await startThread(app, broker, p, "start: export");
   const target = new URL(app.url()).pathname.split("/").at(-1) ?? "";
-  // Details: the thread does as Settings says; set it to Ask for this thread only.
-  await openDetails(app);
-  const inbound = app.getByTestId("details").getByTestId("inbound");
-  await expect(inbound.locator("option:checked")).toHaveText("As in Settings");
-  await inbound.selectOption("ask");
-  await expect(inbound).toHaveValue("ask");
-  // The select shows the choice before the broker has it: leaving the page at once could drop the save, and the
-  // message would then be accepted instead of held.
-  await expect
-    .poll(async () => {
-      const d = await broker.do<{ threadDetail: { thread: { inbound?: string } } }>({
-        threadGet: { thread: target },
-      });
-      return d.threadDetail.thread.inbound;
-    })
-    .toBe("ask");
+  // A thread does as Settings says, and its menu has a row only where it was once given a choice of its own.
+  const more = app.getByTestId("thread-more");
+  const inbound = app.getByTestId("inbound");
+  await more.click();
+  await expect(app.getByTestId("new-thread")).toBeVisible();
+  await expect(inbound).toHaveCount(0);
+  await app.keyboard.press("Escape");
+  const own = async () => {
+    const d = await broker.do<{ threadDetail: { thread: { inbound?: string } } }>({
+      threadGet: { thread: target },
+    });
+    return d.threadDetail.thread.inbound;
+  };
+  await broker.do({ threadSetInbound: { thread: target, inbound: "refuse" } });
+  await expect(async () => {
+    await more.click();
+    await expect(inbound).toContainText("No one", { timeout: 1000 });
+  }).toPass();
+  await inbound.click();
+  await app.getByTestId("inbound-menu").getByText("Ask me first").click();
+  await expect.poll(own).toBe("ask");
 
   await startThread(app, broker, p, "start: notes");
   const sender = new URL(app.url()).pathname.split("/").at(-1) ?? "";

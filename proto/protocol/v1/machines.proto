@@ -43,9 +43,8 @@ message MachineDecide {
   string role = 8;
   // update: what you wrote about it (at most 500 characters). Unset keeps it.
   optional string description = 9;
-  // 10: labels, "key=value" notes; removed in v1.107, which put them into the description.
-  reserved 10;
-  reserved "labels";
+  // Nothing reads it since v1.107, which put the labels into the description.
+  MachineLabels labels = 10 [deprecated = true];
   // update: turn its remote desktop on (needs your passkey) or off (ends every watch and hands back). Unset keeps it.
   optional bool remote_desktop = 11;
   // update: its name, trimmed: one line of at most 64 characters, not empty. Unset keeps it.
@@ -55,6 +54,12 @@ message MachineDecide {
   optional bool screen_snapshots = 13;
   // update: its settings, each unset field kept (v1.94). Turning the editor on needs your passkey.
   MachineSettings settings = 14;
+}
+
+// MachineLabels is what an app from before v1.107 may still send. Nothing reads it.
+message MachineLabels {
+  option deprecated = true;
+  repeated string labels = 1;
 }
 
 // Challenge is sent by the broker on every connect; the daemon signs the nonce with its machine key.

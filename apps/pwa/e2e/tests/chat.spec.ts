@@ -152,7 +152,7 @@ test("sidebar: Inbox, Agenda, Machines, the projects by name, and New Project wi
   expect(list.projects.projects.find((x) => x.name === "Website")?.avatar).toMatch(/^chef\.mint(\.|$)/);
 });
 
-test("the model button in the message box changes the coordinator's agent and model", async ({
+test("the model button in the message box changes the agent and the model of the project's chat", async ({
   app,
   broker,
 }) => {
@@ -176,6 +176,6 @@ test("the model button in the message box changes the coordinator's agent and mo
   const saved = () =>
     broker.do<{ settings: { coordinatorHosts: { model?: string }[] } }>({ settingsGet: {} });
   await expect.poll(async () => (await saved()).settings.coordinatorHosts[0]?.model).toBe("sonnet");
-  await app.goto(`${broker.url}/machines/agents/claude-code`);
-  await expect(app.getByTestId("host-model").locator("option:checked")).toHaveText("Sonnet");
+  await app.reload();
+  await expect(model).toHaveText("Sonnet");
 });

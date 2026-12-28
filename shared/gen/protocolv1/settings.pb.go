@@ -239,6 +239,10 @@ type Settings struct {
 	MaxParallelPerSubscription int32                  `protobuf:"varint,2,opt,name=max_parallel_per_subscription,json=maxParallelPerSubscription,proto3" json:"max_parallel_per_subscription,omitempty"`
 	DailySpendCapUsd           float64                `protobuf:"fixed64,3,opt,name=daily_spend_cap_usd,json=dailySpendCapUsd,proto3" json:"daily_spend_cap_usd,omitempty"`
 	TimeZone                   string                 `protobuf:"bytes,4,opt,name=time_zone,json=timeZone,proto3" json:"time_zone,omitempty"`
+	// Nothing reads it since v1.107: each agent has its own model.
+	//
+	// Deprecated: Marked as deprecated in protocol/v1/settings.proto.
+	DefaultWorkerModel string `protobuf:"bytes,5,opt,name=default_worker_model,json=defaultWorkerModel,proto3" json:"default_worker_model,omitempty"`
 	// Daily brief time "08:00" (empty = off) and topics (threads | approvals | usage | schedules).
 	BriefTime        string   `protobuf:"bytes,8,opt,name=brief_time,json=briefTime,proto3" json:"brief_time,omitempty"`
 	BriefTopics      []string `protobuf:"bytes,9,rep,name=brief_topics,json=briefTopics,proto3" json:"brief_topics,omitempty"`
@@ -247,7 +251,7 @@ type Settings struct {
 	QuietHours string `protobuf:"bytes,12,opt,name=quiet_hours,json=quietHours,proto3" json:"quiet_hours,omitempty"`
 	// Set once onboarding is finished.
 	Onboarded bool `protobuf:"varint,14,opt,name=onboarded,proto3" json:"onboarded,omitempty"`
-	// Settings > Network.
+	// The websites agents may not reach, in Settings > Approvals.
 	Network *NetworkSettings `protobuf:"bytes,16,opt,name=network,proto3" json:"network,omitempty"`
 	// auto (agents work on their own, the default) | ask_installs | ask_every.
 	AgentMode string `protobuf:"bytes,17,opt,name=agent_mode,json=agentMode,proto3" json:"agent_mode,omitempty"`
@@ -314,6 +318,14 @@ func (x *Settings) GetDailySpendCapUsd() float64 {
 func (x *Settings) GetTimeZone() string {
 	if x != nil {
 		return x.TimeZone
+	}
+	return ""
+}
+
+// Deprecated: Marked as deprecated in protocol/v1/settings.proto.
+func (x *Settings) GetDefaultWorkerModel() string {
+	if x != nil {
+		return x.DefaultWorkerModel
 	}
 	return ""
 }
@@ -846,12 +858,13 @@ const file_protocol_v1_settings_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"4\n" +
 	"\x06Agents\x12*\n" +
 	"\x06agents\x18\x01 \x03(\v2\x12.protocol.v1.AgentR\x06agents\"\r\n" +
-	"\vSettingsGet\"\xc3\x05\n" +
+	"\vSettingsGet\"\xdd\x05\n" +
 	"\bSettings\x12I\n" +
 	"\x11coordinator_hosts\x18\x01 \x03(\v2\x1c.protocol.v1.CoordinatorHostR\x10coordinatorHosts\x12A\n" +
 	"\x1dmax_parallel_per_subscription\x18\x02 \x01(\x05R\x1amaxParallelPerSubscription\x12-\n" +
 	"\x13daily_spend_cap_usd\x18\x03 \x01(\x01R\x10dailySpendCapUsd\x12\x1b\n" +
-	"\ttime_zone\x18\x04 \x01(\tR\btimeZone\x12\x1d\n" +
+	"\ttime_zone\x18\x04 \x01(\tR\btimeZone\x124\n" +
+	"\x14default_worker_model\x18\x05 \x01(\tB\x02\x18\x01R\x12defaultWorkerModel\x12\x1d\n" +
 	"\n" +
 	"brief_time\x18\b \x01(\tR\tbriefTime\x12!\n" +
 	"\fbrief_topics\x18\t \x03(\tR\vbriefTopics\x12,\n" +
@@ -863,8 +876,8 @@ const file_protocol_v1_settings_proto_rawDesc = "" +
 	"\n" +
 	"agent_mode\x18\x11 \x01(\tR\tagentMode\x12\x18\n" +
 	"\ainbound\x18\x12 \x01(\tR\ainbound\x12+\n" +
-	"\x11coordinator_alone\x18\x13 \x01(\bR\x10coordinatorAloneJ\x04\b\x05\x10\x06J\x04\b\x06\x10\aJ\x04\b\a\x10\bJ\x04\b\n" +
-	"\x10\vJ\x04\b\r\x10\x0eJ\x04\b\x0f\x10\x10R\x14default_worker_modelR\x0fswitch_on_limitR\x17switch_back_after_resetR\x11approve_prod_withR\fenv_defaultsR\venv_inbound\"-\n" +
+	"\x11coordinator_alone\x18\x13 \x01(\bR\x10coordinatorAloneJ\x04\b\x06\x10\aJ\x04\b\a\x10\bJ\x04\b\n" +
+	"\x10\vJ\x04\b\r\x10\x0eJ\x04\b\x0f\x10\x10R\x0fswitch_on_limitR\x17switch_back_after_resetR\x11approve_prod_withR\fenv_defaultsR\venv_inbound\"-\n" +
 	"\fBackupKeySet\x12\x1d\n" +
 	"\n" +
 	"public_key\x18\x01 \x01(\tR\tpublicKey\"\f\n" +

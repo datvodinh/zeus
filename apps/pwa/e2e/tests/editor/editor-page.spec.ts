@@ -13,7 +13,7 @@ const slowWorker = JSON.stringify({
 
 const threadOf = (url: string) => new URL(url).pathname.split("/")[2] ?? "";
 
-test("Open in Editor from Files asks for the passkey, then opens the trees full width with their list", async ({
+test("Open VS Code from Files asks for the passkey, then opens the trees full width with their list", async ({
   page,
   context,
   newBroker,

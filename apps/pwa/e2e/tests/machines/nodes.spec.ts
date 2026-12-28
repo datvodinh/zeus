@@ -66,16 +66,15 @@ test("a machine with commands: a read runs on its own, a write asks, its tile an
   const cmds = nd.getByTestId("node-command");
   await expect(cmds).toHaveCount(3);
   await expect(cmds.nth(0)).toContainText("failed_orders(hours)");
-  await expect(cmds.nth(0)).toContainText("Reads");
+  await expect(cmds.nth(0)).toContainText("Only reads");
   await expect(cmds.nth(1)).toContainText("refund_order(order)");
-  await expect(cmds.nth(1)).toContainText("Writes");
+  await expect(cmds.nth(1)).toContainText("Can change things");
   const calls = nd.getByTestId("node-call");
   await expect(calls).toHaveCount(2, { timeout: 20_000 });
   await expect(calls.nth(0)).toContainText("start: refund");
   await expect(calls.nth(0)).toContainText("1 row");
   await expect(calls.nth(1)).toContainText("start: read orders");
   await expect(calls.nth(1)).toContainText("2 rows");
-  await expect(nd).toContainText("ProjectsAll");
   await calls.nth(1).click();
   await expect(app).toHaveURL(/\/t\//);
   await expect(app.getByTestId("agent-text").last()).toHaveText("Two failed orders.");

@@ -214,9 +214,8 @@ message Machine {
   MachineLoad load = 24;
   // What you wrote about it. The coordinator reads it with the fleet.
   string description = 25;
-  // 26: labels, "key=value" notes; removed in v1.107, which put them into the description.
-  reserved 26;
-  reserved "labels";
+  // Nothing fills it since v1.107, which put the labels into the description.
+  repeated string labels = 26 [deprecated = true];
   // It can run an editor (VS Code) for you: you chose one on its page, or its daemon was started with one. See EditorOpen.
   bool editor = 27;
   // Which agents are signed in on it, as its daemon found. The sign-ins themselves never leave the computer.
@@ -477,9 +476,10 @@ message Agent {
   // Machine names; empty = any that has the harness.
   repeated string machines = 6;
   int32 max_parallel = 7;
-  // 8 to 10: what it did without asking (tests, edits, packages); removed in v1.107, the agent mode alone decides.
-  reserved 8, 9, 10;
-  reserved "auto_tests", "auto_edits", "auto_packages";
+  // Nothing reads 8 to 10 since v1.107: the agent mode alone decides what it does without asking.
+  bool auto_tests = 8 [deprecated = true];
+  bool auto_edits = 9 [deprecated = true];
+  bool auto_packages = 10 [deprecated = true];
 }
 
 // RuleInfo is a standing "always allow" rule.

@@ -1,7 +1,7 @@
 import { coordinator, worker } from "../support/scenarios.ts";
-import { expect, openDetails, startThread, test, threadMenu } from "../support/stack.ts";
+import { expect, runsOn, startThread, test, threadMenu } from "../support/stack.ts";
 
-test("thread: the plan, one line of steps that opens to output and diff, what it made, details, models", async ({
+test("thread: the plan, one line of steps that opens to output and diff, what it made, its machine, models", async ({
   app,
   broker,
 }) => {
@@ -53,19 +53,17 @@ test("thread: the plan, one line of steps that opens to output and diff, what it
   await expect(feed.getByTestId("output-chip")).toContainText("PR #486");
   await expect(feed.getByTestId("output-chip")).toHaveAttribute("href", "https://example.com/pr/486");
 
-  // How it stands is under the title, its machine and its agent are in Details.
+  // How it stands is under the title, and its machine beside the menu.
   await expect(app.getByTestId("thread-status")).toHaveText("Ready for review");
-  await openDetails(app);
-  const d = app.getByTestId("details");
-  await expect(d).toContainText("linux-02");
-  await expect(d.getByTestId("agent")).toContainText("Claude Code");
+  await runsOn(app, "linux-02");
 
-  // The model menu offers what the thread's own CLI lists; a change shows as a quiet line.
-  const model = d.getByTestId("model");
-  await expect(model.locator("option")).toHaveText(["Default", "Opus", "Sonnet", "Haiku"]);
-  await model.selectOption("haiku");
-  await d.getByTestId("back").click();
-  await expect(d).toHaveCount(0);
+  // The model in the message box offers what the thread's own CLI lists; a change shows as a quiet line.
+  const pill = pane.getByTestId("model-capsule");
+  const choice = app.getByTestId("model-popover");
+  await pill.click();
+  await expect(choice.getByTestId("model-agent")).toHaveValue("claude-code");
+  await expect(choice.getByTestId("model-option")).toHaveText([/^Default/, /^Opus/, /^Sonnet/, /^Haiku/]);
+  await choice.getByTestId("model-option").filter({ hasText: "Haiku" }).click();
   await expect(feed.getByTestId("quiet-line").filter({ hasText: "Model: haiku from now on" })).toBeVisible();
 
   // Writing to the thread resumes it.
@@ -76,10 +74,8 @@ test("thread: the plan, one line of steps that opens to output and diff, what it
   await expect(feed.getByTestId("agent-text").last()).toHaveText("Okay.");
 
   // The model in the message box names the model and moves the thread to another agent.
-  const pill = pane.getByTestId("model-capsule");
   await expect(pill).toHaveText("Haiku");
   await pill.click();
-  const choice = app.getByTestId("model-popover");
   await expect(choice.getByTestId("model-option").first()).toHaveAttribute("data-model", "default");
   await expect(choice.getByTestId("model-option").filter({ hasText: "Haiku" })).toHaveAttribute(
     "aria-checked",
@@ -90,9 +86,10 @@ test("thread: the plan, one line of steps that opens to output and diff, what it
   await choice.getByTestId("model-option").first().click();
   await expect(choice).toHaveCount(0);
   await expect(feed.getByTestId("quiet-line").filter({ hasText: "Now on Codex" })).toBeVisible();
-  await openDetails(app);
-  await expect(d.getByTestId("agent")).toContainText("Codex");
-  await d.getByTestId("back").click();
+  await pill.click();
+  await expect(choice.getByTestId("model-agent")).toHaveValue("codex");
+  await app.keyboard.press("Escape");
+  await expect(choice).toHaveCount(0);
 
   // Back goes to the project's threads, the button beside the title closes the column.
   await pane.getByTestId("back").click();
@@ -166,23 +163,23 @@ test("a turn that ends leaves the thread ready for review; you resolve it, undo,
     timeout: 60_000,
   });
 
-  // Between turns: ready for review with Resolve on its last line, and its row shows no work.
+  // Between turns: ready for review with Mark as Done on its last line, and its row shows no work.
   const resolve = app.getByTestId("resolve-capsule");
-  await expect(resolve).toHaveText("Resolve");
+  await expect(resolve).toHaveText("Mark as Done");
   await app.goto(`${broker.url}/p/${p}/threads`);
   const row = app.getByTestId("thread-card");
   await expect(row).toContainText("start: fix Safari checkout");
   await expect(row).toHaveAttribute("data-state", "done");
   await row.click();
 
-  // Resolve on the last line, then Undo from the toast: back to ready for review.
+  // Done on the last line, then Undo from the toast: back to ready for review.
   await resolve.click();
   await expect(resolve).toHaveCount(0);
-  await expect(app.getByTestId("toast")).toContainText("Resolved");
+  await expect(app.getByTestId("toast")).toContainText("Marked as done");
   await app.getByTestId("toast").getByRole("button", { name: "Undo" }).click();
   await expect(resolve).toBeVisible();
 
-  // Resolve from the menu; it then offers Reopen, which brings the thread back.
+  // Done from the menu; it then offers Reopen, which brings the thread back.
   await threadMenu(app, "resolve");
   await expect(resolve).toHaveCount(0);
   await app.getByTestId("thread-more").click();

@@ -35,9 +35,8 @@ message Settings {
   int32 max_parallel_per_subscription = 2;
   double daily_spend_cap_usd = 3;
   string time_zone = 4;
-  // 5: the model of new threads; removed in v1.107, each agent has its own.
-  reserved 5;
-  reserved "default_worker_model";
+  // Nothing reads it since v1.107: each agent has its own model.
+  string default_worker_model = 5 [deprecated = true];
   // 6 and 7: failover switches that decided nothing (removed in v1.67): the next host always takes over on a limit,
   // and the first comes back after its reset.
   reserved 6, 7;

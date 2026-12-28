@@ -30,10 +30,9 @@ test("a computer's remote desktop: turned on with the passkey, its picture and O
   await broker.project("Desk");
   const id = await broker.remoteMachine("studio");
   await page.goto(`${broker.url}/machines/${id}`);
-  await expect(page.getByTestId("machine-hardware")).toBeVisible();
+  await expect(page.getByTestId("setting-remote")).toBeVisible();
   await expect(page.getByTestId("remote-desktop")).toHaveCount(0);
 
-  await page.goto(`${broker.url}/machines/${id}/details`);
   const toggle = page.getByRole("switch", { name: "Remote desktop" });
   await expect(toggle).toHaveAttribute("aria-checked", "false");
   await toggle.click();

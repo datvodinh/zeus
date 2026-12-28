@@ -1360,6 +1360,10 @@ pub struct Machine {
     /// What you wrote about it. The coordinator reads it with the fleet.
     #[prost(string, tag="25")]
     pub description: ::prost::alloc::string::String,
+    /// Nothing fills it since v1.107, which put the labels into the description.
+    #[deprecated]
+    #[prost(string, repeated, tag="26")]
+    pub labels: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     /// It can run an editor (VS Code) for you: you chose one on its page, or its daemon was started with one. See EditorOpen.
     #[prost(bool, tag="27")]
     pub editor: bool,
@@ -1740,6 +1744,16 @@ pub struct Agent {
     pub machines: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     #[prost(int32, tag="7")]
     pub max_parallel: i32,
+    /// Nothing reads 8 to 10 since v1.107: the agent mode alone decides what it does without asking.
+    #[deprecated]
+    #[prost(bool, tag="8")]
+    pub auto_tests: bool,
+    #[deprecated]
+    #[prost(bool, tag="9")]
+    pub auto_edits: bool,
+    #[deprecated]
+    #[prost(bool, tag="10")]
+    pub auto_packages: bool,
 }
 /// RuleInfo is a standing "always allow" rule.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2177,6 +2191,10 @@ pub struct MachineDecide {
     /// update: what you wrote about it (at most 500 characters). Unset keeps it.
     #[prost(string, optional, tag="9")]
     pub description: ::core::option::Option<::prost::alloc::string::String>,
+    /// Nothing reads it since v1.107, which put the labels into the description.
+    #[deprecated]
+    #[prost(message, optional, tag="10")]
+    pub labels: ::core::option::Option<MachineLabels>,
     /// update: turn its remote desktop on (needs your passkey) or off (ends every watch and hands back). Unset keeps it.
     #[prost(bool, optional, tag="11")]
     pub remote_desktop: ::core::option::Option<bool>,
@@ -2190,6 +2208,12 @@ pub struct MachineDecide {
     /// update: its settings, each unset field kept (v1.94). Turning the editor on needs your passkey.
     #[prost(message, optional, tag="14")]
     pub settings: ::core::option::Option<MachineSettings>,
+}
+/// MachineLabels is what an app from before v1.107 may still send. Nothing reads it.
+#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
+pub struct MachineLabels {
+    #[prost(string, repeated, tag="1")]
+    pub labels: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 /// Challenge is sent by the broker on every connect; the daemon signs the nonce with its machine key.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -3573,6 +3597,10 @@ pub struct Settings {
     pub daily_spend_cap_usd: f64,
     #[prost(string, tag="4")]
     pub time_zone: ::prost::alloc::string::String,
+    /// Nothing reads it since v1.107: each agent has its own model.
+    #[deprecated]
+    #[prost(string, tag="5")]
+    pub default_worker_model: ::prost::alloc::string::String,
     /// Daily brief time "08:00" (empty = off) and topics (threads | approvals | usage | schedules).
     #[prost(string, tag="8")]
     pub brief_time: ::prost::alloc::string::String,
@@ -3586,7 +3614,7 @@ pub struct Settings {
     /// Set once onboarding is finished.
     #[prost(bool, tag="14")]
     pub onboarded: bool,
-    /// Settings > Network.
+    /// The websites agents may not reach, in Settings > Approvals.
     #[prost(message, optional, tag="16")]
     pub network: ::core::option::Option<NetworkSettings>,
     /// auto (agents work on their own, the default) | ask_installs | ask_every.

@@ -25,7 +25,7 @@ test("the sheet shows each stage: the machine asks, you approve, it is ready, Do
   await expect(app.getByTestId("pair-online")).toContainText(`${host} is ready`);
   await app.getByTestId("pair-done").click();
   await expect(app.getByTestId("add-machine-sheet")).toHaveCount(0);
-  await expect(app.getByTestId("machine-card").filter({ hasText: host })).toContainText("Free");
+  await expect(app.getByTestId("machine-card").filter({ hasText: host })).toContainText("Nothing running");
 });
 
 test("a machine you refuse: the sheet says so, and New Command gives a new code", async ({ app, broker }) => {

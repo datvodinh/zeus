@@ -2,7 +2,7 @@ import { expect, test } from "../../support/stack.ts";
 
 type Network = { blocked?: string[]; onlyListedHosts?: boolean };
 
-test("Settings, Network: add and remove a blocked host, a refused entry's line, and Only listed hosts", async ({
+test("Approvals: add and remove a blocked website, a refused entry's line, and Block every website", async ({
   app,
   broker,
 }) => {
@@ -10,7 +10,7 @@ test("Settings, Network: add and remove a blocked host, a refused entry's line, 
     (await broker.do<{ settings: { network?: Network } }>({ settingsGet: {} })).settings.network ?? {};
   await broker.project("Billing web");
   await app.goto(`${broker.url}/settings`);
-  await app.getByTestId("go-network").click();
+  await app.getByTestId("go-approvals").click();
 
   const field = app.getByTestId("add-host");
   await field.fill("*.Tracker.io");
@@ -31,7 +31,7 @@ test("Settings, Network: add and remove a blocked host, a refused entry's line, 
   await app.getByRole("button", { name: "Remove *.tracker.io" }).click();
   await expect(app.getByTestId("blocked-host")).toHaveText(["ads.example.com"]);
 
-  const listed = app.getByRole("switch", { name: "Only listed hosts" });
+  const listed = app.getByRole("switch", { name: "Block every website" });
   await expect(listed).toHaveAttribute("aria-checked", "false");
   await listed.click();
   await expect(listed).toHaveAttribute("aria-checked", "true");

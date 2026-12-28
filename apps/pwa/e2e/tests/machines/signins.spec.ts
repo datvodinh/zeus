@@ -8,14 +8,14 @@ test("a machine's page says which agents are signed in on it, and allows one it 
 }) => {
   await broker.project("Billing web");
   const id = await broker.machine("linux-02", undefined, [], false, [], ["claude-code", "codex"]);
-  await app.goto(`${broker.url}/machines/${id}/agents`);
+  await app.goto(`${broker.url}/machines/${id}`);
   const codex = app.getByTestId("signin-codex");
   await expect(codex).toHaveText("CodexSigned in");
   await expect(app.getByTestId("signin-grok-build")).toHaveCount(0);
-  await expect(app.getByTestId("allow-grok-build")).toContainText("Not allowed here");
+  await app.getByTestId("add-agent").click();
   await app.getByTestId("allow-grok-build").click();
   const grok = app.getByTestId("signin-grok-build");
-  await expect(grok).toContainText("Not signed in");
+  await expect(grok).toContainText("Sign In");
   await grok.click();
   await expect(app.getByTestId("sign-in-code")).toHaveText(/^GRFK-/);
   await app.getByTestId("sheet-close").click();
