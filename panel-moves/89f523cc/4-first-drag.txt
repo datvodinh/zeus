@@ -1,0 +1,2257 @@
+   3.1733  drag pane 400.0 by 160.0 in 1.0
+   3.2357  starts lines 584.0 to 510.5 row ev_06hbprtmve29y3rr free false gone 611.0 reach -52.0...1274.0 high 697.0 page 611.0 feed 1970.5
+   3.2408  finds ev_06hbprtmve29y3rr above 929.1863000000002 to 1021.1863 high 108.599 to 131.599 again false
+   3.2409  goes lines 584.0 way -0.0 from 611.0 to 702.9999999999998 set 611.0 was page 611.0 feed 1970.5 is page 611.0 feed 1970.5
+   3.2421  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.2421  high ev_06hbprsdwr72nr05 part 1.0 217.0
+   3.2422  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.2422  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.2422  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.2422  high ev_06hbprt18ykaas9j part 1.0 92.5
+   3.2422  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.2422  high ev_06hbprtb1byc8mkp part 1.0 158.0
+   3.2422  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.2579  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.2579  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.2579  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.2580  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.2580  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.2641  goes lines 581.6227123729359 way 0.03234404934781097 from 611.0 to 702.9999999999998 set 613.9756525399986 was page 611.0 feed 1977.9391313499968 is page 613.9756525399986 feed 1977.9391313499968
+   3.2645  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.2645  high ev_06hbprsdwr72nr05 part 1.0 218.48782626999935
+   3.2645  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.2645  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.2646  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.2646  high ev_06hbprt18ykaas9j part 1.0 93.24391313499967
+   3.2646  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.2646  high ev_06hbprtb1byc8mkp part 1.0 158.74391313499967
+   3.2646  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.2750  goes lines 578.6650544524198 way 0.07258429316435672 from 611.0 to 702.9999999999998 set 617.6777549711207 was page 613.9756525399985 feed 1987.1943874278022 is page 617.6777549711207 feed 1987.1943874278022
+   3.2753  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.2753  high ev_06hbprsdwr72nr05 part 1.0 220.33887748556043
+   3.2753  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.2753  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.2753  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.2753  high ev_06hbprt18ykaas9j part 1.0 94.16943874278022
+   3.2753  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.2753  high ev_06hbprtb1byc8mkp part 1.0 159.66943874278022
+   3.2753  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.2805  goes lines 573.0702387970865 way 0.14870423405324465 from 611.0 to 702.9999999999998 set 624.6807895328985 was page 617.6777549711207 feed 2004.701973832246 is page 624.6807895328985 feed 2004.701973832246
+   3.2808  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.2808  high ev_06hbprsdwr72nr05 part 1.0 223.84039476644926
+   3.2808  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.2808  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.2808  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.2808  high ev_06hbprt18ykaas9j part 1.0 95.92019738322463
+   3.2808  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.2808  high ev_06hbprtb1byc8mkp part 1.0 161.42019738322463
+   3.2808  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.2900  goes lines 571.0270276320604 way 0.17650302541414467 from 611.0 to 702.9999999999998 set 627.2382783381013 was page 624.6807895328984 feed 2011.0956958452534 is page 627.2382783381013 feed 2011.0956958452534
+   3.2903  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.2903  high ev_06hbprsdwr72nr05 part 1.0 225.11913916905064
+   3.2904  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.2904  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.2904  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.2904  high ev_06hbprt18ykaas9j part 1.0 96.55956958452533
+   3.2904  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.2904  high ev_06hbprtb1byc8mkp part 1.0 162.05956958452532
+   3.2904  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.2961  goes lines 562.5668028427997 way 0.2916081245877593 from 611.0 to 702.9999999999998 set 637.8279474620738 was page 627.2382783381013 feed 2037.5698686551846 is page 637.8279474620738 feed 2037.5698686551846
+   3.2964  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.2964  high ev_06hbprsdwr72nr05 part 1.0 230.41397373103695
+   3.2964  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.2964  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.2964  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.2964  high ev_06hbprt18ykaas9j part 1.0 99.20698686551846
+   3.2965  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.2965  high ev_06hbprtb1byc8mkp part 1.0 164.70698686551847
+   3.2965  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.3073  goes lines 560.4590341781725 way 0.3202852492765648 from 611.0 to 702.9999999999998 set 640.4662429334439 was page 637.8279474620738 feed 2044.1656073336103 is page 640.4662429334439 feed 2044.1656073336103
+   3.3075  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.3075  high ev_06hbprsdwr72nr05 part 1.0 231.73312146672203
+   3.3076  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.3076  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.3076  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.3076  high ev_06hbprt18ykaas9j part 1.0 99.86656073336101
+   3.3076  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.3076  high ev_06hbprtb1byc8mkp part 1.0 165.366560733361
+   3.3076  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.3133  goes lines 552.36876296738 way 0.430356966430204 from 611.0 to 702.9999999999998 set 650.5928409115787 was page 640.4662429334439 feed 2069.482102278947 is page 650.5928409115787 feed 2069.482102278947
+   3.3135  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.3135  high ev_06hbprsdwr72nr05 part 1.0 236.79642045578936
+   3.3135  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.3136  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.3136  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.3136  high ev_06hbprt18ykaas9j part 1.0 102.39821022789468
+   3.3136  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.3136  high ev_06hbprtb1byc8mkp part 1.0 167.89821022789468
+   3.3136  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.3240  goes lines 550.4630152055604 way 0.45628550740734153 from 611.0 to 702.9999999999998 set 652.9782666814754 was page 650.5928409115786 feed 2075.445666703689 is page 652.9782666814754 feed 2075.445666703689
+   3.3242  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.3242  high ev_06hbprsdwr72nr05 part 1.0 237.98913334073774
+   3.3243  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.3243  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.3243  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.3243  high ev_06hbprt18ykaas9j part 1.0 102.99456667036887
+   3.3243  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.3243  high ev_06hbprtb1byc8mkp part 1.0 168.49456667036887
+   3.3243  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.3303  goes lines 543.4140715187873 way 0.5521895031457511 from 611.0 to 702.9999999999998 set 661.8014342894089 was page 652.9782666814754 feed 2097.5035857235225 is page 661.8014342894089 feed 2097.5035857235225
+   3.3306  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.3306  high ev_06hbprsdwr72nr05 part 1.0 242.40071714470452
+   3.3306  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.3306  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.3306  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.3306  high ev_06hbprt18ykaas9j part 1.0 105.20035857235226
+   3.3307  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.3307  high ev_06hbprtb1byc8mkp part 1.0 170.70035857235226
+   3.3307  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.3402  goes lines 541.8030670422377 way 0.5741079313981269 from 611.0 to 702.9999999999998 set 663.8179296886276 was page 661.8014342894089 feed 2102.544824221569 is page 663.8179296886276 feed 2102.544824221569
+   3.3404  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.3404  high ev_06hbprsdwr72nr05 part 1.0 243.4089648443138
+   3.3404  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.3404  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.3404  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.3404  high ev_06hbprt18ykaas9j part 1.0 105.7044824221569
+   3.3405  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.3405  high ev_06hbprtb1byc8mkp part 1.0 171.2044824221569
+   3.3405  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.3459  goes lines 535.9709080604066 way 0.653457033191747 from 611.0 to 702.9999999999998 set 671.1180470536406 was page 663.8179296886276 feed 2120.795117634102 is page 671.1180470536406 feed 2120.795117634102
+   3.3462  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.3462  high ev_06hbprsdwr72nr05 part 1.0 247.0590235268204
+   3.3462  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.3462  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.3462  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.3462  high ev_06hbprt18ykaas9j part 1.0 107.5295117634102
+   3.3462  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.3462  high ev_06hbprtb1byc8mkp part 1.0 173.0295117634102
+   3.3463  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.3568  goes lines 534.6624234107112 way 0.6712595454325007 from 611.0 to 702.9999999999998 set 672.7558781797899 was page 671.1180470536406 feed 2124.8896954494753 is page 672.7558781797899 feed 2124.8896954494753
+   3.3570  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.3571  high ev_06hbprsdwr72nr05 part 1.0 247.8779390898951
+   3.3571  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.3571  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.3571  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.3571  high ev_06hbprt18ykaas9j part 1.0 107.93896954494755
+   3.3571  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.3571  high ev_06hbprtb1byc8mkp part 1.0 173.43896954494755
+   3.3571  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.3618  goes lines 529.9899088449915 way 0.7348311721769859 from 611.0 to 702.9999999999998 set 678.6044678402825 was page 672.7558781797898 feed 2139.511169600707 is page 678.6044678402825 feed 2139.511169600707
+   3.3621  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.3621  high ev_06hbprsdwr72nr05 part 1.0 250.80223392014136
+   3.3621  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.3621  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.3621  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.3622  high ev_06hbprt18ykaas9j part 1.0 109.40111696007068
+   3.3622  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.3622  high ev_06hbprtb1byc8mkp part 1.0 174.90111696007068
+   3.3622  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.3709  goes lines 528.9543077463179 way 0.7489209830432938 from 611.0 to 702.9999999999998 set 679.9007304399829 was page 678.6044678402825 feed 2142.7518260999577 is page 679.9007304399829 feed 2142.7518260999577
+   3.3712  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.3712  high ev_06hbprsdwr72nr05 part 1.0 251.4503652199915
+   3.3712  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.3712  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.3712  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.3712  high ev_06hbprt18ykaas9j part 1.0 109.72518260999576
+   3.3712  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.3712  high ev_06hbprtb1byc8mkp part 1.0 175.22518260999576
+   3.3712  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.3760  goes lines 526.1381572881887 way 0.7872359552627385 from 611.0 to 702.9999999999998 set 683.4257078841717 was page 679.9007304399829 feed 2151.56426971043 is page 683.4257078841717 feed 2151.56426971043
+   3.3763  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.3763  high ev_06hbprsdwr72nr05 part 1.0 253.21285394208599
+   3.3763  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.3763  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.3763  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.3763  high ev_06hbprt18ykaas9j part 1.0 110.60642697104299
+   3.3764  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.3764  high ev_06hbprtb1byc8mkp part 1.0 176.106426971043
+   3.3764  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.3859  goes lines 525.290405709618 way 0.7987699903453337 from 611.0 to 702.9999999999998 set 684.4868391117706 was page 683.4257078841717 feed 2154.2170977794267 is page 684.4868391117706 feed 2154.2170977794267
+   3.3862  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.3862  high ev_06hbprsdwr72nr05 part 1.0 253.74341955588534
+   3.3863  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.3863  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.3863  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.3863  high ev_06hbprt18ykaas9j part 1.0 110.87170977794267
+   3.3863  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.3863  high ev_06hbprtb1byc8mkp part 1.0 176.37170977794267
+   3.3863  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.3983  goes lines 522.3072632635588 way 0.8393569624005612 from 611.0 to 702.9999999999998 set 688.2208405408514 was page 684.4868391117707 feed 2163.5521013521293 is page 688.2208405408514 feed 2163.5521013521293
+   3.3986  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.3986  high ev_06hbprsdwr72nr05 part 1.0 255.61042027042583
+   3.3986  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.3986  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.3986  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.3986  high ev_06hbprt18ykaas9j part 1.0 111.80521013521292
+   3.3986  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.3986  high ev_06hbprtb1byc8mkp part 1.0 177.30521013521292
+   3.3986  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.4033  goes lines 520.4508895706658 way 0.86461374733788 from 611.0 to 702.9999999999998 set 690.5444647550847 was page 688.2208405408514 feed 2169.3611618877126 is page 690.5444647550847 feed 2169.3611618877126
+   3.4035  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.4035  high ev_06hbprsdwr72nr05 part 1.0 256.7722323775425
+   3.4035  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.4035  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.4036  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.4036  high ev_06hbprt18ykaas9j part 1.0 112.38611618877124
+   3.4036  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.4036  high ev_06hbprtb1byc8mkp part 1.0 177.88611618877124
+   3.4036  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.4108  goes lines 519.8961367433457 way 0.87216140485244 from 611.0 to 702.9999999999998 set 691.2388492464243 was page 690.5444647550848 feed 2171.097123116061 is page 691.2388492464243 feed 2171.097123116061
+   3.4111  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.4111  high ev_06hbprsdwr72nr05 part 1.0 257.11942462321224
+   3.4112  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.4112  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.4112  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.4112  high ev_06hbprt18ykaas9j part 1.0 112.55971231160612
+   3.4112  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.4112  high ev_06hbprtb1byc8mkp part 1.0 178.05971231160612
+   3.4112  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.4163  goes lines 518.4034082533364 way 0.8924706360090292 from 611.0 to 702.9999999999998 set 693.1072985128305 was page 691.2388492464243 feed 2175.7682462820767 is page 693.1072985128305 feed 2175.7682462820767
+   3.4166  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.4166  high ev_06hbprsdwr72nr05 part 1.0 258.0536492564153
+   3.4166  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.4166  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.4166  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.4166  high ev_06hbprt18ykaas9j part 1.0 113.02682462820766
+   3.4167  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.4167  high ev_06hbprtb1byc8mkp part 1.0 178.52682462820766
+   3.4167  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.4248  goes lines 517.958445083455 way 0.8985245566876872 from 611.0 to 702.9999999999998 set 693.6642592152671 was page 693.1072985128305 feed 2177.160648038168 is page 693.6642592152671 feed 2177.160648038168
+   3.4251  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.4251  high ev_06hbprsdwr72nr05 part 1.0 258.3321296076336
+   3.4251  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.4251  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.4251  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.4251  high ev_06hbprt18ykaas9j part 1.0 113.1660648038168
+   3.4251  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.4251  high ev_06hbprtb1byc8mkp part 1.0 178.6660648038168
+   3.4252  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.4301  goes lines 516.7636654714516 way 0.9147800616129028 from 611.0 to 702.9999999999998 set 695.1597656683869 was page 693.6642592152671 feed 2180.8994141709677 is page 695.1597656683869 feed 2180.8994141709677
+   3.4303  high ev_06hbprsdwr72nr05 part 1.0 259.07988283419354
+   3.4303  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.4303  high ev_06hbprt18ykaas9j part 1.0 113.53994141709677
+   3.4303  high ev_06hbprtb1byc8mkp part 1.0 179.03994141709677
+   3.4398  goes lines 516.4082260916064 way 0.9196159715427705 from 611.0 to 702.9999999999998 set 695.6046693819346 was page 695.1597656683869 feed 2182.0116734548374 is page 695.6046693819346 feed 2182.0116734548374
+   3.4400  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.4400  high ev_06hbprsdwr72nr05 part 1.0 259.3023346909675
+   3.4400  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.4400  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.4401  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.4401  high ev_06hbprt18ykaas9j part 1.0 113.65116734548374
+   3.4401  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.4401  high ev_06hbprtb1byc8mkp part 1.0 179.15116734548374
+   3.4401  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.4449  goes lines 515.1724354048329 way 0.9364294502743827 from 611.0 to 702.9999999999998 set 697.151509425243 was page 695.6046693819346 feed 2185.878773563108 is page 697.151509425243 feed 2185.878773563108
+   3.4452  high ev_06hbprsdwr72nr05 part 1.0 260.07575471262163
+   3.4452  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.4452  high ev_06hbprt18ykaas9j part 1.0 114.03787735631082
+   3.4452  high ev_06hbprtb1byc8mkp part 1.0 179.53787735631082
+   3.4539  goes lines 514.905226858439 way 0.9400649407015095 from 611.0 to 702.9999999999998 set 697.4859745445386 was page 697.1515094252431 feed 2186.714936361347 is page 697.4859745445386 feed 2186.714936361347
+   3.4542  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.4542  high ev_06hbprsdwr72nr05 part 1.0 260.24298727226943
+   3.4543  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.4543  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.4543  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.4543  high ev_06hbprt18ykaas9j part 1.0 114.12149363613472
+   3.4543  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.4543  high ev_06hbprtb1byc8mkp part 1.0 179.62149363613472
+   3.4543  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.4587  goes lines 514.190123741376 way 0.9497942348112102 from 611.0 to 702.9999999999998 set 698.3810696026311 was page 697.4859745445387 feed 2188.9526740065785 is page 698.3810696026311 feed 2188.9526740065785
+   3.4590  high ev_06hbprsdwr72nr05 part 1.0 260.69053480131566
+   3.4590  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.4590  high ev_06hbprt18ykaas9j part 1.0 114.34526740065783
+   3.4590  high ev_06hbprtb1byc8mkp part 1.0 179.84526740065783
+   3.4676  goes lines 513.9780554374495 way 0.9526795178578301 from 611.0 to 702.9999999999998 set 698.6465156429201 was page 698.3810696026312 feed 2189.616289107301 is page 698.6465156429201 feed 2189.616289107301
+   3.4679  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.4680  high ev_06hbprsdwr72nr05 part 1.0 260.8232578214602
+   3.4680  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.4680  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.4680  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.4680  high ev_06hbprt18ykaas9j part 1.0 114.41162891073009
+   3.4680  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.4680  high ev_06hbprtb1byc8mkp part 1.0 179.9116289107301
+   3.4680  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.4732  goes lines 513.4111047548645 way 0.9603931325868778 from 611.0 to 702.9999999999998 set 699.3561681979925 was page 698.6465156429201 feed 2191.390420494982 is page 699.3561681979925 feed 2191.390420494982
+   3.4735  high ev_06hbprsdwr72nr05 part 1.0 261.1780840989964
+   3.4735  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.4735  high ev_06hbprt18ykaas9j part 1.0 114.5890420494982
+   3.4735  high ev_06hbprtb1byc8mkp part 1.0 180.0890420494982
+   3.4820  goes lines 513.2431373668308 way 0.9626784031723707 from 611.0 to 702.9999999999998 set 699.5664130918578 was page 699.3561681979925 feed 2191.9160327296454 is page 699.5664130918578 feed 2191.9160327296454
+   3.4823  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.4823  high ev_06hbprsdwr72nr05 part 1.0 261.28320654592903
+   3.4823  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.4823  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.4823  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.4823  high ev_06hbprt18ykaas9j part 1.0 114.64160327296452
+   3.4824  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.4824  high ev_06hbprtb1byc8mkp part 1.0 180.14160327296452
+   3.4824  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.4869  goes lines 512.7944639070114 way 0.9687828039862396 from 611.0 to 702.9999999999998 set 700.1280179667339 was page 699.5664130918578 feed 2193.320044916835 is page 700.1280179667339 feed 2193.320044916835
+   3.4871  high ev_06hbprsdwr72nr05 part 1.0 261.564008983367
+   3.4872  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.4872  high ev_06hbprt18ykaas9j part 1.0 114.7820044916835
+   3.4872  high ev_06hbprtb1byc8mkp part 1.0 180.2820044916835
+   3.4944  goes lines 512.6616441481284 way 0.970589875535668 from 611.0 to 702.9999999999998 set 700.2942685492812 was page 700.1280179667338 feed 2193.7356713732033 is page 700.2942685492812 feed 2193.7356713732033
+   3.4946  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.4946  high ev_06hbprsdwr72nr05 part 1.0 261.64713427464073
+   3.4947  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.4947  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.4947  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.4947  high ev_06hbprt18ykaas9j part 1.0 114.82356713732037
+   3.4947  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.4947  high ev_06hbprtb1byc8mkp part 1.0 180.32356713732037
+   3.4947  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.4997  goes lines 512.307098893694 way 0.9754136204939585 from 611.0 to 702.9999999999998 set 700.738053085444 was page 700.2942685492812 feed 2194.8451327136104 is page 700.738053085444 feed 2194.8451327136104
+   3.5000  high ev_06hbprsdwr72nr05 part 1.0 261.8690265427221
+   3.5000  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.5000  high ev_06hbprt18ykaas9j part 1.0 114.93451327136106
+   3.5000  high ev_06hbprtb1byc8mkp part 1.0 180.43451327136106
+   3.5080  goes lines 512.2022121122666 way 0.9768406515337881 from 611.0 to 702.9999999999998 set 700.8693399411083 was page 700.7380530854439 feed 2195.173349852771 is page 700.8693399411083 feed 2195.173349852771
+   3.5083  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.5083  high ev_06hbprsdwr72nr05 part 1.0 261.93466997055424
+   3.5083  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.5083  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.5083  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.5084  high ev_06hbprt18ykaas9j part 1.0 114.96733498527712
+   3.5084  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.5084  high ev_06hbprtb1byc8mkp part 1.0 180.46733498527712
+   3.5084  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.5134  goes lines 511.92238631887835 way 0.9806478051853286 from 611.0 to 702.9999999999998 set 701.21959807705 was page 700.8693399411081 feed 2196.0489951926256 is page 701.21959807705 feed 2196.0489951926256
+   3.5136  high ev_06hbprsdwr72nr05 part 1.0 262.1097990385251
+   3.5136  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.5136  high ev_06hbprt18ykaas9j part 1.0 115.05489951926256
+   3.5136  high ev_06hbprtb1byc8mkp part 1.0 180.55489951926256
+   3.5232  goes lines 511.8396482622305 way 0.9817734930308772 from 611.0 to 702.9999999999998 set 701.3231613588405 was page 701.21959807705 feed 2196.3079033971017 is page 701.3231613588405 feed 2196.3079033971017
+   3.5234  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.5234  high ev_06hbprsdwr72nr05 part 1.0 262.16158067942035
+   3.5234  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.5235  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.5235  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.5235  high ev_06hbprt18ykaas9j part 1.0 115.08079033971018
+   3.5235  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.5235  high ev_06hbprtb1byc8mkp part 1.0 180.58079033971018
+   3.5235  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.5284  goes lines 511.553805134052 way 0.9856625151829657 from 611.0 to 702.9999999999998 set 701.6809513968326 was page 701.3231613588405 feed 2197.202378492082 is page 701.6809513968326 feed 2197.202378492082
+   3.5288  high ev_06hbprsdwr72nr05 part 1.0 262.3404756984164
+   3.5288  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.5288  high ev_06hbprt18ykaas9j part 1.0 115.1702378492082
+   3.5288  high ev_06hbprtb1byc8mkp part 1.0 180.6702378492082
+   3.5372  goes lines 511.4923724727079 way 0.986498333704654 from 611.0 to 702.9999999999998 set 701.7578467008279 was page 701.6809513968326 feed 2197.3946167520703 is page 701.7578467008279 feed 2197.3946167520703
+   3.5375  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.5375  high ev_06hbprsdwr72nr05 part 1.0 262.3789233504141
+   3.5375  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.5375  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.5375  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.5375  high ev_06hbprt18ykaas9j part 1.0 115.18946167520704
+   3.5375  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.5375  high ev_06hbprtb1byc8mkp part 1.0 180.68946167520704
+   3.5376  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.5422  goes lines 511.32862669922633 way 0.9887261673574649 from 611.0 to 702.9999999999998 set 701.9628073968865 was page 701.7578467008279 feed 2197.9070184922166 is page 701.9628073968865 feed 2197.9070184922166
+   3.5424  high ev_06hbprsdwr72nr05 part 1.0 262.4814036984434
+   3.5425  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.5425  high ev_06hbprt18ykaas9j part 1.0 115.2407018492217
+   3.5425  high ev_06hbprtb1byc8mkp part 1.0 180.7407018492217
+   3.5506  goes lines 511.2802531346114 way 0.989384311093722 from 611.0 to 702.9999999999998 set 702.0233566206222 was page 701.9628073968865 feed 2198.0583915515563 is page 702.0233566206222 feed 2198.0583915515563
+   3.5509  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.5509  high ev_06hbprsdwr72nr05 part 1.0 262.5116783103112
+   3.5509  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.5509  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.5509  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.5509  high ev_06hbprt18ykaas9j part 1.0 115.2558391551556
+   3.5509  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.5509  high ev_06hbprtb1byc8mkp part 1.0 180.7558391551556
+   3.5509  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.5558  goes lines 511.1513534287741 way 0.9911380485881076 from 611.0 to 702.9999999999998 set 702.1847004701057 was page 702.023356620622 feed 2198.461751175265 is page 702.1847004701057 feed 2198.461751175265
+   3.5560  high ev_06hbprsdwr72nr05 part 1.0 262.59235023505295
+   3.5560  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.5560  high ev_06hbprt18ykaas9j part 1.0 115.29617511752647
+   3.5560  high ev_06hbprtb1byc8mkp part 1.0 180.79617511752647
+   3.5647  goes lines 511.1132847178977 way 0.991655990232684 from 611.0 to 702.9999999999998 set 702.2323511014067 was page 702.1847004701058 feed 2198.580877753517 is page 702.2323511014067 feed 2198.580877753517
+   3.5650  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.5650  high ev_06hbprsdwr72nr05 part 1.0 262.6161755507034
+   3.5650  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.5650  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.5650  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.5650  high ev_06hbprt18ykaas9j part 1.0 115.30808777535171
+   3.5650  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.5650  high ev_06hbprtb1byc8mkp part 1.0 180.8080877753517
+   3.5650  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.5692  goes lines 511.0118684524334 way 0.9930358033682528 from 611.0 to 702.9999999999998 set 702.359293909879 was page 702.2323511014067 feed 2198.8982347746983 is page 702.359293909879 feed 2198.8982347746983
+   3.5695  high ev_06hbprsdwr72nr05 part 1.0 263.0
+   3.5695  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.5695  high ev_06hbprt18ykaas9j part 1.0 115.5
+   3.5695  high ev_06hbprtb1byc8mkp part 1.0 181.0
+   3.5765  goes lines 510.9819234963833 way 0.993443217736282 from 611.0 to 702.9999999999998 set 702.3967760317378 was page 702.3592939098789 feed 2198.9919400793447 is page 702.3967760317378 feed 2198.9919400793447
+   3.5768  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.5768  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.5768  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.5768  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.5768  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.5816  goes lines 510.90216495807294 way 0.9945283679173749 from 611.0 to 702.9999999999998 set 702.4966098483983 was page 702.3967760317378 feed 2199.241524620996 is page 702.4966098483983 feed 2199.241524620996
+   3.5898  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.5898  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.5899  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.5899  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.5899  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.5944  goes lines 510.83557217055 way 0.995434392237415 from 611.0 to 702.9999999999998 set 702.579964085842 was page 702.4966098483983 feed 2199.4499102146056 is page 702.579964085842 feed 2199.4499102146056
+   3.6060  goes lines 510.79740758433513 way 0.9959536383083656 from 611.0 to 702.9999999999998 set 702.6277347243694 was page 702.579964085842 feed 2199.569336810924 is page 702.6277347243694 feed 2199.569336810924
+   3.6062  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.6062  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.6062  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.6063  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.6063  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.6111  goes lines 510.7481261499328 way 0.9966241340145201 from 611.0 to 702.9999999999998 set 702.6894203293356 was page 702.6277347243695 feed 2199.72355082334 is page 702.6894203293356 feed 2199.72355082334
+   3.6193  goes lines 510.7335818499718 way 0.996822015646642 from 611.0 to 702.9999999999998 set 702.7076254394908 was page 702.6894203293355 feed 2199.7690635987274 is page 702.7076254394908 feed 2199.7690635987274
+   3.6196  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.6196  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.6196  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.6197  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.6197  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.6247  goes lines 510.68343185041095 way 0.9975043285658374 from 611.0 to 702.9999999999998 set 702.7703982280568 was page 702.7076254394908 feed 2199.9259955701427 is page 702.7703982280568 feed 2199.9259955701427
+   3.6327  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.6327  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.6327  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.6328  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.6328  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.6373  goes lines 510.65301118979295 way 0.9979182151048578 from 611.0 to 702.9999999999998 set 702.8084757896466 was page 702.7703982280568 feed 2200.5 is page 702.8084757896466 feed 2200.5
+   3.6451  goes lines 510.6440349663048 way 0.9980403405944926 from 611.0 to 702.9999999999998 set 702.8197113346931 was page 702.8084757896466 feed 2200.5 is page 702.8197113346931 feed 2200.5
+   3.6454  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.6454  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.6454  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.6454  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.6455  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.6492  goes lines 510.62014050305925 way 0.9983654353325273 from 611.0 to 702.9999999999998 set 702.8496200505923 was page 702.8197113346931 feed 2200.5 is page 702.8496200505923 feed 2200.5
+   3.6558  goes lines 510.6130904764566 way 0.9984613540618151 from 611.0 to 702.9999999999998 set 702.8584445736867 was page 702.8496200505923 feed 2200.5 is page 702.8584445736867 feed 2200.5
+   3.6559  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.6560  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.6560  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.6560  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.6560  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.6593  goes lines 510.6002060333842 way 0.9986366526070175 from 611.0 to 702.9999999999998 set 702.8745720398454 was page 702.8584445736867 feed 2200.5 is page 702.8745720398454 feed 2200.5
+   3.6669  goes lines 510.5943246679338 way 0.9987166711845743 from 611.0 to 702.9999999999998 set 702.8819337489806 was page 702.8745720398454 feed 2200.5 is page 702.8819337489806 feed 2200.5
+   3.6671  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.6671  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.6672  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.6672  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.6672  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.6713  goes lines 510.5786702289396 way 0.9989296567491213 from 611.0 to 702.9999999999998 set 702.9015284209189 was page 702.8819337489806 feed 2200.5 is page 702.9015284209189 feed 2200.5
+   3.6787  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.6787  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.6787  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.6787  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.6788  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.6830  goes lines 510.56561200362745 way 0.999107319678538 from 611.0 to 702.9999999999998 set 702.9178734104253 was page 702.9015284209189 feed 2200.5 is page 702.9178734104253 feed 2200.5
+   3.6903  goes lines 510.56175969791104 way 0.9991597320012103 from 611.0 to 702.9999999999998 set 702.9226953441112 was page 702.9178734104253 feed 2200.5 is page 702.9226953441112 feed 2200.5
+   3.6906  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.6906  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.6906  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.6906  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.6906  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.6953  goes lines 510.5515067586608 way 0.9992992277733221 from 611.0 to 702.9999999999998 set 702.9355289551454 was page 702.9226953441112 feed 2200.5 is page 702.9355289551454 feed 2200.5
+   3.6982  starts lines 510.5515067586608 to 436.5 row ev_06hbprtmve29y3rr free false gone 702.9355289551454 reach -52.0...1504.0 high 697.0 page 702.9355289551454 feed 2200.5
+   3.7033  finds ev_06hbprtmve29y3rr above 1021.1863 to 1114.1863 high 131.599 to 154.599 again false
+   3.7034  goes lines 510.5515067586608 way -0.0 from 702.9355289551454 to 795.9999999999999 set 702.9355289551454 was page 702.9355289551454 feed 2200.5 is page 702.9355289551454 feed 2200.5
+   3.7047  goes lines 510.54848215270067 way 4.084462413448165e-05 from 702.9355289551454 to 795.9999999999999 set 702.9393301384855 was page 702.9355289551454 feed 2200.5 is page 702.9393301384855 feed 2200.5
+   3.7049  high ev_06hbprsdwr72nr05 part 1.0 263.0
+   3.7049  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.7049  high ev_06hbprt18ykaas9j part 1.0 115.5
+   3.7049  high ev_06hbprtb1byc8mkp part 1.0 181.0
+   3.7108  goes lines 506.75953559571985 way 0.05120721142514053 from 702.9355289551454 to 795.9999999999999 set 707.7011010001081 was page 702.9393301384855 feed 2200.5 is page 707.7011010001081 feed 2200.5
+   3.7184  goes lines 505.1645849117738 way 0.07274560751941772 from 702.9355289551454 to 795.9999999999999 set 709.7055604397766 was page 707.7011010001081 feed 2200.5 is page 709.7055604397766 feed 2200.5
+   3.7188  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.7188  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.7188  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.7188  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.7189  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.7238  goes lines 499.52576067143576 way 0.14889293371381027 from 702.9355289551454 to 795.9999999999999 set 716.7921710735377 was page 709.7055604397765 feed 2207.2599063136927 is page 716.7921710735377 feed 2207.2599063136927
+   3.7240  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.7240  high ev_06hbprsdwr72nr05 part 1.0 264.50399829467324
+   3.7240  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.7240  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.7241  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.7241  high ev_06hbprt18ykaas9j part 1.0 116.24391313499967
+   3.7241  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.7241  high ev_06hbprtb1byc8mkp part 1.0 181.76008515967357
+   3.7241  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.7329  goes lines 497.4668953844039 way 0.17669608556245295 from 702.9355289551454 to 795.9999999999999 set 719.3796566937115 was page 716.7921710735377 feed 2211.1717721843715 is page 719.3796566937115 feed 2211.1717721843715
+   3.7331  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.7331  high ev_06hbprsdwr72nr05 part 1.0 265.3743416582454
+   3.7331  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.7331  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.7331  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.7332  high ev_06hbprt18ykaas9j part 1.0 116.67440555139018
+   3.7332  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.7332  high ev_06hbprtb1byc8mkp part 1.0 182.1999361068552
+   3.7332  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.7383  goes lines 491.08288992066053 way 0.26290642405764825 from 702.9355289551454 to 795.9999999999999 set 727.4027762443646 was page 719.3796566937115 feed 2231.5791849171283 is page 727.4027762443646 feed 2231.5791849171283
+   3.7386  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.7386  high ev_06hbprsdwr72nr05 part 1.0 269.91474688347586
+   3.7386  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.7386  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.7386  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.7386  high ev_06hbprt18ykaas9j part 1.0 118.92019738322463
+   3.7386  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.7387  high ev_06hbprtb1byc8mkp part 1.0 184.49454950025125
+   3.7387  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.7483  goes lines 486.8196669346647 way 0.32047747389313586 from 702.9355289551454 to 795.9999999999999 set 732.7605955448013 was page 727.4027762443648 feed 2237.3891323115563 is page 732.7605955448013 feed 2237.3891323115563
+   3.7486  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.7486  high ev_06hbprsdwr72nr05 part 1.0 271.2073906817577
+   3.7487  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.7487  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.7487  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.7487  high ev_06hbprt18ykaas9j part 1.0 119.55956958452532
+   3.7487  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.7487  high ev_06hbprtb1byc8mkp part 1.0 185.1478210972324
+   3.7487  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.7532  goes lines 480.64173174508414 way 0.4039050158838062 from 702.9355289551454 to 795.9999999999999 set 740.5247356107353 was page 732.7605955448012 feed 2255.4064451459626 is page 740.5247356107353 feed 2255.4064451459626
+   3.7534  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.7534  high ev_06hbprsdwr72nr05 part 1.0 275.21602726931707
+   3.7534  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.7534  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.7534  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.7534  high ev_06hbprt18ykaas9j part 1.0 121.54233606869448
+   3.7534  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.7534  high ev_06hbprtb1byc8mkp part 1.0 187.1736912006226
+   3.7534  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.7609  goes lines 478.6698915666283 way 0.4305329707326147 from 702.9355289551454 to 795.9999999999999 set 743.002852143746 was page 740.5247356107352 feed 2261.4460980388417 is page 743.002852143746 feed 2261.4460980388417
+   3.7612  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.7612  high ev_06hbprsdwr72nr05 part 1.0 276.5597777933308
+   3.7612  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.7612  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.7612  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.7612  high ev_06hbprt18ykaas9j part 1.0 122.20698686551847
+   3.7612  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.7612  high ev_06hbprtb1byc8mkp part 1.0 187.85279092781235
+   3.7613  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.7664  goes lines 473.08034963075494 way 0.5060147830621067 from 702.9355289551454 to 795.9999999999999 set 750.0275270816971 was page 743.0028521437462 feed 2279.1775634739106 is page 750.0275270816971 feed 2279.1775634739106
+   3.7666  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.7666  high ev_06hbprsdwr72nr05 part 1.0 280.50481675376477
+   3.7666  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.7666  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.7667  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.7667  high ev_06hbprt18ykaas9j part 1.0 124.1582964588514
+   3.7667  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.7667  high ev_06hbprtb1byc8mkp part 1.0 189.84652029491338
+   3.7667  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.7754  goes lines 471.33456858507725 way 0.5295900095779873 from 702.9355289551454 to 795.9999999999999 set 752.2215430671602 was page 750.0275270816971 feed 2284.878364378394 is page 752.2215430671602 feed 2284.878364378394
+   3.7758  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.7758  high ev_06hbprsdwr72nr05 part 1.0 281.77317676361395
+   3.7758  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.7758  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.7758  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.7758  high ev_06hbprt18ykaas9j part 1.0 124.7856573239381
+   3.7759  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.7759  high ev_06hbprtb1byc8mkp part 1.0 190.48751943967588
+   3.7759  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.7807  goes lines 466.46671892807274 way 0.5953260069948823 from 702.9355289551454 to 795.9999999999999 set 758.3392288953695 was page 752.2215430671602 feed 2301.1257853534753 is page 758.3392288953695 feed 2301.1257853534753
+   3.7810  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.7810  high ev_06hbprsdwr72nr05 part 1.0 285.3880335834287
+   3.7810  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.7810  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.7810  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.7810  high ev_06hbprt18ykaas9j part 1.0 126.57365101976043
+   3.7811  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.7811  high ev_06hbprtb1byc8mkp part 1.0 192.3143825636683
+   3.7811  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.7900  goes lines 464.96788854484055 way 0.6155663835765093 from 702.9355289551454 to 795.9999999999999 set 760.2228888356873 was page 758.3392288953696 feed 2311.1520309064085 is page 760.2228888356873 feed 2311.1520309064085
+   3.7902  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.7902  high ev_06hbprsdwr72nr05 part 1.0 287.6187532877895
+   3.7903  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.7903  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.7903  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.7903  high ev_06hbprt18ykaas9j part 1.0 127.67701775525072
+   3.7903  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.7903  high ev_06hbprtb1byc8mkp part 1.0 193.4417355325388
+   3.7903  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.7956  goes lines 460.83517127979826 way 0.6713750692594503 from 702.9355289551454 to 795.9999999999999 set 765.4166946484787 was page 760.2228888356872 feed 2324.8944124145996 is page 765.4166946484787 feed 2324.8944124145996
+   3.7960  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.7960  high ev_06hbprsdwr72nr05 part 1.0 290.6762687908081
+   3.7960  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.7960  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.7960  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.7961  high ev_06hbprt18ykaas9j part 1.0 129.18933725136742
+   3.7961  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.7961  high ev_06hbprtb1byc8mkp part 1.0 194.98693153944063
+   3.7961  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.8070  goes lines 458.37202981958836 way 0.7046376126974583 from 702.9355289551454 to 795.9999999999999 set 768.5122556591434 was page 765.4166946484788 feed 2329.1258243715847 is page 768.5122556591434 feed 2329.1258243715847
+   3.8072  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.8072  high ev_06hbprsdwr72nr05 part 1.0 291.61770733626173
+   3.8072  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.8072  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.8072  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.8073  high ev_06hbprt18ykaas9j part 1.0 129.65499502653805
+   3.8073  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.8073  high ev_06hbprtb1byc8mkp part 1.0 195.46271230972366
+   3.8073  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.8125  goes lines 455.0860364196607 way 0.7490120426552035 from 702.9355289551454 to 795.9999999999999 set 772.6419385110779 was page 768.5122556591434 feed 2344.350153128443 is page 772.6419385110779 feed 2344.350153128443
+   3.8127  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.8128  high ev_06hbprsdwr72nr05 part 1.0 295.00493837546696
+   3.8128  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.8128  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.8128  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.8128  high ev_06hbprt18ykaas9j part 1.0 131.33039962657506
+   3.8128  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.8128  high ev_06hbprtb1byc8mkp part 1.0 197.1745387488919
+   3.8128  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.8233  goes lines 453.1481381000239 way 0.7751816427681696 from 702.9355289551454 to 795.9999999999999 set 775.0773985030464 was page 772.641938511078 feed 2347.747256562289 is page 775.0773985030464 feed 2347.747256562289
+   3.8235  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.8235  high ev_06hbprsdwr72nr05 part 1.0 295.76075325428917
+   3.8236  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.8236  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.8236  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.8236  high ev_06hbprt18ykaas9j part 1.0 131.70424354513227
+   3.8236  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.8236  high ev_06hbprtb1byc8mkp part 1.0 197.5565097091569
+   3.8236  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.8284  goes lines 450.5848883768168 way 0.8097960596167141 from 702.9355289551454 to 795.9999999999999 set 778.2987708975824 was page 775.0773985030464 feed 2359.828155337406 is page 778.2987708975824 feed 2359.828155337406
+   3.8288  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.8288  high ev_06hbprsdwr72nr05 part 1.0 298.44860872339416
+   3.8288  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.8288  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.8288  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.8288  high ev_06hbprt18ykaas9j part 1.0 133.03372044382937
+   3.8288  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.8289  high ev_06hbprtb1byc8mkp part 1.0 198.9148882795648
+   3.8289  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.8401  goes lines 449.0843697443769 way 0.8300592345083504 from 702.9355289551454 to 795.9999999999999 set 780.1845525505619 was page 778.2987708975825 feed 2362.4957449698995 is page 780.1845525505619 feed 2362.4957449698995
+   3.8403  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.8403  high ev_06hbprsdwr72nr05 part 1.0 299.04211550765706
+   3.8404  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.8404  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.8404  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.8404  high ev_06hbprt18ykaas9j part 1.0 133.32728293927124
+   3.8404  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.8404  high ev_06hbprtb1byc8mkp part 1.0 199.21483256838582
+   3.8404  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.8454  goes lines 447.11169579015973 way 0.8566984487602122 from 702.9355289551454 to 795.9999999999999 set 782.663716933962 was page 780.1845525505619 feed 2371.906375647228 is page 782.663716933962 feed 2371.906375647228
+   3.8458  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.8458  high ev_06hbprsdwr72nr05 part 1.0 301.13586826601005
+   3.8458  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.8458  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.8458  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.8458  high ev_06hbprt18ykaas9j part 1.0 134.36290258318775
+   3.8458  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.8458  high ev_06hbprtb1byc8mkp part 1.0 200.27296568282227
+   3.8459  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.8567  goes lines 445.96304857835895 way 0.8722099118225952 from 702.9355289551454 to 795.9999999999999 set 784.1072830389944 was page 782.663716933962 feed 2373.969099146455 is page 784.1072830389944 feed 2373.969099146455
+   3.8569  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.8570  high ev_06hbprsdwr72nr05 part 1.0 301.59479957086194
+   3.8570  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.8570  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.8570  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.8570  high ev_06hbprt18ykaas9j part 1.0 134.589900863007
+   3.8570  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.8570  high ev_06hbprtb1byc8mkp part 1.0 200.50489870785495
+   3.8570  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.8615  goes lines 444.45966832708604 way 0.8925117303415964 from 702.9355289551454 to 795.9999999999999 set 785.9966610407139 was page 784.1072830389944 feed 2381.204273193617 is page 785.9966610407139 feed 2381.204273193617
+   3.8618  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.8618  high ev_06hbprsdwr72nr05 part 1.0 303.20453925121143
+   3.8618  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.8618  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.8618  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.8618  high ev_06hbprt18ykaas9j part 1.0 135.38611618877124
+   3.8618  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.8619  high ev_06hbprtb1byc8mkp part 1.0 201.3184230624402
+   3.8619  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.8733  goes lines 443.5877210123832 way 0.9042866064092038 from 702.9355289551454 to 795.9999999999999 set 787.0924836535645 was page 785.9966610407139 feed 2382.7817336141597 is page 787.0924836535645 feed 2382.7817336141597
+   3.8736  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.8736  high ev_06hbprsdwr72nr05 part 1.0 303.5555053256384
+   3.8736  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.8737  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.8737  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.8737  high ev_06hbprt18ykaas9j part 1.0 135.55971231160612
+   3.8737  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.8737  high ev_06hbprtb1byc8mkp part 1.0 201.49579301403233
+   3.8737  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.8785  goes lines 442.45026157359723 way 0.9196469885077483 from 702.9355289551454 to 795.9999999999999 set 788.5219894886123 was page 787.0924836535646 feed 2388.2916323477266 is page 788.5219894886123 feed 2388.2916323477266
+   3.8788  high ev_06hbprsdwr72nr05 part 1.0 304.7813918859774
+   3.8788  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.8789  high ev_06hbprt18ykaas9j part 1.0 136.1660648038168
+   3.8789  high ev_06hbprtb1byc8mkp part 1.0 202.11532708216063
+   3.8899  goes lines 441.7924880233659 way 0.9285296376127163 from 702.9355289551454 to 795.9999999999999 set 789.3486485290433 was page 788.5219894886122 feed 2389.488220987955 is page 789.3486485290433 feed 2389.488220987955
+   3.8902  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.8902  high ev_06hbprsdwr72nr05 part 1.0 305.0476185451671
+   3.8902  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.8902  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.8902  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.8903  high ev_06hbprt18ykaas9j part 1.0 136.29774680728696
+   3.8903  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.8903  high ev_06hbprtb1byc8mkp part 1.0 202.24987173788014
+   3.8903  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.8949  goes lines 440.9365562421319 way 0.9400882380882406 from 702.9355289551454 to 795.9999999999999 set 790.4243435683168 was page 789.3486485290432 feed 2393.654731475914 is page 790.4243435683168 feed 2393.654731475914
+   3.8952  high ev_06hbprsdwr72nr05 part 1.0 305.9746172900957
+   3.8953  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.8953  high ev_06hbprt18ykaas9j part 1.0 136.75626231553122
+   3.8953  high ev_06hbprtb1byc8mkp part 1.0 202.71835497456448
+   3.9035  goes lines 440.68249960404364 way 0.9435190479286977 from 702.9355289551454 to 795.9999999999999 set 790.7436300713744 was page 790.4243435683168 feed 2394.556909966156 is page 790.7436300713744 feed 2394.556909966156
+   3.9037  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.9037  high ev_06hbprsdwr72nr05 part 1.0 306.17534121256585
+   3.9038  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.9038  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.9038  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.9038  high ev_06hbprt18ykaas9j part 1.0 136.85554511589277
+   3.9038  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.9038  high ev_06hbprtb1byc8mkp part 1.0 202.81979609667306
+   3.9038  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.9084  goes lines 440.00278455013625 way 0.9526979976038559 from 702.9355289551454 to 795.9999999999999 set 791.5978641676403 was page 790.7436300713744 feed 2396.9735726066156 is page 791.5978641676403 feed 2396.9735726066156
+   3.9087  high ev_06hbprsdwr72nr05 part 1.0 306.7130197426202
+   3.9087  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.9088  high ev_06hbprt18ykaas9j part 1.0 137.12149363613472
+   3.9088  high ev_06hbprtb1byc8mkp part 1.0 203.09152610648547
+   3.9172  goes lines 439.8012646692741 way 0.955419345077837 from 702.9355289551454 to 795.9999999999999 set 791.8511249308356 was page 791.5978641676402 feed 2397.6908849267693 is page 791.8511249308356 feed 2397.6908849267693
+   3.9175  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.9176  high ev_06hbprsdwr72nr05 part 1.0 306.8726131535635
+   3.9176  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.9176  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.9176  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.9176  high ev_06hbprt18ykaas9j part 1.0 137.2004323125153
+   3.9176  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.9176  high ev_06hbprtb1byc8mkp part 1.0 203.17218084104826
+   3.9176  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.9227  goes lines 439.10309544477894 way 0.9648475019790939 from 702.9355289551454 to 795.9999999999999 set 792.7285513657789 was page 791.8511249308356 feed 2399.6100192322865 is page 792.7285513657789 feed 2399.6100192322865
+   3.9229  high ev_06hbprsdwr72nr05 part 1.0 307.2995975803891
+   3.9229  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.9229  high ev_06hbprt18ykaas9j part 1.0 137.4116289107301
+   3.9229  high ev_06hbprtb1byc8mkp part 1.0 203.387968669659
+   3.9315  goes lines 438.9526419813011 way 0.9668792427236568 from 702.9355289551454 to 795.9999999999999 set 792.917634243472 was page 792.7285513657789 feed 2400.1789993351294 is page 792.917634243472 feed 2400.1789993351294
+   3.9317  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.9317  high ev_06hbprsdwr72nr05 part 1.0 307.42618884728955
+   3.9317  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.9318  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.9318  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.9318  high ev_06hbprt18ykaas9j part 1.0 137.47424394597118
+   3.9318  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.9318  high ev_06hbprtb1byc8mkp part 1.0 203.45194490131837
+   3.9318  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.9364  goes lines 438.5508961559864 way 0.9723044642066447 from 702.9355289551454 to 795.9999999999999 set 793.4225296110874 was page 792.9176342434721 feed 2401.6997862630255 is page 793.4225296110874 feed 2401.6997862630255
+   3.9366  high ev_06hbprsdwr72nr05 part 1.0 307.7645457475152
+   3.9366  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.9366  high ev_06hbprt18ykaas9j part 1.0 137.64160327296452
+   3.9366  high ev_06hbprtb1byc8mkp part 1.0 203.6229424745507
+   3.9438  goes lines 438.43200913268396 way 0.9739099281398754 from 702.9355289551454 to 795.9999999999999 set 793.5719412628151 was page 793.4225296110874 feed 2402.150244360224 is page 793.5719412628151 feed 2402.150244360224
+   3.9440  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.9440  high ev_06hbprsdwr72nr05 part 1.0 307.8647672858872
+   3.9441  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.9441  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.9441  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.9441  high ev_06hbprt18ykaas9j part 1.0 137.6911752166754
+   3.9441  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.9441  high ev_06hbprtb1byc8mkp part 1.0 203.6735920692118
+   3.9441  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.9487  goes lines 438.2143085674442 way 0.976849781422662 from 702.9355289551454 to 795.9999999999999 set 793.8455371535272 was page 793.571941262815 feed 2403.3532839869545 is page 793.8455371535272 feed 2403.3532839869545
+   3.9490  high ev_06hbprsdwr72nr05 part 1.0 308.1324292124085
+   3.9490  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.9491  high ev_06hbprt18ykaas9j part 1.0 137.82356713732037
+   3.9491  high ev_06hbprtb1byc8mkp part 1.0 203.8088620750882
+   3.9574  goes lines 438.11474865679884 way 0.978194249820447 from 702.9355289551454 to 795.9999999999999 set 793.9706593938035 was page 793.8455371535272 feed 2403.709354455533 is page 793.9706593938035 feed 2403.709354455533
+   3.9576  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.9577  high ev_06hbprsdwr72nr05 part 1.0 308.2116506324511
+   3.9577  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.9577  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.9577  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.9577  high ev_06hbprt18ykaas9j part 1.0 137.8627519257285
+   3.9577  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.9577  high ev_06hbprtb1byc8mkp part 1.0 203.84889870672262
+   3.9577  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.9627  goes lines 437.7706500353055 way 0.9828409968827962 from 702.9355289551454 to 795.9999999999999 set 794.4031064512403 was page 793.9706593938035 feed 2404.659696170562 is page 794.4031064512403 feed 2404.659696170562
+   3.9630  high ev_06hbprsdwr72nr05 part 1.0 308.4230902963211
+   3.9630  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.9630  high ev_06hbprt18ykaas9j part 1.0 137.96733498527712
+   3.9630  high ev_06hbprtb1byc8mkp part 1.0 203.95575531104402
+   3.9730  goes lines 437.6966684516545 way 0.983840052633169 from 702.9355289551454 to 795.9999999999999 set 794.496083046193 was page 794.4031064512403 feed 2404.940799877495 is page 794.496083046193 feed 2404.940799877495
+   3.9732  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.9732  high ev_06hbprsdwr72nr05 part 1.0 308.48563250862924
+   3.9733  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.9733  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.9733  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.9733  high ev_06hbprt18ykaas9j part 1.0 137.99826984297792
+   3.9733  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.9733  high ev_06hbprtb1byc8mkp part 1.0 203.98736266565135
+   3.9733  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.9781  goes lines 437.4994229387804 way 0.9865036785539341 from 702.9355289551454 to 795.9999999999999 set 794.7439719835704 was page 794.496083046193 feed 2405.9123504286695 is page 794.7439719835704 feed 2405.9123504286695
+   3.9784  high ev_06hbprsdwr72nr05 part 1.0 308.7017908848475
+   3.9784  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.9784  high ev_06hbprt18ykaas9j part 1.0 138.10518688927942
+   3.9784  high ev_06hbprtb1byc8mkp part 1.0 204.0966039955681
+   3.9861  goes lines 437.4411384220826 way 0.9872907593204034 from 702.9355289551454 to 795.9999999999999 set 794.8172212387715 was page 794.7439719835704 feed 2406.121235052732 is page 794.8172212387715 feed 2406.121235052732
+   3.9864  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.9865  high ev_06hbprsdwr72nr05 part 1.0 308.7482652150816
+   3.9865  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.9865  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.9865  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.9865  high ev_06hbprt18ykaas9j part 1.0 138.12817419240594
+   3.9865  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.9865  high ev_06hbprtb1byc8mkp part 1.0 204.12009102267564
+   3.9865  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   3.9912  goes lines 437.2857961488422 way 0.9893885191100407 from 702.9355289551454 to 795.9999999999999 set 795.0124481439732 was page 794.8172212387715 feed 2406.678151744273 is page 795.0124481439732 feed 2406.678151744273
+   3.9914  high ev_06hbprsdwr72nr05 part 1.0 308.8721725172664
+   3.9914  high ev_06hbprsqfvetq27q part 1.0 23.0
+   3.9915  high ev_06hbprt18ykaas9j part 1.0 138.18946167520704
+   3.9915  high ev_06hbprtb1byc8mkp part 1.0 204.18271084205938
+   3.9996  goes lines 437.2399086121342 way 0.9900081896436546 from 702.9355289551454 to 795.9999999999999 set 795.070117454406 was page 795.0124481439732 feed 2406.678151744273 is page 795.070117454406 feed 2406.678151744273
+   3.9998  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   3.9998  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   3.9998  high ev_06hbprt16n8z3eec part 1.0 23.0
+   3.9998  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   3.9999  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.0045  goes lines 437.1176412979422 way 0.9916593014109064 from 702.9355289551454 to 795.9999999999999 set 795.2237772976613 was page 795.070117454406 feed 2407.2813210185877 is page 795.2237772976613 feed 2407.2813210185877
+   4.0048  high ev_06hbprsdwr72nr05 part 1.0 309.0063704658581
+   4.0048  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.0048  high ev_06hbprt18ykaas9j part 1.0 138.2558391551556
+   4.0048  high ev_06hbprtb1byc8mkp part 1.0 204.25053131070248
+   4.0118  goes lines 437.08153362066946 way 0.9921469036063679 from 702.9355289551454 to 795.9999999999999 set 795.2691557380623 was page 795.2237772976613 feed 2407.2813210185877 is page 795.2691557380623 feed 2407.2813210185877
+   4.0121  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.0121  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.0121  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.0121  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.0122  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.0170  goes lines 436.985346752963 way 0.9934458220472845 from 702.9355289551454 to 795.9999999999999 set 795.3900388956965 was page 795.2691557380622 feed 2407.6478521549143 is page 795.3900388956965 feed 2407.6478521549143
+   4.0173  high ev_06hbprsdwr72nr05 part 1.0 309.087919259347
+   4.0173  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.0173  high ev_06hbprt18ykaas9j part 1.0 138.29617511752647
+   4.0173  high ev_06hbprtb1byc8mkp part 1.0 204.29174414182054
+   4.0240  goes lines 436.9569473267756 way 0.993829331140218 from 702.9355289551454 to 795.9999999999999 set 795.4257299665713 was page 795.3900388956965 feed 2407.756101958631 is page 795.4257299665713 feed 2407.756101958631
+   4.0242  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.0242  high ev_06hbprsdwr72nr05 part 1.0 309.1120035458198
+   4.0242  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.0242  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.0242  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.0242  high ev_06hbprt18ykaas9j part 1.0 138.3080877753517
+   4.0243  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.0243  high ev_06hbprtb1byc8mkp part 1.0 204.30391577046805
+   4.0243  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.0284  goes lines 436.90502157173427 way 0.994530542463447 from 702.9355289551454 to 795.9999999999999 set 795.4909878274583 was page 795.4257299665715 feed 2408.0444829039648 is page 795.4909878274583 feed 2408.0444829039648
+   4.0287  high ev_06hbprsdwr72nr05 part 1.0 309.5
+   4.0287  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.0287  high ev_06hbprt18ykaas9j part 1.0 138.5
+   4.0287  high ev_06hbprtb1byc8mkp part 1.0 204.5
+   4.0394  goes lines 436.85898016546815 way 0.9951522908691366 from 702.9355289551454 to 795.9999999999999 set 795.5488505139567 was page 795.4909878274584 feed 2408.129632506883 is page 795.5488505139567 feed 2408.129632506883
+   4.0396  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.0396  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.0396  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.0397  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.0397  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.0445  goes lines 436.79952000270004 way 0.9959552476943353 from 702.9355289551454 to 795.9999999999999 set 795.6235772661657 was page 795.5488505139567 feed 2408.423381841259 is page 795.6235772661657 feed 2408.423381841259
+   4.0523  goes lines 436.78197002712733 way 0.99619224456774 from 702.9355289551454 to 795.9999999999999 set 795.6456332548285 was page 795.6235772661657 feed 2408.423381841259 is page 795.6456332548285 feed 2408.423381841259
+   4.0525  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.0526  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.0526  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.0526  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.0526  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.0568  goes lines 436.73524088094155 way 0.9968232802918081 from 702.9355289551454 to 795.9999999999999 set 795.7043602606992 was page 795.6456332548285 feed 2408.6016822740035 is page 795.7043602606992 feed 2408.6016822740035
+   4.0651  goes lines 436.72145022767796 way 0.9970095108476363 from 702.9355289551454 to 795.9999999999999 set 795.7216917088698 was page 795.7043602606991 feed 2408.6543104064485 is page 795.7216917088698 feed 2408.6543104064485
+   4.0654  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.0654  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.0654  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.0654  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.0654  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.0700  goes lines 436.6847346566335 way 0.9975053221099799 from 702.9355289551454 to 795.9999999999999 set 795.7678341217379 was page 795.7216917088699 feed 2408.7944440090346 is page 795.7678341217379 feed 2408.7944440090346
+   4.0772  goes lines 436.67390029842073 way 0.9976516305199908 from 702.9355289551454 to 795.9999999999999 set 795.781450236525 was page 795.7678341217379 feed 2408.8358012701483 is page 795.781450236525 feed 2408.8358012701483
+   4.0774  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.0775  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.0775  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.0775  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.0775  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.0821  goes lines 436.6540979199587 way 0.9979190440991171 from 702.9355289551454 to 795.9999999999999 set 795.8063369398166 was page 795.781450236525 feed 2408.945911569657 is page 795.8063369398166 feed 2408.945911569657
+   4.0901  goes lines 436.64505794004003 way 0.9980411210198222 from 702.9355289551454 to 795.9999999999999 set 795.8176979638688 was page 795.8063369398164 feed 2409.5 is page 795.8176979638688 feed 2409.5
+   4.0904  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.0904  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.0904  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.0904  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.0905  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.0950  goes lines 436.6209937614819 way 0.9983660864339167 from 702.9355289551454 to 795.9999999999999 set 795.8479406982393 was page 795.8176979638688 feed 2409.5 is page 795.8479406982393 feed 2409.5
+   4.1025  goes lines 436.6138936613535 way 0.9984619669965034 from 702.9355289551454 to 795.9999999999999 set 795.8568637720799 was page 795.8479406982393 feed 2409.5 is page 795.8568637720799 feed 2409.5
+   4.1027  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.1028  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.1028  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.1028  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.1028  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.1070  goes lines 436.5949945684507 way 0.9987171825043303 from 702.9355289551454 to 795.9999999999999 set 795.8806152683183 was page 795.8568637720799 feed 2409.5 is page 795.8806152683183 feed 2409.5
+   4.1145  goes lines 436.5894187535424 way 0.9987924789453125 from 702.9355289551454 to 795.9999999999999 set 795.8876226917698 was page 795.8806152683183 feed 2409.5 is page 795.8876226917698 feed 2409.5
+   4.1147  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.1147  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.1147  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.1147  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.1148  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.1191  goes lines 436.57457777772333 way 0.9989928931768209 from 702.9355289551454 to 795.9999999999999 set 795.9062741362151 was page 795.8876226917698 feed 2409.5 is page 795.9062741362151 feed 2409.5
+   4.1254  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.1254  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.1254  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.1255  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.1255  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.1298  goes lines 436.56219831135184 way 0.9991600669037762 from 702.9355289551454 to 795.9999999999999 set 795.9218320706867 was page 795.9062741362151 feed 2409.5 is page 795.9218320706867 feed 2409.5
+   4.1372  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.1373  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.1373  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.1373  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.1373  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.1416  goes lines 436.55187255403985 way 0.9992995071091679 from 702.9355289551454 to 795.9999999999999 set 795.9348089996439 was page 795.9218320706867 feed 2409.5 is page 795.9348089996439 feed 2409.5
+   4.1424  goes lines 436.54882646699116 way 0.999340641816374 from 702.9355289551454 to 795.9999999999999 set 795.9386371794117 was page 795.9348089996439 feed 2409.5 is page 795.9386371794117 feed 2409.5
+   4.1491  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.1491  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.1492  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.1492  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.1492  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.1541  goes lines 436.5407195442547 way 0.9994501186263848 from 702.9355289551454 to 795.9999999999999 set 795.9488255808269 was page 795.9386371794117 feed 2409.5 is page 795.9488255808269 feed 2409.5
+   4.1571  starts lines 436.5407195442547 to 363.0 row ev_06hbprtmve29y3rr free false gone 795.9488255808269 reach -52.0...1713.0 high 697.0 page 795.9488255808269 feed 2409.5
+   4.1621  finds ev_06hbprtmve29y3rr above 1114.1863 to 1207.1863 high 154.599 to 178.099 again false
+   4.1622  goes lines 436.5407195442547 way -0.0 from 795.9488255808269 to 888.9999999999999 set 795.9488255808269 was page 795.9488255808269 feed 2409.5 is page 795.9488255808269 feed 2409.5
+   4.1636  goes lines 436.53832808452864 way 3.251885133711547e-05 from 795.9488255808269 to 888.9999999999999 set 795.9518514981346 was page 795.9488255808269 feed 2409.5 is page 795.9518514981346 feed 2409.5
+   4.1638  high ev_06hbprsdwr72nr05 part 1.0 309.5
+   4.1638  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.1638  high ev_06hbprt18ykaas9j part 1.0 138.5
+   4.1638  high ev_06hbprtb1byc8mkp part 1.0 204.5
+   4.1696  goes lines 432.7770944967647 way 0.051177430283711176 from 795.9488255808269 to 888.9999999999999 set 800.7109455724816 was page 795.9518514981346 feed 2409.5 is page 800.7109455724816 feed 2409.5
+   4.1765  goes lines 431.19337341426865 way 0.07271272518306265 from 795.9488255808269 to 888.9999999999999 set 802.7148300543295 was page 800.7109455724816 feed 2409.5 is page 802.7148300543295 feed 2409.5
+   4.1768  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.1768  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.1768  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.1768  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.1768  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.1820  goes lines 425.5938547753144 way 0.1488544691536884 from 795.9488255808269 to 888.9999999999999 set 809.7999087531201 was page 802.7148300543295 feed 2417.019991473366 is page 809.7999087531201 feed 2417.019991473366
+   4.1824  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.1824  high ev_06hbprsdwr72nr05 part 1.0 311.00399829467324
+   4.1824  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.1824  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.1824  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.1824  high ev_06hbprt18ykaas9j part 1.0 139.26008515967357
+   4.1824  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.1825  high ev_06hbprtb1byc8mkp part 1.0 205.24391313499967
+   4.1825  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.1854  drag pane let go
+   4.1923  goes lines 423.5492563488704 way 0.1766567321600167 from 795.9488255808269 to 888.9999999999999 set 812.3869419773697 was page 809.7999087531202 feed 2426.3758481607133 is page 812.3869419773697 feed 2426.3758481607133
+   4.1926  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.1926  high ev_06hbprsdwr72nr05 part 1.0 312.8751696321426
+   4.1926  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.1926  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.1926  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.1926  high ev_06hbprt18ykaas9j part 1.0 140.2057308893624
+   4.1926  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.1926  high ev_06hbprtb1byc8mkp part 1.0 206.16943874278022
+   4.1926  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.1973  goes lines 417.20933249527593 way 0.2628664387400468 from 795.9488255808269 to 888.9999999999999 set 820.4088564209738 was page 812.3869419773696 feed 2444.0737344173795 is page 820.4088564209738 feed 2444.0737344173795
+   4.1975  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.1976  high ev_06hbprsdwr72nr05 part 1.0 316.41474688347586
+   4.1976  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.1976  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.1976  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.1976  high ev_06hbprt18ykaas9j part 1.0 141.99454950025125
+   4.1976  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.1976  high ev_06hbprtb1byc8mkp part 1.0 207.92019738322463
+   4.1976  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.2011  goes lines 415.0842507534895 way 0.2917631065311144 from 795.9488255808269 to 888.9999999999999 set 823.0977252957334 was page 820.4088564209737 feed 2450.5369534087886 is page 823.0977252957334 feed 2450.5369534087886
+   4.2014  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.2014  high ev_06hbprsdwr72nr05 part 1.0 317.7073906817577
+   4.2014  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.2014  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.2014  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.2015  high ev_06hbprt18ykaas9j part 1.0 142.6478210972324
+   4.2015  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.2015  high ev_06hbprtb1byc8mkp part 1.0 208.55956958452532
+   4.2015  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.2036  goes lines 412.975457068881 way 0.32043829080558334 from 795.9488255808269 to 888.9999999999999 set 825.765984869159 was page 823.0977252957334 feed 2457.149525012193 is page 825.765984869159 feed 2457.149525012193
+   4.2039  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.2039  high ev_06hbprsdwr72nr05 part 1.0 319.02990500243857
+   4.2039  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.2039  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.2039  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.2039  high ev_06hbprt18ykaas9j part 1.0 143.31618854961948
+   4.2040  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.2040  high ev_06hbprtb1byc8mkp part 1.0 209.21371645281906
+   4.2040  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.2097  goes lines 408.8456460248599 way 0.3765950848866624 from 795.9488255808269 to 888.9999999999999 set 830.991440510019 was page 825.765984869159 feed 2463.8484898760544 is page 830.991440510019 feed 2463.8484898760544
+   4.2100  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.2100  high ev_06hbprsdwr72nr05 part 1.0 320.36969797521084
+   4.2101  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.2101  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.2101  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.2101  high ev_06hbprt18ykaas9j part 1.0 143.9932882240313
+   4.2101  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.2101  high ev_06hbprtb1byc8mkp part 1.0 209.87640975117955
+   4.2101  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.2126  goes lines 406.83996410607983 way 0.403868164769612 from 795.9488255808269 to 888.9999999999999 set 833.5292326231554 was page 830.991440510019 feed 2470.5801363465853 is page 833.5292326231554 feed 2470.5801363465853
+   4.2129  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.2129  high ev_06hbprsdwr72nr05 part 1.0 321.71602726931707
+   4.2129  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.2129  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.2129  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.2129  high ev_06hbprt18ykaas9j part 1.0 144.6736912006226
+   4.2130  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.2130  high ev_06hbprtb1byc8mkp part 1.0 210.54233606869448
+   4.2130  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.2180  goes lines 404.8816534900979 way 0.43049709399573244 from 795.9488255808269 to 888.9999999999999 set 836.0070857611709 was page 833.5292326231554 feed 2483.9663204568014 is page 836.0070857611709 feed 2483.9663204568014
+   4.2183  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.2184  high ev_06hbprsdwr72nr05 part 1.0 324.3932640913603
+   4.2184  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.2184  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.2184  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.2184  high ev_06hbprt18ykaas9j part 1.0 146.02670335799928
+   4.2184  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.2184  high ev_06hbprtb1byc8mkp part 1.0 211.866560733361
+   4.2184  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.2209  goes lines 402.9751483929108 way 0.45642157650014725 from 795.9488255808269 to 888.9999999999999 set 838.419389304416 was page 836.0070857611709 feed 2490.5502739663552 is page 838.419389304416 feed 2490.5502739663552
+   4.2211  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.2211  high ev_06hbprsdwr72nr05 part 1.0 325.71005479327107
+   4.2211  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.2211  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.2211  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.2211  high ev_06hbprt18ykaas9j part 1.0 146.69217822885741
+   4.2212  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.2212  high ev_06hbprtb1byc8mkp part 1.0 212.51787656441365
+   4.2212  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.2262  goes lines 399.33042780468304 way 0.505982154786772 from 795.9488255808269 to 888.9999999999999 set 843.0310593188798 was page 838.419389304416 feed 2497.024083768824 is page 843.0310593188798 feed 2497.024083768824
+   4.2264  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.2265  high ev_06hbprsdwr72nr05 part 1.0 327.00481675376477
+   4.2265  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.2265  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.2265  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.2265  high ev_06hbprt18ykaas9j part 1.0 147.34652029491338
+   4.2265  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.2265  high ev_06hbprtb1byc8mkp part 1.0 213.1582964588514
+   4.2265  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.2289  goes lines 397.5966045416494 way 0.5295585254529614 from 795.9488255808269 to 888.9999999999999 set 845.2248682979105 was page 843.0310593188797 feed 2503.36588381807 is page 845.2248682979105 feed 2503.36588381807
+   4.2291  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.2292  high ev_06hbprsdwr72nr05 part 1.0 328.27317676361395
+   4.2292  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.2292  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.2292  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.2292  high ev_06hbprt18ykaas9j part 1.0 147.98751943967588
+   4.2292  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.2292  high ev_06hbprtb1byc8mkp part 1.0 213.7856573239381
+   4.2292  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.2346  goes lines 395.9235948619356 way 0.5523079585572572 from 795.9488255808269 to 888.9999999999999 set 847.3417297656356 was page 845.2248682979105 feed 2515.586380472207 is page 847.3417297656356 feed 2515.586380472207
+   4.2349  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.2349  high ev_06hbprsdwr72nr05 part 1.0 330.7172760944414
+   4.2349  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.2349  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.2350  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.2350  high ev_06hbprt18ykaas9j part 1.0 149.22270942407255
+   4.2350  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.2350  high ev_06hbprtb1byc8mkp part 1.0 214.99456667036887
+   4.2350  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.2372  goes lines 394.3120308470314 way 0.5742218591131856 from 795.9488255808269 to 888.9999999999999 set 849.3808439484698 was page 847.3417297656356 feed 2521.4401679171438 is page 849.3808439484698 feed 2521.4401679171438
+   4.2375  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.2375  high ev_06hbprsdwr72nr05 part 1.0 331.8880335834287
+   4.2375  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.2375  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.2375  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.2375  high ev_06hbprt18ykaas9j part 1.0 149.8143825636683
+   4.2375  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.2375  high ev_06hbprtb1byc8mkp part 1.0 215.57365101976043
+   4.2375  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.2426  goes lines 391.2735007810029 way 0.6155395139424942 from 795.9488255808269 to 888.9999999999999 set 853.2255002545829 was page 849.3808439484696 feed 2527.1112212563476 is page 853.2255002545829 feed 2527.1112212563476
+   4.2429  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.2429  high ev_06hbprsdwr72nr05 part 1.0 333.02224425126946
+   4.2429  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.2429  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.2429  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.2429  high ev_06hbprt18ykaas9j part 1.0 150.387585804405
+   4.2429  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.2429  high ev_06hbprtb1byc8mkp part 1.0 216.13465844686448
+   4.2430  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.2453  goes lines 389.8457375674302 way 0.6349541079581741 from 795.9488255808269 to 888.9999999999999 set 855.0320510286133 was page 853.225500254583 feed 2532.5937664389476 is page 855.0320510286133 feed 2532.5937664389476
+   4.2456  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.2456  high ev_06hbprsdwr72nr05 part 1.0 334.1187532877895
+   4.2456  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.2456  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.2456  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.2456  high ev_06hbprt18ykaas9j part 1.0 150.9417355325388
+   4.2456  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.2456  high ev_06hbprtb1byc8mkp part 1.0 216.67701775525072
+   4.2456  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.2511  goes lines 388.47794367231677 way 0.6535532446485669 from 795.9488255808269 to 888.9999999999999 set 856.7627225408371 was page 855.0320510286133 feed 2542.9800940500645 is page 856.7627225408371 feed 2542.9800940500645
+   4.2514  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.2514  high ev_06hbprsdwr72nr05 part 1.0 336.19601881001284
+   4.2514  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.2514  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.2514  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.2514  high ev_06hbprt18ykaas9j part 1.0 151.99153638785594
+   4.2514  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.2515  high ev_06hbprtb1byc8mkp part 1.0 217.7044824221569
+   4.2515  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.2545  goes lines 387.16904563238074 way 0.6713515208695164 from 795.9488255808269 to 888.9999999999999 set 858.4188730458334 was page 856.7627225408371 feed 2547.8813439540404 is page 858.4188730458334 feed 2547.8813439540404
+   4.2548  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.2548  high ev_06hbprsdwr72nr05 part 1.0 337.1762687908081
+   4.2549  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.2549  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.2549  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.2549  high ev_06hbprt18ykaas9j part 1.0 152.48693153944063
+   4.2549  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.2549  high ev_06hbprtb1byc8mkp part 1.0 218.18933725136742
+   4.2549  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.2593  goes lines 384.7227407631716 way 0.7046161514628713 from 795.9488255808269 to 888.9999999999999 set 861.514185989165 was page 858.4188730458334 feed 2552.5885366813086 is page 861.514185989165 feed 2552.5885366813086
+   4.2595  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.2595  high ev_06hbprsdwr72nr05 part 1.0 338.11770733626173
+   4.2595  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.2595  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.2596  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.2596  high ev_06hbprt18ykaas9j part 1.0 152.96271230972366
+   4.2596  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.2596  high ev_06hbprtb1byc8mkp part 1.0 218.65499502653805
+   4.2596  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.2617  goes lines 383.5823899125111 way 0.72012253836971 from 795.9488255808269 to 888.9999999999999 set 862.9570735018444 was page 861.5141859891651 feed 2557.103454525178 is page 862.9570735018444 feed 2557.103454525178
+   4.2620  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.2620  high ev_06hbprsdwr72nr05 part 1.0 339.0206909050357
+   4.2620  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.2620  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.2620  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.2620  high ev_06hbprt18ykaas9j part 1.0 153.4190588444804
+   4.2621  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.2621  high ev_06hbprtb1byc8mkp part 1.0 219.10163206055526
+   4.2621  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.2677  goes lines 382.4951065211925 way 0.7349073188023284 from 795.9488255808269 to 888.9999999999999 set 864.3328146846292 was page 862.9570735018444 feed 2565.567844313057 is page 864.3328146846292 feed 2565.567844313057
+   4.2680  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.2680  high ev_06hbprsdwr72nr05 part 1.0 340.71356886261134
+   4.2680  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.2680  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.2680  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.2681  high ev_06hbprt18ykaas9j part 1.0 154.27459931766379
+   4.2681  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.2681  high ev_06hbprtb1byc8mkp part 1.0 219.93896954494755
+   4.2681  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.2703  goes lines 381.45920001361486 way 0.7489934810536272 from 795.9488255808269 to 888.9999999999999 set 865.6435486251715 was page 864.3328146846293 feed 2569.5246918773346 is page 865.6435486251715 feed 2569.5246918773346
+   4.2706  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.2706  high ev_06hbprsdwr72nr05 part 1.0 341.50493837546696
+   4.2706  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.2706  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.2706  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.2706  high ev_06hbprt18ykaas9j part 1.0 154.6745387488919
+   4.2706  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.2706  high ev_06hbprtb1byc8mkp part 1.0 220.33039962657506
+   4.2707  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.2761  goes lines 379.53453874701984 way 0.775164849494438 from 795.9488255808269 to 888.9999999999999 set 868.0788251947458 was page 865.6435486251717 feed 2573.303766271446 is page 868.0788251947458 feed 2573.303766271446
+   4.2764  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.2764  high ev_06hbprsdwr72nr05 part 1.0 342.26075325428917
+   4.2765  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.2765  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.2765  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.2765  high ev_06hbprt18ykaas9j part 1.0 155.0565097091569
+   4.2765  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.2765  high ev_06hbprtb1byc8mkp part 1.0 220.70424354513227
+   4.2765  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.2784  goes lines 378.6422368372392 way 0.7872982895166517 from 795.9488255808269 to 888.9999999999999 set 869.2078560385575 was page 868.0788251947458 feed 2576.9099080943506 is page 869.2078560385575 feed 2576.9099080943506
+   4.2787  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.2787  high ev_06hbprsdwr72nr05 part 1.0 342.9819816188701
+   4.2787  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.2787  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.2787  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.2788  high ev_06hbprt18ykaas9j part 1.0 155.42100146329994
+   4.2788  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.2788  high ev_06hbprtb1byc8mkp part 1.0 221.06098015557018
+   4.2788  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.2843  goes lines 377.79424554447235 way 0.7988291978083029 from 795.9488255808269 to 888.9999999999999 set 870.2808205972153 was page 869.2078560385576 feed 2583.624128557566 is page 870.2808205972153 feed 2583.624128557566
+   4.2846  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.2846  high ev_06hbprsdwr72nr05 part 1.0 344.3248257115132
+   4.2846  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.2846  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.2846  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.2846  high ev_06hbprt18ykaas9j part 1.0 156.09964310151742
+   4.2846  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.2846  high ev_06hbprtb1byc8mkp part 1.0 221.72518260999576
+   4.2846  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.2865  goes lines 376.9887929802727 way 0.8097816683469538 from 795.9488255808269 to 888.9999999999999 set 871.2999608436282 was page 870.2808205972153 feed 2586.7430436169707 is page 871.2999608436282 feed 2586.7430436169707
+   4.2868  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.2868  high ev_06hbprsdwr72nr05 part 1.0 344.94860872339416
+   4.2868  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.2869  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.2869  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.2869  high ev_06hbprt18ykaas9j part 1.0 156.4148882795648
+   4.2869  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.2869  high ev_06hbprtb1byc8mkp part 1.0 222.03372044382937
+   4.2869  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.2926  goes lines 375.4985187457545 way 0.8300462815266141 from 795.9488255808269 to 888.9999999999999 set 873.1856068991458 was page 871.2999608436282 feed 2589.710577538285 is page 873.1856068991458 feed 2589.710577538285
+   4.2928  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.2929  high ev_06hbprsdwr72nr05 part 1.0 345.54211550765706
+   4.2929  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.2929  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.2929  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.2929  high ev_06hbprt18ykaas9j part 1.0 156.71483256838582
+   4.2929  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.2929  high ev_06hbprtb1byc8mkp part 1.0 222.32728293927124
+   4.2929  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.2953  goes lines 374.8102770528802 way 0.8394049293225485 from 795.9488255808269 to 888.9999999999999 set 874.0564400675329 was page 873.1856068991458 feed 2592.532359598587 is page 874.0564400675329 feed 2592.532359598587
+   4.2955  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.2956  high ev_06hbprsdwr72nr05 part 1.0 346.10647191971736
+   4.2956  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.2956  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.2956  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.2956  high ev_06hbprt18ykaas9j part 1.0 157.00004494867437
+   4.2956  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.2956  high ev_06hbprtb1byc8mkp part 1.0 222.606426971043
+   4.2956  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.3010  goes lines 374.15774541418386 way 0.8482779950572901 from 795.9488255808269 to 888.9999999999999 set 874.8820892548491 was page 874.056440067533 feed 2597.761169180916 is page 874.8820892548491 feed 2597.761169180916
+   4.3012  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.3012  high ev_06hbprsdwr72nr05 part 1.0 347.15223383618326
+   4.3012  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.3013  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.3013  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.3013  high ev_06hbprt18ykaas9j part 1.0 157.5285482828023
+   4.3013  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.3013  high ev_06hbprtb1byc8mkp part 1.0 223.12368555338097
+   4.3013  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.3031  goes lines 373.539310128815 way 0.8566874216878894 from 795.9488255808269 to 888.9999999999999 set 875.6645962790183 was page 874.8820892548492 feed 2600.17934133005 is page 875.6645962790183 feed 2600.17934133005
+   4.3034  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.3034  high ev_06hbprsdwr72nr05 part 1.0 347.63586826601005
+   4.3034  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.3034  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.3034  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.3034  high ev_06hbprt18ykaas9j part 1.0 157.77296568282227
+   4.3034  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.3034  high ev_06hbprtb1byc8mkp part 1.0 223.36290258318775
+   4.3034  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.3094  goes lines 372.3985021812826 way 0.87220002415632 from 795.9488255808269 to 888.9999999999999 set 877.1080621570036 was page 875.6645962790183 feed 2602.47399785431 is page 877.1080621570036 feed 2602.47399785431
+   4.3097  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.3097  high ev_06hbprsdwr72nr05 part 1.0 348.09479957086194
+   4.3098  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.3098  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.3098  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.3098  high ev_06hbprt18ykaas9j part 1.0 158.00489870785495
+   4.3098  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.3098  high ev_06hbprtb1byc8mkp part 1.0 223.589900863007
+   4.3098  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.3116  goes lines 371.8731371034236 way 0.8793438905899749 from 795.9488255808269 to 888.9999999999999 set 877.7728073185488 was page 877.1080621570036 feed 2604.6504937581303 is page 877.7728073185488 feed 2604.6504937581303
+   4.3118  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.3118  high ev_06hbprsdwr72nr05 part 1.0 348.5300987516261
+   4.3118  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.3119  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.3119  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.3119  high ev_06hbprt18ykaas9j part 1.0 158.22488861641318
+   4.3119  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.3119  high ev_06hbprtb1byc8mkp part 1.0 223.80521013521292
+   4.3119  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.3177  goes lines 371.3758865054218 way 0.8861054588895959 from 795.9488255808269 to 888.9999999999999 set 878.401979189744 was page 877.7728073185488 feed 2608.6698118598333 is page 878.401979189744 feed 2608.6698118598333
+   4.3180  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.3181  high ev_06hbprsdwr72nr05 part 1.0 349.33396237196666
+   4.3181  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.3181  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.3181  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.3181  high ev_06hbprt18ykaas9j part 1.0 158.63114227400465
+   4.3181  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.3181  high ev_06hbprtb1byc8mkp part 1.0 224.20282009796202
+   4.3181  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.3199  goes lines 370.9053807198345 way 0.8925033536682045 from 795.9488255808269 to 888.9999999999999 set 878.9973108127039 was page 878.401979189744 feed 2610.5226962560573 is page 878.9973108127039 feed 2610.5226962560573
+   4.3202  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.3202  high ev_06hbprsdwr72nr05 part 1.0 349.70453925121143
+   4.3202  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.3202  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.3202  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.3202  high ev_06hbprt18ykaas9j part 1.0 158.8184230624402
+   4.3202  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.3202  high ev_06hbprtb1byc8mkp part 1.0 224.38611618877124
+   4.3202  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.3260  goes lines 370.0393826657373 way 0.9042791162588337 from 795.9488255808269 to 888.9999999999999 set 880.0930593514432 was page 878.9973108127037 feed 2612.2775266281924 is page 880.0930593514432 feed 2612.2775266281924
+   4.3262  high ev_06hbprsdwr72nr05 part 1.0 350.0555053256384
+   4.3262  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.3262  high ev_06hbprt18ykaas9j part 1.0 158.99579301403233
+   4.3263  high ev_06hbprtb1byc8mkp part 1.0 224.55971231160612
+   4.3281  goes lines 369.641408307538 way 0.9096907353001712 from 795.9488255808269 to 888.9999999999999 set 880.5966168587488 was page 880.0930593514431 feed 2613.9389560647164 is page 880.5966168587488 feed 2613.9389560647164
+   4.3283  high ev_06hbprsdwr72nr05 part 1.0 350.3877912129433
+   4.3284  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.3284  high ev_06hbprt18ykaas9j part 1.0 159.16372244094984
+   4.3284  high ev_06hbprtb1byc8mkp part 1.0 224.72406877199347
+   4.3344  goes lines 369.26521359650314 way 0.9148061966849139 from 795.9488255808269 to 888.9999999999999 set 881.0726165482951 was page 880.5966168587488 feed 2616.9994228720993 is page 881.0726165482951 feed 2616.9994228720993
+   4.3348  high ev_06hbprsdwr72nr05 part 1.0 350.99988457441987
+   4.3348  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.3348  high ev_06hbprt18ykaas9j part 1.0 159.47305994621217
+   4.3348  high ev_06hbprtb1byc8mkp part 1.0 225.02682462820766
+   4.3369  goes lines 368.9096832440082 way 0.9196406660061042 from 795.9488255808269 to 888.9999999999999 set 881.5224695963253 was page 881.0726165482952 feed 2618.406959429887 is page 881.5224695963253 feed 2618.406959429887
+   4.3372  high ev_06hbprsdwr72nr05 part 1.0 351.2813918859774
+   4.3373  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.3373  high ev_06hbprt18ykaas9j part 1.0 159.61532708216063
+   4.3373  high ev_06hbprtb1byc8mkp part 1.0 225.1660648038168
+   4.3428  goes lines 368.25639675525383 way 0.9285239961231182 from 795.9488255808269 to 888.9999999999999 set 882.3490738964667 was page 881.5224695963252 feed 2619.7380927258355 is page 882.3490738964667 feed 2619.7380927258355
+   4.3431  high ev_06hbprsdwr72nr05 part 1.0 351.5476185451671
+   4.3431  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.3432  high ev_06hbprt18ykaas9j part 1.0 159.74987173788014
+   4.3432  high ev_06hbprtb1byc8mkp part 1.0 225.29774680728696
+   4.3438  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.3438  high ev_06hbprsdwr72nr05 part 1.0 351.5476185451671
+   4.3439  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.3439  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.3439  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.3439  high ev_06hbprt18ykaas9j part 1.0 159.74987173788014
+   4.3439  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.3439  high ev_06hbprtb1byc8mkp part 1.0 225.29774680728696
+   4.3439  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.3457  goes lines 367.9566488210094 way 0.9325999412063591 from 795.9488255808269 to 888.9999999999999 set 882.7283453733303 was page 882.3490738964667 feed 2620.996666383159 is page 882.7283453733303 feed 2620.996666383159
+   4.3459  high ev_06hbprsdwr72nr05 part 1.0 351.7993332766319
+   4.3460  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.3460  high ev_06hbprt18ykaas9j part 1.0 159.87708240862042
+   4.3460  high ev_06hbprtb1byc8mkp part 1.0 225.42225086801147
+   4.3465  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.3465  high ev_06hbprsdwr72nr05 part 1.0 351.7993332766319
+   4.3465  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.3465  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.3465  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.3465  high ev_06hbprt18ykaas9j part 1.0 159.87708240862042
+   4.3465  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.3465  high ev_06hbprtb1byc8mkp part 1.0 225.42225086801147
+   4.3465  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.3511  goes lines 367.67357907334736 way 0.9364490978289256 from 795.9488255808269 to 888.9999999999999 set 883.0865139175835 was page 882.7283453733303 feed 2623.3107133836943 is page 883.0865139175835 feed 2623.3107133836943
+   4.3515  high ev_06hbprsdwr72nr05 part 1.0 352.26214267673885
+   4.3516  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.3516  high ev_06hbprt18ykaas9j part 1.0 160.11097533125513
+   4.3516  high ev_06hbprtb1byc8mkp part 1.0 225.65116734548374
+   4.3522  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.3522  high ev_06hbprsdwr72nr05 part 1.0 352.26214267673885
+   4.3522  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.3522  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.3522  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.3522  high ev_06hbprt18ykaas9j part 1.0 160.11097533125513
+   4.3522  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.3522  high ev_06hbprtb1byc8mkp part 1.0 225.65116734548374
+   4.3522  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.3536  goes lines 367.40630332076245 way 0.9400834891462972 from 795.9488255808269 to 888.9999999999999 set 883.4246982979637 was page 883.0865139175835 feed 2624.3730864504787 is page 883.4246982979637 feed 2624.3730864504787
+   4.3539  high ev_06hbprsdwr72nr05 part 1.0 352.4746172900957
+   4.3539  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.3539  high ev_06hbprt18ykaas9j part 1.0 160.21835497456448
+   4.3539  high ev_06hbprtb1byc8mkp part 1.0 225.75626231553122
+   4.3544  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.3544  high ev_06hbprsdwr72nr05 part 1.0 352.4746172900957
+   4.3544  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.3544  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.3544  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.3544  high ev_06hbprt18ykaas9j part 1.0 160.21835497456448
+   4.3544  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.3544  high ev_06hbprtb1byc8mkp part 1.0 225.75626231553122
+   4.3544  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.3555  starts lines 367.40630332076245 to 424.0 row ev_06hbprtmve29y3rr free false gone 883.4246982979637 reach -52.0...1945.0 high 697.0 page 883.4246982979637 feed 2624.3730864504787
+   4.3602  finds ev_06hbprtmve29y3rr above 1207.1863 to 1137.1863 high 178.099 to 154.599 again false
+   4.3603  goes lines 367.40630332076245 way 0.0 from 883.4246982979637 to 818.9999999999999 set 883.4246982979637 was page 883.4246982979637 feed 2624.3730864504787 is page 883.4246982979637 feed 2624.3730864504787
+   4.3621  goes lines 367.73300483826665 way 0.005772754505786883 from 883.4246982979637 to 818.9999999999999 set 883.0527903305801 was page 883.4246982979637 feed 2624.4269898481516 is page 883.0527903305801 feed 2624.4269898481516
+   4.3623  high ev_06hbprsdwr72nr05 part 1.0 352.2496705610624
+   4.3623  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.3624  high ev_06hbprt18ykaas9j part 1.0 160.10467221903153
+   4.3624  high ev_06hbprtb1byc8mkp part 1.0 226.03787735631082
+   4.3630  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.3631  high ev_06hbprsdwr72nr05 part 1.0 352.2496705610624
+   4.3631  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.3631  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.3631  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.3631  high ev_06hbprt18ykaas9j part 1.0 160.10467221903153
+   4.3631  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.3631  high ev_06hbprtb1byc8mkp part 1.0 226.03787735631082
+   4.3631  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.3677  goes lines 369.39348255843237 way 0.035113084217362214 from 883.4246982979637 to 818.9999999999999 set 881.1625484409491 was page 883.0527903305801 feed 2620.5145741307615 is page 881.1625484409491 feed 2620.5145741307615
+   4.3680  high ev_06hbprsdwr72nr05 part 1.0 350.99827149531814
+   4.3680  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.3680  high ev_06hbprt18ykaas9j part 1.0 159.47224473419305
+   4.3680  high ev_06hbprtb1byc8mkp part 1.0 226.2004323125153
+   4.3686  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.3686  high ev_06hbprsdwr72nr05 part 1.0 350.99827149531814
+   4.3686  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.3686  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.3686  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.3686  high ev_06hbprt18ykaas9j part 1.0 159.47224473419305
+   4.3686  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.3686  high ev_06hbprtb1byc8mkp part 1.0 226.2004323125153
+   4.3686  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.3757  goes lines 371.7890827456681 way 0.07744288996964512 from 883.4246982979637 to 818.9999999999999 set 878.4354634763469 was page 881.1625484409492 feed 2614.5741396952017 is page 878.4354634763469 feed 2614.5741396952017
+   4.3759  high ev_06hbprsdwr72nr05 part 1.0 349.18521525036755
+   4.3759  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.3759  high ev_06hbprt18ykaas9j part 1.0 158.5559689974976
+   4.3759  high ev_06hbprtb1byc8mkp part 1.0 226.34526740065783
+   4.3763  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.3763  high ev_06hbprsdwr72nr05 part 1.0 349.18521525036755
+   4.3763  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.3763  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.3763  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.3763  high ev_06hbprt18ykaas9j part 1.0 158.5559689974976
+   4.3763  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.3763  high ev_06hbprtb1byc8mkp part 1.0 226.34526740065783
+   4.3764  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.3775  goes lines 373.1774900035736 way 0.10197578566958022 from 883.4246982979637 to 818.9999999999999 set 876.8549390725032 was page 878.4354634763467 feed 2611.073262699521 is page 876.8549390725032 feed 2611.073262699521
+   4.3777  high ev_06hbprsdwr72nr05 part 1.0 348.132932614562
+   4.3777  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.3777  high ev_06hbprt18ykaas9j part 1.0 158.02417024606896
+   4.3777  high ev_06hbprtb1byc8mkp part 1.0 226.4116289107301
+   4.3782  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.3782  high ev_06hbprsdwr72nr05 part 1.0 348.132932614562
+   4.3782  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.3782  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.3782  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.3782  high ev_06hbprt18ykaas9j part 1.0 158.02417024606896
+   4.3782  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.3782  high ev_06hbprtb1byc8mkp part 1.0 226.4116289107301
+   4.3782  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.3844  goes lines 376.2026038960337 way 0.15542898045920223 from 883.4246982979637 to 818.9999999999999 set 873.4112331251195 was page 876.8549390725032 feed 2603.369850831017 is page 873.4112331251195 feed 2603.369850831017
+   4.3847  high ev_06hbprsdwr72nr05 part 1.0 345.8382284154882
+   4.3847  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.3848  high ev_06hbprt18ykaas9j part 1.0 156.86448102718222
+   4.3848  high ev_06hbprtb1byc8mkp part 1.0 226.53331697283133
+   4.3854  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.3854  high ev_06hbprsdwr72nr05 part 1.0 345.8382284154882
+   4.3854  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.3854  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.3854  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.3854  high ev_06hbprt18ykaas9j part 1.0 156.86448102718222
+   4.3854  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.3854  high ev_06hbprtb1byc8mkp part 1.0 226.53331697283133
+   4.3854  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.3925  goes lines 379.4213382869566 way 0.2123034131220145 from 883.4246982979637 to 818.9999999999999 set 869.74711495995 was page 873.4112331251195 feed 2595.1034681150604 is page 869.74711495995 feed 2595.1034681150604
+   4.3928  high ev_06hbprsdwr72nr05 part 1.0 343.3948477723044
+   4.3929  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.3929  high ev_06hbprt18ykaas9j part 1.0 155.62965425051942
+   4.3929  high ev_06hbprtb1byc8mkp part 1.0 226.64160327296452
+   4.3935  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.3935  high ev_06hbprsdwr72nr05 part 1.0 343.3948477723044
+   4.3935  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.3935  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.3935  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.3935  high ev_06hbprt18ykaas9j part 1.0 155.62965425051942
+   4.3935  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.3935  high ev_06hbprtb1byc8mkp part 1.0 226.64160327296452
+   4.3935  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.3949  goes lines 381.0622391558754 way 0.2412978235458307 from 883.4246982979637 to 818.9999999999999 set 867.8791588160682 was page 869.7471149599501 feed 2590.870708288934 is page 867.8791588160682 feed 2590.870708288934
+   4.3951  high ev_06hbprsdwr72nr05 part 1.0 342.14874001657006
+   4.3952  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.3952  high ev_06hbprt18ykaas9j part 1.0 154.99990086858918
+   4.3952  high ev_06hbprtb1byc8mkp part 1.0 226.6911752166754
+   4.3956  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.3956  high ev_06hbprsdwr72nr05 part 1.0 342.14874001657006
+   4.3956  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.3956  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.3956  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.3956  high ev_06hbprt18ykaas9j part 1.0 154.99990086858918
+   4.3957  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.3957  high ev_06hbprtb1byc8mkp part 1.0 226.6911752166754
+   4.3957  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.4010  goes lines 384.3449330841679 way 0.29930240923137486 from 883.4246982979637 to 818.9999999999999 set 864.1422308833787 was page 867.8791588160682 feed 2582.375363670082 is page 864.1422308833787 feed 2582.375363670082
+   4.4012  high ev_06hbprsdwr72nr05 part 1.0 339.6551362939998
+   4.4013  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.4013  high ev_06hbprt18ykaas9j part 1.0 153.7396925356773
+   4.4013  high ev_06hbprtb1byc8mkp part 1.0 226.7820044916835
+   4.4019  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.4019  high ev_06hbprsdwr72nr05 part 1.0 339.6551362939998
+   4.4019  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.4019  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.4019  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.4019  high ev_06hbprt18ykaas9j part 1.0 153.7396925356773
+   4.4019  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.4019  high ev_06hbprtb1byc8mkp part 1.0 226.7820044916835
+   4.4019  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.4092  goes lines 387.5670475437481 way 0.35623656707306084 from 883.4246982979637 to 818.9999999999999 set 860.4742649415793 was page 864.1422308833787 feed 2574.009058769986 is page 860.4742649415793 feed 2574.009058769986
+   4.4095  high ev_06hbprsdwr72nr05 part 1.0 337.2068338786864
+   4.4095  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.4095  high ev_06hbprt18ykaas9j part 1.0 152.50237841180925
+   4.4095  high ev_06hbprtb1byc8mkp part 1.0 226.8627519257285
+   4.4102  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.4102  high ev_06hbprsdwr72nr05 part 1.0 337.2068338786864
+   4.4102  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.4102  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.4102  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.4102  high ev_06hbprt18ykaas9j part 1.0 152.50237841180925
+   4.4102  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.4102  high ev_06hbprtb1byc8mkp part 1.0 226.8627519257285
+   4.4102  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.4118  goes lines 389.1377271418802 way 0.3839901808197364 from 883.4246982979637 to 818.9999999999999 set 858.6862467492716 was page 860.4742649415793 feed 2569.9227570662965 is page 858.6862467492716 feed 2569.9227570662965
+   4.4121  high ev_06hbprsdwr72nr05 part 1.0 336.01315701889644
+   4.4121  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.4121  high ev_06hbprt18ykaas9j part 1.0 151.89912236438852
+   4.4121  high ev_06hbprtb1byc8mkp part 1.0 226.89969197844601
+   4.4127  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.4127  high ev_06hbprsdwr72nr05 part 1.0 336.01315701889644
+   4.4127  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.4127  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.4127  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.4127  high ev_06hbprt18ykaas9j part 1.0 151.89912236438852
+   4.4127  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.4127  high ev_06hbprtb1byc8mkp part 1.0 226.89969197844601
+   4.4127  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.4175  goes lines 392.1733848150133 way 0.43762968223521503 from 883.4246982979637 to 818.9999999999999 set 855.2305380537261 was page 858.6862467492715 feed 2562.012771020505 is page 855.2305380537261 feed 2562.012771020505
+   4.4178  high ev_06hbprsdwr72nr05 part 1.0 333.70581420187966
+   4.4178  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.4178  high ev_06hbprt18ykaas9j part 1.0 150.73304588697147
+   4.4178  high ev_06hbprtb1byc8mkp part 1.0 226.96733498527712
+   4.4184  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.4184  high ev_06hbprsdwr72nr05 part 1.0 333.70581420187966
+   4.4184  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.4184  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.4184  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.4184  high ev_06hbprt18ykaas9j part 1.0 150.73304588697147
+   4.4184  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.4184  high ev_06hbprtb1byc8mkp part 1.0 226.96733498527712
+   4.4184  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.4258  goes lines 395.04564759809125 way 0.4883820266059561 from 883.4246982979637 to 818.9999999999999 set 851.9608335797268 was page 855.2305380537261 feed 2554.515631503365 is page 851.9608335797268 feed 2554.515631503365
+   4.4261  high ev_06hbprsdwr72nr05 part 1.0 331.5223312325543
+   4.4261  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.4261  high ev_06hbprt18ykaas9j part 1.0 149.6295652465597
+   4.4261  high ev_06hbprtb1byc8mkp part 1.0 227.02742443285905
+   4.4266  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.4267  high ev_06hbprsdwr72nr05 part 1.0 331.5223312325543
+   4.4267  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.4267  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.4267  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.4267  high ev_06hbprt18ykaas9j part 1.0 149.6295652465597
+   4.4267  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.4267  high ev_06hbprtb1byc8mkp part 1.0 227.02742443285905
+   4.4267  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.4282  goes lines 396.4148494991131 way 0.5125755672538166 from 883.4246982979637 to 818.9999999999999 set 850.4021720227289 was page 851.9608335797268 feed 2550.937901532394 is page 850.4021720227289 feed 2550.937901532394
+   4.4285  high ev_06hbprsdwr72nr05 part 1.0 330.48136965332833
+   4.4285  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.4285  high ev_06hbprt18ykaas9j part 1.0 149.10348788931645
+   4.4285  high ev_06hbprtb1byc8mkp part 1.0 227.05489951926256
+   4.4290  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.4290  high ev_06hbprsdwr72nr05 part 1.0 330.48136965332833
+   4.4290  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.4290  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.4290  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.4291  high ev_06hbprt18ykaas9j part 1.0 149.10348788931645
+   4.4291  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.4291  high ev_06hbprtb1byc8mkp part 1.0 227.05489951926256
+   4.4291  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.4342  goes lines 399.0131931278527 way 0.5584878115708211 from 883.4246982979637 to 818.9999999999999 set 847.4442895344234 was page 850.4021720227288 feed 2544.142307640644 is page 847.4442895344234 feed 2544.142307640644
+   4.4345  high ev_06hbprsdwr72nr05 part 1.0 328.5057720748347
+   4.4345  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.4345  high ev_06hbprt18ykaas9j part 1.0 148.10506760771216
+   4.4345  high ev_06hbprtb1byc8mkp part 1.0 227.10518688927942
+   4.4350  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.4351  high ev_06hbprsdwr72nr05 part 1.0 328.5057720748347
+   4.4351  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.4351  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.4351  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.4351  high ev_06hbprt18ykaas9j part 1.0 148.10506760771216
+   4.4351  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.4351  high ev_06hbprtb1byc8mkp part 1.0 227.10518688927942
+   4.4351  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.4425  goes lines 401.42169988111107 way 0.6010456739226897 from 883.4246982979637 to 818.9999999999999 set 844.702512092198 was page 847.4442895344234 feed 2537.836712344581 is page 844.702512092198 feed 2537.836712344581
+   4.4428  high ev_06hbprsdwr72nr05 part 1.0 326.6743454529934
+   4.4428  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.4428  high ev_06hbprt18ykaas9j part 1.0 147.1795079171042
+   4.4428  high ev_06hbprtb1byc8mkp part 1.0 227.14983256242726
+   4.4433  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.4433  high ev_06hbprsdwr72nr05 part 1.0 326.6743454529934
+   4.4433  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.4434  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.4434  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.4434  high ev_06hbprt18ykaas9j part 1.0 147.1795079171042
+   4.4434  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.4434  high ev_06hbprtb1byc8mkp part 1.0 227.14983256242726
+   4.4434  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.4449  goes lines 402.5548918296879 way 0.6210689630002624 from 883.4246982979637 to 818.9999999999999 set 843.4125177344425 was page 844.702512092198 feed 2534.867976436527 is page 843.4125177344425 feed 2534.867976436527
+   4.4452  high ev_06hbprsdwr72nr05 part 1.0 325.8126160509723
+   4.4453  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.4453  high ev_06hbprt18ykaas9j part 1.0 146.7440102623193
+   4.4453  high ev_06hbprtb1byc8mkp part 1.0 227.1702378492082
+   4.4460  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.4460  high ev_06hbprsdwr72nr05 part 1.0 325.8126160509723
+   4.4460  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.4460  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.4460  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.4460  high ev_06hbprt18ykaas9j part 1.0 146.7440102623193
+   4.4460  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.4460  high ev_06hbprtb1byc8mkp part 1.0 227.1702378492082
+   4.4460  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.4508  goes lines 404.6816966089282 way 0.6586492043351694 from 883.4246982979637 to 818.9999999999999 set 840.9914220244765 was page 843.4125177344426 feed 2529.292995236242 is page 840.9914220244765 feed 2529.292995236242
+   4.4511  high ev_06hbprsdwr72nr05 part 1.0 324.1952173202798
+   4.4511  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.4511  high ev_06hbprt18ykaas9j part 1.0 145.9266152048726
+   4.4511  high ev_06hbprtb1byc8mkp part 1.0 227.20757166035477
+   4.4516  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.4516  high ev_06hbprsdwr72nr05 part 1.0 324.1952173202798
+   4.4516  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.4516  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.4516  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.4516  high ev_06hbprt18ykaas9j part 1.0 145.9266152048726
+   4.4516  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.4516  high ev_06hbprtb1byc8mkp part 1.0 227.20757166035477
+   4.4516  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.4593  goes lines 406.62798044282016 way 0.6930396744421701 from 883.4246982979637 to 818.9999999999999 set 838.7758263635078 was page 840.9914220244764 feed 2524.1877982745614 is page 838.7758263635078 feed 2524.1877982745614
+   4.4595  high ev_06hbprsdwr72nr05 part 1.0 322.7150135278329
+   4.4596  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.4596  high ev_06hbprt18ykaas9j part 1.0 145.17855522374353
+   4.4596  high ev_06hbprtb1byc8mkp part 1.0 227.2407018492217
+   4.4601  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.4601  high ev_06hbprsdwr72nr05 part 1.0 322.7150135278329
+   4.4601  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.4601  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.4601  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.4601  high ev_06hbprt18ykaas9j part 1.0 145.17855522374353
+   4.4601  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.4601  high ev_06hbprtb1byc8mkp part 1.0 227.2407018492217
+   4.4602  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.4613  goes lines 407.53603015515563 way 0.7090847424553469 from 883.4246982979637 to 818.9999999999999 set 837.7421276975886 was page 838.7758263635078 feed 2521.8048847016503 is page 837.7421276975886 feed 2521.8048847016503
+   4.4616  high ev_06hbprsdwr72nr05 part 1.0 322.02438884698796
+   4.4616  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.4616  high ev_06hbprt18ykaas9j part 1.0 144.8295298474025
+   4.4616  high ev_06hbprtb1byc8mkp part 1.0 227.2558391551556
+   4.4621  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.4621  high ev_06hbprsdwr72nr05 part 1.0 322.02438884698796
+   4.4621  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.4621  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.4621  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.4621  high ev_06hbprt18ykaas9j part 1.0 144.8295298474025
+   4.4621  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.4621  high ev_06hbprtb1byc8mkp part 1.0 227.2558391551556
+   4.4621  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.4675  goes lines 409.22797582127026 way 0.7389811048665933 from 883.4246982979637 to 818.9999999999999 set 835.8160635690375 was page 837.7421276975886 feed 2517.363155621871 is page 835.8160635690375 feed 2517.363155621871
+   4.4678  high ev_06hbprsdwr72nr05 part 1.0 320.7375215583768
+   4.4678  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.4678  high ev_06hbprt18ykaas9j part 1.0 144.1791775617603
+   4.4678  high ev_06hbprtb1byc8mkp part 1.0 227.28352660661224
+   4.4683  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.4683  high ev_06hbprsdwr72nr05 part 1.0 320.7375215583768
+   4.4683  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.4683  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.4683  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.4683  high ev_06hbprt18ykaas9j part 1.0 144.1791775617603
+   4.4683  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.4683  high ev_06hbprtb1byc8mkp part 1.0 227.28352660661224
+   4.4683  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.4759  goes lines 410.7630927546946 way 0.7661063330015404 from 883.4246982979637 to 818.9999999999999 set 834.06852893018 was page 835.8160635690374 feed 2513.331289008627 is page 834.06852893018 feed 2513.331289008627
+   4.4762  high ev_06hbprsdwr72nr05 part 1.0 319.56988803816273
+   4.4763  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.4763  high ev_06hbprt18ykaas9j part 1.0 143.58908320208224
+   4.4763  high ev_06hbprtb1byc8mkp part 1.0 227.3080877753517
+   4.4768  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.4768  high ev_06hbprsdwr72nr05 part 1.0 319.56988803816273
+   4.4768  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.4768  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.4768  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.4768  high ev_06hbprt18ykaas9j part 1.0 143.58908320208224
+   4.4768  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.4768  high ev_06hbprtb1byc8mkp part 1.0 227.3080877753517
+   4.4769  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.4781  goes lines 411.47522546210644 way 0.7786895843033256 from 883.4246982979637 to 818.9999999999999 set 833.2578567614551 was page 834.06852893018 feed 2511.4603513831785 is page 833.2578567614551 feed 2511.4603513831785
+   4.4784  high ev_06hbprsdwr72nr05 part 1.0 319.0282140940099
+   4.4784  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.4784  high ev_06hbprt18ykaas9j part 1.0 143.31533400449965
+   4.4784  high ev_06hbprtb1byc8mkp part 1.0 227.31930706055329
+   4.4788  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.4788  high ev_06hbprsdwr72nr05 part 1.0 319.0282140940099
+   4.4788  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.4789  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.4789  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.4789  high ev_06hbprt18ykaas9j part 1.0 143.31533400449965
+   4.4789  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.4789  high ev_06hbprtb1byc8mkp part 1.0 227.31930706055329
+   4.4789  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.4842  goes lines 412.79551342979505 way 0.802018824928333 from 883.4246982979637 to 818.9999999999999 set 831.7548774726683 was page 833.2578567614551 feed 2507.990711762345 is page 831.7548774726683 feed 2507.990711762345
+   4.4845  high ev_06hbprsdwr72nr05 part 1.0 318.0239310204405
+   4.4845  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.4846  high ev_06hbprt18ykaas9j part 1.0 142.80779309635165
+   4.4846  high ev_06hbprtb1byc8mkp part 1.0 227.33982347746982
+   4.4851  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.4851  high ev_06hbprsdwr72nr05 part 1.0 318.0239310204405
+   4.4851  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.4851  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.4851  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.4851  high ev_06hbprt18ykaas9j part 1.0 142.80779309635165
+   4.4851  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.4851  high ev_06hbprtb1byc8mkp part 1.0 227.33982347746982
+   4.4851  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.4926  goes lines 413.9862699909513 way 0.8230592699076608 from 883.4246982979637 to 818.9999999999999 set 830.3993531528203 was page 831.7548774726683 feed 2504.860454038085 is page 830.3993531528203 feed 2504.860454038085
+   4.4929  high ev_06hbprsdwr72nr05 part 1.0 317.1181502898129
+   4.4929  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.4929  high ev_06hbprt18ykaas9j part 1.0 142.3500329421635
+   4.4929  high ev_06hbprtb1byc8mkp part 1.0 227.35801821065638
+   4.4935  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.4935  high ev_06hbprsdwr72nr05 part 1.0 317.1181502898129
+   4.4935  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.4935  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.4935  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.4935  high ev_06hbprt18ykaas9j part 1.0 142.3500329421635
+   4.4935  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.4935  high ev_06hbprtb1byc8mkp part 1.0 227.35801821065638
+   4.4935  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.4949  goes lines 414.53642649591984 way 0.8327804321085807 from 883.4246982979637 to 818.9999999999999 set 829.7730702109204 was page 830.3993531528204 feed 2503.413884521918 is page 829.7730702109204 feed 2503.413884521918
+   4.4952  high ev_06hbprsdwr72nr05 part 1.0 316.69965082325587
+   4.4952  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.4952  high ev_06hbprt18ykaas9j part 1.0 142.13853321175299
+   4.4952  high ev_06hbprtb1byc8mkp part 1.0 227.36632774671583
+   4.4957  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.4957  high ev_06hbprsdwr72nr05 part 1.0 316.69965082325587
+   4.4957  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.4957  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.4957  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.4957  high ev_06hbprt18ykaas9j part 1.0 142.13853321175299
+   4.4957  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.4957  high ev_06hbprtb1byc8mkp part 1.0 227.36632774671583
+   4.4957  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.5009  goes lines 415.55278359771904 way 0.8507392713687145 from 883.4246982979637 to 818.9999999999999 set 828.6160774098047 was page 829.7730702109204 feed 2500.7409751234914 is page 828.6160774098047 feed 2500.7409751234914
+   4.5012  high ev_06hbprsdwr72nr05 part 1.0 315.9265029659211
+   4.5012  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.5012  high ev_06hbprt18ykaas9j part 1.0 141.74780257417518
+   4.5012  high ev_06hbprtb1byc8mkp part 1.0 227.38152048970792
+   4.5018  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.5018  high ev_06hbprsdwr72nr05 part 1.0 315.9265029659211
+   4.5018  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.5018  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.5018  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.5018  high ev_06hbprt18ykaas9j part 1.0 141.74780257417518
+   4.5018  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.5018  high ev_06hbprtb1byc8mkp part 1.0 227.38152048970792
+   4.5018  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.5092  goes lines 416.46548221733565 way 0.8668664847011394 from 883.4246982979637 to 818.9999999999999 set 827.5770865564764 was page 828.6160774098048 feed 2498.340106501825 is page 827.5770865564764 feed 2498.340106501825
+   4.5095  high ev_06hbprsdwr72nr05 part 1.0 315.2321939134013
+   4.5095  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.5095  high ev_06hbprt18ykaas9j part 1.0 141.3969152035469
+   4.5095  high ev_06hbprtb1byc8mkp part 1.0 227.39499102146056
+   4.5101  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.5101  high ev_06hbprsdwr72nr05 part 1.0 315.2321939134013
+   4.5101  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.5101  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.5101  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.5101  high ev_06hbprt18ykaas9j part 1.0 141.3969152035469
+   4.5101  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.5101  high ev_06hbprtb1byc8mkp part 1.0 227.39499102146056
+   4.5102  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.5114  goes lines 416.885932579934 way 0.8742957637069156 from 883.4246982979637 to 818.9999999999999 set 827.0984574979578 was page 827.5770865564764 feed 2497.2339255082293 is page 827.0984574979578 feed 2497.2339255082293
+   4.5117  high ev_06hbprsdwr72nr05 part 1.0 314.9123438384498
+   4.5117  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.5117  high ev_06hbprt18ykaas9j part 1.0 141.23527054201224
+   4.5117  high ev_06hbprtb1byc8mkp part 1.0 227.401142068431
+   4.5122  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.5122  high ev_06hbprsdwr72nr05 part 1.0 314.9123438384498
+   4.5122  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.5122  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.5122  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.5122  high ev_06hbprt18ykaas9j part 1.0 141.23527054201224
+   4.5122  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.5122  high ev_06hbprtb1byc8mkp part 1.0 227.401142068431
+   4.5122  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.5175  goes lines 417.6606493689768 way 0.8879848639866478 from 883.4246982979637 to 818.9999999999999 set 826.2165413424655 was page 827.098457497958 feed 2495.1953955687954 is page 826.2165413424655 feed 2495.1953955687954
+   4.5178  high ev_06hbprsdwr72nr05 part 1.0 314.32298433683445
+   4.5178  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.5178  high ev_06hbprt18ykaas9j part 1.0 140.93742219173356
+   4.5178  high ev_06hbprtb1byc8mkp part 1.0 227.41238677330858
+   4.5183  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.5183  high ev_06hbprsdwr72nr05 part 1.0 314.32298433683445
+   4.5183  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.5183  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.5183  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.5183  high ev_06hbprt18ykaas9j part 1.0 140.93742219173356
+   4.5184  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.5184  high ev_06hbprtb1byc8mkp part 1.0 227.41238677330858
+   4.5184  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.5260  goes lines 418.35414654551437 way 0.9002388289550112 from 883.4246982979637 to 818.9999999999999 set 825.4270833464249 was page 826.2165413424655 feed 2493.3702588544015 is page 825.4270833464249 feed 2493.3702588544015
+   4.5263  high ev_06hbprsdwr72nr05 part 1.0 313.7954036865081
+   4.5263  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.5263  high ev_06hbprt18ykaas9j part 1.0 140.67079541146109
+   4.5263  high ev_06hbprtb1byc8mkp part 1.0 227.42235508233398
+   4.5269  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.5269  high ev_06hbprsdwr72nr05 part 1.0 313.7954036865081
+   4.5269  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.5269  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.5269  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.5269  high ev_06hbprt18ykaas9j part 1.0 140.67079541146109
+   4.5269  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.5269  high ev_06hbprtb1byc8mkp part 1.0 227.42235508233398
+   4.5269  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.5285  goes lines 418.6729232551263 way 0.905871553592504 from 883.4246982979637 to 818.9999999999999 set 825.0641967610588 was page 825.4270833464248 feed 2492.5312048587193 is page 825.0641967610588 feed 2492.5312048587193
+   4.5288  high ev_06hbprsdwr72nr05 part 1.0 313.55289045093696
+   4.5288  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.5289  high ev_06hbprt18ykaas9j part 1.0 140.54823495907567
+   4.5289  high ev_06hbprtb1byc8mkp part 1.0 227.42690635987276
+   4.5295  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.5295  high ev_06hbprsdwr72nr05 part 1.0 313.55289045093696
+   4.5295  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.5295  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.5295  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.5295  high ev_06hbprt18ykaas9j part 1.0 140.54823495907567
+   4.5295  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.5295  high ev_06hbprtb1byc8mkp part 1.0 227.42690635987276
+   4.5295  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.5342  goes lines 419.25915870864424 way 0.9162302240437489 from 883.4246982979637 to 818.9999999999999 set 824.3968425424694 was page 825.0641967610588 feed 2490.988004190828 is page 824.3968425424694 feed 2490.988004190828
+   4.5345  high ev_06hbprsdwr72nr05 part 1.0 313.10690043087544
+   4.5345  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.5345  high ev_06hbprt18ykaas9j part 1.0 140.32284215323813
+   4.5345  high ev_06hbprtb1byc8mkp part 1.0 227.43522562312106
+   4.5351  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.5351  high ev_06hbprsdwr72nr05 part 1.0 313.10690043087544
+   4.5351  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.5351  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.5351  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.5351  high ev_06hbprt18ykaas9j part 1.0 140.32284215323813
+   4.5351  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.5351  high ev_06hbprtb1byc8mkp part 1.0 227.43522562312106
+   4.5351  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.5425  goes lines 419.78268872390015 way 0.92548090116815 from 883.4246982979637 to 818.9999999999999 set 823.800870459678 was page 824.3968425424694 feed 2489.6096856764066 is page 823.800870459678 feed 2489.6096856764066
+   4.5428  high ev_06hbprsdwr72nr05 part 1.0 312.70861006574563
+   4.5428  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.5429  high ev_06hbprt18ykaas9j part 1.0 140.12155562462414
+   4.5429  high ev_06hbprtb1byc8mkp part 1.0 227.44259955701426
+   4.5434  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.5434  high ev_06hbprsdwr72nr05 part 1.0 312.70861006574563
+   4.5434  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.5434  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.5435  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.5435  high ev_06hbprt18ykaas9j part 1.0 140.12155562462414
+   4.5435  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.5435  high ev_06hbprtb1byc8mkp part 1.0 227.44259955701426
+   4.5435  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.5447  goes lines 420.02294382949043 way 0.9297261637978735 from 883.4246982979637 to 818.9999999999999 set 823.5273706955625 was page 823.800870459678 feed 2488.9770984368215 is page 823.5273706955625 feed 2488.9770984368215
+   4.5450  high ev_06hbprsdwr72nr05 part 1.0 312.5258276568634
+   4.5450  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.5450  high ev_06hbprt18ykaas9j part 1.0 140.02918171905998
+   4.5450  high ev_06hbprtb1byc8mkp part 1.0 227.44596598863836
+   4.5455  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.5455  high ev_06hbprsdwr72nr05 part 1.0 312.5258276568634
+   4.5455  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.5455  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.5456  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.5456  high ev_06hbprt18ykaas9j part 1.0 140.02918171905998
+   4.5456  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.5456  high ev_06hbprtb1byc8mkp part 1.0 227.44596598863836
+   4.5456  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.5508  goes lines 420.464130322482 way 0.9375218463363747 from 883.4246982979637 to 818.9999999999999 set 823.0251361999927 was page 823.5273706955625 feed 2487.8153672071826 is page 823.0251361999927 feed 2487.8153672071826
+   4.5511  high ev_06hbprsdwr72nr05 part 1.0 312.19017725975567
+   4.5511  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.5511  high ev_06hbprt18ykaas9j part 1.0 139.8595519484787
+   4.5511  high ev_06hbprtb1byc8mkp part 1.0 227.45211894741175
+   4.5516  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.5516  high ev_06hbprsdwr72nr05 part 1.0 312.19017725975567
+   4.5516  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.5516  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.5516  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.5516  high ev_06hbprt18ykaas9j part 1.0 139.8595519484787
+   4.5516  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.5516  high ev_06hbprtb1byc8mkp part 1.0 227.45211894741175
+   4.5516  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.5592  goes lines 420.8574175685944 way 0.9444711581712512 from 883.4246982979637 to 818.9999999999999 set 822.5774288816524 was page 823.0251361999926 feed 2486.7796594623533 is page 822.5774288816524 feed 2486.7796594623533
+   4.5595  high ev_06hbprsdwr72nr05 part 1.0 311.8909654408659
+   4.5595  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.5595  high ev_06hbprt18ykaas9j part 1.0 139.7083373733408
+   4.5596  high ev_06hbprtb1byc8mkp part 1.0 227.457572153533
+   4.5601  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.5601  high ev_06hbprsdwr72nr05 part 1.0 311.8909654408659
+   4.5601  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.5601  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.5601  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.5601  high ev_06hbprt18ykaas9j part 1.0 139.7083373733408
+   4.5601  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.5601  high ev_06hbprtb1byc8mkp part 1.0 227.457572153533
+   4.5601  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.5615  goes lines 421.0376780690374 way 0.947656327386555 from 883.4246982979637 to 818.9999999999999 set 822.3722253159285 was page 822.5774288816524 feed 2486.3049167365293 is page 822.3722253159285 feed 2486.3049167365293
+   4.5617  high ev_06hbprsdwr72nr05 part 1.0 311.7538229069112
+   4.5617  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.5617  high ev_06hbprt18ykaas9j part 1.0 139.6390287809121
+   4.5617  high ev_06hbprtb1byc8mkp part 1.0 227.46006152665694
+   4.5622  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.5622  high ev_06hbprsdwr72nr05 part 1.0 311.7538229069112
+   4.5622  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.5622  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.5622  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.5622  high ev_06hbprt18ykaas9j part 1.0 139.6390287809121
+   4.5622  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.5622  high ev_06hbprtb1byc8mkp part 1.0 227.46006152665694
+   4.5622  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.5675  goes lines 421.36832573504296 way 0.9534988095958304 from 883.4246982979637 to 818.9999999999999 set 821.9958251622846 was page 822.3722253159285 feed 2485.434052420838 is page 821.9958251622846 feed 2485.434052420838
+   4.5678  high ev_06hbprsdwr72nr05 part 1.0 311.5022641165848
+   4.5678  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.5678  high ev_06hbprt18ykaas9j part 1.0 139.51189691913427
+   4.5678  high ev_06hbprtb1byc8mkp part 1.0 227.46461114342173
+   4.5683  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.5683  high ev_06hbprsdwr72nr05 part 1.0 311.5022641165848
+   4.5683  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.5683  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.5683  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.5683  high ev_06hbprt18ykaas9j part 1.0 139.51189691913427
+   4.5683  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.5683  high ev_06hbprtb1byc8mkp part 1.0 227.46461114342173
+   4.5683  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.5759  goes lines 421.6626699274141 way 0.9586998162386621 from 883.4246982979637 to 818.9999999999999 set 821.6607518784746 was page 821.9958251622847 feed 2484.658744553177 is page 821.6607518784746 feed 2484.658744553177
+   4.5761  high ev_06hbprsdwr72nr05 part 1.0 311.27832368093647
+   4.5762  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.5762  high ev_06hbprt18ykaas9j part 1.0 139.39872272047327
+   4.5762  high ev_06hbprtb1byc8mkp part 1.0 227.4686430099614
+   4.5767  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.5767  high ev_06hbprsdwr72nr05 part 1.0 311.27832368093647
+   4.5767  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.5767  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.5767  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.5767  high ev_06hbprt18ykaas9j part 1.0 139.39872272047327
+   4.5767  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.5767  high ev_06hbprtb1byc8mkp part 1.0 227.4686430099614
+   4.5767  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.5782  goes lines 421.79745197275236 way 0.9610813896867124 from 883.4246982979637 to 818.9999999999999 set 821.5073197276095 was page 821.6607518784745 feed 2484.303707131731 is page 821.5073197276095 feed 2484.303707131731
+   4.5785  high ev_06hbprsdwr72nr05 part 1.0 311.17577946256745
+   4.5785  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.5786  high ev_06hbprt18ykaas9j part 1.0 139.3468992982868
+   4.5786  high ev_06hbprtb1byc8mkp part 1.0 227.4704834372452
+   4.5791  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.5791  high ev_06hbprsdwr72nr05 part 1.0 311.17577946256745
+   4.5792  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.5792  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.5792  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.5792  high ev_06hbprt18ykaas9j part 1.0 139.3468992982868
+   4.5792  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.5792  high ev_06hbprtb1byc8mkp part 1.0 227.4704834372452
+   4.5792  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.5843  goes lines 422.04446773156565 way 0.9654461117901885 from 883.4246982979637 to 818.9999999999999 set 821.2261238229386 was page 821.5073197276095 feed 2483.652996694557 is page 821.2261238229386 feed 2483.652996694557
+   4.5846  high ev_06hbprsdwr72nr05 part 1.0 310.9878453243615
+   4.5846  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.5846  high ev_06hbprt18ykaas9j part 1.0 139.2519218305913
+   4.5846  high ev_06hbprtb1byc8mkp part 1.0 227.4738468513533
+   4.5852  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.5852  high ev_06hbprsdwr72nr05 part 1.0 310.9878453243615
+   4.5852  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.5852  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.5852  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.5852  high ev_06hbprt18ykaas9j part 1.0 139.2519218305913
+   4.5852  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.5852  high ev_06hbprtb1byc8mkp part 1.0 227.4738468513533
+   4.5852  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.5926  goes lines 422.264129579995 way 0.9693274954303901 from 883.4246982979637 to 818.9999999999999 set 820.9760668529399 was page 821.2261238229385 feed 2483.0743096632605 is page 820.9760668529399 feed 2483.0743096632605
+   4.5929  high ev_06hbprsdwr72nr05 part 1.0 310.8207216502598
+   4.5929  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.5929  high ev_06hbprt18ykaas9j part 1.0 139.16746147916356
+   4.5930  high ev_06hbprtb1byc8mkp part 1.0 227.47682730841663
+   4.5935  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.5935  high ev_06hbprsdwr72nr05 part 1.0 310.8207216502598
+   4.5935  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.5935  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.5935  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.5935  high ev_06hbprt18ykaas9j part 1.0 139.16746147916356
+   4.5935  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.5935  high ev_06hbprtb1byc8mkp part 1.0 227.47682730841663
+   4.5936  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.5950  goes lines 422.36464015661863 way 0.971103498457606 from 883.4246982979637 to 818.9999999999999 set 820.8616483937353 was page 820.9760668529398 feed 2482.80950907091 is page 820.8616483937353 feed 2482.80950907091
+   4.5953  high ev_06hbprsdwr72nr05 part 1.0 310.7442506587449
+   4.5953  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.5953  high ev_06hbprt18ykaas9j part 1.0 139.1288148490431
+   4.5953  high ev_06hbprtb1byc8mkp part 1.0 227.47818773543028
+   4.5959  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.5959  high ev_06hbprsdwr72nr05 part 1.0 310.7442506587449
+   4.5959  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.5959  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.5959  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.5959  high ev_06hbprt18ykaas9j part 1.0 139.1288148490431
+   4.5959  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.5959  high ev_06hbprtb1byc8mkp part 1.0 227.47818773543028
+   4.5959  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.6009  goes lines 422.54872446703087 way 0.9743562336774944 from 883.4246982979637 to 818.9999999999999 set 820.6520919085508 was page 820.8616483937353 feed 2482.324510739519 is page 820.6520919085508 feed 2482.324510739519
+   4.6012  high ev_06hbprsdwr72nr05 part 1.0 310.6041941850872
+   4.6012  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.6012  high ev_06hbprt18ykaas9j part 1.0 139.0580336204204
+   4.6012  high ev_06hbprtb1byc8mkp part 1.0 227.48067383602785
+   4.6018  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.6018  high ev_06hbprsdwr72nr05 part 1.0 310.6041941850872
+   4.6018  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.6018  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.6019  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.6019  high ev_06hbprt18ykaas9j part 1.0 139.0580336204204
+   4.6019  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.6019  high ev_06hbprtb1byc8mkp part 1.0 227.48067383602785
+   4.6019  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.6091  goes lines 422.71228959959984 way 0.9772463988755027 from 883.4246982979637 to 818.9999999999999 set 820.4658938876378 was page 820.6520919085508 feed 2481.8935533141007 is page 820.4658938876378 feed 2481.8935533141007
+   4.6094  high ev_06hbprsdwr72nr05 part 1.0 310.4797487570334
+   4.6095  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.6095  high ev_06hbprt18ykaas9j part 1.0 138.99514184495237
+   4.6095  high ev_06hbprtb1byc8mkp part 1.0 227.48287675505895
+   4.6100  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.6101  high ev_06hbprsdwr72nr05 part 1.0 310.4797487570334
+   4.6101  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.6101  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.6101  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.6101  high ev_06hbprt18ykaas9j part 1.0 138.99514184495237
+   4.6101  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.6101  high ev_06hbprtb1byc8mkp part 1.0 227.48287675505895
+   4.6101  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.6115  goes lines 422.7870893682609 way 0.9785680967508869 from 883.4246982979637 to 818.9999999999999 set 820.3807439007752 was page 820.4658938876378 feed 2481.6964663367557 is page 820.3807439007752 feed 2481.6964663367557
+   4.6118  high ev_06hbprsdwr72nr05 part 1.0 310.4228386076357
+   4.6118  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.6118  high ev_06hbprt18ykaas9j part 1.0 138.96638080170837
+   4.6118  high ev_06hbprtb1byc8mkp part 1.0 227.4838822387864
+   4.6124  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.6124  high ev_06hbprsdwr72nr05 part 1.0 310.4228386076357
+   4.6124  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.6124  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.6124  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.6124  high ev_06hbprt18ykaas9j part 1.0 138.96638080170837
+   4.6124  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.6124  high ev_06hbprtb1byc8mkp part 1.0 227.4838822387864
+   4.6124  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.6174  goes lines 422.92401414982 way 0.9809875319458543 from 883.4246982979637 to 818.9999999999999 set 820.2248725182878 was page 820.3807439007751 feed 2481.335678082247 is page 820.2248725182878 feed 2481.335678082247
+   4.6177  high ev_06hbprsdwr72nr05 part 1.0 310.31866141262327
+   4.6177  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.6177  high ev_06hbprt18ykaas9j part 1.0 138.91373211175585
+   4.6177  high ev_06hbprtb1byc8mkp part 1.0 227.4857196405776
+   4.6181  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.6181  high ev_06hbprsdwr72nr05 part 1.0 310.31866141262327
+   4.6181  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.6181  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.6181  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.6181  high ev_06hbprt18ykaas9j part 1.0 138.91373211175585
+   4.6181  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.6181  high ev_06hbprtb1byc8mkp part 1.0 227.4857196405776
+   4.6181  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.6258  goes lines 423.04559896726767 way 0.9831359128536575 from 883.4246982979637 to 818.9999999999999 set 820.0864637264735 was page 820.2248725182878 feed 2481.0152980941566 is page 820.0864637264735 feed 2481.0152980941566
+   4.6261  high ev_06hbprsdwr72nr05 part 1.0 310.2261551033878
+   4.6261  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.6261  high ev_06hbprt18ykaas9j part 1.0 138.86698161138952
+   4.6261  high ev_06hbprtb1byc8mkp part 1.0 227.4873476844042
+   4.6266  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.6266  high ev_06hbprsdwr72nr05 part 1.0 310.2261551033878
+   4.6266  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.6266  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.6266  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.6266  high ev_06hbprt18ykaas9j part 1.0 138.86698161138952
+   4.6266  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.6266  high ev_06hbprtb1byc8mkp part 1.0 227.4873476844042
+   4.6266  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.6279  goes lines 423.10117611020723 way 0.9841179505398432 from 883.4246982979637 to 818.9999999999999 set 820.0231962448238 was page 820.0864637264735 feed 2480.8688468082764 is page 820.0231962448238 feed 2480.8688468082764
+   4.6282  high ev_06hbprsdwr72nr05 part 1.0 310.1838698241989
+   4.6282  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.6283  high ev_06hbprt18ykaas9j part 1.0 138.8456116315844
+   4.6283  high ev_06hbprtb1byc8mkp part 1.0 227.48809075504175
+   4.6288  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.6288  high ev_06hbprsdwr72nr05 part 1.0 310.1838698241989
+   4.6288  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.6288  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.6288  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.6288  high ev_06hbprt18ykaas9j part 1.0 138.8456116315844
+   4.6288  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.6288  high ev_06hbprtb1byc8mkp part 1.0 227.48809075504175
+   4.6288  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.6342  goes lines 423.2028721825659 way 0.9859149010542274 from 883.4246982979637 to 818.9999999999999 set 819.9074282500783 was page 820.0231962448238 feed 2480.6008614748735 is page 819.9074282500783 feed 2480.6008614748735
+   4.6344  high ev_06hbprsdwr72nr05 part 1.0 310.1064952898505
+   4.6345  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.6345  high ev_06hbprt18ykaas9j part 1.0 138.80650837229004
+   4.6345  high ev_06hbprtb1byc8mkp part 1.0 227.4894485927675
+   4.6350  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.6350  high ev_06hbprsdwr72nr05 part 1.0 310.1064952898505
+   4.6350  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.6350  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.6350  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.6350  high ev_06hbprt18ykaas9j part 1.0 138.80650837229004
+   4.6350  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.6350  high ev_06hbprtb1byc8mkp part 1.0 227.4894485927675
+   4.6350  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.6436  goes lines 423.2931301975243 way 0.9875097432408048 from 883.4246982979637 to 818.9999999999999 set 819.8046810233751 was page 819.9074282500783 feed 2480.363010530509 is page 819.8046810233751 feed 2480.363010530509
+   4.6444  high ev_06hbprsdwr72nr05 part 1.0 310.03782312442337
+   4.6445  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.6445  high ev_06hbprt18ykaas9j part 1.0 138.77180308438602
+   4.6445  high ev_06hbprtb1byc8mkp part 1.0 227.49065167616808
+   4.6461  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.6461  high ev_06hbprsdwr72nr05 part 1.0 310.03782312442337
+   4.6462  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.6462  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.6462  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.6462  high ev_06hbprt18ykaas9j part 1.0 138.77180308438602
+   4.6462  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.6462  high ev_06hbprtb1byc8mkp part 1.0 227.49065167616808
+   4.6463  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.6509  goes lines 423.40981735876494 way 0.9895715834825192 from 883.4246982979637 to 818.9999999999999 set 819.6718475878641 was page 819.804681023375 feed 2480.05550302936 is page 819.6718475878641 feed 2480.05550302936
+   4.6512  high ev_06hbprsdwr72nr05 part 1.0 309.949042284492
+   4.6512  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.6512  high ev_06hbprt18ykaas9j part 1.0 138.7269353480766
+   4.6513  high ev_06hbprtb1byc8mkp part 1.0 227.49220413871535
+   4.6517  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.6518  high ev_06hbprsdwr72nr05 part 1.0 309.949042284492
+   4.6518  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.6518  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.6518  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.6518  high ev_06hbprt18ykaas9j part 1.0 138.7269353480766
+   4.6518  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.6518  high ev_06hbprtb1byc8mkp part 1.0 227.49220413871535
+   4.6518  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.6602  goes lines 423.4767499326832 way 0.9907542695031487 from 883.4246982979637 to 818.9999999999999 set 819.5956533978039 was page 819.6718475878642 feed 2479.8791095674883 is page 819.5956533978039 feed 2479.8791095674883
+   4.6610  high ev_06hbprsdwr72nr05 part 1.0 309.5
+   4.6611  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.6611  high ev_06hbprt18ykaas9j part 1.0 138.5
+   4.6611  high ev_06hbprtb1byc8mkp part 1.0 227.5
+   4.6626  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.6626  high ev_06hbprsdwr72nr05 part 1.0 309.5
+   4.6626  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.6627  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.6627  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.6627  high ev_06hbprt18ykaas9j part 1.0 138.5
+   4.6627  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.6627  high ev_06hbprtb1byc8mkp part 1.0 227.5
+   4.6627  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.6660  goes lines 423.5361235965165 way 0.9918033910010748 from 883.4246982979637 to 818.9999999999999 set 819.528064061822 was page 819.5956533978037 feed 2479.722633651074 is page 819.528064061822 feed 2479.722633651074
+   4.6670  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.6671  high ev_06hbprsdwr72nr05 part 1.0 309.5
+   4.6671  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.6671  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.6671  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.6671  high ev_06hbprt18ykaas9j part 1.0 138.5
+   4.6671  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.6671  high ev_06hbprtb1byc8mkp part 1.0 227.5
+   4.6671  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.6684  goes lines 423.5632444418711 way 0.9922826112490172 from 883.4246982979637 to 818.9999999999999 set 819.49719044193 was page 819.5280640618221 feed 2479.6511572056434 is page 819.49719044193 feed 2479.6511572056434
+   4.6691  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.6691  high ev_06hbprsdwr72nr05 part 1.0 309.5
+   4.6691  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.6691  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.6691  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.6691  high ev_06hbprt18ykaas9j part 1.0 138.5
+   4.6691  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.6691  high ev_06hbprtb1byc8mkp part 1.0 227.5
+   4.6691  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.6704  goes lines 423.5887857658407 way 0.9927339216504983 from 883.4246982979637 to 818.9999999999999 set 819.4681149054759 was page 819.4971904419299 feed 2479.5838429755595 is page 819.4681149054759 feed 2479.5838429755595
+   4.6710  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.6710  high ev_06hbprsdwr72nr05 part 1.0 309.5
+   4.6710  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.6710  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.6710  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.6710  high ev_06hbprt18ykaas9j part 1.0 138.5
+   4.6710  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.6710  high ev_06hbprtb1byc8mkp part 1.0 227.5
+   4.6710  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.6759  goes lines 423.61283893039547 way 0.9931589365543855 from 883.4246982979637 to 818.9999999999999 set 819.4407334485209 was page 819.4681149054759 feed 2479.5204502719175 is page 819.4407334485209 feed 2479.5204502719175
+   4.6767  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.6767  high ev_06hbprsdwr72nr05 part 1.0 309.5
+   4.6767  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.6767  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.6767  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.6767  high ev_06hbprt18ykaas9j part 1.0 138.5
+   4.6767  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.6768  high ev_06hbprtb1byc8mkp part 1.0 227.5
+   4.6768  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.6778  goes lines 423.63549007803 way 0.9935591780823935 from 883.4246982979637 to 818.9999999999999 set 819.4149480088327 was page 819.4407334485209 feed 2479.4607521500293 is page 819.4149480088327 feed 2479.4607521500293
+   4.6784  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.6784  high ev_06hbprsdwr72nr05 part 1.0 309.5
+   4.6784  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.6784  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.6784  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.6784  high ev_06hbprt18ykaas9j part 1.0 138.5
+   4.6784  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.6784  high ev_06hbprtb1byc8mkp part 1.0 227.5
+   4.6784  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.6852  goes lines 423.67690652810285 way 0.9942909989830071 from 883.4246982979637 to 818.9999999999999 set 819.3678006681024 was page 819.4149480088327 feed 2479.3515960343498 is page 819.3678006681024 feed 2479.3515960343498
+   4.6879  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.6879  high ev_06hbprsdwr72nr05 part 1.0 309.5
+   4.6879  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.6880  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.6880  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.6880  high ev_06hbprt18ykaas9j part 1.0 138.5
+   4.6880  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.6880  high ev_06hbprtb1byc8mkp part 1.0 227.5
+   4.6881  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.6911  goes lines 423.71363055752573 way 0.9949399056913113 from 883.4246982979637 to 818.9999999999999 set 819.3259950491964 was page 819.3678006681025 feed 2479.25480582562 is page 819.3259950491964 feed 2479.25480582562
+   4.6924  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.6924  high ev_06hbprsdwr72nr05 part 1.0 309.5
+   4.6924  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.6924  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.6924  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.6924  high ev_06hbprt18ykaas9j part 1.0 138.5
+   4.6924  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.6924  high ev_06hbprtb1byc8mkp part 1.0 227.5
+   4.6925  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.6937  goes lines 423.73040062538144 way 0.9952362296432656 from 883.4246982979637 to 818.9999999999999 set 819.3069044679933 was page 819.3259950491965 feed 2479.2106060526075 is page 819.3069044679933 feed 2479.2106060526075
+   4.6944  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.6944  high ev_06hbprsdwr72nr05 part 1.0 309.5
+   4.6944  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.6944  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.6944  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.6944  high ev_06hbprt18ykaas9j part 1.0 138.5
+   4.6944  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.6944  high ev_06hbprtb1byc8mkp part 1.0 227.5
+   4.6944  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.7007  goes lines 423.76105920984287 way 0.9957779610773368 from 883.4246982979637 to 818.9999999999999 set 819.2720035837947 was page 819.3069044679933 feed 2479.1298005298845 is page 819.2720035837947 feed 2479.1298005298845
+   4.7015  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.7015  high ev_06hbprsdwr72nr05 part 1.0 309.5
+   4.7015  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.7015  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.7015  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.7015  high ev_06hbprt18ykaas9j part 1.0 138.5
+   4.7015  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.7015  high ev_06hbprtb1byc8mkp part 1.0 227.5
+   4.7015  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.7101  goes lines 423.78823913428073 way 0.9962582252415938 from 883.4246982979637 to 818.9999999999999 set 819.2410627099091 was page 819.2720035837947 feed 2479.058162798543 is page 819.2410627099091 feed 2479.058162798543
+   4.7126  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.7127  high ev_06hbprsdwr72nr05 part 1.0 309.5
+   4.7127  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.7127  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.7128  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.7128  high ev_06hbprt18ykaas9j part 1.0 138.5
+   4.7128  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.7128  high ev_06hbprtb1byc8mkp part 1.0 227.5
+   4.7128  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.7147  goes lines 423.8123335817047 way 0.9966839696060331 from 883.4246982979637 to 818.9999999999999 set 819.2136342576781 was page 819.2410627099091 feed 2478.5 is page 819.2136342576781 feed 2478.5
+   4.7155  high ev_06hbprsdm4q2wjtf part 1.0 23.0
+   4.7155  high ev_06hbprsdwr72nr05 part 1.0 309.5
+   4.7155  high ev_06hbprsqdb93wtkx part 1.0 23.5
+   4.7155  high ev_06hbprsqfvetq27q part 1.0 23.0
+   4.7155  high ev_06hbprt16n8z3eec part 1.0 23.0
+   4.7155  high ev_06hbprt18ykaas9j part 1.0 138.5
+   4.7155  high ev_06hbprtazn9s3n8c part 1.0 23.0
+   4.7155  high ev_06hbprtb1byc8mkp part 1.0 227.5
+   4.7155  high ev_06hbprtmrq9xacxq part 1.0 23.0
+   4.7173  goes lines 423.8233344131306 way 0.996878352232923 from 883.4246982979637 to 818.9999999999999 set 819.2011112155864 was page 819.2136342576781 feed 2478.5 is page 819.2011112155864 feed 2478.5
+   4.7255  goes lines 423.8434426541624 way 0.9972336610784601 from 883.4246982979637 to 818.9999999999999 set 819.1782205504101 was page 819.2011112155864 feed 2478.5 is page 819.1782205504101 feed 2478.5
+   4.7281  goes lines 423.85262295945273 way 0.9973958753501724 from 883.4246982979637 to 818.9999999999999 set 819.1677699448953 was page 819.1782205504101 feed 2478.5 is page 819.1677699448953 feed 2478.5
+   4.7340  goes lines 423.8694025989868 way 0.9976923684318878 from 883.4246982979637 to 818.9999999999999 set 819.1486684675583 was page 819.1677699448953 feed 2478.5 is page 819.1486684675583 feed 2478.5
+   4.7422  goes lines 423.88427443514763 way 0.9979551509860138 from 883.4246982979637 to 818.9999999999999 set 819.1317387807908 was page 819.1486684675583 feed 2478.5 is page 819.1317387807908 feed 2478.5
+   4.7511  goes lines 423.9034716662335 way 0.9982943624567658 from 883.4246982979637 to 818.9999999999999 set 819.1098851841284 was page 819.1317387807908 feed 2478.5 is page 819.1098851841284 feed 2478.5
+   4.7535  goes lines 423.90913584223836 way 0.9983944473838378 from 883.4246982979637 to 818.9999999999999 set 819.1034372428976 was page 819.1098851841284 feed 2478.5 is page 819.1034372428976 feed 2478.5
+   4.7594  goes lines 423.91446801766995 way 0.9984886659230827 from 883.4246982979637 to 818.9999999999999 set 819.0973672419327 was page 819.1034372428976 feed 2478.5 is page 819.0973672419327 feed 2478.5
+   4.7619  goes lines 423.91948761480734 way 0.9985773612625273 from 883.4246982979637 to 818.9999999999999 set 819.0916530714486 was page 819.0973672419327 feed 2478.5 is page 819.0916530714486 feed 2478.5
+   4.7677  goes lines 423.9286611671664 way 0.9987394562112115 from 883.4246982979637 to 818.9999999999999 set 819.081210153284 was page 819.0916530714486 feed 2478.5 is page 819.081210153284 feed 2478.5
+   4.7702  goes lines 423.9328485638974 way 0.9988134467256446 from 883.4246982979637 to 818.9999999999999 set 819.0764433367146 was page 819.081210153284 feed 2478.5 is page 819.0764433367146 feed 2478.5
+   4.7761  goes lines 423.93679038552085 way 0.9988830979740128 from 883.4246982979637 to 818.9999999999999 set 819.0719560760525 was page 819.0764433367146 feed 2478.5 is page 819.0719560760525 feed 2478.5
+   4.7788  goes lines 423.94050101218204 way 0.9989486640507831 from 883.4246982979637 to 818.9999999999999 set 819.067732001338 was page 819.0719560760525 feed 2478.5 is page 819.067732001338 feed 2478.5
+   4.7842  goes lines 423.94728205096254 way 0.999068483733511 from 883.4246982979637 to 818.9999999999999 set 819.0600126544281 was page 819.067732001338 feed 2478.5 is page 819.0600126544281 feed 2478.5
+   4.7926  goes lines 423.9532907843244 way 0.9991746569244214 from 883.4246982979637 to 818.9999999999999 set 819.0531724786364 was page 819.0600126544281 feed 2478.5 is page 819.0531724786364 feed 2478.5
+   4.7959  goes lines 423.9560333955303 way 0.999223118349754 from 883.4246982979637 to 818.9999999999999 set 819.0500503659302 was page 819.0531724786364 feed 2478.5 is page 819.0500503659302 feed 2478.5
+   4.8010  goes lines 423.9610452411166 way 0.9993116767207454 from 883.4246982979637 to 818.9999999999999 set 819.0443450195974 was page 819.0500503659302 feed 2478.5 is page 819.0443450195974 feed 2478.5
+   4.8037  goes lines 423.96333279061645 way 0.9993520972911281 from 883.4246982979637 to 818.9999999999999 set 819.0417409365454 was page 819.0443450195974 feed 2478.5 is page 819.0417409365454 feed 2478.5
+   4.8093  goes lines 423.96548608034254 way 0.9993901455165038 from 883.4246982979637 to 818.9999999999999 set 819.0392896911048 was page 819.0417409365454 feed 2478.5 is page 819.0392896911048 feed 2478.5
+   4.8120  goes lines 423.9675129827736 way 0.9994259605020939 from 883.4246982979637 to 818.9999999999999 set 819.0369823214636 was page 819.0392896911048 feed 2478.5 is page 819.0369823214636 feed 2478.5
+   4.8177  goes lines 423.97121683831546 way 0.9994914069344563 from 883.4246982979637 to 818.9999999999999 set 819.032765954804 was page 819.0369823214636 feed 2478.5 is page 819.032765954804 feed 2478.5
+   4.8205  goes lines 423.97290733817033 way 0.9995212777496543 from 883.4246982979637 to 818.9999999999999 set 819.030841536547 was page 819.032765954804 feed 2478.5 is page 819.030841536547 feed 2478.5
+   4.8261  goes lines 423.9744985934213 way 0.9995493949313251 from 883.4246982979637 to 818.9999999999999 set 819.0290300956008 was page 819.030841536547 feed 2478.5 is page 819.0290300956008 feed 2478.5
+   4.8287  goes lines 423.9759964261174 way 0.9995758613539831 from 883.4246982979637 to 818.9999999999999 set 819.027325004306 was page 819.0290300956008 feed 2478.5 is page 819.027325004306 feed 2478.5
+   4.8342  goes lines 423.9787334264849 way 0.9996242236368541 from 883.4246982979637 to 818.9999999999999 set 819.024209278823 was page 819.027325004306 feed 2478.5 is page 819.024209278823 feed 2478.5
+   4.8426  goes lines 423.981158444524 way 0.9996670732505284 from 883.4246982979637 to 818.9999999999999 set 819.02144870539 was page 819.024209278823 feed 2478.5 is page 819.02144870539 feed 2478.5
+   4.8452  goes lines 423.98226523066 way 0.9996866299538532 from 883.4246982979637 to 818.9999999999999 set 819.0201887706785 was page 819.02144870539 feed 2478.5 is page 819.0201887706785 feed 2478.5
+   4.8510  goes lines 423.9842876334445 way 0.9997223654315333 from 883.4246982979637 to 818.9999999999999 set 819.0178865233104 was page 819.0201887706785 feed 2478.5 is page 819.0178865233104 feed 2478.5
+   4.8593  goes lines 423.98607946963034 way 0.9997540268406823 from 883.4246982979637 to 818.9999999999999 set 819.0158467465783 was page 819.0178865233104 feed 2478.5 is page 819.0158467465783 feed 2478.5
+   4.8619  goes lines 423.98689725703457 way 0.9997684769906497 from 883.4246982979637 to 818.9999999999999 set 819.0149158000263 was page 819.0158467465783 feed 2478.5 is page 819.0149158000263 feed 2478.5
+   4.8678  goes lines 423.9883915589925 way 0.9997948810258266 from 883.4246982979637 to 818.9999999999999 set 819.0132147280262 was page 819.0149158000263 feed 2478.5 is page 819.0132147280262 feed 2478.5
+   4.8707  goes lines 423.9890735477246 way 0.9998069316387421 from 883.4246982979637 to 818.9999999999999 set 819.0124383709248 was page 819.0132147280262 feed 2478.5 is page 819.0124383709248 feed 2478.5
+   4.8760  goes lines 423.98971547839693 way 0.9998182744332579 from 883.4246982979637 to 818.9999999999999 set 819.0117076148102 was page 819.0124383709248 feed 2478.5 is page 819.0117076148102 feed 2478.5
+   4.8789  goes lines 423.99031970304895 way 0.9998289509694708 from 883.4246982979637 to 818.9999999999999 set 819.0110197821859 was page 819.0117076148102 feed 2478.5 is page 819.0110197821859 feed 2478.5
+   4.8842  goes lines 423.9914237604693 way 0.9998484594569015 from 883.4246982979637 to 818.9999999999999 set 819.0097629537689 was page 819.0110197821859 feed 2478.5 is page 819.0097629537689 feed 2478.5
+   4.8872  goes lines 423.9919276391306 way 0.9998573628982899 from 883.4246982979637 to 818.9999999999999 set 819.0091893522437 was page 819.0097629537689 feed 2478.5 is page 819.0091893522437 feed 2478.5
+   4.8924  goes lines 423.99240191834485 way 0.9998657433230027 from 883.4246982979637 to 818.9999999999999 set 819.0086494459099 was page 819.0091893522437 feed 2478.5 is page 819.0086494459099 feed 2478.5
+   4.8954  goes lines 423.99284833637967 way 0.9998736314459035 from 883.4246982979637 to 818.9999999999999 set 819.0081412559719 was page 819.0086494459099 feed 2478.5 is page 819.0081412559719 feed 2478.5
+   4.9011  goes lines 423.9936640378102 way 0.9998880447371076 from 883.4246982979637 to 818.9999999999999 set 819.0072126840346 was page 819.0081412559719 feed 2478.5 is page 819.0072126840346 feed 2478.5
+   4.9046  goes lines 423.9940363111706 way 0.9998946227375248 from 883.4246982979637 to 818.9999999999999 set 819.0067888983423 was page 819.0072126840346 feed 2478.5 is page 819.0067888983423 feed 2478.5
+   4.9093  goes lines 423.99438671421717 way 0.9999008142936016 from 883.4246982979637 to 818.9999999999999 set 819.0063900092101 was page 819.0067888983423 feed 2478.5 is page 819.0063900092101 feed 2478.5
+   4.9124  goes lines 423.9947165314967 way 0.9999066421030375 from 883.4246982979637 to 818.9999999999999 set 819.0060145543455 was page 819.0063900092101 feed 2478.5 is page 819.0060145543455 feed 2478.5
+   4.9179  goes lines 423.9953191742768 way 0.9999172906878706 from 883.4246982979637 to 818.9999999999999 set 819.0053285224802 was page 819.0060145543455 feed 2478.5 is page 819.0053285224802 feed 2478.5
+   4.9211  goes lines 423.9955942092221 way 0.9999221505037408 from 883.4246982979637 to 818.9999999999999 set 819.0050154303091 was page 819.0053285224802 feed 2478.5 is page 819.0050154303091 feed 2478.5
+   4.9261  goes lines 423.99585308537644 way 0.9999267247968079 from 883.4246982979637 to 818.9999999999999 set 819.0047207328582 was page 819.0050154303091 feed 2478.5 is page 819.0047207328582 feed 2478.5
+   4.9294  goes lines 423.9960967519283 way 0.999931030339053 from 883.4246982979637 to 818.9999999999999 set 819.0044433495981 was page 819.0047207328582 feed 2478.5 is page 819.0044433495981 feed 2478.5
+   4.9347  goes lines 423.99654197755297 way 0.9999388973922902 from 883.4246982979637 to 818.9999999999999 set 819.0039365170668 was page 819.0044433495981 feed 2478.5 is page 819.0039365170668 feed 2478.5
+   4.9381  goes lines 423.99674516920027 way 0.9999424877505674 from 883.4246982979637 to 818.9999999999999 set 819.003705209318 was page 819.0039365170668 feed 2478.5 is page 819.003705209318 feed 2478.5
+   4.9427  goes lines 423.9969364223724 way 0.9999458671582288 from 883.4246982979637 to 818.9999999999999 set 819.0034874919991 was page 819.003705209318 feed 2478.5 is page 819.0034874919991 feed 2478.5
+   4.9453  goes lines 423.9971164384129 way 0.9999490480078823 from 883.4246982979637 to 818.9999999999999 set 819.0032825667197 was page 819.0034874919991 feed 2478.5 is page 819.0032825667197 feed 2478.5
+   4.9510  goes lines 423.9974453609345 way 0.9999548600071135 from 883.4246982979637 to 818.9999999999999 set 819.0029081304227 was page 819.0032825667197 feed 2478.5 is page 819.0029081304227 feed 2478.5
+   4.9540  goes lines 423.9975954736768 way 0.9999575124711008 from 883.4246982979637 to 818.9999999999999 set 819.0027372462307 was page 819.0029081304227 feed 2478.5 is page 819.0027372462307 feed 2478.5
+   4.9592  goes lines 423.99773676622925 way 0.9999600090839873 from 883.4246982979637 to 818.9999999999999 set 819.0025764026987 was page 819.0027372462307 feed 2478.5 is page 819.0025764026987 feed 2478.5
+   4.9616  goes lines 423.997869756783 way 0.9999623590021155 from 883.4246982979637 to 818.9999999999999 set 819.0024250099323 was page 819.0025764026987 feed 2478.5 is page 819.0024250099323 feed 2478.5
+   4.9677  goes lines 423.9981127542567 way 0.9999666527218743 from 883.4246982979637 to 818.9999999999999 set 819.0021483883322 was page 819.0024250099323 feed 2478.5 is page 819.0021483883322 feed 2478.5
+   4.9702  goes lines 423.9982236524128 way 0.9999686122714815 from 883.4246982979637 to 818.9999999999999 set 819.0020221449399 was page 819.0021483883322 feed 2478.5 is page 819.0020221449399 feed 2478.5
+   4.9760  goes lines 423.9983280343089 way 0.9999704566799975 from 883.4246982979637 to 818.9999999999999 set 819.0019033194777 was page 819.0020221449399 feed 2478.5 is page 819.0019033194777 feed 2478.5
+   4.9785  goes lines 423.9984262828001 way 0.9999721927124 from 883.4246982979637 to 818.9999999999999 set 819.001791476114 was page 819.0019033194777 feed 2478.5 is page 819.001791476114 feed 2478.5
+   4.9843  goes lines 423.99860579985574 way 0.9999753647450852 from 883.4246982979637 to 818.9999999999999 set 819.0015871188652 was page 819.001791476114 feed 2478.5 is page 819.0015871188652 feed 2478.5
+   4.9925  goes lines 423.9987648398428 way 0.9999781749518114 from 883.4246982979637 to 818.9999999999999 set 819.0014060721447 was page 819.0015871188652 feed 2478.5 is page 819.0014060721447 feed 2478.5
+   4.9954  goes lines 423.99883742159375 way 0.99997945745773 from 883.4246982979637 to 818.9999999999999 set 819.0013234470879 was page 819.0014060721447 feed 2478.5 is page 819.0013234470879 feed 2478.5
+   5.0010  goes lines 423.99897004078366 way 0.9999818008139285 from 883.4246982979637 to 818.9999999999999 set 819.0011724770718 was page 819.0013234470879 feed 2478.5 is page 819.0011724770718 feed 2478.5
+   5.0036  goes lines 423.9990305646953 way 0.9999828702600896 from 883.4246982979637 to 818.9999999999999 set 819.0011035783256 was page 819.0011724770718 feed 2478.5 is page 819.0011035783256 feed 2478.5
+   5.0093  goes lines 423.9990875321268 way 0.9999838768639133 from 883.4246982979637 to 818.9999999999999 set 819.001038728178 was page 819.0011035783256 feed 2478.5 is page 819.001038728178 feed 2478.5
+   5.0118  goes lines 423.9991411520511 way 0.9999848243179135 from 883.4246982979637 to 818.9999999999999 set 819.0009776887398 was page 819.001038728178 feed 2478.5 is page 819.0009776887398 feed 2478.5
+   5.0177  goes lines 423.9992391246026 way 0.9999865554745128 from 883.4246982979637 to 818.9999999999999 set 819.0008661594982 was page 819.0009776887398 feed 2478.5 is page 819.0008661594982 feed 2478.5
+   5.0206  goes lines 423.9992838366296 way 0.9999873455276399 from 883.4246982979637 to 818.9999999999999 set 819.0008152605639 was page 819.0008661594982 feed 2478.5 is page 819.0008152605639 feed 2478.5
+   5.0260  goes lines 423.99932592126703 way 0.9999880891552855 from 883.4246982979637 to 818.9999999999999 set 819.0007673525771 was page 819.0008152605639 feed 2478.5 is page 819.0007673525771 feed 2478.5
+   5.0287  goes lines 423.9993655329001 way 0.9999887890854078 from 883.4246982979637 to 818.9999999999999 set 819.0007222597901 was page 819.0007673525771 feed 2478.5 is page 819.0007222597901 feed 2478.5
+   5.0342  goes lines 423.9994379098723 way 0.9999900679729251 from 883.4246982979637 to 818.9999999999999 set 819.0006398678477 was page 819.0007222597901 feed 2478.5 is page 819.0006398678477 feed 2478.5
+   5.0426  goes lines 423.9995020305839 way 0.9999912009738665 from 883.4246982979637 to 818.9999999999999 set 819.0005668746038 was page 819.0006398678477 feed 2478.5 is page 819.0005668746038 feed 2478.5
+   5.0451  goes lines 423.99953129349706 way 0.9999917180440501 from 883.4246982979637 to 818.9999999999999 set 819.0005335625133 was page 819.0005668746038 feed 2478.5 is page 819.0005335625133 feed 2478.5
+   5.0512  goes lines 423.9995847616009 way 0.9999926628154109 from 883.4246982979637 to 818.9999999999999 set 819.0004726959035 was page 819.0005335625133 feed 2478.5 is page 819.0004726959035 feed 2478.5
+   5.0545  goes lines 423.99960916294606 way 0.999993093982601 from 883.4246982979637 to 818.9999999999999 set 819.0004449180873 was page 819.0004726959035 feed 2478.5 is page 819.0004449180873 feed 2478.5
+   5.0593  goes lines 423.99963213037626 way 0.9999934998127825 from 883.4246982979637 to 818.9999999999999 set 819.0004187726003 was page 819.0004449180873 feed 2478.5 is page 819.0004187726003 feed 2478.5
+   5.0619  goes lines 423.99965374815156 way 0.9999938817948154 from 883.4246982979637 to 818.9999999999999 set 819.000394163523 was page 819.0004187726003 feed 2478.5 is page 819.000394163523 feed 2478.5
+   5.0677  goes lines 423.99969324731296 way 0.999994579737585 from 883.4246982979637 to 818.9999999999999 set 819.0003491987707 was page 819.000394163523 feed 2478.5 is page 819.0003491987707 feed 2478.5
+   5.0708  goes lines 423.99971127361016 way 0.9999948982588737 from 883.4246982979637 to 818.9999999999999 set 819.0003286781327 was page 819.0003491987707 feed 2478.5 is page 819.0003286781327 feed 2478.5
+   5.0760  goes lines 423.99972824060626 way 0.9999951980625107 from 883.4246982979637 to 818.9999999999999 set 819.0003093633738 was page 819.0003286781327 feed 2478.5 is page 819.0003093633738 feed 2478.5
+   5.0786  goes lines 423.99974421054895 way 0.9999954802484012 from 883.4246982979637 to 818.9999999999999 set 819.0002911836331 was page 819.0003093633738 feed 2478.5 is page 819.0002911836331 feed 2478.5
+   5.0843  goes lines 423.99977339019097 way 0.9999959958471998 from 883.4246982979637 to 818.9999999999999 set 819.000257966336 was page 819.0002911836331 feed 2478.5 is page 819.000257966336 feed 2478.5
+   5.0926  goes lines 423.9997992411441 way 0.9999964526286905 from 883.4246982979637 to 818.9999999999999 set 819.0002285383263 was page 819.000257966336 feed 2478.5 is page 819.0002285383263 feed 2478.5
+   5.0953  goes lines 423.99981103877656 way 0.999996661090642 from 883.4246982979637 to 818.9999999999999 set 819.000215108228 was page 819.0002285383263 feed 2478.5 is page 819.000215108228 feed 2478.5
+   5.1010  goes lines 424.0 way 1.0 from 883.4246982979637 to 818.9999999999999 set 818.9999999999999 was page 819.000215108228 feed 2478.5 is page 819.0 feed 2478.5
+   5.1643  rests page 819.0 feed 2478.5
