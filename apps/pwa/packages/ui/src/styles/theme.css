@@ -133,6 +133,7 @@
   --accent-dark: var(--native-accent-default-dark);
   --accent-light: var(--native-accent-default-light);
   --panel: linear-gradient(180deg, var(--panel-a), var(--panel-b));
+  --glass-firm: var(--glass), color-mix(in srgb, var(--glass-solid) 86%, transparent);
   --knob: var(--native-color-knob);
   --knob-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
   --page-canvas: #fff;

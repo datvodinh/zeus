@@ -66,7 +66,7 @@ export function Page(props: PageProps) {
     extra,
     capsule,
     fills,
-    dots,
+    listed,
     onTitle,
     titleOpen,
     titleLabel,
@@ -89,7 +89,7 @@ export function Page(props: PageProps) {
       shown={!late || y === "past"}
       title={at === "phone" ? (says ?? title) : title}
       sub={at === "phone" ? undefined : (says ?? sub)}
-      {...{ face, mood, extra, capsule, fills, dots, onTitle, titleOpen, titleLabel, titleTestId }}
+      {...{ face, mood, extra, capsule, fills, listed, onTitle, titleOpen, titleLabel, titleTestId }}
     />
   );
   const way = back !== undefined && (
@@ -120,7 +120,9 @@ export function Page(props: PageProps) {
           {children}
         </div>
       )}
-      {at === "phone" && <div className={cx("edge top", calm && "calm", y !== "top" && "on")} />}
+      {(at === "phone" || kind !== "free") && (
+        <div className={cx("edge top", calm && "calm", y !== "top" && "on")} />
+      )}
       {(at === "phone" || dock || foot) && <div className={cx("edge bottom", !!foot && "foots")} />}
       {at === "phone" ? (
         <header className="nav">
@@ -128,8 +130,20 @@ export function Page(props: PageProps) {
           <div className="mid">{mid}</div>
           {right ? <div className="right">{right}</div> : <span className="void" />}
         </header>
+      ) : at === "main" ? (
+        <header className="tbar">
+          <div className="ends">
+            {left}
+            {way}
+          </div>
+          {mid}
+          <div className="ends">
+            <span className="grow" />
+            {right}
+          </div>
+        </header>
       ) : (
-        <header className={at === "main" ? "tbar" : "phead"}>
+        <header className="phead">
           {left}
           {way}
           {mid}

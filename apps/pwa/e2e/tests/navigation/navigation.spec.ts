@@ -4,7 +4,7 @@ import { expect, startThread, test } from "../../support/stack.ts";
 
 test.use(MOVES);
 
-test("the icons at the edge as on the Mac: Machines has its three tabs, Settings opens from the account, old addresses still work", async ({
+test("the icons at the edge as on the Mac: Agents and Keys have theirs, Settings opens from the account, old addresses still work", async ({
   app,
   broker,
 }) => {
@@ -26,10 +26,12 @@ test("the icons at the edge as on the Mac: Machines has its three tabs, Settings
   await expect(app.getByTestId("pair-command")).toBeVisible();
   await app.keyboard.press("Escape");
 
-  await app.getByTestId("machines-tab-keys").click();
+  await places.getByTestId("side-keys").click();
   await expect(app).toHaveURL(/\/machines\/connections$/);
-  await app.getByTestId("machines-tab-agents").click();
+  await expect(app.getByTestId("connections-empty")).toBeVisible();
+  await places.getByTestId("side-agents").click();
   await expect(app).toHaveURL(/\/machines\/agents$/);
+  await expect(app.getByTestId("agent-list").getByTestId("agent-row").first()).toBeVisible();
 
   // Settings opens over the page from the account's face.
   await places.getByTestId("side-account").click();

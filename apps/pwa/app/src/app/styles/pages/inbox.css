@@ -41,12 +41,14 @@
 }
 
 /* With nothing to list the page has the title, where the list has it. */
-.window .listed > .tbar > .ttl {
+.window .tbar > .ttl.listed {
   position: fixed;
+  height: 36px;
+  padding: 0 8px;
   left: calc(var(--strip) + 8px);
-  top: calc(var(--bar-line) + 6px);
+  top: calc(var(--bar) + 6px);
 }
-.window .listed > .tbar .t-strong {
+.ttl.listed .t-strong {
   font-size: 17px;
   line-height: 22px;
   font-weight: 600;
@@ -59,7 +61,7 @@
   justify-items: center;
   gap: 22px;
   min-height: 100%;
-  padding: calc(var(--bar-line) + 24px) var(--aside) 24px;
+  padding: calc(var(--bar) + 24px) var(--aside) 24px;
 }
 .only-ask > .askcard {
   width: 100%;

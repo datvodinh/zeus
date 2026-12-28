@@ -9,12 +9,11 @@ import { ConnectionScreen, ConnectionsScreen } from "../features/connections/ind
 import { DesktopGrid } from "../features/desktops/index.ts";
 import { MachineScreen, MachinesScreen } from "../features/machines/index.ts";
 import { navigate } from "../lib/router.ts";
-import { addressOf } from "./mac/pane.ts";
 
 const machineTabs = ["Machines", "Agents", "Keys"] as const;
 type MachineTab = (typeof machineTabs)[number];
 
-export const machinesHome = (tab: MachineTab) =>
+const machinesHome = (tab: MachineTab) =>
   tab === "Machines" ? "/machines" : tab === "Keys" ? "/machines/connections" : "/machines/agents";
 
 const adds: Partial<Record<MachineTab, [string, string]>> = {
@@ -49,11 +48,22 @@ export function machineItem({ tab, id }: MachinePlace) {
   return <ConnectionScreen key={id} name={id} />;
 }
 
+/** On a phone the machines, the agents and the keys are one place. On the desk the agents and the keys are places of the strip,
+ *  and this is the page of the machines alone. */
 export function MachinesPage({ tab, id, adding }: MachinePlace) {
   const wide = useDesk();
   const [added, setAdded] = useState(0);
   const add = adds[tab];
-  const apart = !wide && tab === "Keys";
+  const plus = add && (
+    <NavButton icon="plus" label={add[0]} onClick={() => setAdded((n) => n + 1)} testId={add[1]} />
+  );
+  if (wide)
+    return (
+      <Page kind="list" tab title="Machines" right={plus} testId="machines-page">
+        <MachinesScreen adding={adding} addPress={added} on={id} />
+      </Page>
+    );
+  const apart = tab === "Keys";
   return (
     <Page
       kind="list"
@@ -64,23 +74,20 @@ export function MachinesPage({ tab, id, adding }: MachinePlace) {
       tabs={
         apart ? undefined : (
           <Segmented
-            options={wide ? machineTabs : machineTabs.slice(0, 2)}
+            options={machineTabs.slice(0, 2)}
             value={tab}
-            place={wide ? "tabs" : undefined}
             label="Machines"
-            onChange={(v) => navigate(wide ? addressOf(machinesHome(v)) : machinesHome(v), true)}
+            onChange={(v) => navigate(machinesHome(v), true)}
             testIds={(v) => `machines-tab-${v.toLowerCase()}`}
           />
         )
       }
-      right={
-        add && <NavButton icon="plus" label={add[0]} onClick={() => setAdded((n) => n + 1)} testId={add[1]} />
-      }
+      right={plus}
     >
       <Turning at={machineTabs.indexOf(tab)}>
         {tab === "Machines" && <MachinesScreen adding={adding} addPress={added} on={id} />}
-        {tab === "Agents" && <AgentsScreen on={id} />}
-        {tab === "Keys" && <ConnectionsScreen addPress={added} on={id} />}
+        {tab === "Agents" && <AgentsScreen />}
+        {tab === "Keys" && <ConnectionsScreen addPress={added} />}
       </Turning>
     </Page>
   );

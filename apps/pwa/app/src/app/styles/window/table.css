@@ -37,14 +37,8 @@
 .tbody > *:active {
   background: var(--down);
 }
-.tbody :is(.face, .mk) {
+.tbody .face {
   margin-right: -4px;
-}
-.tbody .mk {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  color: var(--t1);
 }
 .table .grow {
   flex: 1 1 0;
@@ -135,57 +129,16 @@
   width: 96px;
   color: var(--t2);
 }
-.c1 {
-  flex: none;
-  width: 128px;
-  color: var(--t2);
-}
-.c2 {
-  flex: none;
-  width: 90px;
-  color: var(--t2);
-}
-.c3 {
-  flex: 0.8 1 0;
-  min-width: 0;
-  color: var(--t2);
-}
 .thead > * {
   color: inherit;
-}
-.mt {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-.mt > .meter-line {
-  flex: 1;
-}
-.mt .num {
-  width: 30px;
-  font-size: 12px;
-  font-weight: 500;
-}
-.ktable .tbody > * {
-  min-height: 40px;
 }
 @container (max-width: 568px) {
   .agenda .track {
     display: none;
   }
 }
-@container (max-width: 420px) {
-  .agents .c1 + .c1 {
-    display: none;
-  }
-}
 @container (max-width: 700px) {
-  .rp,
-  .c2,
-  .ktable .c3:last-child {
+  .rp {
     display: none;
-  }
-  .c1 {
-    width: 104px;
   }
 }

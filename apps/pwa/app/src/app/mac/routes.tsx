@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
+import { AgentsDesk } from "../../features/agents/index.ts";
 import { ArtifactScreen } from "../../features/artifacts/index.ts";
 import { ChatScreen } from "../../features/chat/index.ts";
+import { ConnectionsDesk } from "../../features/connections/index.ts";
 import { RemotePage, ScreenPage } from "../../features/desktops/index.ts";
 import { FilePage, FolderScreen } from "../../features/files/index.ts";
 import { ChangePage } from "../../features/git/index.ts";
@@ -14,7 +16,7 @@ import { useView } from "../../hooks/useClient.ts";
 import { isSettingsPath, match, pageUnderSettings } from "../../lib/router.ts";
 import { editorPage } from "../editorPage.tsx";
 import { gitRoute } from "../gitRoute.ts";
-import { MachinesPage, machineItem, machinePlace, machinesHome } from "../MachinesPage.tsx";
+import { MachinesPage, machineItem, machinePlace } from "../MachinesPage.tsx";
 import { Overview, overviewTabs } from "../Overview.tsx";
 
 export interface MacPlace {
@@ -139,11 +141,13 @@ function machinePage(path: string, project?: string): MacPlace | undefined {
     return { main: <MachineEditorScreen id={m.id as string} />, project, focus: true };
   const place = machinePlace(path);
   if (!place) return undefined;
+  if (place.tab === "Agents") return { main: <AgentsDesk id={place.id} />, project };
+  if (place.tab === "Keys") return { main: <ConnectionsDesk name={place.id} />, project };
   return {
     main: <MachinesPage {...place} />,
     pane: machineItem(place),
     project,
-    home: machinesHome(place.tab),
+    home: "/machines",
   };
 }
 

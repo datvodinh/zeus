@@ -1,5 +1,6 @@
 import { cx, Icon } from "@app/ui";
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
+import { useKeysClear } from "../../features/connections/index.ts";
 import { GettingStarted } from "../../features/getting-started/index.ts";
 import { useInboxClear } from "../../features/inbox/index.ts";
 import { PlaceContext } from "../../hooks/page/usePlace.ts";
@@ -95,8 +96,9 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
   const wide = r.pane ? !!r.wide : !!left.wide;
   const narrow = winW < TIGHT;
   const clear = useInboxClear();
+  const keyless = useKeysClear();
   const givesFor = (pane: ReactNode) => (narrow && !!pane) || !!r.focus;
-  const sideFor = (pane: ReactNode) => sideOf(spot, { hidden, gives: givesFor(pane), slid, clear });
+  const sideFor = (pane: ReactNode) => sideOf(spot, { hidden, gives: givesFor(pane), slid, clear, keyless });
   const side = sideFor(r.pane);
   const listed = (w: number) => clampSide(w, winW, !!r.pane && !narrow);
   const listW = listed(sideW);
@@ -227,7 +229,8 @@ function SideToggle({ open, onPress }: { open: boolean; onPress: () => void }) {
       onClick={onPress}
       data-testid={open ? "hide-sidebar" : "show-sidebar"}
     >
-      <Icon name="sidebar" size={18} weight={2} />
+      <span className="glass" />
+      <Icon name="sidebar" size={16} weight={2.2} />
     </button>
   );
 }
@@ -238,14 +241,14 @@ function Inspector({ place, to }: { place: MacPlace; to: string }) {
   return (
     <button
       type="button"
-      className="ib press itog"
+      className="ib press itog glass"
       aria-label={label}
       aria-pressed={open}
       title={label}
       onClick={() => navigate(to)}
       data-testid="open-threads"
     >
-      <Icon name="panel" size={18} weight={2} />
+      <Icon name="panel" size={16} weight={2.2} />
     </button>
   );
 }

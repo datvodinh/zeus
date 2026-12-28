@@ -7,16 +7,16 @@
   width: var(--strip);
   display: flex;
   flex-direction: column;
-  padding: 55px 0 8px;
+  padding: 54px 0 8px;
 }
-/* The strip's own ground, from the line down. With the list open it lies on the list's, which goes up to the top. */
+/* The strip's own ground, from the bar down. With the list open it lies on the list's, which goes up to the top. */
 .rail::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
   background: var(--panel);
-  clip-path: inset(var(--bar) 0 0);
+  clip-path: inset(var(--bar) 0 0 round 0 16px 0 0);
 }
 .spot {
   position: relative;
@@ -123,8 +123,11 @@
   align-items: center;
   gap: 9px;
   height: 48px;
-  margin-top: var(--bar-line);
+  margin-top: var(--bar);
   padding: 0 13px 0 16px;
+}
+.plist > .hunt {
+  margin: 0 0 6px;
 }
 .slist-top > h2 {
   flex: 1;
@@ -239,6 +242,16 @@
 }
 .irow > .words2 {
   gap: 1px;
+}
+.lead {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  align-self: center;
+}
+.irow > .btn {
+  align-self: center;
 }
 .irow .t-strong {
   text-wrap: pretty;

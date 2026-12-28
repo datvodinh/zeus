@@ -46,7 +46,7 @@
   --room: 1;
   --pane-in: 0;
   /* What the bar of a page keeps free at its start for the button of the projects while they are away. */
-  --clear: calc((1 - var(--room)) * 37px);
+  --clear: calc((1 - var(--room)) * 36px);
   transition:
     --side-in var(--travel),
     --room var(--travel),
@@ -66,7 +66,7 @@
   --room: 0;
 }
 .window[data-tools] {
-  --tools: calc((1 - var(--pane-in)) * 37px);
+  --tools: calc((1 - var(--pane-in)) * 36px);
 }
 .stage {
   position: absolute;
@@ -90,7 +90,6 @@
 /* A pane that floats: a card a little in from the edges of the window, with its bar on the line of all bars. */
 .pane.panel {
   --bar: 36px;
-  --bar-line: 37px;
   right: 8px;
   top: 8px;
   bottom: 8px;
@@ -99,43 +98,33 @@
   transform: translateX(calc((1 - var(--pane-in)) * (100% + 24px)));
 }
 
-/* The lines between the parts of the window: one under all bars, one at the edge of each column. */
-.window::after,
+/* The lines at the edges of the columns. The strip's goes over its first icon as well, round its corner and down. */
 .rail::after,
 .side::after,
 .pane:not(.panel)::after {
   content: "";
   position: absolute;
   z-index: 47;
-  background: var(--line);
   pointer-events: none;
 }
-.window::after {
-  left: 0;
-  right: 0;
-  top: var(--bar);
-  height: 1px;
-}
-.rail::after,
 .side::after,
 .pane:not(.panel)::after {
   top: 0;
   bottom: 0;
   width: 1px;
+  background: var(--line);
 }
-.rail::after,
 .side::after {
   left: 100%;
-}
-.rail::after {
-  top: var(--bar);
 }
 .pane:not(.panel)::after {
   left: 0;
 }
-.window[data-float]::after {
-  --pane-w: inherit;
-  right: calc(var(--pane-w) * var(--pane-in) - 16px * (1 - var(--pane-in)));
+.rail::after {
+  inset: var(--bar) -1px 0 0;
+  border: solid var(--line);
+  border-width: 1px 1px 0 0;
+  border-radius: 0 16px 0 0;
 }
 
 .grip {
@@ -187,27 +176,30 @@
   -webkit-user-select: none;
 }
 
-[data-desk] .stog {
+/* These two stand still while a column comes or goes, or go along with its edge. Over a page they are glass, on the list the
+   button of the projects is plain. */
+[data-desk] .window > :is(.stog, .itog) {
   position: absolute;
-  left: calc(var(--strip) + 12px + var(--side-in) * (var(--side-w) - 53px));
   top: 12px;
+  color: var(--t1);
+}
+[data-desk] .window > .stog {
+  left: calc(var(--strip) + 12px + var(--side-in) * (var(--side-w) - 53px));
   z-index: 46;
 }
-[data-desk] .itog {
-  position: absolute;
-  right: 15px;
-  top: 12px;
+[data-desk] .window > .itog {
+  width: var(--press);
+  height: var(--press);
+  right: 12px;
   z-index: 40;
 }
-/* The button stands still while a pane that is a column comes and goes, and the pane's words end before it. */
-.window[data-tools]:not([data-float])::before {
-  content: "";
+[data-desk] .window:not([data-side]) > .stog,
+[data-desk] .window[data-side="over"] > .stog {
+  color: var(--t2);
+}
+.stog > .glass {
   position: absolute;
-  right: 0;
-  top: 0;
-  z-index: 39;
-  width: 52px;
-  height: var(--bar);
-  background: linear-gradient(90deg, transparent, var(--page) 9px);
-  pointer-events: none;
+  inset: 0;
+  z-index: -1;
+  opacity: calc(1 - var(--side-in));
 }

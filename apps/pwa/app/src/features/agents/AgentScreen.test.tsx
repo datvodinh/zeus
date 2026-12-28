@@ -1,3 +1,4 @@
+import { useDesk } from "@app/ui";
 import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
@@ -8,14 +9,22 @@ import type { FakeClient } from "../../test/fakeClient.ts";
 import { renderScreen } from "../../test/render.tsx";
 import { settingsClient } from "../../test/settingsKit.ts";
 import { fleetView, inboxView, loginVm, machineVm, usageVm } from "../../test/vm.ts";
-import { AgentScreen, AgentsScreen } from "./index.ts";
+import { AgentScreen, AgentsColumn, AgentsDesk, AgentsScreen } from "./index.ts";
 
 type Kept = { id: string; harness: string; model?: string; machines?: string[]; maxParallel?: number };
 
 const known = ["claude-code", "codex", "opencode"];
 
 function Here() {
+  const wide = useDesk();
   const id = match("/machines/agents/:id", usePath())?.id;
+  if (wide)
+    return (
+      <>
+        <AgentsColumn id={id} />
+        <AgentsDesk id={id} />
+      </>
+    );
   return id ? <AgentScreen id={id} /> : <AgentsScreen />;
 }
 
@@ -103,11 +112,20 @@ describe("the list", () => {
     expect(location.pathname).toBe("/machines/agents/codex");
   });
 
-  test("on the desk the table shows what is used and the model", async () => {
+  test("on the desk it says what is used, and the first one is open until you pick", async () => {
     show("/machines/agents", { wide: true });
     const [claude, codex] = await screen.findAllByTestId("agent-row");
-    await waitFor(() => expect(claude?.textContent).toBe("Claude CodeRuns your projects41%Default"));
-    expect(codex?.textContent).toContain("No data yet");
+    await waitFor(() => expect(claude?.textContent).toBe("Claude CodeRuns your projectsSession 41%"));
+    expect(codex?.textContent).toBe("CodexOn Studio");
+    expect([claude?.getAttribute("aria-current"), screen.getByTestId("title").textContent]).toEqual([
+      "true",
+      "Claude Code",
+    ]);
+    await userEvent.click(codex as HTMLElement);
+    expect([codex?.getAttribute("aria-current"), screen.getByTestId("title").textContent]).toEqual([
+      "true",
+      "Codex",
+    ]);
   });
 });
 

@@ -87,6 +87,20 @@ export function MacStrip({
         to={addressOf("/machines")}
         testId="side-machines"
       />
+      <Spot
+        icon="agent"
+        name="Agents"
+        on={at === "/machines/agents"}
+        to="/machines/agents"
+        testId="side-agents"
+      />
+      <Spot
+        icon="key"
+        name="Keys"
+        on={at === "/machines/connections"}
+        to="/machines/connections"
+        testId="side-keys"
+      />
       <button
         type="button"
         className="spot"

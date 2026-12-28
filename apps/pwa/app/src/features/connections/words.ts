@@ -1,6 +1,16 @@
 import type { ConnectionUse, CredentialInfo } from "@app/protocol";
 import { age, count } from "../../lib/format.ts";
 
+/** From here on a list of keys has a search. */
+export const MANY = 12;
+
+export const keyPath = (name: string) => `/machines/connections/${encodeURIComponent(name)}`;
+
+export function matching(list: CredentialInfo[], q: string): CredentialInfo[] {
+  const word = q.trim().toLowerCase();
+  return list.filter((c) => `${c.name}\n${c.description}`.toLowerCase().includes(word));
+}
+
 export const threadsOf = (c: CredentialInfo) => c.allowed.filter((u) => u.thread);
 export const schedulesOf = (c: CredentialInfo) => c.allowed.filter((u) => u.schedule);
 

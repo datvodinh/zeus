@@ -85,7 +85,6 @@ export function ChatScreen({ project, inbox }: { project: string; inbox?: InInbo
       mood={p && moodOf(p)}
       sub={<Status p={p} host={host} busy={busy} />}
       state={!wide && offline ? <span data-testid="offline">Connecting</span> : undefined}
-      dots={!inbox}
       onTitle={() => (inbox ? navigate(`/p/${project}`) : openProjectSettings(project))}
       titleLabel={inbox ? `Open ${p?.name ?? ""}` : `${p?.name ?? ""}, settings`}
       titleTestId="project-name-capsule"

@@ -19,14 +19,14 @@
   background: var(--card);
 }
 [data-desk] .pic1 {
-  top: calc(var(--bar-line) + 8px);
+  top: calc(var(--bar) + 8px);
   bottom: 8px;
   border-radius: 10px;
 }
 [data-desk] .at-main > .pic1 {
   left: 0;
   right: 0;
-  top: var(--bar-line);
+  top: var(--bar);
   bottom: 0;
   border-radius: 0;
 }

@@ -92,7 +92,15 @@ for (const mode of ["dark", "light"] as const) {
       ["add-machine", to("/machines/new")],
       ["agents", to("/machines/agents")],
       ["connections", to("/machines/connections")],
-      ["add-connection", () => app.getByTestId("add-connection").click()],
+      [
+        "add-connection",
+        () =>
+          app
+            .getByTestId("add-connection")
+            .or(app.getByTestId("empty-add-connection"))
+            .filter({ visible: true })
+            .click(),
+      ],
       [
         "search",
         async () => {

@@ -3,7 +3,7 @@ import { coordinator, worker } from "../support/scenarios.ts";
 import { expect, runsOn, startThread, test } from "../support/stack.ts";
 
 async function addKey(app: Page) {
-  await app.getByTestId("add-connection").click();
+  await app.getByTestId("empty-add-connection").click();
   await app.getByTestId("cred-name").fill("stripe/deploy-key");
   await app.getByTestId("conn-description").fill("Deploys the billing web app.");
   await app.getByTestId("conn-key").fill("STRIPE_DEPLOY_KEY");
@@ -46,7 +46,7 @@ test("add a connection, a thread allowed it is listed where it is allowed, and i
   // Its page lists the thread, by its project and title, until it resolves or you take it away.
   await app.goto(`${broker.url}/machines/connections`);
   const row = app.getByTestId("connection-row");
-  await expect(row).toContainText("1 thread");
+  await expect(row).toContainText("Deploys the billing web app.");
   await row.click();
   const thread = app.getByTestId("allowed-thread");
   await expect(thread).toContainText("start: deploy");
@@ -54,7 +54,6 @@ test("add a connection, a thread allowed it is listed where it is allowed, and i
   await thread.getByTestId("revoke-thread").click();
   await app.getByTestId("confirm-revoke").getByTestId("confirm-yes").click();
   await expect(app.getByTestId("allowed-none")).toBeVisible();
-  await expect(row).toContainText("None yet");
 
   // Delete takes it off the list at once, with Undo, then it is gone.
   await app.getByTestId("delete").click();
@@ -117,7 +116,7 @@ test("a connection: what it is for and several values, each a variable; changing
 }) => {
   await broker.project("Billing web");
   await app.goto(`${broker.url}/machines/connections`);
-  await app.getByTestId("add-connection").click();
+  await app.getByTestId("empty-add-connection").click();
   const sheet = app.getByTestId("add-credential-sheet");
   await app.getByTestId("cred-name").fill("stripe");
   await app.getByTestId("conn-description").fill("Stripe, the payment provider: refunds in test mode.");
@@ -144,7 +143,7 @@ test("a connection: what it is for and several values, each a variable; changing
   await expect(kept).toHaveText(["STRIPE_API_KEY••••1111", "STRIPE_WEBHOOK_SECRET••••2222"]);
   await expect(app.getByTestId("conn-host")).toHaveText(["api.stripe.com"]);
   await expect(d).not.toContainText("sk_test_web");
-  await expect(app.getByTestId("connection-row")).toContainText("None yet");
+  await expect(app.getByTestId("connection-row")).toContainText("api.stripe.com");
 
   // Drop the webhook, add the account: the key stays without typing it again.
   await kept.nth(1).click();

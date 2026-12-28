@@ -67,7 +67,7 @@
   padding: 2px 14px 6px;
 }
 [data-desk] .card.diff {
-  scroll-margin-top: calc(var(--bar-line) + 4px);
+  scroll-margin-top: calc(var(--bar) + 4px);
 }
 .lines-of.split > .halves {
   display: grid;

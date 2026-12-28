@@ -102,6 +102,8 @@ describe("useMacRoute", () => {
     ["/inbox", "InboxScreen", {}],
     ["/inbox/a1", "InboxScreen", { id: "a1" }],
     ["/archived", "ArchivedScreen", {}],
+    ["/machines/agents/codex", "AgentsDesk", { id: "codex" }],
+    ["/machines/connections/npm", "ConnectionsDesk", { name: "npm" }],
   ])("%s has no inspector", (path, name, props) => {
     const r = route(path, "p9");
     expect(r.main).toEqual([name, expect.objectContaining(props)]);
@@ -119,13 +121,6 @@ describe("useMacRoute", () => {
     ],
     ["/machines", "MachinesPage", undefined, "/machines"],
     ["/machines/m1", "MachinesPage", ["MachineScreen", expect.objectContaining({ id: "m1" })], "/machines"],
-    ["/machines/agents/codex", "MachinesPage", ["AgentScreen", { id: "codex" }], "/machines/agents"],
-    [
-      "/machines/connections/npm",
-      "MachinesPage",
-      ["ConnectionScreen", { name: "npm" }],
-      "/machines/connections",
-    ],
   ])("%s: the list, and what you picked in the inspector", (path, main, pane, home) => {
     const r = route(path, "p9");
     expect((r.main as [string])[0]).toBe(main);

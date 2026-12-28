@@ -12,7 +12,7 @@ const most = 180;
 function fits(button: HTMLElement, name: HTMLElement): boolean {
   const bar = button.closest<HTMLElement>(".phead, .tbar");
   const title = bar?.querySelector<HTMLElement>(".ttl");
-  const gap = bar?.querySelector<HTMLElement>(":scope > .grow");
+  const gap = bar?.querySelector<HTMLElement>(":scope > .grow, .ends > .grow");
   if (!title || !gap) return true;
   const lines = title.querySelectorAll<HTMLElement>(".one");
   const cut = Math.max(0, ...Array.from(lines, (l) => l.scrollWidth - l.clientWidth));
@@ -37,6 +37,7 @@ function useRoom(words: string) {
 
 export function OnMachine({ tv }: { tv: ThreadView }) {
   const run = tv.runs.at(-1);
+  const wide = useDesk();
   const { ref, name, room } = useRoom(`${run?.machineName} ${tv.thread?.title}`);
   const online = useView(["fleet"], (c) =>
     c.core.fleet().machines.some((m) => m.id === run?.machine && m.online),
@@ -57,13 +58,21 @@ export function OnMachine({ tv }: { tv: ThreadView }) {
     <button
       ref={ref}
       type="button"
-      className={cx("onmachine press", room ? "named t-sub" : "ib", !online && "off")}
+      className={cx(
+        "onmachine press",
+        room ? "named t-sub glass firm" : cx("ib", wide && "glass"),
+        !online && "off",
+      )}
       aria-label={`${run.machineName}, ${state}`}
       title={room ? undefined : run.machineName}
       onClick={room ? open : say}
       data-testid="thread-machine"
     >
-      {room ? <span className="one">{run.machineName}</span> : <Icon name="screen" size={22} weight={1.9} />}
+      {room ? (
+        <span className="one">{run.machineName}</span>
+      ) : (
+        <Icon name="screen" size={wide ? 18 : 22} weight={wide ? 2 : 1.9} />
+      )}
       <i className="lamp" />
       <span
         ref={name}

@@ -1,4 +1,4 @@
-import { cx, Icon, type Look } from "@app/ui";
+import { cx, type Look } from "@app/ui";
 import type { MouseEvent, ReactNode } from "react";
 import { Face, type Mood } from "../glass/index.ts";
 
@@ -12,8 +12,8 @@ export interface TitleProps {
   extra?: ReactNode;
   capsule?: boolean;
   fills?: boolean;
-  /** On the desk a chat's title opens what the project offers, and says so with these. */
-  dots?: boolean;
+  /** On the desk it stands where a list beside the page would have its title, and has no glass. */
+  listed?: boolean;
   onTitle?: (e: MouseEvent<HTMLElement>) => void;
   titleOpen?: boolean;
   titleLabel?: string;
@@ -32,7 +32,7 @@ export function PageTitle({
   extra,
   capsule,
   fills,
-  dots,
+  listed,
   onTitle,
   titleOpen,
   titleLabel,
@@ -66,10 +66,11 @@ export function PageTitle({
         </span>
         {sub && <span className="ts one">{sub}</span>}
       </span>
-      {dots && <Icon name="more" size={18} />}
     </>
   );
-  const kind = phone ? cx("glass cap", !face && "plain", fills && "fills", onTitle && "press") : "ttl";
+  const kind = phone
+    ? cx("glass cap", !face && "plain", fills && "fills", onTitle && "press")
+    : cx("ttl", listed ? "listed" : "glass firm", face && "faced", onTitle && "press");
   const props = { className: cx(kind, !shown && "late"), "data-testid": titleTestId };
   return onTitle ? (
     <button type="button" {...props} aria-expanded={titleOpen} aria-label={titleLabel} onClick={onTitle}>
