@@ -7,7 +7,7 @@ struct Acts: ViewModifier {
     @Environment(AppModel.self) private var model
     @Environment(Nav.self) private var nav: Nav?
     @Environment(\.ground) private var ground
-    @Environment(\.feedColumn) private var column
+    @Environment(\.feedLines) private var lines
     let m: MessageRef
     let marks: MarksVm?
     var post: Outbox.Item?
@@ -24,7 +24,7 @@ struct Acts: ViewModifier {
             .previewShape(Theme.rounded(radius))
             .contextMenu { menu }
             .padding(-bleed)
-        let sided = Sided(at == .mine ? .trailing : .leading, most: most, part: part, lines: at == .card ? nil : column?.lines) {
+        let sided = Sided(at == .mine ? .trailing : .leading, most: most, part: part, lines: at == .card ? nil : lines) {
             held.modifier(Tools(m: m, marks: marks, on: post == nil && nav != nil, at: at))
                 .modifier(Hangs(m: m, marks: marks, at: at))
         }

@@ -33,13 +33,13 @@ struct Sided: Layout {
 
 /// What stands on one side of a feed, and no wider than a part of its lines.
 struct OnSide<Content: View>: View {
-    @Environment(\.feedColumn) private var column
+    @Environment(\.feedLines) private var lines
     var edge = HorizontalEdge.trailing
     var most: CGFloat = .infinity
     var part: CGFloat = 1
     @ViewBuilder let content: Content
 
-    var body: some View { Sided(edge, most: most, part: part, lines: column?.lines) { content } }
+    var body: some View { Sided(edge, most: most, part: part, lines: lines) { content } }
 }
 
 /// Your side of a feed, for what is as wide as one of your messages.

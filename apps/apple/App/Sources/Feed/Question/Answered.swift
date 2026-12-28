@@ -52,7 +52,7 @@ private struct AnsweredPair: View {
 
     var body: some View {
         if plain {
-            asked.padding(.horizontal, 2)
+            asked.modifier(KeepsLines(beside: 4, cuts: true)).padding(.horizontal, 2)
         } else {
             SaysCard { asked }
         }

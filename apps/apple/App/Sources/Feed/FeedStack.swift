@@ -18,7 +18,7 @@ struct FeedStack<Content: View>: View {
             }
         }
         .frame(width: column == nil ? nil : FeedStand.widest, alignment: .leading)
-        .frame(width: column?.wide, alignment: .leading)
+        .frame(width: column, alignment: .leading)
         .onChange(of: lazy, initial: true) { _, now in was = now }
     }
 }

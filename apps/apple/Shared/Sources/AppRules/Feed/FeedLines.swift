@@ -4,6 +4,8 @@
 public struct FeedLines: Equatable, Sendable {
     /// How much narrower than the feed they are when they broke on the way.
     public static let spare = 64.0
+    /// How far they may reach into the room at the edge of what they stand on, so a small step breaks none.
+    public static let over = 8.0
 
     public private(set) var wide: Double
 
@@ -11,7 +13,11 @@ public struct FeedLines: Equatable, Sendable {
 
     /// The feed is this wide now and may go on.
     public mutating func follows(_ feed: Double) {
-        if wide == 0 { wide = feed } else if feed < wide || feed >= wide + 2 * Self.spare { wide = max(min(feed, 1), feed - Self.spare) }
+        if wide == 0 {
+            wide = feed
+        } else if feed < wide - Self.over || feed >= wide + 2 * Self.spare {
+            wide = max(min(feed, 1), feed - Self.spare)
+        }
     }
 
     /// The feed has the width it keeps.

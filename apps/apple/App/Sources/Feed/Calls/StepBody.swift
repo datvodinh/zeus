@@ -8,6 +8,8 @@ struct StepBody: View {
     let step: StepRowVm?
     let live: FeedLive
     let thread: String
+    /// What stands beside it in its row.
+    var beside: CGFloat = 0
     static let tail = 14
 
     var body: some View {
@@ -21,7 +23,7 @@ struct StepBody: View {
                 ForEach(call.hosts, id: \.self) { note("Reached \($0)").accessibilityIdentifier("call-host") }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .modifier(KeepsLines(beside: beside, cuts: true))
         .modifier(PointedWords())
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("call-page")

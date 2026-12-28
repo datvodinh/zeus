@@ -6,20 +6,22 @@ struct FeedLinesTests {
         var lines = FeedLines()
         lines.follows(700)
         #expect(lines.wide == 700)
-        lines.follows(760)
-        #expect(lines.wide == 700)
-        lines.follows(699)
-        #expect(lines.wide == 635)
-        lines.follows(635)
-        #expect(lines.wide == 635)
-        lines.follows(634)
-        #expect(lines.wide == 570)
-        lines.follows(697)
-        #expect(lines.wide == 570)
-        lines.follows(698)
-        #expect(lines.wide == 634)
-        lines.rests(at: 698)
-        #expect(lines.wide == 698)
+        for feed in [760.0, 827, 692] {
+            lines.follows(feed)
+            #expect(lines.wide == 700)
+        }
+        lines.follows(691)
+        #expect(lines.wide == 627)
+        lines.follows(619)
+        #expect(lines.wide == 627)
+        lines.follows(618)
+        #expect(lines.wide == 554)
+        lines.follows(681)
+        #expect(lines.wide == 554)
+        lines.follows(682)
+        #expect(lines.wide == 618)
+        lines.rests(at: 682)
+        #expect(lines.wide == 682)
     }
 }
 
@@ -41,7 +43,7 @@ struct FeedLinesPropertyTests {
                 let was = lines.wide
                 lines.follows(feed)
                 if lines.wide != was { breaks += 1 }
-                try #require(lines.wide <= feed, "seed \(seed), step \(step): lines of \(lines.wide) are cut off at \(feed)")
+                try #require(lines.wide <= feed + FeedLines.over, "seed \(seed), step \(step): lines of \(lines.wide) are cut off at \(feed)")
                 try #require(feed - lines.wide < 2 * FeedLines.spare, "seed \(seed), step \(step): lines of \(lines.wide) in \(feed)")
                 try #require(Double(breaks - 1) * FeedLines.spare <= way, "seed \(seed), step \(step): broken \(breaks) times on a way of \(way)")
             }

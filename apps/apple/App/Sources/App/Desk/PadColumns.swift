@@ -27,13 +27,13 @@
             ZStack(alignment: .leading) {
                 HStack(spacing: 0) {
                     DeskMain()
-                        .environment(\.pageRoom, main.room(width - lead - under, ahead: lead, under: under))
+                        .inRoom(main.room(width - lead - under, ahead: lead, under: under))
                         .environment(\.barHost, .column)
                         .steady()
                         .overlay(alignment: .leading) { if !nav.sideShown { EdgeDrag { nav.showSide(true) } } }
                     if nav.paneShown {
                         PaneColumn()
-                            .environment(\.pageRoom, beside.room(pane - DeskSheet.side))
+                            .inRoom(beside.room(pane - DeskSheet.side))
                             .environment(\.paneRoom, paneRoom)
                             .frame(width: pane)
                             .overlay(alignment: .leading) {

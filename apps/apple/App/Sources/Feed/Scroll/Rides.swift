@@ -6,10 +6,12 @@ struct Rides: ViewModifier {
     private struct Seen: Equatable {
         let looks: Int
         let place: FeedRide.Place
+        /// Only a page of the desk gets wider or narrower.
+        let stands: FeedRead.Place?
         let wide: CGFloat
 
         /// Another width alone is nothing to hear of: at each step of an edge that is dragged every row would.
-        static func == (one: Self, other: Self) -> Bool { one.looks == other.looks && one.place == other.place }
+        static func == (one: Self, other: Self) -> Bool { one.looks == other.looks && one.place == other.place && one.stands == other.stands }
     }
 
     /// What of the row is not drawn. As state it would be a change of the page for each row that finds a new place.
@@ -52,15 +54,19 @@ struct Rides: ViewModifier {
                 content.modifier(StaysPut()).modifier(Behind(to: to, at: at))
             }
         }
-        .onGeometryChange(for: Seen.self) { [looks] in
+        .environment(\.feedRow, id)
+        .onGeometryChange(for: Seen.self) { [looks, wide = Kit.wide] in
             let feed = $0.bounds(of: .named(FeedStand.column)) ?? .zero
-            return Seen(looks: looks, place: FeedRide.Place(below: feed.maxY.rounded(), high: $0.size.height.rounded()), wide: feed.width)
+            let high = $0.size.height
+            return Seen(
+                looks: looks, place: FeedRide.Place(below: feed.maxY.rounded(), high: high.rounded()),
+                stands: wide ? FeedRead.Place(above: -feed.minY, high: high) : nil, wide: feed.width)
         } action: { was, now in
             stand?.takes(width: now.wide)
-            stand?.places[id] = now.place
+            stand?.finds(id, now.stands)
             if way.place == nil || was.looks == now.looks { moved(now.place) } else { way.place = now.place }
         }
-        .onDisappear { stand?.places[id] = nil }
+        .onDisappear { stand?.finds(id, nil) }
     }
 
     private func moved(_ now: FeedRide.Place) {
@@ -162,7 +168,7 @@ struct Behind: ViewModifier, Animatable {
                 .unpinned()
                 .offset(y: to - at)
                 .clipShape(Slot(most: slot.most, shows: slot.shows, off: to - at))
-                .pins { _ in true }
+                .pins { !$0.breaks }
         } else {
             content.offset(y: to - at)
         }

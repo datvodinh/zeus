@@ -7,8 +7,8 @@ import SwiftUI
 /// step and moves as one: the words have their new lines at once, and rows, bubbles and box go to their places together.
 struct Widens: ViewModifier {
     @Environment(\.pageRoom) private var room
+    @Environment(\.slim) private var slim
     let stand: FeedStand
-    let proxy: ScrollViewProxy
 
     func body(content: Content) -> some View {
         if Kit.wide {
@@ -16,16 +16,30 @@ struct Widens: ViewModifier {
                 .contentMargins(.trailing, room?.under ?? 0, for: .scrollIndicators)
                 .padding(.leading, -(room?.ahead ?? 0))
                 .padding(.trailing, -(room?.under ?? 0))
+                .background { if let room { Paces(stand: stand, lines: FeedColumn(room, slim: slim).lines) } }
                 .transaction(value: room) { if $0.animation != nil { $0.unfolds = true } }
                 .transaction(value: room?.lines) {
                     if $0.animation == nil, !$0.disablesAnimations { $0.animation = .settle }
-                    $0.unfolds = true
-                    stand.reads($0.animation)
+                    ($0.unfolds, $0.breaks) = (true, true)
                 }
-                .onChange(of: room?.lines) { stand.keeps(proxy) }
         } else {
             content
         }
+    }
+}
+
+/// Hears in each picture how far the feed is on its way to its new lines, in the same step as all that moves in it.
+private struct Paces: View, Animatable {
+    let stand: FeedStand
+    var lines: CGFloat
+
+    nonisolated var animatableData: CGFloat {
+        get { lines }
+        set { lines = newValue }
+    }
+
+    var body: some View {
+        Color.clear.frame(width: 0, height: 0).accessibilityHidden(true).onChange(of: lines) { _, now in stand.breaks.goes(at: now, in: stand) }
     }
 }
 
@@ -35,8 +49,10 @@ struct InPage: ViewModifier {
     @Environment(\.slim) private var slim
 
     func body(content: Content) -> some View {
+        let column = room.map { FeedColumn($0, slim: slim) }
         content
-            .environment(\.feedColumn, room.map { FeedColumn($0, slim: slim) })
+            .environment(\.feedColumn, column?.wide)
+            .environment(\.feedLines, column?.lines)
             .frame(maxWidth: .infinity)
             .padding(.leading, room?.ahead ?? 0)
             .padding(.trailing, room?.under ?? 0)

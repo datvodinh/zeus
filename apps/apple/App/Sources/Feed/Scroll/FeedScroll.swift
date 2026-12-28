@@ -47,7 +47,7 @@ struct FeedScroll<Content: View>: View {
             .onScrollGeometryChange(for: FeedGeometry.self) {
                 FeedGeometry($0)
             } action: { was, now in
-                (stand.page, stand.clear) = (now.page, now.clear)
+                stand.sees(now)
                 settle(proxy)
                 if was.wide > 0, was.wide != now.wide { hold(proxy) }
                 if stand.holds {
@@ -55,7 +55,7 @@ struct FeedScroll<Content: View>: View {
                 } else if was.low != now.low, stand.follows, reveal == nil {
                     follows(now, proxy)
                 } else {
-                    stands(now, rose: now.rose(from: was), proxy)
+                    stands(now, rose: now.rose(from: was) && !stand.breaks.runs, proxy)
                 }
             }
             .onScrollGeometryChange(for: Bool.self) { g in
@@ -89,7 +89,10 @@ struct FeedScroll<Content: View>: View {
                 stand.bar(shows: true)
             }
             .onChange(of: last) { _, _ in
-                if stand.near { withAnimation(stand.ends ? nil : .settle) { proxy.scrollTo("bottom", anchor: .bottom) } }
+                if stand.near {
+                    stand.breaks.frees()
+                    withAnimation(stand.ends ? nil : .settle) { proxy.scrollTo("bottom", anchor: .bottom) }
+                }
             }
             .onChange(of: sent) { _, now in if !now.isEmpty, !stand.near { toBottom(proxy) } }
             .modifier(
@@ -106,7 +109,7 @@ struct FeedScroll<Content: View>: View {
                 if rides { $0.kept = $0.animation }
                 if rides || !stand.rests || stand.turns && !$0.unfolds { $0.animation = nil }
             }
-            .modifier(Widens(stand: stand, proxy: proxy))
+            .modifier(Widens(stand: stand))
             .modifier(TopDim())
             .modifier(OverFeed())
             .overlay(alignment: .top) { FindBar(stream: stream, items: items, proxy: proxy, stand: stand).padding(.top, 8) }

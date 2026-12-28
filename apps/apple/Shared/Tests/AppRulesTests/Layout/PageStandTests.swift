@@ -70,7 +70,7 @@ struct PageStandPropertyTests {
                 try #require(page.wide == room || min(page.wide, room) >= widest, "\(at): something is cut off")
                 try #require(page.under >= 0 && page.all >= page.wide, "\(at): \(page.under) lies under the pane")
                 try #require(page.x != 0 || page.wide != room || page.all == window, "\(at): it ends at \(page.all), the window at \(window)")
-                try #require(page.knows || page.lines.wide <= min(room, widest), "\(at): lines of \(page.lines.wide) are cut off")
+                try #require(page.knows || page.lines.wide <= min(room, widest) + FeedLines.over, "\(at): lines of \(page.lines.wide) are cut off")
                 if stood {
                     try #require(page.wide == room && page.x == 0 && page.lines.wide == min(room, widest), "\(at): it does not have its own width")
                 }

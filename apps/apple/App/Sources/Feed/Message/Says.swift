@@ -11,7 +11,7 @@ struct Says: View {
 
     var body: some View {
         if plain {
-            inside.padding(.horizontal, 2).modifier(Acts(m: m, marks: marks, at: .plain)).region(id)
+            inside.modifier(StandsStill(cuts: true)).padding(.horizontal, 2).modifier(Acts(m: m, marks: marks, at: .plain)).region(id)
         } else {
             SaysCard { inside }.modifier(Acts(m: m, marks: marks, at: .card)).region(id)
         }

@@ -17,6 +17,11 @@ extension EnvironmentValues {
     @Entry var pageRoom: PageRoom?
 }
 
+extension View {
+    /// Tells a page its room. However it gets there, the words in it have their new lines at once.
+    func inRoom(_ room: PageRoom?) -> some View { environment(\.pageRoom, room).transaction(value: room?.lines) { $0.breaks = true } }
+}
+
 /// The lines of a page, which it keeps while an edge beside it is dragged. What comes or goes there gives it new ones at once.
 @MainActor
 final class PageLines {

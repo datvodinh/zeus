@@ -16,6 +16,7 @@ struct CommandBox: View {
                 .foregroundStyle(Theme.text)
                 .textSelection(.enabled)
                 .accessibilityIdentifier(id)
+                .modifier(StandsStill(cuts: true))
                 .frame(maxWidth: .infinity, alignment: .leading)
             if copies {
                 Button("Copy") {

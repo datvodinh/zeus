@@ -10,9 +10,10 @@ struct AskCard<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
+        let side: CGFloat = Kit.pick(10, pad: 12, mac: 12)
         VStack(alignment: .leading, spacing: 0) { content }
-            .padding(Kit.pick(10, pad: 12, mac: 12))
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .modifier(KeepsLines(beside: 2 * side))
+            .padding(side)
             .card(Kit.now.radius.ask)
             .accessibilityElement(children: .contain)
     }
@@ -70,6 +71,7 @@ struct AskWords<Line: View>: View {
                     .foregroundStyle(Theme.danger)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
+                    .modifier(StandsStill(cuts: true))
             } else if asked {
                 from
             }
@@ -77,6 +79,7 @@ struct AskWords<Line: View>: View {
                 .words(question.count > 130 ? .chat : .ask, question.count > 130 ? .semibold : nil)
                 .foregroundStyle(Theme.text)
                 .balanced()
+                .modifier(StandsStill(cuts: true))
                 .accessibilityIdentifier("item-title")
             line
         }
@@ -175,6 +178,7 @@ struct AskChoices: View {
             }
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
+            .modifier(StandsStill(cuts: true))
             .frame(maxWidth: .infinity, alignment: .leading)
             if multi, option.on {
                 Image(systemName: "checkmark").font(.drawn(13, .bold)).accessibilityHidden(true)

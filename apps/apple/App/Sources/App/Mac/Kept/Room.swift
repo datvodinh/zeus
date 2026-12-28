@@ -20,7 +20,7 @@
 
         func body(content: Content) -> some View {
             let room = lane?.room
-            content.padding(.trailing, room?.under ?? 0).environment(\.pageRoom, room)
+            content.padding(.trailing, room?.under ?? 0).inRoom(room)
         }
     }
 
