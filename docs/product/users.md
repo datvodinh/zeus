@@ -42,8 +42,8 @@ only when it matters. Each row below is one thing a user notices, and where it s
 | **A project shared by a team** | One chat a project for everyone; anyone asks for work; members who approve make rules | Designed ([team-workspaces](../projects/team-workspaces/README.md)) |
 | **Usage they can see, never capped** | Each account's windows and time to reset, cost by project and agent, a warning at 80%, a backup account at a provider's limit; stop everything at once | Designed ([usage](../projects/usage/README.md)). Today a $20 daily cap stops API-key runs ([infrastructure/harnesses.md](infrastructure/harnesses.md#usage-meters)) |
 
-What they should not notice: which machine or harness ran a thread. Those names stay in thread Details, Settings and
-the model picker, never in the chat.
+What they should not notice: which machine or harness ran a thread. The machine stands in the thread's bar for who looks,
+the agent in the model picker, neither in the chat.
 
 ## How they use it
 

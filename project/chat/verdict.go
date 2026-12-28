@@ -112,7 +112,7 @@ func noHostLeft(r *store.CoordinatorAgent, e *ending) string {
 	case "no_login":
 		return why(r, e)
 	case "spent":
-		return why(r, e) + ". Raise it in the settings under Advanced, or ask again tomorrow"
+		return why(r, e) + ". Raise it on the agent's page, or ask again tomorrow"
 	case "error":
 		return "its turn failed on every host. Ask again in a moment"
 	}

@@ -63,7 +63,7 @@ project's face, an empty page and a first meeting have theirs all the time.
 
 ## A project's look
 
-A look is a hat, a color and an item to keep, picked in the project's settings (Look). The wire carries
+A look is a hat, a color and an item to keep, picked in the project's settings (Appearance). The wire carries
 `<hat>.<color>` or `<hat>.<color>.<item>` ([contract](../interaction-contract.md), section 18).
 
 - **22 hats**, `classic` being none; **six colors**: honey, coral, rose, grape, sky, mint; **14 items**, or none.

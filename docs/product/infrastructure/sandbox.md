@@ -8,10 +8,10 @@ Code: `worker/daemon/egress`, `worker/daemon/doors/jail.go`.
 
 - Every run gets its own HTTP proxy (CONNECT for TLS, absolute URIs for plain HTTP). The proxy resolves DNS itself
   and asks the broker once per host. Every host is reachable except the block list; the first time a thread reaches
-  a host outside the allowlist is a quiet line in its Details ("Reached api.datadoghq.com") and an audit row.
+  a host outside the allowlist is an event of the thread ("Reached api.datadoghq.com") and an audit row.
 - Allowlist: model APIs (Anthropic, OpenAI and ChatGPT, Google Generative Language, xAI, OpenRouter), GitHub hosts,
   and the npm, PyPI, Go, crates.io registries; a schedule's grant can add hosts. It matters only when Settings >
-  Network is set to "only listed hosts" (`Settings.network.only_listed_hosts`), which refuses everything else
+  Approvals has "Block every website" on (`Settings.network.only_listed_hosts`), which refuses everything else
   without a card.
 - **Linux with working bubblewrap:** each agent process runs in its own network namespace whose only way out is a
   bridge to the proxy's unix socket, so a tool that ignores `HTTPS_PROXY` cannot connect directly. Scripts also get a
@@ -39,8 +39,8 @@ What runs where today:
 | Work | Isolation |
 | --- | --- |
 | Terminal agents (Claude Code, Codex, OpenCode, Gemini CLI, Grok Build) | Run as the daemon's OS user with the whole file system visible. Linux with bubblewrap: own network namespace (egress only). Their own sandboxes are not used (Codex runs `danger-full-access`); the policy and the Inbox are the gate |
-| Scheduled scripts with runtime `sandbox` (or empty, where available) | bubblewrap: no network but the egress bridge, read-only root, home and daemon state hidden, only the run folder writable, new PID and IPC namespaces |
-| Scheduled scripts with runtime `host` | Directly on the host, only on machines where you turned on `host_scripts` (on needs your passkey). Switching a schedule to `host` asks for no approval today ([gaps.md](../../engineering/gaps.md#machines-and-operations)) |
+| Scheduled scripts on a machine that has a sandbox | bubblewrap: no network but the egress bridge, read-only root, home and daemon state hidden, only the run folder writable, new PID and IPC namespaces |
+| Scheduled scripts on a machine that has none | Directly on the host, and only where you turned on "Run scripts without a sandbox" (`host_scripts`; on needs your passkey). A schedule with runtime `sandbox` never runs there. A sandbox that is there is always used: the runtime `host` is read as empty |
 | Computer-use desktops | A Cua Linux desktop container per run (`ghcr.io/trycua/linux`, runtime `runc` by default, `SANDBOX_RUNTIME=runsc` for gVisor where installed). The agent's files stay on the host; the desktop is thrown away with the run |
 
 Not built: Lume macOS VMs, Windows Sandbox, the rootless Podman or QEMU fallbacks, and running agents as a separate

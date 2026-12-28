@@ -70,7 +70,7 @@ The install script prints it last (`daemon setup`), and the apps show it on the 
 
 A setting the daemon cannot read (linger without systemd, a command that cannot run) leaves its item out.
 
-To pair by hand, or to give a machine checkouts and apps by flags (checkouts and desktops are also set on its page,
+To pair by hand, or to give a machine checkouts and apps by flags (checkouts are also set on its page on a desk,
 [workers.md](workers.md#settings)):
 
 ```sh

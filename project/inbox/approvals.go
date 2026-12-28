@@ -101,7 +101,7 @@ func (s *Service) Ask(ctx context.Context, d *computers.Machine, ask *pb.Approva
 	case policy.Deny:
 		s.host.Audit(ctx, "policy", "approval.deny", map[string]string{"run": r.ID, "detail": ap.Detail})
 		if ap.Action == "network" {
-			return &pb.ApprovalDecision{Decision: "deny", Reason: ap.Detail + " is blocked in Settings > Network"}, nil
+			return &pb.ApprovalDecision{Decision: "deny", Reason: ap.Detail + " is blocked in Settings > Approvals"}, nil
 		}
 		return &pb.ApprovalDecision{Decision: "deny", Reason: "Blocked by policy: this action is never allowed"}, nil
 	case policy.Ask:
@@ -151,7 +151,7 @@ func (s *Service) reachedHost(ctx context.Context, t store.Thread, host string) 
 	s.host.Emit(ctx, eventlog.ThreadStream(t.ID), &pb.StreamEvent{Id: "host:" + t.ID + ":" + host, Visibility: "details", Body: &pb.StreamEvent_QuietLine{QuietLine: &pb.QuietLine{Text: "Reached " + host}}})
 }
 
-// networkOf is Settings > Network for the policy.
+// networkOf is what Settings > Approvals blocks, for the policy.
 func networkOf(st *pb.Settings) policy.Network {
 	n := policy.Network{ListedOnly: st.GetNetwork().GetOnlyListedHosts()}
 	for _, h := range st.GetNetwork().GetBlocked() {

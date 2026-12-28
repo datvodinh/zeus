@@ -8,7 +8,7 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-// File is a project's policy as .zeus/policy.yaml holds it: the agent mode, Settings > Network and the saved
+// File is a project's policy as .zeus/policy.yaml holds it: the agent mode, the blocked hosts and the saved
 // "always allow" rules that apply to the project.
 type File struct {
 	Mode    string

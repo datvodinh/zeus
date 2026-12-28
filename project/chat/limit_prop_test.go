@@ -135,7 +135,7 @@ func TestNobodyAnswersOnAKeyAtItsDailyLimit(t *testing.T) {
 	if got := asked(t, w, o); got != "" || states(t, w) != "done done failed" {
 		t.Fatalf("at the limit %q has your message: %s", got, states(t, w))
 	}
-	const says = "No agent can answer right now: Claude's API key has reached its daily limit. Raise it in the settings under Advanced, or ask again tomorrow"
+	const says = "No agent can answer right now: Claude's API key has reached its daily limit. Raise it on the agent's page, or ask again tomorrow"
 	if evs := w.Events(t, eventlog.ChatStream("p1")); !slices.ContainsFunc(evs, func(ev *pb.StreamEvent) bool { return ev.GetQuietLine().GetText() == says }) {
 		t.Fatalf("the chat has %v", evs)
 	}

@@ -374,7 +374,7 @@ flowchart TD
     backed1 -- yes --> restore
     backed1 -- no --> wait["Listed away until the standby is back"]
     copy -- no --> backed2{"A backup?"}
-    backed2 -- yes --> restore["Listed away: Runs on<br/>offers Restore to"]
+    backed2 -- yes --> restore["Listed away: Machines<br/>offers Restore this project here"]
     backed2 -- no --> lost["Lost with it: listed away, read only,<br/>until you archive it"]
 ```
 
@@ -383,12 +383,12 @@ flowchart TD
    standby's records waits for it to update, as a takeover does, and a standby that was away takes it over once it
    is back with its copy. A project its standby already ran for the removed
    computer stays there too: the standby is told to stop waiting for it (`side.call` `standby.stays`).
-2. **A backup** leaves the project away; Runs on, in the project's settings, offers Restore to, as for any computer
+2. **A backup** leaves the project away; Machines, in the project's settings, offers Restore this project here, as for any computer
    that is gone. While the broker cannot look up whether it keeps one, the project waits for the next pass.
 3. **Neither** (D5 of [project-host-resilience](../../projects/finished/project-host-resilience/README.md)): the
    broker writes the removed computer's name into the row it keeps (`Project.lost_with`) and tells the apps. The
    project stays listed away with what the broker still knows of it, and nothing restarts it; its chat is read only,
-   with the reason and Archive in place of the message box, and Runs on names the computer as Removed and offers no
+   with the reason and Archive in place of the message box, and Machines names the computer as Removed and offers no
    other. Archive (`project.flags`) is answered by the broker on that row (`gateway/lost.go`); an archived one can be
    deleted as any other. Starting again from the repository is a later project.
 
@@ -446,7 +446,7 @@ coordinator that is at work ends with the project's runs. The repository, its
 Each project has one machine that runs its coordinator (`projects.coordinator_machine`, `Project.coordinator_machine`
 on the wire). A project keeps its machine until you move it.
 
-- **Choosing it.** New Project has Runs on, filled in with the first machine that can host; `project.create` takes
+- **Choosing it.** New Project has Machine, filled in with the first machine that can host; `project.create` takes
   `coordinator_machine`. A project made with none takes one as it is made: the first connected, approved machine that
   has the host's harness, a machine paired in the `coordinator` role before the others, then the longest paired. With
   no such machine yet it takes one the same way as soon as one connects or is approved. If the machine was removed,
@@ -456,8 +456,8 @@ on the wire). A project keeps its machine until you move it.
   `Machine.can_host` says so, `Machine.host_blocker` says why not (`capability`, `no_agent`), and
   `Machine.hosted_projects` lists the projects a machine hosts. The broker refuses any other machine
   (`projects.CheckHost`, `fleet.CanHost`).
-- **Moving it.** Runs on, in the project's settings, shows the machine and its state, then the other machines that can
-  host. Picking one sends `project.update` with the new `coordinator_machine` (empty keeps the current one). The
+- **Moving it.** Machines, in the project's settings, has a row for each machine; the one that holds the project says
+  "Runs this project" and how it is. Picking that for another that can host sends `project.update` with the new `coordinator_machine` (empty keeps the current one). The
   host's session lives on the machine that ran it, so the coordinator begins a new one there, with a fresh context pack
   and its journal. The apps do not offer a move while the project's machine is off.
 - **State.** `Project.coordinator_state` is `ready`, `away` (its machine is offline), `no_host` (none yet: a project
@@ -511,15 +511,17 @@ on the standby, and the standby is its standby again
 ([The standby takes over](#the-standby-takes-over)). Choosing a coordinator machine yourself while the
 project runs on its standby ends the stay: the project goes where you say.
 
-In the apps Runs on has "Takes over if it is off": a menu with No one (the default) and your other machines that can
-host. While the project runs on its standby the machine's state reads "Until linux-01 is back" and the row is not
+In the apps Machines has "If linux-01 is off": a menu with It waits (the default) and Use, for each of your other machines
+that can host. While the project runs on its standby the machine's state reads "Until linux-01 is back" and the row is not
 shown, and under the project's name in the chat stands "On mac-studio until linux-01 is back" while no thread is at
 work.
 
 ## Hosts and failover
 
 The agents that run your projects are an ordered host list (`Settings.coordinator_hosts`: harness and model), which
-the apps show as "If it is busy" on the first one's page under Machines > Agents. Default: Claude Code with no model
+the message box of a project's chat writes: the agent you pick there is the first, and the one before it steps in for it.
+Somebody whose list had one agent when the choice of who steps in went from the apps (contract v1.107) keeps nobody
+(`Settings.coordinator_alone`): a pick replaces it. Default: Claude Code with no model
 set, so the CLI picks. Built hosts: Claude Code, Codex, and the ACP harnesses (OpenCode, Gemini CLI, Grok Build).
 
 When a turn ends (`judge` in `project/chat/verdict.go`):
@@ -533,8 +535,8 @@ When a turn ends (`judge` in `project/chat/verdict.go`):
   ends so: a wake is not given to such a host (`hostFor` in `project/chat/coordinator.go`), and the next one in the list
   with another agent has it. A turn that has begun is not cut off.
 - When the list runs out, the wake fails and the chat says "No agent can answer right now: every host is at
-  its limit" (or "Codex is not signed in on linux-01", or "Claude's API key has reached its daily limit. Raise it in the
-  settings under Advanced, or ask again tomorrow", or after an error "its turn failed on every host. Ask again in a
+  its limit" (or "Codex is not signed in on linux-01", or "Claude's API key has reached its daily limit. Raise it on the
+  agent's page, or ask again tomorrow", or after an error "its turn failed on every host. Ask again in a
   moment"). A wake that ends any way but `ok` is one line in the daemon's log and one in the project side's, with the
   outcome and the error.
 
@@ -543,13 +545,13 @@ The next host only stands in: the first one is tried again as soon as it may wor
 
 | What kept the first host from a wake | The chat says | It is tried again with the first wake |
 | --- | --- | --- |
-| Its limit | "Coordinator on Claude until the limit resets" (event `coordinator.host_changed`, reason `limit`) | After the reset, or after an hour when the agent does not name the time |
-| It is not signed in | "Coordinator on Claude for now: Codex is not signed in on linux-01" | Once its machine does not say so any more |
-| Its API key has cost the daily cap | "Coordinator on Codex for now: Claude's API key has reached its daily limit" | Once the key has room again: on the next day, or when the cap is raised |
-| It failed | "Coordinator on Claude for now: Codex failed" | After five minutes |
+| Its limit | "On Claude until the limit resets" (event `coordinator.host_changed`, reason `limit`) | After the reset, or after an hour when the agent does not name the time |
+| It is not signed in | "On Claude for now: Codex is not signed in on linux-01" | Once its machine does not say so any more |
+| Its API key has cost the daily cap | "On Codex for now: Claude's API key has reached its daily limit" | Once the key has room again: on the next day, or when the cap is raised |
+| It failed | "On Claude for now: Codex failed" | After five minutes |
 
 When a try comes to nothing, the host that stood in has the wake next, and the chat says no word of it, unless it was a
-limit. "Coordinator back on Codex" (reason `back`) follows the first host's answer. The project keeps which host it has as a
+limit. "Back on Codex" (reason `back`) follows the first host's answer. The project keeps which host it has as a
 place in the list (`coordinator_state`), so a list in another order, or with another model, begins with its first host
 again (`mirrorSettings` in `worker/daemon/host/mirror.go`). While the settings cannot be read, no wake is given.
 
@@ -559,7 +561,7 @@ sends no sign-in and no key. Claude Code, Codex and Grok Build run on what a thr
 key in the daemon's environment (`asCoordinator` in `worker/daemon/workplace`). Gemini CLI and OpenCode are in `Login` in
 `worker/daemon/coordinator/service.go`. Gemini CLI runs on `GEMINI_API_KEY` from the daemon's environment. OpenCode on an
 OpenAI model runs on the ChatGPT sign-in it keeps in the host's own folder, or starts that device sign-in (the Inbox row
-"… for the coordinator") and takes `OPENAI_API_KEY` meanwhile; on another provider it runs on that provider's key from the
+"… for your projects") and takes `OPENAI_API_KEY` meanwhile; on another provider it runs on that provider's key from the
 daemon's environment, written to a `{file:}` in the host's own home and removed when its program ends; its free
 `opencode/` models need nothing. A host with nothing to run on ends the wake `no_login`: a thread waits until you signed
 in, a coordinator does not.

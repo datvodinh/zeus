@@ -7,7 +7,7 @@ actions feel; and what keeps the apps usable for everyone.
 
 | State | What the screen shows |
 | --- | --- |
-| Cached | The last content at once, from the device, while the session is checked in the background. Connections are never cached; signing out wipes the cache |
+| Cached | The last content at once, from the device, while the session is checked in the background. Keys are never cached; signing out wipes the cache |
 | Loading | Nothing for 300 ms, then gray blocks where the words will be, then the content fades in. No shimmer. A page that is pushed whole shows the blocks from its first frame |
 | Empty | Mochi and one line, and one button for the first thing to make |
 | Offline | The page's title says "Connecting" in place of its name, on the desk in its second line. What is cached stays readable, a little quieter |
@@ -40,7 +40,7 @@ the app sends what waits. A refusal brings the thing back and says so for 4 seco
 
 | What | How it is taken back |
 | --- | --- |
-| An answer in the Inbox; a message, a file, a schedule or a connection deleted; a project archived | The Undo capsule |
+| An answer in the Inbox; a message, a file, a schedule or a key deleted; a project archived | The Undo capsule |
 | An answer in a chat or a thread | Undo under the answer |
 | Merging a pull request | The button itself: Merge, Undo, Merging, Merged |
 
@@ -102,7 +102,7 @@ or Control, less the ones a browser keeps for itself (`app/mac/keys.ts`).
 | Allow, Don’t Allow | Command Return, Command Delete | Yes, for the question on screen | Yes; Control on Windows and Linux |
 | A choice of a question | 1 to 9 | Yes | Yes |
 | Stop the running turn | Command Period | Yes | |
-| Resolve or Reopen the thread | Shift Command R | Yes | |
+| Mark as Done or Reopen the thread | Shift Command R | Yes | |
 | Reload | Command R | Yes | The browser's own key |
 | Keyboard Shortcuts | Command / | Yes | |
 
@@ -187,7 +187,7 @@ ended while you watch, a failure.
 ## Words in the interface
 
 - A label, a value, a button. No description under a control unless a consequence can't be seen from it.
-- A button says its action in a few words: Run Now, Hand Back, Try Again.
+- A button says its action in a few words: Run Now, End Control, Try Again.
 - A question is a sentence with a question mark, and its answers are "Don’t Allow" and "Allow" or the choices
   themselves. Nothing is marked as recommended.
 - What failed is one line ("Couldn’t load the Inbox"), said with what helps.

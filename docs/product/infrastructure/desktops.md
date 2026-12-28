@@ -24,8 +24,8 @@ and that screenshot for the thread's steps list ([threads.md](../agents/threads.
 
 ### Desktops and their lifecycle
 
-A computer runs desktops when the daemon has the sidecar, found by itself or given with `-sidecar`, and you did not
-turn them off on the computer's page ([workers.md](workers.md#settings)); it reports that as
+A computer runs desktops when the daemon has the sidecar, found by itself or given with `-sidecar`, and they
+were not turned off ([workers.md](workers.md#settings)); it reports that as
 `Machine.screen.sandbox`. The daemon's desktop manager (`worker/daemon/desktops/`) keeps one sidecar per
 **desktop**, by id. The one of an agent runs in a process of its own beside the daemon, `daemon desk`
 (`worker/daemon/desktops/holder`), as the agent does in its keeper; that of the real screen is the daemon's child.
@@ -172,15 +172,18 @@ backend (`HostBackend` in `worker/sandbox`) reads the X display with `XGetImage`
 (`python-xlib`); characters missing from the keymap are typed through a spare keycode. It starts nothing and closes
 nothing: your session stays as it is, and paste types the text. It has no shell.
 
-Two switches on the machine's page, both off by default and kept in the machine's facts:
+Two facts of the machine say who may use it. Adding a machine takes your passkey and allows both, so the apps have no
+switch for them; one that was added before and has one off keeps it so until you remove it and add it again, or until
+you turn it on where the screen itself is opened (Turn On):
 
-- **Control its screen** (`machine.decide update {host_screen}`): until it is on, `desktop.open`, watching and control
+- **You may control its screen** (`machine.decide update {host_screen}`): until it is on, `desktop.open`, watching and control
   of `host:<machine>` are refused (`forbidden`, reason `host_off`). Turning it on needs your passkey or, in the Apple
   apps, Face ID with the device key (step-up in the last 2 minutes, reason `passkey`); turning it off needs nothing,
   hands the screen back, closes it and turns agents off too.
-- **Agents use it too** (`{agents_on_host}`, only while the screen is on, passkey to turn on): a computer thread
-  placed on this computer gets the real screen (`RunAssigned.desktop = host:<machine>`) when no other agent has it,
-  else its own sandbox. Its brief says it drives your own desktop and must leave your windows, files and sign-ins
+- **Agents may use it** (`{agents_on_host}`, only while the screen is on, passkey to turn on): a computer thread
+  placed on this computer works on a desktop of its own, and gets the real screen (`RunAssigned.desktop =
+  host:<machine>`) only when its task needs it (`Needs.real_screen`, or apps it names) or when the computer can give it
+  no desktop, and no other agent has it. Its brief says it drives your own desktop and must leave your windows, files and sign-ins
   alone. The run keeps the screen until it ends; turning agents off takes it back at once (the agent's next computer
   call is refused) without closing the screen.
 

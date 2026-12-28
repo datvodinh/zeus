@@ -54,7 +54,7 @@ message Settings {
   string quiet_hours = 12;
   // Set once onboarding is finished.
   bool onboarded = 14;
-  // Settings > Network.
+  // The websites agents may not reach, in Settings > Approvals.
   NetworkSettings network = 16;
   // auto (agents work on their own, the default) | ask_installs | ask_every.
   string agent_mode = 17;

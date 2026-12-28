@@ -193,7 +193,7 @@ The project side holds every host to the brief (`budget` in `project/chat/`), wh
   Other wakes count their reads but have no budget.
 - **Notes only.** `files_write` takes up to 4 KB; longer text is refused with "start a thread to write a document".
 - **Turn stats.** When a wake ends `ok`, the project side appends a `turn_end` to the project chat (id `turn:<wake>`,
-  `turn` the wake id) with `duration_ms` and `reads`, for Details. The apps draw nothing for it in the chat.
+  `turn` the wake id) with `duration_ms` and `reads`. The apps draw nothing for it in the chat.
 
 ### Live output in the project chat
 

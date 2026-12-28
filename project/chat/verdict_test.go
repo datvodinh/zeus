@@ -41,7 +41,7 @@ func TestWhatBecomesOfAWake(t *testing.T) {
 		{"no sign-in", "chat.message", 1, 0, 0, ending{outcome: "no_login", on: "studio"}, "queued", 1, signedIn, "On Claude for now: Codex is not signed in on studio"},
 		{"no sign-in, with nobody left", "chat.message", 1, 2, 2, ending{outcome: "no_login", on: "studio"}, "failed", 2, 0, "No agent can answer right now: Gemini is not signed in on studio"},
 		{"its key has cost the day's limit", "chat.message", 0, 0, 0, ending{outcome: "spent"}, "queued", 1, signedIn, "On Claude for now: Codex's API key has reached its daily limit"},
-		{"a key at its limit, with nobody left", "chat.message", 0, 2, 2, ending{outcome: "spent"}, "failed", 2, 0, "No agent can answer right now: Gemini's API key has reached its daily limit. Raise it in the settings under Advanced, or ask again tomorrow"},
+		{"a key at its limit, with nobody left", "chat.message", 0, 2, 2, ending{outcome: "spent"}, "failed", 2, 0, "No agent can answer right now: Gemini's API key has reached its daily limit. Raise it on the agent's page, or ask again tomorrow"},
 
 		{"the first works again", "chat.message", 1, 2, 0, ending{outcome: "ok"}, "done", 0, 0, "codex a: back until 0"},
 		{"the one that stands in is done", "chat.message", 1, 1, 1, ending{outcome: "ok"}, "done", 1, 0, "completed in 0 ms with 0 reads"},
@@ -98,7 +98,7 @@ func TestAKeyAtItsLimitIsSoForEveryModel(t *testing.T) {
 		says  string
 	}{
 		"another agent is next":   {hosts, "On Codex for now: Claude's API key has reached its daily limit"},
-		"there is no other agent": {hosts[:2], "No agent can answer right now: Claude's API key has reached its daily limit. Raise it in the settings under Advanced, or ask again tomorrow"},
+		"there is no other agent": {hosts[:2], "No agent can answer right now: Claude's API key has reached its daily limit. Raise it on the agent's page, or ask again tomorrow"},
 	} {
 		v := judge(&store.Wake{}, &store.CoordinatorAgent{Harness: "claude-code", Model: "a"}, &store.CoordinatorState{}, c.hosts, &ending{outcome: "spent"}, time.Now())
 		if says := v.shown[0].GetQuietLine().GetText(); len(v.shown) != 1 || says != c.says {

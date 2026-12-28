@@ -86,8 +86,7 @@ its ground, a pull request with its word. Charts are six grays (`chart-1` to `ch
 ### Appearance
 
 - **System, Light or Dark**, and one of the five accents: on the iPhone the look card on top of Settings, on the iPad
-  the Appearance tab, on the Mac a tab of the Settings window and View in the menu bar, on the web Settings,
-  Appearance. The modes are three small pictures of the app drawn in that mode.
+  and the web the General tab of Settings, on the Mac the same tab of the Settings window and View in the menu bar. The modes are three small pictures of the app drawn in that mode.
 - A new mode opens as a circle from the picture you pressed, on iPhone, iPad and the web (`App/Ripple.swift`,
   `lib/window/ripple.ts`). On the Mac it changes at once, because there the picture stands in a window of its own.
 - **Kept on the device.** The Apple apps keep `appearance` and `accent` in `UserDefaults` (the App Group on iPhone
