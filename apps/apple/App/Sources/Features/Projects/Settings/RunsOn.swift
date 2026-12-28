@@ -172,14 +172,13 @@ struct RunsAt {
         restores = away && (backup?.atMs ?? 0) > 0 && (p?.standbyFor ?? "").isEmpty
         going = asked.isEmpty ? restoring?.id ?? moving?.id ?? "" : asked
         sealedKey = backup?.sealedKey ?? Data()
-        state = Self.words(now, gone: gone, lost: lost, restoring: restoring, moving: moving, home: home)
+        state = now == nil && gone != "None" || !lost.isEmpty ? "Removed" : Self.words(now, restoring: restoring, moving: moving, home: home)
     }
 
     func isOff(_ m: MachineVm) -> Bool { (away && !restores) || !m.online || (!going.isEmpty && going != m.id) }
 
-    private static func words(_ now: MachineVm?, gone: String, lost: String, restoring: MachineVm?, moving: MachineVm?, home: MachineVm?) -> String {
-        if !lost.isEmpty { return "Removed" }
-        guard let now else { return gone == "None" ? "No machine yet" : "Removed" }
+    private static func words(_ now: MachineVm?, restoring: MachineVm?, moving: MachineVm?, home: MachineVm?) -> String {
+        guard let now else { return "No machine yet" }
         if let restoring { return "Restoring on \(restoring.name)" }
         if let moving { return "Moving to \(moving.name)" }
         if !now.online { return "Offline" }
