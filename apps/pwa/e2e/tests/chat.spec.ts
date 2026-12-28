@@ -112,7 +112,7 @@ test("the coordinator names a thread inline: a live tag that opens it", async ({
   await expect(app.getByTestId("thread-page").getByTestId("title")).toHaveText("start: tagged fix");
 });
 
-test("sidebar: Inbox, Agenda, Machines, the projects by name, and New Project with a look of its own", async ({
+test("the icons at the edge, the projects by name beside them, and New Project with a look of its own", async ({
   app,
   broker,
 }) => {
@@ -126,11 +126,21 @@ test("sidebar: Inbox, Agenda, Machines, the projects by name, and New Project wi
   await app.goto(broker.url);
   const side = app.getByTestId("sidebar");
   const title = app.getByTestId("project-name-capsule").getByTestId("title");
-  await expect(side.getByTestId("project-row")).toHaveText(["Data reports", "Billing web"]);
+  await expect(side.getByTestId("project-row").locator(".t-strong")).toHaveText([
+    "Data reports",
+    "Billing web",
+  ]);
   await expect(title).toHaveText("Data reports");
   await expect(side.getByTestId("project-row").first()).toHaveAttribute("aria-current", "page");
-  for (const id of ["side-search", "side-inbox", "side-schedules", "side-machines", "side-account"])
-    await expect(side.getByTestId(id)).toBeVisible();
+  for (const id of [
+    "side-chats",
+    "side-inbox",
+    "side-schedules",
+    "side-machines",
+    "side-search",
+    "side-account",
+  ])
+    await expect(app.getByTestId("places").getByTestId(id)).toBeVisible();
   await side.getByTestId("project-row").filter({ hasText: "Billing web" }).click();
   await expect(title).toHaveText("Billing web");
 

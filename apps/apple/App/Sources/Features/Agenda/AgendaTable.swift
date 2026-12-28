@@ -25,8 +25,8 @@ struct AgendaTable: View {
                 head
                 ForEach(list, id: \.id) { row($0) }
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 12)
+            .padding(.horizontal, Kit.tileEdge)
+            .padding(.top, Kit.paneTop - 6)
             .padding(.bottom, 40)
         }
         .onGeometryChange(for: CGFloat.self) {
@@ -46,7 +46,7 @@ struct AgendaTable: View {
         }
         .words(.small, .semibold)
         .foregroundStyle(Theme.text3)
-        .padding(.horizontal, 12)
+        .padding(.horizontal, Kit.tileSide)
         .frame(height: 26)
         .accessibilityHidden(true)
     }
@@ -69,7 +69,7 @@ struct AgendaTable: View {
                 Text(s.next(now: now)).words(.body).monospacedDigit().foregroundStyle(s.isPaused ? Theme.text3 : Theme.text).lineLimit(1)
                 if repeats { Text(s.repeats).words(.body).foregroundStyle(Theme.text2).lineLimit(1) }
             }
-            .padding(.horizontal, 12)
+            .padding(.horizontal, Kit.tileSide)
             .frame(height: CGFloat(Kit.pick(48, pad: 54, mac: 48)).grown)
         }
         .buttonStyle(.row(Kit.now.radius.row, on: nav.top(.schedule(s.project, s.id))))
@@ -87,7 +87,7 @@ private struct HourMarks: View {
         GeometryReader { box in
             ForEach([0, 6, 12, 18], id: \.self) { hour in
                 let part = Double(hour) / 24
-                if abs(part - at) * box.size.width >= (Fmt.halves() ? 38 : 26) {
+                if abs(part - at) * box.size.width >= (Fmt.halves() ? 38 : 32) {
                     Text("\(Fmt.hourMark(hour))")
                         .fontWeight(.medium)
                         .fixedSize()

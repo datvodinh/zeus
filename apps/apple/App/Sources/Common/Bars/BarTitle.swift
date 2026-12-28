@@ -11,18 +11,16 @@ struct BarTitle<Line: View>: View {
     let action: (() -> Void)?
     let line: Line
 
-    private var alone: Bool { Kit.pointer && place == .page && host == .alone }
-    private var presses: Bool { action != nil || title.menu != nil }
-    /// What scrolls goes on behind a title in the pane, so there each has glass of its own.
-    private var glass: Bool { !alone && (place == .page ? presses : !title.name.isEmpty || title.look != nil || title.field != nil) }
-    private var high: CGFloat { Kit.pick(44, pad: 44, mac: place == .page ? 40 : 34) }
-    private var side: CGFloat { Kit.pick(18, pad: 18, mac: place == .page ? 18 : 14) }
+    /// Over a page of a Mac everything stands in one row. The pane and a window of its own have less room.
+    private var row: Bool { Kit.pointer && place == .page && host == .column }
+    private var glass: Bool { !Kit.pointer && (!title.name.isEmpty || title.look != nil || title.field != nil) }
+    private var high: CGFloat { Kit.pick(44, pad: 44, mac: 36) }
+    private var side: CGFloat { Kit.pick(18, pad: 17, mac: BarLine.lead) }
     private var lone: Bool { title.look == nil && Line.self == EmptyView.self }
-    private var lead: CGFloat { host == .column && place == .page ? title.lead - Kit.pick(4, pad: 4, mac: 0) : alone ? 4 : 8 }
 
     var body: some View {
         if let field = title.field {
-            field.padding(.horizontal, glass ? side : 8).frame(height: high).modifier(OnCapsule(on: glass)).frame(maxWidth: room, alignment: .leading)
+            field.padding(.horizontal, side).frame(height: high).modifier(capsule).frame(maxWidth: room, alignment: .leading)
         } else if let menu = title.menu {
             Menu {
                 menu
@@ -44,50 +42,62 @@ struct BarTitle<Line: View>: View {
                 .accessibilityIdentifier(title.id)
                 .modifier(OpensSettings(project: title.project))
         } else {
-            words.modifier(OnCapsule(on: glass)).accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader).accessibilityIdentifier(title.id)
+            words.modifier(capsule).accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader).accessibilityIdentifier(title.id)
         }
     }
 
-    private var words: some View { AtMost(room) { row }.contentShape(Capsule()) }
+    private var capsule: OnGlass<Capsule> { OnGlass(on: glass, shape: Capsule(), firm: true) }
 
-    private var row: some View {
-        HStack(spacing: 10) {
+    private var words: some View { AtMost(room) { all }.contentShape(Capsule()) }
+
+    private var all: some View {
+        HStack(spacing: Kit.pointer && !row ? 10 : 9) {
             if let look = title.look {
                 // Each project has a face of its own. One for all would change its clothes on the way to the next.
                 Face(look, mood: title.mood, size: place == .page ? BarName.face : Kit.pick(32, pad: 32, mac: 28)).id(title.project)
             }
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(title.name).font(lone ? .role(.name) : .role(.body, .semibold)).foregroundStyle(Theme.text)
-                    if !title.extra.isEmpty {
-                        Text(title.extra)
-                            .font(.role(.small))
-                            .monospacedDigit()
-                            .foregroundStyle(Theme.text3)
-                            .contentTransition(.numericText())
-                            .fixedSize()
-                            .transition(.opacity)
-                    }
+            if row {
+                name.layoutPriority(1)
+                below
+                if title.project != nil {
+                    Image(systemName: "ellipsis").font(.system(size: 14, weight: .medium)).foregroundStyle(Theme.text2).padding(.leading, 2).accessibilityHidden(true)
                 }
-                .transaction(value: title.name) { $0.animation = nil }
-                .animation(.settle, value: title.extra)
-                Group { if connecting, place == .page { Text("Connecting") } else { line } }
-                    .font(.role(.small))
-                    .foregroundStyle(Theme.text2)
-                    .monospacedDigit()
+            } else {
+                VStack(alignment: .leading, spacing: 0) {
+                    name
+                    below
+                }
             }
-            .lineLimit(1)
         }
-        .padding(.leading, title.look == nil ? glass ? side : lead : Kit.pointer && place != .page ? 3 : 6)
-        .padding(.trailing, glass ? side : 8)
+        .lineLimit(1)
+        .padding(.leading, title.look != nil && !row ? 6 : side)
+        .padding(.trailing, side)
         .frame(height: high)
     }
-}
 
-private struct OnCapsule: ViewModifier {
-    let on: Bool
+    private var name: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text(title.name).font(row || lone && place == .page ? .role(.name) : .role(.body, .semibold)).foregroundStyle(Theme.text).layoutPriority(1)
+            if !title.extra.isEmpty {
+                Text(title.extra)
+                    .font(.role(Kit.pointer ? .sub : .small))
+                    .monospacedDigit()
+                    .foregroundStyle(Kit.pointer ? Theme.text3 : Theme.text2)
+                    .contentTransition(.numericText())
+                    .fixedSize()
+                    .transition(.opacity)
+            }
+        }
+        .transaction(value: title.name) { $0.animation = nil }
+        .animation(.settle, value: title.extra)
+    }
 
-    func body(content: Content) -> some View { if on { content.floats(in: .capsule) } else { content } }
+    private var below: some View {
+        Group { if connecting, place == .page { Text("Connecting") } else { line } }
+            .font(.role(Kit.pointer ? .sub : .small))
+            .foregroundStyle(Theme.text2)
+            .monospacedDigit()
+    }
 }
 
 private struct TitlePress: ButtonStyle {
@@ -103,7 +113,7 @@ private struct TitlePress: ButtonStyle {
         var body: some View {
             let down = configuration.isPressed
             if glass {
-                configuration.label.scaleEffect(down ? 0.98 : 1).floats(in: .capsule, touch: true)
+                configuration.label.scaleEffect(down ? 0.98 : 1).floats(in: .capsule, touch: true, firm: true)
             } else {
                 configuration.label
                     .background(down ? Theme.down : over ? Theme.hover : .clear, in: .capsule)

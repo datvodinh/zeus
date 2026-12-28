@@ -1,66 +1,10 @@
-import AppRules
-import DesignSystem
-import SwiftUI
+#if os(iOS)
+    import AppRules
+    import DesignSystem
+    import SwiftUI
 
-/// `Softened` blurs what lies behind it, fully at its top edge and not at all at its foot, in one pass of the compositor. The
-/// app does nothing while a page scrolls there. A material of SwiftUI would tint it, and the system's edge effect darkens it.
-/// The filter has no public name: where it is missing, nothing is blurred.
-@MainActor
-private enum VariableBlur {
-    private static let edge = Kit.pick(SoftEdge.pad, pad: .pad, mac: .mac)
-    private static let slope: CGImage? = {
-        let high = 256
-        let space = CGColorSpaceCreateDeviceRGB()
-        let info = CGImageAlphaInfo.premultipliedLast.rawValue
-        guard let page = CGContext(data: nil, width: 1, height: high, bitsPerComponent: 8, bytesPerRow: 0, space: space, bitmapInfo: info) else { return nil }
-        for y in 0..<high {
-            page.setFillColor(CGColor(srgbRed: 0, green: 0, blue: 0, alpha: edge.part((Double(y) + 0.5) / Double(high))))
-            page.fill(CGRect(x: 0, y: high - 1 - y, width: 1, height: 1))
-        }
-        return page.makeImage()
-    }()
-
-    static func filter(of kind: AnyClass) -> NSObject? {
-        let named = NSSelectorFromString("filterWithType:")
-        guard let slope, (kind as AnyObject).responds(to: named) else { return nil }
-        let filter = (kind as AnyObject).perform(named, with: "variableBlur")?.takeUnretainedValue() as? NSObject
-        filter?.setValue(edge.spread / 2, forKey: "inputRadius")
-        filter?.setValue(slope, forKey: "inputMaskImage")
-        filter?.setValue(true, forKey: "inputNormalizeEdges")
-        return filter
-    }
-}
-
-#if os(macOS)
-    struct Softened: NSViewRepresentable {
-        func makeNSView(context: Context) -> NSView { Pane() }
-        func updateNSView(_ view: NSView, context: Context) {}
-
-        private final class Pane: NSView {
-            private let back = (NSClassFromString("CABackdropLayer") as? CALayer.Type)?.init()
-
-            override init(frame: NSRect) {
-                super.init(frame: frame)
-                wantsLayer = true
-                guard let back, let kind = NSClassFromString("CAFilter"), let filter = VariableBlur.filter(of: kind) else { return }
-                back.filters = [filter]
-                layer?.addSublayer(back)
-            }
-
-            required init?(coder: NSCoder) { nil }
-
-            override func setFrameSize(_ size: NSSize) {
-                super.setFrameSize(size)
-                CATransaction.begin()
-                CATransaction.setDisableActions(true)
-                back?.frame = CGRect(origin: .zero, size: size)
-                CATransaction.commit()
-            }
-
-            override func hitTest(_ point: NSPoint) -> NSView? { nil }
-        }
-    }
-#else
+    /// Blurs what lies behind it, fully at its top edge and not at all at its foot, in one pass of the compositor. The app does
+    /// nothing while a page scrolls there. The filter has no public name: where it is missing, nothing is blurred.
     struct Softened: UIViewRepresentable {
         func makeUIView(context: Context) -> UIView { Pane() }
         func updateUIView(_ view: UIView, context: Context) {}
@@ -103,6 +47,33 @@ private enum VariableBlur {
                 back.setValue(1, forKey: "scale")
                 for tint in subviews.dropFirst() { tint.isHidden = true }
             }
+        }
+    }
+
+    @MainActor
+    private enum VariableBlur {
+        private static let slope: CGImage? = {
+            let high = 256
+            let space = CGColorSpaceCreateDeviceRGB()
+            let info = CGImageAlphaInfo.premultipliedLast.rawValue
+            guard let page = CGContext(data: nil, width: 1, height: high, bitsPerComponent: 8, bytesPerRow: 0, space: space, bitmapInfo: info) else {
+                return nil
+            }
+            for y in 0..<high {
+                page.setFillColor(CGColor(srgbRed: 0, green: 0, blue: 0, alpha: SoftEdge.pad.blur((Double(y) + 0.5) / Double(high))))
+                page.fill(CGRect(x: 0, y: high - 1 - y, width: 1, height: 1))
+            }
+            return page.makeImage()
+        }()
+
+        static func filter(of kind: AnyClass) -> NSObject? {
+            let named = NSSelectorFromString("filterWithType:")
+            guard let slope, (kind as AnyObject).responds(to: named) else { return nil }
+            let filter = (kind as AnyObject).perform(named, with: "variableBlur")?.takeUnretainedValue() as? NSObject
+            filter?.setValue(SoftEdge.pad.spread / 2, forKey: "inputRadius")
+            filter?.setValue(slope, forKey: "inputMaskImage")
+            filter?.setValue(true, forKey: "inputNormalizeEdges")
+            return filter
         }
     }
 #endif

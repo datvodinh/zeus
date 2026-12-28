@@ -94,7 +94,7 @@ same parts and the same words. Both draw it in one of two layouts, and the room 
 
 | Layout | Where |
 | --- | --- |
-| The desk: a sidebar, a main column and a pane beside it | The Mac, an iPad with room for it, the web and the desktop app from 700 px |
+| The desk: a strip of icons, the projects beside it, the page, and a pane at its other side | The Mac, an iPad with room for it, the web and the desktop app from 700 px |
 | The phone: one page at a time under a tab bar | The iPhone, also on its side; an iPad in a narrow split; the web under 700 px |
 
 `AppLayout` decides it in Swift (`SignedIn` in `App/Root.swift`), `useDesk` on the web. `Kit` and `sizes.css` hold the
@@ -103,32 +103,34 @@ pages over with the page on top (`DeskPane` in `AppRules`).
 
 ## The Mac window
 
-The desk is one window with three columns, laid out in
-[the design system](design/design_system/03_layout_and_elements.md#the-desk). The Mac is the reference. An iPad has
-the same columns at a finger's sizes, and the web draws the same window in the browser.
+The desk is one window: a strip of icons at its edge, a list beside it, the page, and a pane, laid out in
+[the design system](design/design_system/03_layout_and_elements.md#the-desk). The Mac is the reference, and the web draws
+the same window in the browser. An iPad has the same parts at a finger's sizes, with an iPhone's glass at the top.
 
 | Part | Swift, `App/Sources/App/Desk` | Web, `apps/pwa/app/src/app/mac` |
 | --- | --- | --- |
-| The columns and their widths | `DeskRoot.swift`, with the widths in `DeskColumns` (`AppRules`). The Mac: the system's split view with the app's own pane beside the page (`App/Mac/MacColumns.swift`), their bars drawn in them (`DeskBar`) and the buttons of the window over them (`DeskTools`), since macOS 27 ends an app that has an inspector there; `MacColumnPin` puts the sidebar's edge where you left it, which the system does not do on macOS 27. The iPad: three columns with their bars in them, laid out by the app (`PadColumns.swift`, `DeskBar`), since iPadOS puts the bars of a split view and an inspector into one. Every edge you drag is a `ColumnEdge.swift`, but for the Mac's sidebar | `MacShell.tsx`, `side.ts`, `pane.ts`, `goals.ts`, `PaneEdge.tsx` |
-| The sidebar | `DeskSidebar.swift` | `MacSidebar.tsx` |
+| The columns and their widths | `DeskRoot.swift`. How wide each may be and where it stands is `DeskColumns` and `DeskPlaces` (`AppRules`), what you dragged `DeskWidths.swift`. The app lays them out itself, the Mac's in `App/Mac/MacColumns.swift` and the iPad's in `PadColumns.swift`: macOS 27 ends an app whose split view has an inspector too, and iPadOS puts the bars of both into one. Each column draws its own bar (`DeskBar`), and on the Mac the buttons that belong to no page stand over them (`DeskTools`). Every edge you drag is a `ColumnEdge.swift` | `MacShell.tsx`, `side.ts`, `pane.ts`, `goals.ts`, `PaneEdge.tsx` |
+| The strip of icons | `DeskStrip.swift` | `MacStrip.tsx` |
+| The list beside it: the projects, or in the Inbox what waits | `DeskSidebar.swift`, `DeskProjects.swift`, `Features/Inbox/InboxColumn.swift` | `MacSidebar.tsx`, `features/inbox/InboxColumn.tsx` |
 | The main column | `DeskMain.swift` | `routes.tsx` |
 | The pane | `PaneColumn.swift` | `routes.tsx`, `paneMove.ts` |
-| Search, a button in the sidebar's bar, on the web its first row | `DeskPalette.swift`, `SearchButton` | `Palette.tsx` |
+| Search, the last icon of the strip | `DeskPalette.swift` | `Palette.tsx` |
 | Keys | `App/Commands`, `DeskSidebarKeys.swift`, `Feed/Keyboard` | `keys.ts`, `lib/window/arrowKeys.ts` |
 
 - **The main column is a place**: the open project's chat, the Inbox, the Agenda, Machines, or the archived projects.
+  An icon of the strip opens each, and Projects goes back to the project you were in.
 - **The pane is that place's second page.** Beside a chat it is the project's [Overview](#threads-files-and-schedules)
   and whatever opens from it or from the chat: a thread, a file, a change. Beside the Agenda it is a schedule or a
   run, beside Machines a machine, an agent or a key. The Inbox has none, since its item stands in the main
   column. A button at the end of the bar shows and hides it ("Show Threads" in a chat, else "Show Details").
 - **Every place keeps its own pane**: whether it is open, and the pages in it. A thread, a file or a change opened
   from anywhere lands on its project's chat with that page in the pane.
-- **A narrow window with the pane open** (under 1,000 px, on an iPad under 1,100 pt) has no room for three columns:
-  the sidebar tucks away and comes back when the pane closes. Its button then starts the main column's bar and carries
-  the Inbox's count. On an iPad and on the web it brings the sidebar over the page, and a press beside it or a choice
-  in it puts it away again. On the Mac it closes the pane. The Agenda's table leaves out Repeats and then the day as
-  its column gets narrower, so the names keep their room.
-- **What is remembered**: the last project, whether the pane was open, the sidebar and every width. The Apple apps
+- **A narrow window with the pane open** (under 1,040 px, on an iPad under 1,100 pt) has no room for the list, the page and
+  the pane: the list is away while the pane is open and comes back as it closes, both in one movement (`DeskSide`). The
+  strip stays, and with it the Inbox's count. On an iPad and on the web the sidebar's button brings the list over
+  the page, and a press beside it or a choice in it puts it away again. On the Mac it closes the pane. The Agenda's
+  table leaves out Repeats and then the day as its column gets narrower, so the names keep their room.
+- **What is remembered**: the last project, whether the pane was open, whether the list was, and every width. The Apple apps
   keep it on the device, the web in the browser (each place's pane only for the visit).
 - With no project yet the main column is the first step: "Start your first project", New Project and
   [Getting started](#first-run) (`DeskFirstRun`, `FirstRun.tsx`).
@@ -295,6 +297,10 @@ must. While nobody scrolls it stays the same message, so however often the pane 
 began (`FeedRead` in `AppRules`, `reads` and `turns` in `lib/window/rides.ts`). On the web a page that comes within 80 of
 its end that way goes there in the same movement.
 
+A bubble at the right is the exception: it has its new size at once, with its words in it, and only moves. Its middle goes
+along with the middle of its place, so a line more lies in the room between two messages, half above and half below. Grown
+on its way it would show a part of that line (`StandsStill(bubble:)`, `Bubbles` in `lib/window/bubbles.ts`).
+
 Words that follow an edge you drag would break their lines at nearly every step. So they keep the lines they have until
 those no longer fit by more than 8, or have 128 beside them. They break then for 64 less than there is, and for all of it
 once the edge has rested for 150 ms or you let go of it (`FeedLines`, on the web `linesIn` in `app/mac/goals.ts`).
@@ -397,12 +403,13 @@ on a thread's page it is a card at the end of the conversation. What each kind s
 ## The Inbox
 
 `features/inbox`, `Features/Inbox`. Everything that waits for you, newest first: open questions, steps that ask to be
-allowed, and sign-ins to finish. A step that asks with a question is one item. The same number stands on the tab, in
-the sidebar, on the app's icon and in the menu bar (`count.ts`, `InboxView.waiting`). It comes once the Inbox is read to
+allowed, and sign-ins to finish. A step that asks with a question is one item. The same number stands on the tab, on
+the Inbox's icon in the strip, on the app's icon and in the menu bar (`count.ts`, `InboxView.waiting`). It comes once the Inbox is read to
 its end, so nothing that is long done counts while an app opens.
 
-- **On the desk** it is a list beside the item, and the item is the thread or the chat itself with the question in its
-  box, so what led to it is right above it. An item that belongs to no thread shows the question alone.
+- **On the desk** the list stands in place of the projects, beside the strip (`InboxColumn`). The item fills the page: it
+  is the thread or the chat itself with the question in its box, so what led to it is right above it (`InboxDesk`). An
+  item that belongs to no thread shows the question alone.
 - **On a phone** the newest item is an open card you answer in place, the others are rows under it.
 - **Answering or deleting** opens the next item, and Undo brings the last one back. Delete closes a question without
   an answer and does not allow a step.
@@ -422,10 +429,10 @@ project's row and a thread's row say only that something waits.
 
 `features/projects`, `Features/Projects`.
 
-- **The list** is the iPhone's first tab and the sidebar on the desk. A phone's row has the last words under the name;
-  the sidebar has the face and the name. Holding a row offers Pin, Mute, Settings and Archive, on a phone over a peek
-  of the chat. The pinned ones come first, then the latest.
-- **Archived** closes the list with its number when there are any. The page has the same rows; a press, a hold or a right
+- **The list** is the iPhone's first tab, and on the desk it stands beside the strip of icons. A row has the project's
+  face, its name with the time, and the last words in it, on the desk in one line. Holding a row offers Pin, Mute,
+  Settings and Archive, on a phone over a peek of the chat. The pinned ones come first, then the latest.
+- **Archived** closes the list with its number when there are any, on the desk at the foot of the window. The page has the same rows; a press, a hold or a right
   click opens what a project can do there: be taken back ("P is back") or deleted.
 - **Deleting a project** asks once, in a sheet that says what goes ("Its chat, threads, files, schedules and memory
   go, on X and its standby, and so does its backup.") and what stays (the repository). `project.delete` goes out when
@@ -671,7 +678,7 @@ pages share in `components`, `feed`, `hooks` and `lib`, and the two shells in `a
   before the first paint. The pointer's position comes on the screen's scale while a fixed element's place is zoomed,
   so menus, the box and the floating picture divide by it (`rootZoom`).
 - **The editor** (`features/editor/EditorPage.tsx`, `/p/<id>/editor` and `/t/<id>/editor`) is VS Code on a machine, on
-  the agents' own git trees, with the sidebar tucked away. Open VS Code in Files opens every unfinished folder of the
+  the agents' own git trees, with the list beside the strip away. Open VS Code in Files opens every unfinished folder of the
   project on one machine; Open VS Code in a thread's menu opens that thread's tree (`editor.trees_get`, then
   `editor.open` with `threads`). A line says whether the tree's agent works, when it is read-only, or is idle. Beside
   it stands the list of trees or the thread itself, on a phone neither. The trees that were opened stay as they were,

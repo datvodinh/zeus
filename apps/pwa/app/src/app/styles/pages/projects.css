@@ -37,11 +37,10 @@
 [data-desk] .at-main > .scroll > .project {
   grid-template-columns: 40px minmax(0, 1fr);
   gap: 12px;
-  width: auto;
-  max-width: 760px;
+  width: calc(100% - 16px);
   min-height: 58px;
-  margin: 0 auto;
-  padding: 8px 14px;
+  margin: 0 8px;
+  padding: 8px 12px;
   border-radius: var(--r-row);
   transition: background-color 0.12s;
 }

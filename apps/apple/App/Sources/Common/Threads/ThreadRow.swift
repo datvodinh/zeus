@@ -34,7 +34,11 @@ private struct DrawnThread: View {
         Button {
             nav.open(.thread(t.id), from: zoom)
         } label: {
-            if marked {
+            if marked, Kit.wide {
+                ThreadLines(title: title, line: words(phase), red: phase == .failed, bare: bare, centered: phase == .busy, lines: 2) {
+                    if phase == .busy { ThreadFace(t: t, asked: asked, small: true) } else { time(phase) }
+                }
+            } else if marked {
                 ThreadLines(title: title, line: words(phase), red: phase == .failed, bare: bare, lines: 2) {
                     ThreadMark(t: t, asked: asked)
                 } aside: {
@@ -95,12 +99,14 @@ struct ThreadFace: View {
     @Environment(AppModel.self) private var model
     let t: ThreadVm
     var asked = false
+    /// In the rows of the pane, which have less room than the cards of a chat.
+    var small = false
 
     var body: some View {
-        let size: CGFloat = Kit.pick(32, pad: 32, mac: 26)
+        let size: CGFloat = small ? Kit.pick(32, pad: 30, mac: 25) : Kit.pick(32, pad: 32, mac: 26)
         ZStack {
             if let run = client.liveRun(t, asked: asked) {
-                LivePicture(run: run, size: Self.picture, radius: Kit.pointer ? 8 : 10) { face(size) }
+                LivePicture(run: run, size: picture, radius: Kit.pointer ? small ? 7 : 8 : 10) { face(size) }
             } else {
                 face(size)
             }
@@ -108,8 +114,10 @@ struct ThreadFace: View {
         .modifier(WatchesRun(t: t, asked: asked))
     }
 
-    private static var picture: CGSize {
-        Kit.pick(CGSize(width: 74, height: 46), pad: CGSize(width: 66, height: 41), mac: CGSize(width: 52, height: 32))
+    private var picture: CGSize {
+        small
+            ? Kit.pick(CGSize(width: 74, height: 46), pad: CGSize(width: 58, height: 36), mac: CGSize(width: 46, height: 29))
+            : Kit.pick(CGSize(width: 74, height: 46), pad: CGSize(width: 66, height: 41), mac: CGSize(width: 52, height: 32))
     }
 
     private func face(_ size: CGFloat) -> some View {

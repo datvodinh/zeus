@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import { closeMenu } from "../../components/menu/menu.ts";
@@ -97,18 +97,30 @@ test("a thread shows what it made: its artifacts, then its files, and each opens
   expect(location.pathname).toBe("/p/p1/artifacts/q4-plan");
 });
 
-test.each([false, true])(
-  "a thread that drives an app shows its screen under the row, which opens the thread (wide %s)",
-  async (wide) => {
-    const c = new FakeClient();
-    c.threads.set("w1", threadView({ screen: { run: "r1", live: true } as never }));
-    show({ threads: [threadVm({ id: "w1", active: true })] }, c, wide);
-    expect(c.screens()).toEqual(["r1"]);
-    expect(within(rows()[0] as HTMLElement).getByTestId("glass")).toBeTruthy();
-    await userEvent.click(screen.getByTestId("thread-picture"));
-    expect(location.pathname).toBe("/t/w1");
-  },
-);
+function drives(wide: boolean) {
+  const c = new FakeClient();
+  c.threads.set("w1", threadView({ screen: { run: "r1", live: true } as never }));
+  show({ threads: [threadVm({ id: "w1", active: true })] }, c, wide);
+  expect(c.screens()).toEqual(["r1"]);
+  return { c, row: within(rows()[0] as HTMLElement) };
+}
+
+test("a thread that drives an app shows its screen under the row, which opens the thread", async () => {
+  const { row } = drives(false);
+  expect(row.getByTestId("glass")).toBeTruthy();
+  await userEvent.click(screen.getByTestId("thread-picture"));
+  expect(location.pathname).toBe("/t/w1");
+});
+
+test("in a pane its screen is small, in the row itself, in the place of its face", () => {
+  const { c, row } = drives(true);
+  expect(row.getByTestId("glass")).toBeTruthy();
+  act(() =>
+    c.pushFrame({ run: "r1", url: "data:image/jpeg;base64,AAAA", width: 1280, height: 800, frame: 1 }),
+  );
+  expect(row.getByRole("img", { name: "Using an app" })).toBeTruthy();
+  expect([row.queryByTestId("glass"), screen.queryByTestId("thread-picture")]).toEqual([null, null]);
+});
 
 test.each([
   [[60, 60, 60], 300, 3],

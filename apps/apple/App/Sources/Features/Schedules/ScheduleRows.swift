@@ -53,8 +53,8 @@ struct ScheduleRow: View {
         Group {
             if Kit.wide {
                 Button(action: open) {
-                    ThreadLines(title: Text(verbatim: s.name), line: Text(verbatim: s.repeats), centered: true, small: true) {
-                        Text(s.next()).words(.small).monospacedDigit().foregroundStyle(s.isPaused ? Theme.text3 : Theme.text2)
+                    ThreadLines(title: Text(verbatim: s.name), line: Text(verbatim: s.repeats)) {
+                        Text(s.next()).words(.sub).monospacedDigit().foregroundStyle(s.isPaused ? Theme.text3 : Theme.text2)
                     }
                 }
                 .buttonStyle(.row(Kit.now.radius.row))

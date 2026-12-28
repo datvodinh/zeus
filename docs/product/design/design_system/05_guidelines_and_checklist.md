@@ -37,18 +37,19 @@ is one page of the interaction contract, a look at the web and at the iPhone, iP
 
 | Do | Don't |
 | --- | --- |
-| Tell surfaces apart by their gray | Draw a border or a divider box |
+| Tell surfaces apart by their gray, and the parts of a window by the one thin line | Draw a border, a divider box or a gap |
 | Let Mochi say what is going on, while it goes on | Use a spinner, dots, a colored tag or a status icon, or leave Mochi beside work that is done |
 | Give a card that suggests something an x, and remember it | Bring back what you closed |
 | Show a decision in the Inbox and where it was asked | Repeat it on another page, in a list or as a banner |
 | Use the accent for what is yours and for the one main button | Use it for a state, a link or a second button |
 | Keep red for what failed or removes | Color a pull request, a diff, a chart or a tag |
 | Write a row, a menu and a button in words | Put an icon beside a label, or on a tile, a disc or a circle |
-| Put the bars, the tabs and the message box on glass | Put content on glass, or a band behind a bar |
+| Put the message box on glass, and on a phone and an iPad the bars and the tabs | Put content on glass, or a band behind glass |
+| End what scrolls at the header's line in a window for a pointer | Blur, dim or fade it there |
 | Do it at once and offer Undo | Ask "Are you sure?" for something that can be taken back |
 | Let the pressed button say what happened | Show a message elsewhere on the screen |
 | Use gray blocks while a page loads | Let a row, a message or a bar move when data arrives |
-| Use the platform's navigation, sheets, menus and window chrome | Draw your own on Apple |
+| Use the platform's tab bar, sheets, menus and window buttons | Draw your own on Apple |
 | Write times as the device does | Fix a 24-hour or a 12-hour clock |
 | Name the machine in a thread's bar, agents in the model picker, both in Machines | Name one in a conversation or a list of threads |
 

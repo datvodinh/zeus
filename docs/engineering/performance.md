@@ -338,7 +338,7 @@ What a step had cost, the largest first:
 
 - **The pages were laid out two and three times.** The split view lays its columns out as the pointer moves. The pane's
   width was worked out from the sidebar's, which is known only after that, so all of it was laid out again as the window
-  was drawn. The page and the pane are placed in one pass now, by what the two have together (`Beside`).
+  was drawn. All columns are placed in one pass now, from the window's width alone (`DeskPlaces`).
 - **A wide chat was laid out for nothing.** No chat has anything outside its middle 776 points (`FeedStand.widest`), so
   while the page is wider it only moves, and is laid out once when the edge has rested for 150 ms (`Room` on a Mac). On an
   iPad it keeps the width of the window, and its neighbors lie over it (`PageRoom`).
@@ -346,7 +346,7 @@ What a step had cost, the largest first:
   what is hidden like all else, so each project you had opened made every step longer. They leave the window now, like the
   chats (`MacOverview`).
 - **The line around a panel** has more than one color, which Core Graphics paints on the processor, as large as the
-  whole panel and again at each new size. It is now what shows of one fill under another (`PanelBack`).
+  whole panel and again at each new size. Since the window is one, a plain line stands at each edge (`Seam`).
 - **The window's toolbar.** The bar over the pane was one item of it, and AppKit lays out all of the toolbar for an item of
   another width. Each column draws its own bar now, and the toolbar has nothing in it (`DeskBar`).
 - **Words that can be selected.** SwiftUI lays an AppKit view over each text for that, which lays out the words a second
@@ -364,9 +364,9 @@ What a step had cost, the largest first:
   down draws no pointer it has drawn already (`PointerRest`), and nothing is found on the pages while an edge moves
   (`Edges`, `NotFound`).
 - **How wide the pane is** was a value of the environment, which every view in the pane is looked through for. It is an
-  object now, and only the bar over the pane reads it (`PaneRoom`).
+  object now, and only the bar over the pane reads it (`DeskWidths`).
 - **The width was written to the settings** at each step, and each write has every view that reads one looked at. It is
-  written once, 0.3 s after the last step (`MacColumnPin`).
+  written once, as you let go (`DeskWidths`).
 - **That a chat holds on to its end** while its width changes was a state of the page, so each step went through the
   page once more. It is none now (`FeedStand.holds`).
 

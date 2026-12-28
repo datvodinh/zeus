@@ -10,13 +10,15 @@ interface Way {
   of: HTMLElement;
   to: PropertyIndexedKeyframes;
   adds?: boolean;
+  /** How much less room than its height a bubble takes at the start. */
+  less?: number;
 }
 
 /** What the messages of a chat are drawn on. When their lines break anew it goes to its new size in one movement, and the
  *  words in it stand where they will be from the start. What has no room on it yet is cut. */
 export class Bubbles {
   private sizes = new Map<HTMLElement, Size>();
-  private runs: { of: HTMLElement; run: Animation }[] = [];
+  private runs: { of: HTMLElement; run: Animation; less?: number }[] = [];
 
   sees(rows: Iterable<HTMLElement>) {
     const now = new Map<HTMLElement, Size>();
@@ -29,7 +31,11 @@ export class Bubbles {
 
   /** From here on each has the size of its new lines. One that is still on its way starts from where it got to. */
   stops() {
-    for (const of of this.onWay()) if (this.sizes.has(of)) this.sizes.set(of, sizeOf(of));
+    for (const { of, run, less } of this.runs) {
+      if (less === undefined || run.playState !== "running" || !this.sizes.has(of)) continue;
+      const { wide, high } = sizeOf(of);
+      this.sizes.set(of, { wide, high: high - less * (1 - (run.effect?.getComputedTiming().progress ?? 1)) });
+    }
     for (const { run } of this.runs) run.cancel();
     this.runs = [];
   }
@@ -38,12 +44,13 @@ export class Bubbles {
    *  shorter for a moment scrolls, and each measure in between would lay it out once more. */
   turns(rows: Iterable<[HTMLElement, { part: number }]>, timing: KeyframeAnimationOptions) {
     const ways = Array.from(rows, ([row, { part }]) => this.grows(row, part)).flat();
-    for (const { of, to, adds } of ways)
-      this.runs.push({ of, run: of.animate(to, adds ? { ...timing, composite: "add" } : timing) });
+    for (const { of, to, adds, less } of ways)
+      this.runs.push({ of, less, run: of.animate(to, adds ? { ...timing, composite: "add" } : timing) });
   }
 
   /** The row has its new height at once. What its bubbles lack of it on the way is room over its first part and under its
-   *  last one, so nothing that stands outside of it is laid out again. */
+   *  last one, so nothing that stands outside of it is laid out again. Yours is as wide as its words, so a cut would go
+   *  through them: it has its new size at once too, in the middle of its place, where one more line fits between two rows. */
   private grows(row: HTMLElement, part: number): Way[] {
     const ways: Way[] = [];
     let less = 0;
@@ -52,15 +59,15 @@ export class Bubbles {
       if (!was || (now.high === was.high && now.wide === was.wide)) continue;
       const by = now.high - was.high;
       less += by;
-      const to: PropertyIndexedKeyframes = { height: way(was.high, now.high), ...cut(of) };
-      const own = getComputedStyle(of).alignSelf === "flex-end" && now.wide !== was.wide;
-      if (own) Object.assign(to, { width: way(was.wide, now.wide), maxWidth: ["none", "none"] });
-      ways.push({ of, to });
-      for (const [i, words] of inFlow(of).entries()) {
-        if (own) ways.push({ of: words, to: { width: way(words.offsetWidth, words.offsetWidth) } });
-        if (!i && part * by) ways.push({ of: words, to: { marginTop: way(-part * by, 0) }, adds: true });
-      }
       this.sizes.set(of, now);
+      if (getComputedStyle(of).alignSelf === "flex-end") {
+        const out = way(-by / 2, 0);
+        if (by) ways.push({ of, to: { marginTop: out, marginBottom: out }, adds: true, less: by });
+        continue;
+      }
+      ways.push({ of, to: { height: way(was.high, now.high), ...cut(of) }, less: 0 });
+      const words = inFlow(of)[0];
+      if (words && part * by) ways.push({ of: words, to: { marginTop: way(-part * by, 0) }, adds: true });
     }
     const parts = inFlow(row);
     const [first, last] = [parts[0], parts.at(-1)];

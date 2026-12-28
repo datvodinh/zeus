@@ -11,7 +11,7 @@ struct ViewCommands: View {
 
     var body: some View {
         if nav.desk {
-            Button(nav.sideShown ? "Hide Sidebar" : "Show Sidebar") { withAnimation(.travel) { nav.showSide(!nav.sideShown) } }
+            Button(nav.sideShown ? "Hide Sidebar" : "Show Sidebar") { nav.showSide(!nav.sideShown) }
                 .keyboardShortcut("s", modifiers: [.command, .control])
             Button("\(nav.paneShown ? "Hide" : "Show") \(nav.tab == .projects ? "Threads" : "Details")") { nav.togglePane() }
                 .keyboardShortcut("i", modifiers: [.command, .option])

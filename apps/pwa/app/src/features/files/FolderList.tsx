@@ -3,8 +3,6 @@ import type { FileEntry } from "@app/protocol";
 import { type ReactNode, useMemo, useState } from "react";
 import { ArtifactItem } from "../../components/artifacts/index.ts";
 import { Empty } from "../../components/chrome/Empty.tsx";
-import { Listed } from "../../components/chrome/Listed.tsx";
-import { More } from "../../components/chrome/More.tsx";
 import { Nothing } from "../../components/chrome/Nothing.tsx";
 import { SearchField } from "../../components/chrome/SearchField.tsx";
 import { FileGroup } from "../../components/files/FileGroup.tsx";
@@ -18,6 +16,8 @@ import {
 } from "../../components/files/order.ts";
 import { newest, useLiveFiles } from "../../components/files/useFiles.ts";
 import { isDir } from "../../components/files/words.ts";
+import { Listed } from "../../components/list/Listed.tsx";
+import { More } from "../../components/list/More.tsx";
 import { useHostOff } from "../../hooks/machines/useOff.ts";
 import { useView } from "../../hooks/useClient.ts";
 import { Entry } from "./list/Entry.tsx";

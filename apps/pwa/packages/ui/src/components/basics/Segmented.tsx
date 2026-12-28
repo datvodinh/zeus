@@ -1,6 +1,7 @@
-import { type CSSProperties, useLayoutEffect, useRef } from "react";
+import type { CSSProperties } from "react";
 import { cx } from "../../lib/cx.ts";
 
+/** One of a few. As `tabs` its names stand in a bar as plain words, elsewhere they share a lens that slides. */
 export function Segmented<T extends string>({
   options,
   value,
@@ -18,32 +19,16 @@ export function Segmented<T extends string>({
   place?: "top" | "wide" | "tabs";
   names?: (value: T) => string;
 }) {
-  const box = useRef<HTMLDivElement>(null);
+  const tabs = place === "tabs";
   const at = Math.max(0, options.indexOf(value));
-  useLayoutEffect(() => {
-    const el = box.current;
-    if (!el || place !== "tabs") return;
-    const fit = () => {
-      const on = el.querySelectorAll("button")[at];
-      if (!on) return;
-      el.style.setProperty("--x", `${on.offsetLeft}px`);
-      el.style.setProperty("--wide", `${on.offsetWidth}px`);
-    };
-    fit();
-    if (typeof ResizeObserver === "undefined") return;
-    const sized = new ResizeObserver(fit);
-    sized.observe(el);
-    return () => sized.disconnect();
-  }, [at, place]);
   return (
     <div
-      ref={box}
-      className={cx(place !== "wide" && "glass", "seg", place)}
+      className={cx(!tabs && place !== "wide" && "glass", tabs ? "tabs-in" : cx("seg", place))}
       role="tablist"
       aria-label={label}
       style={{ "--n": options.length, "--at": at } as CSSProperties}
     >
-      <span className="lens" />
+      {!tabs && <span className="lens" />}
       {options.map((o) => (
         <button
           type="button"

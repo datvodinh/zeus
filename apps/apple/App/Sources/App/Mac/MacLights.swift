@@ -2,13 +2,13 @@
     import AppKit
     import SwiftUI
 
-    /// Puts the window's three buttons on the line of the bar's own. AppKit sets them back whenever it lays out the title bar,
-    /// at each step of the sidebar too, and it does not hear of another place for the one it moves just then. So what is left
-    /// is moved in the layout of this view, which comes later in the same pass, before anything is drawn.
+    /// Puts the window's three buttons in the middle of the bar. AppKit sets them back whenever it lays out the title bar, and
+    /// it does not hear of another place for the one it moves just then. So what is left is moved in the layout of this view,
+    /// which comes later in the same pass, before anything is drawn.
     struct MacLights: NSViewRepresentable {
-        let edge: SideEdge
+        let cover: MenuBarCover
 
-        func makeNSView(context: Context) -> NSView { Probe(edge: edge) }
+        func makeNSView(context: Context) -> NSView { Probe(cover) }
         func updateNSView(_ view: NSView, context: Context) {}
 
         private final class Probe: NSView {
@@ -16,8 +16,8 @@
             private var moves = false
             private let full: MacFullScreen
 
-            init(edge: SideEdge) {
-                full = MacFullScreen(edge: edge)
+            init(_ cover: MenuBarCover) {
+                full = MacFullScreen(cover)
                 super.init(frame: .zero)
             }
 
@@ -60,7 +60,7 @@
                 }
                 for button in buttons {
                     guard let bar = button.superview, let window = button.window else { continue }
-                    let middle = bar.convert(NSPoint(x: 0, y: window.frame.height - DeskTools.middle), from: nil).y
+                    let middle = bar.convert(NSPoint(x: 0, y: window.frame.height - BarLine.high / 2), from: nil).y
                     let y = middle - button.frame.height / 2
                     if abs(button.frame.minY - y) > 0.25 { button.setFrameOrigin(NSPoint(x: button.frame.minX, y: y)) }
                 }

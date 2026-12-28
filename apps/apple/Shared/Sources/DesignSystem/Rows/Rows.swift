@@ -56,7 +56,7 @@ public struct Rows<Content: View>: View {
     }
 
     public var body: some View {
-        Group(subviews: content.environment(\.ground, ground == .page ? .card : ground).environment(\.underHead, !head.isEmpty)) { rows in
+        Group(subviews: content.environment(\.ground, ground.open ? .card : ground).environment(\.underHead, !head.isEmpty)) { rows in
             if !rows.isEmpty {
                 VStack(alignment: .leading, spacing: asForm ? 6 : Kit.pick(10, pad: 8, mac: 7)) {
                     if asForm {

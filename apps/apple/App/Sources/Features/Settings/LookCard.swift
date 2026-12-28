@@ -146,7 +146,7 @@ private struct MiniScreen: View {
         .padding(.leading, wide ? 46 : 7)
         .padding(.trailing, wide ? 10 : 7)
         .frame(width: Self.size.width, height: Self.size.height, alignment: .top)
-        .overlay(alignment: .leading) { if wide { Theme.rounded(8).fill(Theme.bg3).frame(width: 32).padding(4) } }
+        .overlay(alignment: .leading) { if wide { Theme.bg3.frame(width: 36) } }
         .background(Theme.bg)
         .overlay { Theme.rounded(Self.radius).strokeBorder(Theme.sep, lineWidth: 1) }
         .clipped()

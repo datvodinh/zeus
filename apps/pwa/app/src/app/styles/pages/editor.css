@@ -15,14 +15,13 @@
 }
 [data-desk] .edits,
 [data-desk] .in-editor > :is(.edit-frame, .edit-note) {
-  top: var(--bar);
+  top: var(--bar-line);
 }
 [data-desk] .in-editor > .edit-frame {
-  height: calc(100% - var(--bar));
+  height: calc(100% - var(--bar-line));
 }
 .edits {
   display: flex;
-  gap: 8px;
 }
 .edit-main {
   flex: 1;
@@ -55,10 +54,14 @@
 .edit-side {
   position: relative;
   flex: none;
-  width: 340px;
-  margin: 0 8px 8px 0;
+  width: 341px;
+  border-left: 1px solid var(--line);
   overflow: hidden;
 }
 [data-desk] .edit-side > .scroll.stack {
-  padding: 12px 10px;
+  padding: 16px var(--edge);
+}
+.edit-side .phead {
+  --tools: 0px;
+  box-shadow: 0 1px 0 var(--line);
 }

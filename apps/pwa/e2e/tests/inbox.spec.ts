@@ -13,7 +13,7 @@ test("a push to main asks in its chat and in the Inbox; Allow there can be undon
   await broker.coordinator(coordinator);
   await broker.machine("linux-02", worker);
   await startThread(app, broker, p, "start: push the branch");
-  // The chat asks for its thread, with the exact command, and the sidebar counts it.
+  // The chat asks for its thread, with the exact command, and the icon of the Inbox counts it.
   const asks = app.getByTestId("question");
   await expect(asks).toContainText("start: push the branch");
   await expect(asks.getByTestId("command")).toContainText("git push origin main");
@@ -42,7 +42,7 @@ test("a push to main asks in its chat and in the Inbox; Allow there can be undon
   await option(d, /^Allow/).click();
   await expect(app.getByTestId("inbox-clear")).toContainText("Nothing needs you");
   await expect(app.getByTestId("inbox-clear").getByTestId("glass")).toBeVisible();
-  await app.getByTestId("project-row").click();
+  await app.getByTestId("side-chats").click();
   await app.getByTestId("thread-chip").click();
   const feed = app.getByTestId("thread-feed");
   await expect(feed.getByTestId("agent-text").last()).toHaveText("Pushed.", { timeout: 15_000 });
@@ -161,7 +161,7 @@ test("deleting a question in the Inbox: Undo brings it back, then it closes and 
   await expect(app.getByTestId("inbox-clear")).toContainText("Nothing needs you");
   // The delete is sent when its Undo is over; going on inside the app keeps it on its way.
   await expect(app.getByTestId("toast")).toHaveCount(0, { timeout: 10_000 });
-  await app.getByTestId("project-row").click();
+  await app.getByTestId("side-chats").click();
   await app.getByTestId("thread-chip").click();
   await expect(app.getByTestId("thread-feed").getByTestId("question-closed")).toHaveText(
     "Push the branch, deleted in the Inbox",

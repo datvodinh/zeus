@@ -20,6 +20,8 @@ has the same name on both sides.
 | A count | `Badge` | `Badge` |
 | A sheet or dialog | `SheetPage`, `ConfirmSheet`, `PasskeySheet` | `Sheet`, `Confirm`, `PasskeySheet` |
 | A page's bar | `.bar(BarName(...))`, `SegmentBar` | `Page`, `PageTitle` |
+| A list beside the strip of icons, under its title | `SideColumn` | `SideList` |
+| The line between the parts of a window | `Seam` | `--line` in `window/frame.css` |
 | An empty page, a page that failed | `Nothing`, `Trouble` | `Nothing`, `Gone` |
 | Mochi | `Face` | `Face` |
 | The Undo capsule | `UndoCapsule` over `Later` | `Light` over `lib/later.ts` |
@@ -62,7 +64,9 @@ has the same name on both sides.
 - A button is a capsule with words, 50 high on a phone, 44 on an iPad, 28 on the pointer desk; small ones are 36 and
   24. Pressed, it shrinks to 0.965. It has no icon.
 - A button says its action ("Run Now", "End Control"), and after it what it did ("Copied", "Allowed").
-- **A round button** is an icon in a circle of 44, 40 on the pointer desk: glass over content, plain on a surface.
+- **A round button** is an icon in a circle of 44, 40 on the pointer desk: glass over content, plain on a surface. In the
+  header of a window for a pointer it is a plain icon on a place of 28
+  ([The header](03_layout_and_elements.md#the-header)).
 
 ## Sheets, menus and popovers
 
@@ -141,7 +145,7 @@ there. The strip opens the screen. Then the conversation. What it needs from you
 conversation: a question, or why it failed with Run Again. The message box stays under it.
 
 The page is the same on a phone and on the desk. On the desk the line stands in the title, under the name, and the strip
-is glass that floats over the conversation, at most 480 wide.
+is at most 480 wide: glass over the conversation on an iPad, under the header's line in a window for a pointer.
 
 ### Steps
 
@@ -180,7 +184,7 @@ project's Mochi at it while the thread works, what is to come has an empty ring.
 ## Inbox parts
 
 - **An item** is the project's face (a machine's picture for a machine that wants to join), the question in two lines
-  at most, the project and the thread, and the time.
+  at most, the project and the thread, and the time. On the desk who asks and the time stand over the question.
 - **The open item** adds what it is about: the command, the facts, the words of the message, a code to compare, and
   its answer. "Ask Why" writes the question into the chat's box.
 - What you answered leaves the list at once and the next item opens; Undo brings it back open. Delete is a swipe on a
@@ -191,8 +195,8 @@ project's Mochi at it while the thread works, what is to come has an empty ring.
 
 | Row | What it says |
 | --- | --- |
-| Project | Face, name (bold while it asks), its last news or its repository, the time |
-| Thread | Name and what is happening or happened, the plan's count ("2/4") before the step while it works, "Needs you" while it asks. In a project's Threads its Mochi stands in front while it works, else a plain bubble, and the time at the end. In a chat the Mochi stands at the end while it works, else the time. A failed thread's line is red |
+| Project | Face, name, the time, and under them the last words in it or its repository, brighter while it asks or has something new |
+| Thread | Name and what is happening or happened, the plan's count ("2/4") before the step while it works, "Needs you" while it asks. In a project's Threads on a phone its Mochi stands in front while it works, else a plain bubble, and the time at the end. On the desk nothing stands in front: the live picture of its screen or its Mochi stands at the end while it works, else the time. In a chat it is the same at the end. A failed thread's line is red |
 | Machine | A tile: the live picture or the machine drawn in grays with Mochi on it, the name, what it does |
 | Agent | Its own mark, name, what it is for ("Runs your projects", "On 2 machines"), and its limits as two lines on its page. The desk's table shows what is used, "No data yet" while nothing says |
 | Key | Its mark or first letters, name, the websites that get it, how many threads use it |
@@ -200,9 +204,10 @@ project's Mochi at it while the thread works, what is to come has an empty ring.
 | Agenda | Today by time with what ran, a line for now, what is due; then the days |
 
 **A project's threads** stand in three groups, each with its number: Needs you (those that ask or failed), Working, and
-Done, of which five show until you ask for the others. A thread has two lines of words and the time at the right. What
-it made is right under it, small: the live picture of its screen, its artifacts and its files, as many as fit and then
-"+3". A thin line leads from its mark to them.
+Done, of which five show until you ask for the others. A thread has two lines of words. What it made is right under it,
+small: its artifacts and its files, as many as fit and then "+3". On a phone the live picture of its screen is the
+first of them, and a thin line leads from its mark to them. On the desk each stands in a small box of its own, 26 high (34
+on an iPad), `raised` with a hairline around it.
 
 ## Files and artifacts
 
@@ -244,9 +249,10 @@ them, a chat two bubbles and two answers.
 
 ## Icons
 
-- Icons stand on the tabs, the sidebar, round buttons, a menu's tick, and a file's kind. An agent has its own mark, and
+- Icons stand on the tabs, the strip at a window's edge, the buttons of a bar, a menu's tick, and a file's kind. An agent has its own mark, and
   so has a service. No other row, button or menu item has one.
 - An icon is drawn plain, in the color of its words: never on a tile, a disc or a circle of its own, never inside a
   bordered shape. A round glass button is chrome, not a disc.
-- Apple uses SF Symbols and four drawn tab icons (`Assets.xcassets/Tabs`); the web has its own set of lines
-  (`apps/pwa/packages/ui/src/icons.ts`), 22 on a phone and 17 on the desk.
+- Apple uses SF Symbols and four drawn icons for the places (`Assets.xcassets/Tabs`), 25 on a phone's tabs, 24 and 20 on
+  the strip of an iPad and a Mac. The web has its own set of lines (`apps/pwa/packages/ui/src/icons.ts`), 22 on a phone
+  and 17 on the desk, 20 on the strip and 18 in the header.

@@ -82,7 +82,9 @@ private struct ConnectionTable: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 if let query {
-                    SearchField(text: query, prompt: "Search", id: "connections-search").frame(maxWidth: 256).padding(.horizontal, 8).padding(.bottom, 10)
+                    SearchField(text: query, prompt: "Search", id: "connections-search")
+                        .frame(maxWidth: 256)
+                        .padding(EdgeInsets(top: 6, leading: Kit.tileSide, bottom: 10, trailing: Kit.tileSide))
                 }
                 columns {
                     Text("Name")
@@ -91,13 +93,13 @@ private struct ConnectionTable: View {
                 }
                 .words(.small, .semibold)
                 .foregroundStyle(Theme.text3)
-                .padding(.horizontal, 12)
+                .padding(.horizontal, Kit.tileSide)
                 .frame(height: 26)
                 .accessibilityHidden(true)
                 ForEach(list, id: \.name) { row($0) }
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 12)
+            .padding(.horizontal, Kit.tileEdge)
+            .padding(.top, Kit.paneTop - 6)
             .padding(.bottom, 40)
         }
         .onGeometryChange(for: Bool.self) {
@@ -118,7 +120,7 @@ private struct ConnectionTable: View {
                 if !narrow { Text(c.hosts.joined(separator: ", ")).words(.code).foregroundStyle(Theme.text2) }
             }
             .lineLimit(1)
-            .padding(.horizontal, 12)
+            .padding(.horizontal, Kit.tileSide)
             .frame(height: CGFloat(Kit.pick(40, pad: 46, mac: 40)).grown)
         }
         .buttonStyle(.row(Kit.now.radius.row, on: nav.top(.credential(c.name))))

@@ -1,14 +1,24 @@
-export const SIDE = { base: 240, min: 200, max: 320 };
+import { PANE } from "./pane.ts";
 
-export const clampSide = (width: number): number => Math.round(Math.min(Math.max(width, SIDE.min), SIDE.max));
+/** The icons of the app's places, which stand at the window's edge in every state. */
+export const STRIP = 52;
+
+/** The list beside them: the projects, or in the Inbox what waits. */
+export const SIDE = { base: 260, min: 220, max: 340 };
+
+/** Beside the list the page keeps its least width, and a pane that is open its own. */
+export function clampSide(width: number, win = Number.POSITIVE_INFINITY, paned = false): number {
+  const room = win - STRIP - PANE.main - (paned ? PANE.min : 0);
+  return Math.round(Math.max(SIDE.min, Math.min(width, SIDE.max, room)));
+}
 
 export function sideWidth(): number {
-  const n = Number(localStorage.getItem("sideWidth"));
+  const n = Number(localStorage.getItem("listWidth"));
   return n > 0 ? clampSide(n) : SIDE.base;
 }
 
 export function setSideWidth(width: number) {
-  localStorage.setItem("sideWidth", String(clampSide(width)));
+  localStorage.setItem("listWidth", String(clampSide(width)));
 }
 
 export const sideHidden = (): boolean => localStorage.getItem("sideHidden") === "1";
@@ -16,3 +26,9 @@ export const sideHidden = (): boolean => localStorage.getItem("sideHidden") === 
 export function setSideHidden(hidden: boolean) {
   localStorage.setItem("sideHidden", hidden ? "1" : "0");
 }
+
+type Spot = "/" | "/inbox" | "/schedules" | "/machines";
+
+/** Which icon of the strip an address belongs to. */
+export const placeOf = (path: string): Spot =>
+  (["/inbox", "/schedules", "/machines"] as const).find((home) => `${path}/`.startsWith(`${home}/`)) ?? "/";

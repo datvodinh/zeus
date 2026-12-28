@@ -1,3 +1,4 @@
+import { useDesk } from "@app/ui";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -7,7 +8,9 @@ import { hideToast, takeToastAction, useToast } from "../../lib/toast.ts";
 import { FakeClient } from "../../test/fakeClient.ts";
 import { renderScreen } from "../../test/render.tsx";
 import { approvalVm, inboxView, loginVm, questionVm } from "../../test/vm.ts";
-import { InboxScreen, type Place } from "./InboxScreen.tsx";
+import { InboxColumn } from "./InboxColumn.tsx";
+import type { Place } from "./InboxDesk.tsx";
+import { InboxScreen } from "./InboxScreen.tsx";
 
 const FIVE = 5000;
 
@@ -26,9 +29,11 @@ const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms)
 
 function Inbox({ beside }: { beside?: (p: Place) => React.ReactNode }) {
   const said = useToast();
+  const id = match("/inbox/:id", usePath())?.id;
   return (
     <>
-      <InboxScreen id={match("/inbox/:id", usePath())?.id} beside={beside} />
+      {useDesk() && <InboxColumn id={id} />}
+      <InboxScreen id={id} beside={beside} />
       <output data-testid="said">{said?.text}</output>
     </>
   );

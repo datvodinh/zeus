@@ -41,13 +41,13 @@ with its item beside it.
 
 | Place | Mood | Size: phone, pointer desk |
 | --- | --- | --- |
-| A project's row, the sidebar, search | `ask` while a question is open, `work` while anything runs, else none | 62, 24 |
-| The title of a chat | The same | 32, 30 |
-| "You": the four pages, the sidebar's foot | None, clear | 34, 24 |
+| A project's row, search | `ask` while a question is open, `work` while anything runs, else none | 62 and 24, 38 and 24 |
+| The title of a chat | The same | 32, 26 |
+| "You": the four pages, the foot of the strip of icons | None, clear | 34, 28 |
 | The last line of a conversation | Only while an agent works: what the work does, with the tool in its hand | 40, 34 |
-| A thread's row in a list | Only while it works: what it does. Else a plain bubble in a project's Threads and the time in a chat | 28 in front in a project's Threads, 32 at the end in a chat; 22 and 26 |
+| A thread's row in a list | Only while it works: what it does. Else the time, and on a phone a plain bubble in front in a project's Threads | 28 in front in a project's Threads, 32 at the end in a chat; 25 and 26 at the end |
 | The step in hand of a plan | Only while the thread works: what it does. Else a plain mark | 30, 24 |
-| A question's first line, an Inbox row | None | 26 and 44, 26 and 28 |
+| A question's first line, an Inbox row | None | 26 and 44, 26 and 38 |
 | An empty page, a page that failed | What fits: `sleep`, `search`, `offline`, `error` | 128 to 150 |
 | The first run | `hello`, `offline`, by the step; it follows the pointer | 270 |
 | A machine without a picture | Clear, whole tile high; `offline` when it is off, `ask` when it wants to join | |

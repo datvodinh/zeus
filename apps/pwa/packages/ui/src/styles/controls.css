@@ -33,7 +33,6 @@
   font-size: var(--sub);
 }
 .sheet .btn:not(.main, .clear),
-.panel .btn:not(.main, .clear),
 .card .btn:not(.main, .clear),
 .rows .btn:not(.main, .clear),
 .table .on .btn:not(.main, .clear) {
@@ -266,33 +265,27 @@
   width: calc((100% - 6px) / var(--n, 2));
 }
 
-.seg.tabs {
-  display: inline-flex;
+.tabs-in {
   flex: none;
-  height: 40px;
-  padding: 4px;
+  display: flex;
+  margin-left: -1px;
 }
-.seg.tabs button {
-  height: 32px;
-  padding: 0 15px;
-  font-size: var(--body);
-  color: var(--t3);
+.tabs-in > button {
+  height: 36px;
+  padding: 0 9px;
+  border-radius: var(--r-row);
+  color: var(--t2);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: color 0.12s;
 }
-.seg.tabs button[aria-selected="true"] {
+.tabs-in > button[aria-selected="true"] {
   color: var(--t1);
 }
-.seg.tabs .lens {
-  left: 0;
-  top: 4px;
-  bottom: 4px;
-  width: var(--wide, 0);
-  transform: translateX(var(--x, 0));
-  transition:
-    transform var(--travel),
-    width var(--travel);
-}
 @media (hover: hover) {
-  .seg.tabs button:hover {
+  .tabs-in > button:hover {
     color: var(--t1);
   }
 }
@@ -311,10 +304,6 @@
 }
 .sheet .field {
   background: var(--fill-card);
-  box-shadow: none;
-}
-.panel .field {
-  background: var(--fill-pane);
   box-shadow: none;
 }
 [data-desk] .field {
@@ -337,9 +326,6 @@
 .bone {
   border-radius: 8px;
   background: var(--card);
-}
-.panel .bone {
-  background: var(--fill-pane);
 }
 
 .meter-line {

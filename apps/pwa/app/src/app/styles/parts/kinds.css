@@ -9,10 +9,6 @@
   color: var(--t1);
   line-height: 1.15;
 }
-.panel .kslide {
-  background: var(--fill-pane);
-  box-shadow: none;
-}
 .kslin {
   position: absolute;
   inset: 0;
@@ -264,9 +260,6 @@
 .kelbg {
   fill: var(--card);
 }
-.panel .kelbg {
-  fill: var(--high);
-}
 .kelabel {
   font: 500 12px var(--app);
   text-anchor: middle;
@@ -296,10 +289,6 @@
   border-radius: var(--r-card);
   background: var(--card);
   box-shadow: var(--lit);
-}
-.panel .ksheet {
-  background: var(--fill-pane);
-  box-shadow: none;
 }
 .kcard:has(> .ksheet) {
   padding: 2px 18px;

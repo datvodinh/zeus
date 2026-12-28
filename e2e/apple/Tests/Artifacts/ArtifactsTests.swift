@@ -78,7 +78,7 @@ final class ArtifactsTests: AppCase {
         tap("page-close")
         gone(el("page-close"))
         XCTAssertLessThan(widestPage(), window * 0.6, "the page went back beside the chat")
-        XCTAssertTrue(el("side-inbox").isHittable)
+        XCTAssertTrue(projectRow("Billing web").isHittable)
         // Reading inside the page comes last: on the CI simulator the app soon stops taking taps after it.
         see(app.webViews.firstMatch.staticTexts["42"], 60)
     }

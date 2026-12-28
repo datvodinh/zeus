@@ -1,12 +1,13 @@
 import DesignSystem
 import SwiftUI
 
-/// The system's own edge under a bar darkens what scrolls there. The desk leaves it out: a page with a bare title has a
-/// shade (`DeskBar`), a chat and the pane have the blur (`TopBlur`).
+/// The system's own edge under a bar. The desk leaves it out: an iPad has a softer one (`SoftTop`), and on a Mac everything
+/// stops at the line under the bar.
 struct TopFade: ViewModifier {
     func body(content: Content) -> some View { content.scrollEdgeEffectHidden(Kit.wide, for: .all) }
 }
 
+/// What the top of a thread stands on, on a phone.
 struct TopShade: View {
     var above: CGFloat = 0
 

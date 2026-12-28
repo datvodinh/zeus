@@ -32,14 +32,15 @@ struct ThreadTop: ViewModifier {
             }
             if let phase, ScreenStrip.shows(tv, phase) {
                 ScreenStrip(tv: tv, phase: phase)
-                    .padding(.top, Kit.pick(2, pad: 4, mac: 4))
-                    .padding(.bottom, 6)
+                    .padding(.top, Kit.pick(2, pad: 4, mac: Kit.paneTop))
+                    .padding(.bottom, Kit.pick(6, pad: 6, mac: 8))
                     .transition(.scale(scale: 0.96, anchor: .top).combined(with: .opacity))
             }
         }
         .animation(.settle, value: phase.map { ScreenStrip.shows(tv, $0) })
-        .padding(.horizontal, Kit.pick(16, pad: 10, mac: 10))
+        .padding(.horizontal, FeedStand.side(slim: true))
         .frame(maxWidth: .infinity)
+        .background { if Kit.pointer { Theme.bg } }
         .background(alignment: .bottom) { if !Kit.wide { TopShade(above: 200).padding(.bottom, -14) } }
     }
 }

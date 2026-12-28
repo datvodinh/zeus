@@ -13,11 +13,6 @@
   background: var(--fill-card);
   box-shadow: none;
 }
-.panel .rows,
-.panel .card {
-  background: var(--fill-pane);
-  box-shadow: none;
-}
 .rows > * {
   position: relative;
   display: flex;
@@ -110,8 +105,13 @@
 [data-desk] .stack .sec {
   padding: 10px 12px 0;
 }
+[data-desk] .bare .sec {
+  padding: 17px 12px 7px;
+  font-size: var(--sub);
+  line-height: var(--sub-l);
+}
 [data-desk] .bare > .sec:first-child {
-  padding-top: 4px;
+  padding-top: 7px;
 }
 
 .group {
@@ -181,8 +181,19 @@
   --s: 26px;
 }
 [data-desk] .bare .thread {
-  padding: 6px 12px;
+  padding: 7px 12px;
   border-radius: var(--r-row);
+}
+[data-desk] .bare .thread .t-strong {
+  line-height: 18px;
+}
+[data-desk] .bare .thread > .pic {
+  width: 46px;
+  height: 29px;
+  border-radius: 7px;
+}
+[data-desk] .bare .thread .face {
+  --s: 25px;
 }
 [data-desk] .thread.on,
 [data-desk] .rows > .on {
@@ -231,12 +242,6 @@
 .tall > .front > .face {
   --s: 28px;
 }
-[data-desk] .tall > .front {
-  height: 17px;
-}
-[data-desk] .tall > .front > .face {
-  --s: 22px;
-}
 .led.fresh .t2 {
   color: var(--t1);
 }
@@ -266,9 +271,11 @@
   padding: 0 12px;
   border-radius: var(--r-row);
 }
-[data-desk] .thread.led + .more,
-[data-desk] .tcard + .more {
+[data-desk] .thread.led + .more {
   padding-left: calc(12px + var(--lead) + var(--lead-gap));
+}
+[data-desk] .tcard + .more {
+  padding-left: 12px;
 }
 .fchip {
   --h: 36px;
@@ -355,6 +362,10 @@
 [data-desk] :is(.slot, .thread)[data-lit] {
   background: var(--lens);
 }
+/* What marks a row is see-through. On the page's own ground it needs the gray it gives on a panel. */
+[data-desk] .at-pane :is(.thread.on, .rows > .on, :is(.slot, .srow2, .thread)[data-lit]) {
+  background: var(--picked);
+}
 [data-desk] .tile[data-lit] .pv {
   box-shadow:
     0 0 0 3px var(--lens),
@@ -399,13 +410,9 @@
   display: block;
   padding: 0 2px;
 }
-.panel .tile .pv {
-  background: var(--fill-pane);
-  box-shadow: var(--edge-line);
-}
 [data-desk] .tiles {
   grid-template-columns: repeat(auto-fill, minmax(min(250px, calc(50% - 9px)), 1fr));
-  gap: 22px 18px;
+  gap: 24px 18px;
 }
 [data-desk] .tile .pv {
   transition: box-shadow 0.16s;

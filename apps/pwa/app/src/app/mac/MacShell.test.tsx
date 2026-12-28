@@ -60,6 +60,12 @@ const width = (name: string) => win().style.getPropertyValue(name);
 const goals = () => ["main", "pane"].map((id) => screen.queryByTestId(id)?.style.getPropertyValue("--goal"));
 const hold = (key: string, over: KeyboardEventInit = {}) =>
   fireEvent.keyDown(window, { key, metaKey: true, ...over });
+const goes = (path: string) => {
+  act(() => navigate(path));
+  return width("--way");
+};
+const lit = () =>
+  [...at("places").querySelectorAll<HTMLElement>("[aria-current=page]")].map((r) => r.dataset.testid);
 
 beforeEach(() => {
   sessionStorage.clear();
@@ -87,6 +93,13 @@ describe("the window", () => {
     expect(document.title).toBe("Billing");
     act(() => navigate("/inbox"));
     expect(document.title).toBe("Product");
+  });
+
+  test("a page comes from where it lies: down the projects to Archived, then down the icons", () => {
+    show("/p/p2", { archived: [{ id: "p3", name: "Old", archived: true }] });
+    expect(goes("/p/p1")).toBe("-1");
+    expect(["/archived", "/inbox", "/schedules", "/machines"].map(goes)).toEqual(Array(4).fill("1"));
+    expect(["/inbox", "/archived", "/p/p2", "/p/p1"].map(goes)).toEqual(Array(4).fill("-1"));
   });
 
   test("a lost connection is said under the title until it is back", async () => {
@@ -147,7 +160,7 @@ describe("the inspector", () => {
   test("dragging its edge resizes it as you go, and the width is kept for the next window", () => {
     show("/p/p1/threads");
     const edge = at("pane-edge");
-    fireEvent.pointerDown(edge, { clientX: 1040, pointerId: 1 });
+    fireEvent.pointerDown(edge, { clientX: 1026, pointerId: 1 });
     fireEvent.pointerMove(edge, { clientX: 890, pointerId: 1 });
     expect(width("--pane-w")).toBe("550px");
     expect(win().dataset.resizing).toBe("pane");
@@ -162,8 +175,8 @@ describe("the inspector", () => {
   test("a step of an edge moves the columns and renders neither page again", () => {
     const { rendered } = show("/p/p1/threads");
     for (const [id, name, from, by] of [
-      ["pane-edge", "--pane-w", 1040, -4],
-      ["side-edge", "--side-w", 240, 4],
+      ["pane-edge", "--pane-w", 1026, -4],
+      ["side-edge", "--side-w", 312, 4],
     ] as const) {
       const edge = at(id);
       fireEvent.pointerDown(edge, { clientX: from, pointerId: 1 });
@@ -182,46 +195,54 @@ describe("the inspector", () => {
 
   test("the lines of the page and of the pane have the width at once that their columns are on the way to", async () => {
     show("/p/p1");
-    expect(goals()).toEqual(["1200px", undefined]);
+    expect(goals()).toEqual(["1128px", undefined]);
     await userEvent.click(at("open-threads"));
-    expect(goals()).toEqual(["800px", "392px"]);
+    expect(goals()).toEqual(["714px", "414px"]);
     await userEvent.click(screen.getByRole("button", { name: "Hide Sidebar" }));
-    expect(goals()).toEqual(["1040px", "392px"]);
+    expect(goals()).toEqual(["974px", "414px"]);
     await userEvent.click(at("open-threads"));
-    expect(goals()[0]).toBe("1440px");
+    expect(goals()[0]).toBe("1388px");
+  });
+
+  test("in a narrow window it keeps its width while it leaves, though the projects come back", async () => {
+    window.innerWidth = 1000;
+    show("/p/p1/threads");
+    expect(goals()).toEqual(["534px", "414px"]);
+    await userEvent.click(at("open-threads"));
+    expect(goals()).toEqual(["688px", "414px"]);
   });
 
   test("while an edge is dragged lines break anew only when they no longer fit, and have all their room when it is let go", () => {
     show("/p/p1/threads");
     const edge = at("pane-edge");
-    fireEvent.pointerDown(edge, { clientX: 1040, pointerId: 1 });
+    fireEvent.pointerDown(edge, { clientX: 1026, pointerId: 1 });
     const step = (clientX: number) => {
       fireEvent.pointerMove(edge, { clientX, pointerId: 1 });
       return goals();
     };
-    expect(step(1036)).toEqual(["800px", "392px"]);
-    expect(step(1020)).toEqual(["716px", "392px"]);
-    expect(step(960)).toEqual(["716px", "392px"]);
-    expect(step(912)).toEqual(["608px", "456px"]);
-    fireEvent.pointerUp(edge, { clientX: 912, pointerId: 1 });
-    expect(goals()).toEqual(["672px", "520px"]);
-    fireEvent.pointerDown(edge, { clientX: 912, pointerId: 1 });
+    expect(step(1022)).toEqual(["714px", "414px"]);
+    expect(step(1006)).toEqual(["630px", "414px"]);
+    expect(step(946)).toEqual(["630px", "414px"]);
+    expect(step(898)).toEqual(["522px", "478px"]);
+    fireEvent.pointerUp(edge, { clientX: 898, pointerId: 1 });
+    expect(goals()).toEqual(["586px", "542px"]);
+    fireEvent.pointerDown(edge, { clientX: 898, pointerId: 1 });
     step(800);
-    fireEvent.pointerUp(edge, { clientX: 912, pointerId: 1 });
-    expect(goals()).toEqual(["672px", "520px"]);
+    fireEvent.pointerUp(edge, { clientX: 898, pointerId: 1 });
+    expect(goals()).toEqual(["586px", "542px"]);
   });
 
   test("a sidebar that takes the page's room makes the pane narrower at each step", () => {
-    window.innerWidth = 1100;
+    window.innerWidth = 1200;
     localStorage.setItem("paneWidth", "460");
     show("/p/p1/threads");
-    expect([width("--side-w"), width("--pane-w")]).toEqual(["240px", "460px"]);
+    expect([width("--side-w"), width("--pane-w")]).toEqual(["260px", "460px"]);
     const edge = at("side-edge");
-    fireEvent.pointerDown(edge, { clientX: 240, pointerId: 1 });
-    fireEvent.pointerMove(edge, { clientX: 290, pointerId: 1 });
-    expect([width("--side-w"), width("--pane-w")]).toEqual(["290px", "410px"]);
-    fireEvent.pointerUp(edge, { clientX: 290, pointerId: 1 });
-    expect([width("--side-w"), width("--pane-w")]).toEqual(["290px", "410px"]);
+    fireEvent.pointerDown(edge, { clientX: 312, pointerId: 1 });
+    fireEvent.pointerMove(edge, { clientX: 362, pointerId: 1 });
+    expect([width("--side-w"), width("--pane-w")]).toEqual(["310px", "438px"]);
+    fireEvent.pointerUp(edge, { clientX: 362, pointerId: 1 });
+    expect([width("--side-w"), width("--pane-w")]).toEqual(["310px", "438px"]);
   });
 });
 
@@ -239,20 +260,60 @@ describe("the Machines page", () => {
   });
 });
 
+describe("the icons at the edge", () => {
+  test("they go to their pages and mark the one that is open; Projects goes back to the project you came from", () => {
+    show("/p/p2");
+    for (const [icon, path] of [
+      ["side-machines", "/machines"],
+      ["side-schedules", "/schedules"],
+      ["side-inbox", "/inbox"],
+      ["side-chats", "/p/p2"],
+    ] as const) {
+      fireEvent.click(at(icon));
+      expect(location.pathname).toBe(path);
+      expect(lit()).toEqual([icon]);
+    }
+  });
+
+  test("the Inbox carries its count, also while the projects are hidden", async () => {
+    const { client } = show("/p/p1");
+    client.inbox = inboxView({ logins: [loginVm()] });
+    act(() => client.emit("inbox"));
+    expect((await within(at("side-inbox")).findByTestId("inbox-badge")).textContent).toBe("1");
+    expect(at("side-inbox").getAttribute("aria-label")).toBe("Inbox, 1 waiting");
+    await userEvent.click(screen.getByRole("button", { name: "Hide Sidebar" }));
+    expect(within(at("places")).getByTestId("inbox-badge").textContent).toBe("1");
+  });
+
+  test("the last one is who is signed in, and opens Settings over the page", async () => {
+    show("/inbox");
+    expect(at("side-account").getAttribute("aria-label")).toBe("sam@example.com, settings");
+    await userEvent.click(at("side-account"));
+    expect(location.pathname).toBe("/settings");
+    expect(at("settings")).toBeTruthy();
+    expect(within(at("main")).getByTestId("inbox")).toBeTruthy();
+  });
+
+  test("the arrow keys move from one to the next", async () => {
+    show("/p/p1");
+    at("side-inbox").focus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(document.activeElement).toBe(at("side-schedules"));
+    await userEvent.keyboard("{ArrowUp}{ArrowUp}");
+    expect(document.activeElement).toBe(at("side-chats"));
+  });
+});
+
 describe("the sidebar", () => {
-  test("its rows go to their pages and mark the one that is open", async () => {
-    show("/machines/agents");
-    const on = () =>
-      [...at("sidebar").querySelectorAll("[aria-current=page]")].map(
-        (r) => (r as HTMLElement).dataset.testid,
-      );
-    expect(on()).toEqual(["side-machines"]);
-    await userEvent.click(at("side-schedules"));
-    expect(location.pathname).toBe("/schedules");
-    expect(on()).toEqual(["side-schedules"]);
+  test("in the Inbox what waits stands in the place of the projects", async () => {
+    const { client } = show("/p/p1");
+    client.inbox = inboxView({ logins: [loginVm()] });
+    act(() => client.emit("inbox"));
+    expect([at("side-title").textContent, screen.queryByTestId("inbox-list")]).toEqual(["Projects", null]);
     await userEvent.click(at("side-inbox"));
-    expect(location.pathname).toBe("/inbox");
-    expect(on()).toEqual(["side-inbox"]);
+    expect(at("side-title").textContent).toBe("Inbox");
+    expect(await within(at("inbox-list")).findAllByTestId("inbox-row")).toHaveLength(1);
+    expect(at("side-projects").hasAttribute("inert")).toBe(true);
   });
 
   test("a project is its name; what it is doing is on its face and in its label", () => {
@@ -264,7 +325,7 @@ describe("the sidebar", () => {
       ],
     });
     const rows = screen.getAllByTestId("project-row");
-    expect(rows.map((r) => r.textContent)).toEqual(["Site", "Billing", "Docs"]);
+    expect(rows.map((r) => r.querySelector(".t-strong")?.textContent)).toEqual(["Site", "Billing", "Docs"]);
     expect(rows.map((r) => r.getAttribute("aria-label"))).toEqual([
       "Site, working",
       "Billing, needs you",
@@ -274,29 +335,11 @@ describe("the sidebar", () => {
     expect(rows[0]?.getAttribute("aria-current")).toBe("page");
   });
 
-  test("the Inbox carries its count, also on the button that brings a hidden sidebar back", async () => {
-    const { client } = show("/p/p1");
-    client.inbox = inboxView({ logins: [loginVm()] });
-    act(() => client.emit("inbox"));
-    expect((await within(at("side-inbox")).findByTestId("inbox-badge")).textContent).toBe("1");
-    await userEvent.click(screen.getByRole("button", { name: "Hide Sidebar" }));
-    expect(at("show-sidebar").textContent).toBe("1");
-  });
-
   test("archived projects stand under the others with their number", async () => {
     show("/p/p1", { archived: [{ id: "p8", name: "Old" }] });
     expect(at("side-archived").textContent).toBe("Archived1");
     await userEvent.click(at("side-archived"));
     expect(location.pathname).toBe("/archived");
-  });
-
-  test("the last row is who is signed in, and opens Settings over the page", async () => {
-    show("/inbox");
-    expect(at("side-account").textContent).toBe("sam@example.com");
-    await userEvent.click(at("side-account"));
-    expect(location.pathname).toBe("/settings");
-    expect(at("settings")).toBeTruthy();
-    expect(within(at("main")).getByTestId("inbox")).toBeTruthy();
   });
 
   test("it hides and comes back by its buttons and Control Command S, and the choice is kept", async () => {
@@ -313,22 +356,22 @@ describe("the sidebar", () => {
     expect(win().dataset.side).toBe("hidden");
   });
 
-  test("dragging its edge resizes it between 200 and 320, and the width is kept", () => {
+  test("dragging its edge resizes it between 220 and 340, and the width is kept", () => {
     show("/p/p1");
-    expect(width("--side-w")).toBe("240px");
+    expect(width("--side-w")).toBe("260px");
     const edge = at("side-edge");
-    fireEvent.pointerDown(edge, { clientX: 240, pointerId: 1 });
-    fireEvent.pointerMove(edge, { clientX: 300, pointerId: 1 });
-    expect(width("--side-w")).toBe("300px");
-    expect(win().dataset.resizing).toBe("side");
-    fireEvent.pointerMove(edge, { clientX: 600, pointerId: 1 });
+    fireEvent.pointerDown(edge, { clientX: 312, pointerId: 1 });
+    fireEvent.pointerMove(edge, { clientX: 372, pointerId: 1 });
     expect(width("--side-w")).toBe("320px");
+    expect(win().dataset.resizing).toBe("side");
+    fireEvent.pointerMove(edge, { clientX: 700, pointerId: 1 });
+    expect(width("--side-w")).toBe("340px");
     fireEvent.pointerUp(edge, { clientX: 100, pointerId: 1 });
-    expect(localStorage.getItem("sideWidth")).toBe("200");
+    expect(localStorage.getItem("listWidth")).toBe("220");
   });
 
-  test("under 1000 with the inspector open it is tucked away, slides over the page and leaves by a press beside it", async () => {
-    window.innerWidth = 900;
+  test("under 1040 with the inspector open it is tucked away, slides over the page and leaves by a press beside it", async () => {
+    window.innerWidth = 1039;
     show("/p/p1/threads");
     expect(win().dataset.side).toBe("tucked");
     await userEvent.click(at("show-sidebar"));
@@ -338,13 +381,14 @@ describe("the sidebar", () => {
     expect(localStorage.getItem("sideHidden")).toBeNull();
   });
 
-  test("the arrow keys move from row to row", async () => {
+  test("the arrow keys move from project to project", async () => {
     show("/p/p1");
-    at("side-inbox").focus();
+    const [first, second] = screen.getAllByTestId("project-row");
+    first?.focus();
     await userEvent.keyboard("{ArrowDown}");
-    expect(document.activeElement).toBe(at("side-schedules"));
-    await userEvent.keyboard("{ArrowUp}{ArrowUp}");
-    expect(document.activeElement).toBe(at("side-search"));
+    expect(document.activeElement).toBe(second);
+    await userEvent.keyboard("{ArrowUp}");
+    expect(document.activeElement).toBe(first);
   });
 });
 

@@ -18,7 +18,7 @@ private struct Field: ViewModifier {
             .padding(.vertical, Kit.pick(15, pad: 12, mac: 8))
             .frame(maxWidth: .infinity, minHeight: (high ?? Kit.now.row).grown, alignment: lines ? .topLeading : .leading)
             .contentShape(shape)
-            .modifier(Lit(shape: shape, fill: ground == .sheet && Kit.pointer ? Theme.well : ground.fill, on: ground == .page))
+            .modifier(Lit(shape: shape, fill: ground == .sheet && Kit.pointer ? Theme.well : ground.fill, on: ground.open))
     }
 }
 

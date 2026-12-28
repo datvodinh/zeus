@@ -8,12 +8,12 @@ public struct Badge: View {
     }
 
     public var body: some View {
-        let side: CGFloat = Kit.pick(19, pad: 22, mac: 18)
+        let side: CGFloat = Kit.pick(19, pad: 19, mac: 16)
         Text(count > 99 ? "99+" : "\(count)")
-            .font(.system(size: CGFloat(Kit.pick(12, pad: 13, mac: 11)).grown, weight: .bold))
+            .font(.system(size: CGFloat(Kit.pick(12, pad: 12, mac: 11)).grown, weight: .bold))
             .monospacedDigit()
             .foregroundStyle(Theme.onAccent)
-            .padding(.horizontal, 5)
+            .padding(.horizontal, Kit.pick(5, pad: 5, mac: 4))
             .frame(minWidth: side.grown, minHeight: side.grown)
             .background(Theme.accent, in: .capsule)
             .contentTransition(.numericText(value: Double(count)))

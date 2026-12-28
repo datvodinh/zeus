@@ -74,7 +74,6 @@ export function ThreadScreen({ id, inbox, fixed }: { id: string; inbox?: InInbox
     <>
       <Page
         kind="feed"
-        left={inbox?.left}
         back={
           inbox || fixed || (wide && !project)
             ? undefined

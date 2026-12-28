@@ -92,7 +92,8 @@ struct FolderList: View {
             Listed {
                 if inside > Self.many {
                     SearchField(text: $words, prompt: "Search Files", id: "files-search")
-                        .padding(.horizontal, Kit.pick(16, pad: 2, mac: 2))
+                        .padding(.horizontal, RowSpace.side)
+                        .padding(.top, Kit.wide ? RowSpace.high : 0)
                         .padding(.bottom, Kit.pick(10, pad: 8, mac: 8))
                 }
                 if q.isEmpty {
@@ -114,7 +115,7 @@ struct FolderList: View {
         group("Folders", FileOrder.folders(list), first: recent.isEmpty)
         if !artifacts.isEmpty { ListHead("Artifacts") }
         ForEach(few ? Array(artifacts.prefix(Self.shown)) : artifacts, id: \.name) { ArtifactItem(a: $0) }
-        if few { More(artifacts.count - Self.shown) { all = true }.accessibilityIdentifier("files-more-artifacts") }
+        if few { More(artifacts.count - Self.shown, icons: true) { all = true }.accessibilityIdentifier("files-more-artifacts") }
         group("Files", FileOrder.files(list))
         Results(project: project)
         if let trash = list.first(where: { $0.path == ".trash" }) { FileItem(project: project, e: trash).padding(.top, 18) }

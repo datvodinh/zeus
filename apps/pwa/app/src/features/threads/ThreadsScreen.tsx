@@ -1,12 +1,12 @@
 import type { ArtifactVm, ThreadVm } from "@app/client";
 import type { FileEntry } from "@app/protocol";
-import { cx } from "@app/ui";
+import { cx, useDesk } from "@app/ui";
 import { type ReactNode, useRef, useState } from "react";
 import { Empty } from "../../components/chrome/Empty.tsx";
-import { Listed } from "../../components/chrome/Listed.tsx";
-import { More } from "../../components/chrome/More.tsx";
 import { newest, useLiveFiles } from "../../components/files/useFiles.ts";
 import { isDir, readOnly } from "../../components/files/words.ts";
+import { Listed } from "../../components/list/Listed.tsx";
+import { More } from "../../components/list/More.tsx";
 import { stateOf } from "../../components/thread/state.ts";
 import { ThreadRow } from "../../components/thread/ThreadRow.tsx";
 import { threadMenu } from "../../feed/actions/threadMenu.ts";
@@ -84,7 +84,8 @@ function Card({
   files: FileEntry[];
 }) {
   const c = useClient();
-  const watch = stateOf(t, asked) === "busy";
+  const wide = useDesk();
+  const watch = !wide && stateOf(t, asked) === "busy";
   const screen = useView(watch ? [`thread:${t.id}`] : none, (x) =>
     watch ? x.core.thread(t.id).screen : undefined,
   );

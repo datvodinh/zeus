@@ -201,10 +201,10 @@
 }
 
 [data-desk] .dockwrap {
-  left: 28px;
-  right: 28px;
+  left: var(--aside);
+  right: var(--aside);
   bottom: 16px;
-  max-width: 720px;
+  max-width: var(--column);
   margin: 0 auto;
 }
 [data-desk] .dock {
@@ -338,12 +338,11 @@
   margin-bottom: 2px;
 }
 [data-desk] .slim .dockwrap {
-  left: 8px;
-  right: 8px;
-  bottom: 8px;
+  left: var(--edge);
+  right: var(--edge);
 }
 [data-desk] .slim .dock:not(.asks) {
-  border-radius: 18px;
+  border-radius: 20px;
 }
 .in,
 textarea.field {

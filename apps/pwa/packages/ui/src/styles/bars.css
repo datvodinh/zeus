@@ -29,7 +29,7 @@
   flex: none;
 }
 [data-desk] .stack {
-  padding: 56px 10px 20px;
+  padding: calc(var(--bar-line) + 16px) var(--edge) 20px;
   gap: 10px;
 }
 
@@ -108,12 +108,8 @@
   display: none;
 }
 [data-desk] .below {
-  top: var(--bar);
-  padding: 4px 12px 6px;
-}
-[data-desk] .at-pane > .below {
-  top: 48px;
-  padding: 4px 10px 6px;
+  top: var(--bar-line);
+  padding: 16px var(--edge) 8px;
 }
 
 .bar {
@@ -258,28 +254,26 @@
   padding: calc(var(--under) - 4px) 0 var(--over-bar);
 }
 [data-desk] .scroll.list {
-  padding: 64px 0 40px;
+  padding: calc(var(--bar-line) + 10px) 0 40px;
 }
 [data-desk] .at-pane > .scroll.list {
-  padding: 54px 8px 20px;
+  padding: calc(var(--bar-line) + 8px) 8px 40px;
 }
 [data-desk] .at-main > .stack {
-  padding: 68px max(28px, calc((100% - 640px) / 2)) 48px;
+  padding: calc(var(--bar-line) + 16px) max(var(--aside), calc((100% - 640px) / 2)) 48px;
 }
 [data-desk] .footed.at-pane > .scroll {
-  padding-bottom: 64px;
+  padding-bottom: 72px;
 }
 [data-desk] .footed.at-main > .scroll {
   padding-bottom: 88px;
-}
-.page.at-pane {
-  background: none;
 }
 .page.at-pane[inert] {
   visibility: hidden;
 }
 
-.tbar {
+.tbar,
+.phead {
   position: absolute;
   left: 0;
   right: 0;
@@ -288,22 +282,45 @@
   height: var(--bar);
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 calc(12px + var(--tools, 0px)) 0 calc(12px + var(--clear, 0px));
+  gap: 9px;
+  padding: 0 calc(15px + var(--tools, 0px)) 0 12px;
+  background: var(--page);
+}
+.phead {
+  --tools: 37px;
+}
+:is(.tbar, .phead):has(> .ib:first-child) {
+  padding-left: 11px;
+}
+[data-kind="feed"] > .tbar {
+  padding-left: calc(max(var(--aside), (100% - var(--column)) / 2) - 8px);
+}
+[data-kind="feed"] > .tbar > .grow {
+  order: 1;
+}
+[data-kind="feed"] > .tbar > .ttl ~ .ib {
+  margin-left: -11px;
 }
 .ttl {
   display: flex;
   align-items: center;
-  gap: 10px;
-  height: 40px;
+  gap: 9px;
+  height: 36px;
   min-width: 0;
   padding: 0 8px;
-  border-radius: 20px;
+  border-radius: 18px;
   text-align: left;
   transition:
     background-color 0.12s,
-    filter 0.12s,
     opacity var(--fade);
+}
+.ib + .ttl {
+  margin-left: -14px;
+}
+.ttl > .i {
+  flex: none;
+  margin-left: 2px;
+  color: var(--t2);
 }
 .ttl .name {
   display: flex;
@@ -313,76 +330,36 @@
 }
 .ttl .name > .num {
   flex: none;
+  font-size: var(--sub);
 }
-.ttl.k-face {
-  padding-left: 6px;
+.ttl .ts {
+  font-size: var(--sub);
+  line-height: 15px;
 }
-.ttl.glass {
-  padding: 0 18px 0 6px;
+.tbar .tt {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 9px;
 }
-.ttl.glass:not(.k-face) {
-  padding-left: 18px;
+.tbar .tt > .ts {
+  flex: 0 1000 auto;
 }
-.at-main > .tbar > .ttl.flat:not(.k-face) {
-  padding-left: 16px;
-}
-.tbar > .ttl.flat .t-strong {
+[data-desk] .tbar .t-strong {
   font-size: 15px;
-  line-height: 19px;
-}
-.tbar > .ttl.flat:is(.k-face, .k-sub) .t-strong {
-  font-size: 13px;
-  line-height: 17px;
-}
-.phead {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  z-index: 12;
-  height: 48px;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 0 42px 0 10px;
-}
-.phead > .ib + .ttl {
-  padding-left: 6px;
+  line-height: 20px;
 }
 @media (hover: hover) {
-  button.ttl:not(.glass):hover {
+  button.ttl:hover {
     background: var(--hover);
   }
-  button.ttl.glass:hover {
-    filter: brightness(var(--brighter));
-  }
 }
-button.ttl:not(.glass):active {
+button.ttl:active {
   background: var(--down);
 }
-.phead .seg.tabs {
-  height: 28px;
-  padding: 0;
-  background: none;
-  box-shadow: none;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-.phead .seg.tabs::before {
-  content: none;
-}
-.phead .seg.tabs button {
-  height: 28px;
-  padding: 0 12px;
-}
-.phead .seg.tabs .lens {
-  top: 0;
-  bottom: 0;
-}
 [data-desk] .foot {
-  left: 10px;
-  right: 10px;
-  bottom: 10px;
+  left: var(--edge);
+  right: var(--edge);
+  bottom: 16px;
   flex-direction: row;
   justify-content: flex-end;
   gap: 8px;
@@ -392,7 +369,7 @@ button.ttl:not(.glass):active {
   min-width: 96px;
 }
 [data-desk] .at-main > .foot {
-  left: max(28px, calc((100% - 640px) / 2));
-  right: max(28px, calc((100% - 640px) / 2));
+  left: max(var(--aside), calc((100% - 640px) / 2));
+  right: max(var(--aside), calc((100% - 640px) / 2));
   bottom: 24px;
 }

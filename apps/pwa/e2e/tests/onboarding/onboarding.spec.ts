@@ -67,7 +67,7 @@ test("first run: claim with the setup link and an email code, no passkey here, a
   await expect(page.getByTestId("coordinator-row")).toContainText(host);
   await page.getByTestId("sheet-primary").click();
   await expect(page.getByTestId("new-chat")).toContainText("Billing web");
-  await expect(page.getByTestId("sidebar").getByTestId("project-row")).toHaveText("Billing web");
+  await expect(page.getByTestId("sidebar").getByTestId("project-row")).toContainText("Billing web");
   await expect(page.getByRole("textbox", { name: "Message" })).toBeVisible();
 
   // Reloading keeps you signed in and on the project.

@@ -1,5 +1,5 @@
-"""The bars at the top: the buttons of the three columns on one line, the project's name over the middle of its chat, and
-what scrolls under them. The trees beside the pictures say where everything stands."""
+"""The bars at the top: the buttons of the three columns on one line, the project's name in line with the words of its
+chat, and what ends under them. The trees beside the pictures say where everything stands."""
 
 import time
 
@@ -63,7 +63,7 @@ def hidden(app):
     time.sleep(1)
     taken(app, "barsHidden")
     app.click("show-sidebar")
-    app.see("side-inbox")
+    app.see("side-projects")
     taken(app, "barsBack")
 
 

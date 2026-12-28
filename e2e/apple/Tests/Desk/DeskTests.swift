@@ -1,8 +1,8 @@
 import XCTest
 
-/// The desk: an iPad in a regular width draws the Mac's window. The sidebar, a project's chat in the main column, and
-/// its threads, a thread or a file in the pane beside it. Search opens a message at the message, and Escape closes the
-/// palette, then the pane.
+/// The desk: an iPad in a regular width has the Mac's columns. The icons at the edge, the projects, a chat in the main
+/// column, and its threads, a thread or a file in the pane beside it. Search opens a message at the message, and Escape
+/// closes the palette, then the pane.
 final class DeskTests: AppCase {
     private func start() async throws {
         try XCTSkipUnless(wide)
@@ -16,7 +16,8 @@ final class DeskTests: AppCase {
     func testSidebarChatAndPane() async throws {
         try await start()
         see(el("sidebar"))
-        for id in ["hide-sidebar", "side-search", "side-inbox", "side-schedules", "side-machines", "new-project", "side-account"] { see(el(id)) }
+        for id in ["hide-sidebar", "side-chats", "side-inbox", "side-schedules", "side-machines", "side-search", "side-account"] { see(el(id)) }
+        see(el("new-project"))
         openChat("Billing web")
         XCTAssertFalse(el("pane").exists, "the pane opens only when asked")
 
@@ -25,7 +26,7 @@ final class DeskTests: AppCase {
         see(el("overview"))
         see(el("new-thread"))
         see(el("composer"))
-        XCTAssertTrue(el("side-inbox").isHittable, "on its side an iPad keeps the sidebar beside the chat and the pane")
+        XCTAssertTrue(projectRow("Billing web").isHittable, "on its side an iPad keeps the projects beside the chat and the pane")
         XCTAssertLessThan(el("project-name-capsule").frame.maxX, el("overview-threads").frame.minX, "the chat's bar and the pane's stand apart")
         XCTAssertGreaterThan(el("new-thread").frame.minX, el("composer").frame.maxX, "the pane's buttons stand over the pane")
 
@@ -35,7 +36,7 @@ final class DeskTests: AppCase {
         see(el("thread-more"))
         try await eventually("the thread's title says how it is") { (self.el("thread-capsule").value as? String)?.contains("Needs you") == true }
         see(el("composer"))
-        XCTAssertTrue(el("side-inbox").isHittable)
+        XCTAssertTrue(projectRow("Billing web").isHittable)
         tap("pane-back")
         see(el("overview"))
         tap("new-thread")
@@ -48,9 +49,16 @@ final class DeskTests: AppCase {
         see(asking())
         tap("hide-sidebar")
         see(el("show-sidebar"))
-        XCTAssertEqual(el("show-sidebar").value as? String, "1 waiting", "the Inbox's count stays with the button")
+        gone(el("side-projects"))
+        XCTAssertEqual(el("side-inbox").value as? String, "1 waiting", "the icons stay, and the Inbox with its count")
+        tap("side-inbox")
+        see(el("approval-detail"))
         tap("show-sidebar")
-        see(el("side-inbox"))
+        see(el("inbox-row"))
+        XCTAssertFalse(el("new-project").exists, "what waits stands in the place of the projects")
+        tap("side-chats")
+        see(projectRow("Billing web"))
+        see(el("composer"))
     }
 
     /// All buttons at the top are as large and as far from each other, on one line with the project's name, which stands
@@ -61,19 +69,19 @@ final class DeskTests: AppCase {
         openChat("Billing web")
         tap("open-threads")
         see(el("new-thread"))
-        let (search, side, plus, pane) = (el("side-search").frame, el("hide-sidebar").frame, el("new-thread").frame, el("open-threads").frame)
-        let tabs = el("overview-threads").frame
-        for (name, button) in [("search", search), ("sidebar", side), ("plus", plus), ("pane", pane)] {
+        let (side, new, plus, pane) = (el("hide-sidebar").frame, el("new-project").frame, el("new-thread").frame, el("open-threads").frame)
+        for (name, button) in [("sidebar", side), ("new project", new), ("plus", plus), ("pane", pane)] {
             XCTAssertEqual(button.width, 44, accuracy: 0.6, name)
             XCTAssertEqual(button.height, 44, accuracy: 0.6, name)
         }
-        for id in ["side-name", "side-search", "project-name-capsule", "overview-threads", "new-thread", "open-threads"] {
+        for id in ["side-title", "new-project", "project-name-capsule", "overview-threads", "new-thread", "open-threads"] {
             XCTAssertEqual(el(id).frame.midY, side.midY, accuracy: 0.6, id)
         }
-        XCTAssertEqual(side.minX - search.maxX, 8, accuracy: 0.6)
+        XCTAssertEqual(side.midX, el("side-inbox").frame.midX, accuracy: 0.6, "the button stands over the icons")
         XCTAssertEqual(pane.minX - plus.maxX, 8, accuracy: 0.6)
-        XCTAssertEqual(app.windows.firstMatch.frame.maxX - pane.maxX, 20, accuracy: 0.6, "the last button is 12 from its panel, the panel 8 from the edge")
-        XCTAssertEqual(el("project-name-capsule").frame.midX, (side.maxX + 12 + tabs.minX - 16) / 2, accuracy: 0.6, "the middle of the chat")
+        XCTAssertEqual(app.windows.firstMatch.frame.maxX - pane.maxX, 16, accuracy: 0.6, "the last button is 16 from the edge")
+        let chat = (new.maxX + 16, el("pane").frame.minX)
+        XCTAssertEqual(el("project-name-capsule").frame.midX, (chat.0 + chat.1) / 2, accuracy: 0.6, "the middle of the chat")
 
         send("start: fix Safari checkout")
         see(threadLink(), 60)
@@ -118,29 +126,29 @@ final class DeskTests: AppCase {
     }
 
     #if os(iOS)
-        /// The 11-inch iPad is 1210 wide on its side and 834 upright, either side of the 1100 that hides the sidebar.
+        /// The 11-inch iPad is 1210 wide on its side and 834 upright, either side of the 1100 that hides the projects.
         func testNarrowHidesTheSidebar() async throws {
             try await start()
             XCUIDevice.shared.orientation = .portrait
             openChat("Billing web")
-            see(el("side-inbox"))
-            XCTAssertTrue(el("side-inbox").isHittable, "the pane closed leaves the sidebar")
+            XCTAssertTrue(projectRow("Billing web").isHittable, "the pane closed leaves the projects")
 
             tap("open-threads")
             see(el("pane"))
-            hidden(el("side-inbox"))
+            hidden(projectRow("Billing web"))
+            XCTAssertTrue(el("side-inbox").isHittable, "the icons stay")
             see(el("composer"))
 
             tap("show-sidebar")
-            see(el("side-inbox"))
+            see(projectRow("Billing web"))
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5)).tap()
-            hidden(el("side-inbox"))
+            hidden(projectRow("Billing web"))
             see(el("pane"))
 
             tap("open-threads")
             gone(el("pane"))
-            see(el("side-inbox"))
-            XCTAssertTrue(el("side-inbox").isHittable, "closing the pane brings the sidebar back")
+            see(projectRow("Billing web"))
+            XCTAssertTrue(projectRow("Billing web").isHittable, "closing the pane brings the projects back")
         }
 
         /// The columns follow a finger on their edge. The next start opens the project you were in, though it is not the first
@@ -162,7 +170,7 @@ final class DeskTests: AppCase {
             let first = edges
 
             drag(edge: first.side, by: 50)
-            try await eventually("the sidebar's edge goes from \(first.side) to 50 further") { abs(self.edges.side - first.side - 50) < 8 }
+            try await eventually("the list's edge goes from \(first.side) to 50 further") { abs(self.edges.side - first.side - 50) < 8 }
             drag(edge: first.pane, by: -50)
             try await eventually("the pane's edge goes from \(first.pane) to 50 before it") { abs(first.pane - self.edges.pane - 50) < 8 }
             let left = edges
@@ -172,16 +180,16 @@ final class DeskTests: AppCase {
             try await eventually("the app opens \(lower)", 20) { self.el("project-name-capsule").label.hasPrefix(lower) }
             if !el("pane").waitForExistence(timeout: 2) { tap("open-threads") }
             see(el("pane"))
-            XCTAssertEqual(edges.side, left.side, accuracy: 1, "the sidebar did not keep its width")
+            XCTAssertEqual(edges.side, left.side, accuracy: 1, "the list did not keep its width")
             XCTAssertEqual(edges.pane, left.pane, accuracy: 1, "the pane did not keep its width")
 
             at(edge: left.pane).doubleTap()
             try await eventually("two taps give the pane its own width") { abs(self.edges.pane - first.pane) < 1 }
         }
 
-        /// Where the sidebar ends and the pane begins. A region is a mark at its top left and has no width of its own, so the
-        /// sidebar's last button tells its edge.
-        private var edges: (side: CGFloat, pane: CGFloat) { (el("hide-sidebar").frame.maxX + 12, el("pane").frame.minX) }
+        /// Where the list ends and the pane begins. A region is a mark at its top left and has no width of its own, so the
+        /// list's last button tells its edge.
+        private var edges: (side: CGFloat, pane: CGFloat) { (el("new-project").frame.maxX + 16, el("pane").frame.minX) }
 
         private func at(edge x: CGFloat) -> XCUICoordinate {
             app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: app.frame.height * 0.6))
@@ -269,7 +277,7 @@ final class DeskTests: AppCase {
             openChat("Billing web")
             escape()
             see(el("composer"))
-            XCTAssertTrue(el("side-inbox").isHittable, "with nothing open Escape does nothing")
+            XCTAssertTrue(projectRow("Billing web").isHittable, "with nothing open Escape does nothing")
 
             tap("open-threads")
             see(el("pane"))

@@ -21,12 +21,13 @@ struct DeskMain: View {
 
     private var chat: String? { nav.chat(of: model.projects) }
 
+    /// In the order of the list and of the strip beside it, from the top.
     private var at: Int {
         switch nav.tab {
-        case .inbox, .search: 0
-        case .agenda: 1
-        case .machines: 2
-        case .projects: nav.archived ? .max : 3 + (model.projects.firstIndex { $0.id == chat } ?? 0)
+        case .projects: nav.archived ? .max - 3 : model.projects.firstIndex { $0.id == chat } ?? 0
+        case .inbox, .search: .max - 2
+        case .agenda: .max - 1
+        case .machines: .max
         }
     }
 
@@ -36,13 +37,27 @@ struct DeskMain: View {
         return nav.archived ? "archived" : Kit.pointer && chat != nil ? "chats" : "chat:\(chat ?? "")"
     }
 
-    @ViewBuilder private func page(from: CGFloat) -> some View {
+    /// A chat of a Mac goes on under the list and the pane. What stands around it, and every other page, does not.
+    private func page(from: CGFloat) -> some View {
+        #if os(macOS)
+            ZStack {
+                if nav.tab == .projects, !nav.archived, let chat, let kept {
+                    KeptPlace(pages: kept.chats, from: from) { MacChat(id: chat, around: $0) }
+                }
+                shown.modifier(Shown())
+            }
+        #else
+            shown
+        #endif
+    }
+
+    @ViewBuilder private var shown: some View {
         switch nav.tab {
         case .projects where nav.archived: ArchivedScreen().modifier(TopFade())
         case .projects:
             if let chat {
                 #if os(macOS)
-                    if let kept { KeptPlace(pages: kept.chats, from: from) { MacChat(id: chat, around: $0) }.modifier(ChatAround(project: chat)) }
+                    Color.clear.modifier(ChatAround(project: chat))
                 #else
                     ChatScreen(project: chat).modifier(TopFade())
                 #endif

@@ -69,7 +69,7 @@ struct ThreadMade: View {
         return Button {
             nav.open(piece.route, from: zoom)
         } label: {
-            FileChip(icon: piece.icon, name: piece.name, high: Self.high)
+            FileChip(icon: piece.icon, name: piece.name, high: Self.high, edged: Kit.wide)
         }
         .buttonStyle(.press)
         .zooms(from: zoom)
@@ -81,8 +81,11 @@ struct FileChip: View {
     let icon: String
     let name: String
     var high: CGFloat = 44
+    /// With a thin line around it, for a chip that stands on the page itself.
+    var edged = false
 
     var body: some View {
+        let shape = Theme.rounded(high * 0.34)
         HStack(spacing: 7) {
             Image(systemName: icon).font(.system(size: (high * 0.4).rounded())).foregroundStyle(Theme.text2).accessibilityHidden(true)
             Text(verbatim: name).words(.sub).foregroundStyle(Theme.text).lineLimit(1).truncationMode(.middle)
@@ -90,6 +93,7 @@ struct FileChip: View {
         .padding(.leading, high * 0.3)
         .padding(.trailing, high * 0.36)
         .frame(height: high)
-        .background(Theme.fill, in: Theme.rounded(high * 0.34))
+        .background(edged ? Theme.bg3 : Theme.fill, in: shape)
+        .overlay { if edged { shape.strokeBorder(Theme.sep) } }
     }
 }

@@ -110,9 +110,9 @@ struct ChatBones: View {
             Bone(width: 150, height: 44, radius: 22)
             Bone(height: 156, radius: Kit.now.radius.card)
         }
-        .padding(.horizontal, Kit.pick(16, pad: 28, mac: 28))
+        .padding(.horizontal, FeedStand.side(slim: false))
         .padding(.bottom, 14)
-        .frame(maxWidth: Kit.wide ? 776 : .infinity, maxHeight: .infinity)
+        .frame(maxWidth: Kit.wide ? FeedStand.widest : .infinity, maxHeight: .infinity)
         .frame(maxWidth: .infinity)
         .clipped()
     }

@@ -27,6 +27,6 @@ struct ChatAround: ViewModifier {
         let name = p?.name ?? ""
         return BarName(
             name: name, look: model.look(project), mood: p?.mood, label: inbox == nil ? "\(name), settings" : "Open \(name)", id: "project-name-capsule",
-            project: inbox == nil ? project : nil, action: inbox == nil ? nil : { nav.open(.chat(project)) }, back: inbox?.back, feeds: true)
+            project: inbox == nil ? project : nil, action: inbox == nil ? nil : { nav.open(.chat(project)) }, feeds: true)
     }
 }

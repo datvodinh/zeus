@@ -6,13 +6,14 @@ struct OnMachine: View {
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
     @Environment(\.barPlace) private var place
-    @Environment(\.paneRoom) private var room
+    @Environment(\.deskWidths) private var widths
     let tv: ThreadView
     @State private var words: CGFloat = 0
+    @State private var over = false
 
     private static let most: CGFloat = 180
     private static let dot: CGFloat = 7
-    private static var side: CGFloat { Kit.pick(14, pad: 14, mac: 10) }
+    private static var side: CGFloat { Kit.pick(14, pad: 14, mac: BarLine.lead) }
 
     var body: some View {
         if let run = tv.runs.last {
@@ -33,9 +34,11 @@ struct OnMachine: View {
                             .padding(.horizontal, Self.side)
                         }
                         .frame(height: BarLine.side)
+                        .background(over ? Theme.hover : .clear, in: .capsule)
                         .contentShape(Capsule())
                         .fixedSize()
-                        .floats(in: .capsule, touch: true)
+                        .modifier(OnGlass(on: !Kit.pointer, shape: Capsule(), touch: true, firm: true))
+                        .onHover { over = $0 && Kit.pointer }
                     }
                     .buttonStyle(.press)
                     .help("\(run.machineName), \(state)")
@@ -66,11 +69,11 @@ struct OnMachine: View {
 
     /// Both names whole, with all that stands in the pane's bar beside them (`PaneRow`, `BarTitle`).
     private var fits: Bool {
-        guard place == .pane, let room else { return true }
-        let titleSide: CGFloat = Kit.pick(18, pad: 18, mac: 14)
-        let icons: CGFloat = nav.paneGoesBack ? 3 : 2
-        let bar = 2 * BarLine.inset + icons * BarLine.side + (icons + 2) * BarLine.gap
-        return words + 2 * titleSide + 2 * Self.dot + 2 * Self.side + bar <= room.bar
+        guard place == .pane, let widths else { return true }
+        let titleSide: CGFloat = Kit.pick(18, pad: 17, mac: BarLine.lead)
+        let icons: CGFloat = nav.paneGoesBack ? 2 : 1
+        let bar = BarLine.words + icons * (BarLine.side + BarLine.gap) + BarLine.gap + BarLine.ends
+        return words + 2 * titleSide + 2 * Self.dot + 2 * Self.side + bar <= widths.bar
     }
 
     private func whole(_ machine: String) -> some View {

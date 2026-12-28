@@ -15,7 +15,8 @@ struct SegmentBar<Value: Hashable, Buttons: View>: ViewModifier {
 
     func body(content: Content) -> some View {
         if place.draws(host) {
-            content.modifier(OverPane()).modifier(DeskBar(name: name, hasButtons: adds, title: segments.padding(.leading, aside), buttons: buttons))
+            content.modifier(SoftTop()).modifier(
+                DeskBar(name: name, hasButtons: adds, lead: Kit.pointer ? SegmentPlace.reach : 0, title: segments, buttons: buttons))
         } else {
             #if os(iOS)
                 content.modifier(BarWords(name: "")).inlineTitle().toolbar { if !covered { items } }
@@ -25,10 +26,8 @@ struct SegmentBar<Value: Hashable, Buttons: View>: ViewModifier {
         }
     }
 
-    private var aside: CGFloat { place == .page ? Kit.pick(0, pad: 0, mac: 4) : 0 }
-
     private var segments: some View {
-        Segments(id, place: !Kit.wide ? .bar : place == .pane ? .pane : .tabs, tight: nav.mainTight, options: options, selection: $selection)
+        Segments(id, place: Kit.wide ? .tabs : .bar, tight: nav.sideGives, options: options, selection: $selection)
     }
 
     #if os(iOS)

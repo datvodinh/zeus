@@ -6,8 +6,7 @@
   box-shadow: var(--glass-shadow);
   border-radius: 999px;
 }
-.glass::before,
-.rim::after {
+.glass::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -23,18 +22,10 @@
     linear-gradient(var(--screen) 0 0);
   pointer-events: none;
 }
-.rim::after {
-  z-index: 30;
-}
 .card {
   background: var(--card);
   border-radius: var(--r-card);
   box-shadow: var(--lit);
-}
-.panel {
-  background: var(--panel);
-  box-shadow: var(--glass-shadow);
-  border-radius: var(--r-card);
 }
 
 .press {
@@ -119,16 +110,6 @@
     transparent
   );
 }
-[data-desk] .edge.top {
-  height: 70px;
-  background: linear-gradient(
-    180deg,
-    var(--ground, var(--page)) 70%,
-    color-mix(in srgb, var(--ground, var(--page)) 82%, transparent) 79%,
-    color-mix(in srgb, var(--ground, var(--page)) 40%, transparent) 90%,
-    transparent
-  );
-}
 [data-desk] .edge.bottom {
   height: 120px;
   background: linear-gradient(
@@ -139,21 +120,11 @@
     transparent
   );
 }
-[data-desk] .panel .edge.top {
-  height: 64px;
-  background: linear-gradient(
-    180deg,
-    var(--ground) 76%,
-    color-mix(in srgb, var(--ground) 80%, transparent) 83%,
-    color-mix(in srgb, var(--ground) 35%, transparent) 93%,
-    transparent
-  );
-}
 .edge.top::before,
 .edge.top::after {
   content: "";
   position: absolute;
-  inset: var(--from, var(--navt)) 0 0;
+  inset: var(--navt) 0 0;
   visibility: hidden;
 }
 .edge.top::before {
@@ -172,19 +143,10 @@
 .edge.top.on::after {
   visibility: visible;
 }
-[data-desk] .edge.top {
-  --from: 34px;
-}
 .edge.top.calm {
   opacity: 0;
   transition: opacity 0.2s;
 }
 .edge.top.calm.on {
   opacity: 1;
-}
-.panel .edge.top {
-  --ground: var(--panel-a);
-}
-.panel .edge.bottom {
-  --ground: var(--panel-b);
 }

@@ -20,7 +20,6 @@ test("leaving a screen an agent works on floats it; a drag settles it in a corne
   await expect(page.locator("img")).toHaveAttribute("src", /^data:image\/jpeg/);
 
   // Leaving it for the Inbox floats the screen in the top right corner.
-  await app.getByTestId("show-sidebar").click();
   await app.getByTestId("side-inbox").click();
   const pip = app.getByTestId("pip");
   await expect(pip).toHaveAttribute("data-corner", "tr");

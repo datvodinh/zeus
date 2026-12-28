@@ -41,10 +41,10 @@
   inset: 0;
 }
 .window {
+  --strip: 52px;
   --side-in: 1;
   --room: 1;
   --pane-in: 0;
-  --clear: calc((1 - var(--room)) * 48px);
   transition:
     --side-in var(--travel),
     --room var(--travel),
@@ -61,25 +61,61 @@
   --room: 0;
 }
 .window[data-tools] {
-  --tools: calc((1 - var(--pane-in)) * 48px);
+  --tools: calc((1 - var(--pane-in)) * 37px);
 }
 .stage {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: calc(var(--side-w) * var(--room));
+  left: calc(var(--strip) + var(--side-w) * var(--room));
   right: calc(var(--pane-w) * var(--pane-in));
   background: var(--page);
 }
 .pane {
   position: absolute;
-  right: 8px;
-  top: 8px;
-  bottom: 8px;
+  right: 0;
+  top: 0;
+  bottom: 0;
   z-index: 25;
-  width: calc(var(--pane-w) - 8px);
+  width: var(--pane-w);
   overflow: hidden;
-  transform: translateX(calc((1 - var(--pane-in)) * (100% + 24px)));
+  background: var(--page);
+  transform: translateX(calc((1 - var(--pane-in)) * 100%));
+}
+
+/* The lines between the parts of the window: one under all bars, one at the edge of each column. */
+.window::after,
+.rail::after,
+.side::after,
+.pane::after {
+  content: "";
+  position: absolute;
+  z-index: 47;
+  background: var(--line);
+  pointer-events: none;
+}
+.window::after {
+  left: 0;
+  right: 0;
+  top: var(--bar);
+  height: 1px;
+}
+.rail::after,
+.side::after,
+.pane::after {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+.rail::after,
+.side::after {
+  left: 100%;
+}
+.rail::after {
+  top: var(--bar);
+}
+.pane::after {
+  left: 0;
 }
 
 .grip {
@@ -92,7 +128,7 @@
   touch-action: none;
 }
 .grip.side1 {
-  left: calc(var(--side-w) - 5px);
+  left: calc(var(--strip) + var(--side-w) - 4px);
 }
 .grip.pane1 {
   right: calc(var(--pane-w) - 5px);
@@ -101,10 +137,9 @@
   content: "";
   position: absolute;
   left: 4px;
-  top: 26px;
-  bottom: 26px;
+  top: 0;
+  bottom: 0;
   width: 1px;
-  border-radius: 1px;
   background: var(--t3);
   opacity: 0;
   transition: opacity 0.14s;
@@ -128,73 +163,21 @@
   -webkit-user-select: none;
 }
 
-.itog,
-.openside {
-  position: absolute;
-  top: 8px;
-  width: 40px;
-  height: 40px;
-}
 [data-desk] .itog {
-  right: 12px;
+  position: absolute;
+  right: 15px;
+  top: 12px;
   z-index: 40;
-  color: var(--t1);
-  transition:
-    transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1),
-    color 0.12s;
 }
-.itog::before,
-.itog::after {
+/* The button stands still while the pane comes and goes, and the pane's words end before it. */
+.window[data-tools]::before {
   content: "";
   position: absolute;
-  inset: 0;
-  border-radius: 50%;
+  right: 0;
+  top: 0;
+  z-index: 39;
+  width: 52px;
+  height: var(--bar);
+  background: linear-gradient(90deg, transparent, var(--page) 9px);
   pointer-events: none;
-  transition: opacity 0.2s;
-}
-.itog::before {
-  z-index: -1;
-  background: var(--glass);
-  box-shadow: var(--glass-shadow);
-  -webkit-backdrop-filter: blur(22px) saturate(1.7);
-  backdrop-filter: blur(22px) saturate(1.7);
-}
-.itog::after {
-  padding: 1px;
-  background: var(--rim);
-  -webkit-mask:
-    linear-gradient(var(--screen) 0 0) content-box,
-    linear-gradient(var(--screen) 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(var(--screen) 0 0) content-box exclude,
-    linear-gradient(var(--screen) 0 0);
-}
-.itog.on {
-  transform: translateY(4px);
-}
-.itog.on::before,
-.itog.on::after {
-  opacity: 0;
-}
-[data-desk] .itog:not(.on):hover {
-  background: none;
-  filter: brightness(var(--brighter));
-}
-.openside {
-  left: 12px;
-  z-index: 17;
-  animation: tool-in var(--travel);
-}
-.openside .badge {
-  position: absolute;
-  right: -3px;
-  top: -3px;
-  box-shadow: 0 0 0 2px var(--page);
-}
-@keyframes tool-in {
-  from {
-    opacity: 0;
-    transform: scale(0.8);
-  }
 }

@@ -1,40 +1,38 @@
-/// How a page on a Mac stands in its room, which gets wider and narrower. It goes on under the pane, as far as the window,
-/// so a pane that comes or goes changes nothing but what of the page shows.
+/// How a page on a Mac stands in its room, which gets wider and narrower. The list and the pane lie over it, so what comes or
+/// goes there changes nothing but what of the page shows.
 public struct PageStand: Equatable, Sendable {
     /// Where it begins in its room.
     public private(set) var x = 0.0
-    /// How wide it is, with what lies under the pane.
+    /// How wide it is, with what lies under the list and under the pane.
     public private(set) var all = 0.0
-    /// How much of that shows.
+    /// How much of it lies under the list.
+    public private(set) var ahead = 0.0
+    /// How much of it shows.
     public private(set) var wide = 0.0
     public private(set) var lines = FeedLines()
-    /// Its lines have the width it is on its way to.
-    public private(set) var knows = false
     private let widest: Double
 
     public init(widest: Double) { self.widest = widest }
 
-    public var under: Double { max(0, all - wide) }
+    public var under: Double { max(0, all - ahead - wide) }
 
-    /// Its room is as wide as this now and may go on.
-    public mutating func steps(to room: Double, of all: Double) {
+    /// The window or an edge is on its way: this much shows now, and may go on.
+    public mutating func steps(to room: Double, ahead: Double = 0, of all: Double) {
         if PageMoves.only(page: wide, room: room, widest: widest) {
-            x = (room - wide) / 2
+            x = ahead + room / 2 - self.ahead - wide / 2
             return
         }
-        (x, wide, self.all) = (0, room, max(room, all))
-        if !knows { lines.follows(min(room, widest)) }
+        lays(room, ahead, all)
+        lines.follows(min(room, widest))
     }
 
-    /// The sidebar comes or goes, and at the end the page is as wide as this.
-    public mutating func knows(_ room: Double) {
+    /// It takes this width in one step: the list or the pane comes or goes, or its room has the width it keeps.
+    public mutating func stands(in room: Double, ahead: Double = 0, of all: Double) {
+        lays(room, ahead, all)
         lines.rests(at: min(room, widest))
-        knows = true
     }
 
-    /// It takes this width in one step: the pane comes or goes, or its room has the width it keeps.
-    public mutating func stands(in room: Double, of all: Double) {
-        (x, wide, self.all, knows) = (0, room, max(room, all), false)
-        lines.rests(at: min(room, widest))
+    private mutating func lays(_ room: Double, _ ahead: Double, _ all: Double) {
+        (x, wide, self.ahead, self.all) = (0, room, ahead, max(ahead + room, all))
     }
 }

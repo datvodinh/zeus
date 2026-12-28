@@ -223,7 +223,7 @@ private struct ChartPie: View {
     @Environment(\.ground) private var ground
     let c: ChartVm
 
-    private var edge: Color { ground == .pane ? Theme.panelTop : Theme.bg2 }
+    private var edge: Color { ground == .pane ? Theme.bg : Theme.bg2 }
 
     var body: some View {
         Canvas { ctx, size in

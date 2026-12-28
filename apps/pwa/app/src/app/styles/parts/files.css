@@ -6,7 +6,7 @@
   padding: calc(var(--navt) + 66px) 20px calc(var(--low) + 96px);
 }
 [data-desk] .at-pane > .scroll.doc {
-  padding: 68px 32px 40px;
+  padding: calc(var(--bar-line) + 16px) var(--edge) 40px;
 }
 [data-desk] .at-main > .scroll.doc {
   padding: 90px max(28px, calc((100% - 720px) / 2)) 48px;
@@ -105,15 +105,15 @@
 [data-desk] .at-pane > .shown {
   left: 8px;
   right: 8px;
-  top: 50px;
+  top: calc(var(--bar-line) + 8px);
   bottom: 8px;
   width: calc(100% - 16px);
-  height: calc(100% - 58px);
+  height: calc(100% - var(--bar-line) - 16px);
   border-radius: 10px;
 }
 [data-desk] .at-main > .shown {
-  top: var(--bar);
-  height: calc(100% - var(--bar));
+  top: var(--bar-line);
+  height: calc(100% - var(--bar-line));
 }
 .rename {
   width: auto;

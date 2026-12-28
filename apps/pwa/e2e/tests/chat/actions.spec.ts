@@ -138,5 +138,5 @@ test("right-click a project in the sidebar: Pin puts it on top", async ({ app, b
   ]);
   await shot(app, "web-project-menu");
   await app.getByTestId("hold-pin-project").click();
-  await expect(rows).toHaveText(["Billing web", "Payments"]);
+  await expect(rows.locator(".t-strong")).toHaveText(["Billing web", "Payments"]);
 });

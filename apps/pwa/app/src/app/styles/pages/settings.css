@@ -284,11 +284,8 @@
 [data-desk] .mini > span::before {
   content: "";
   position: absolute;
-  left: 4px;
-  top: 4px;
-  bottom: 4px;
-  width: 32px;
-  border-radius: 8px;
+  inset: 0 auto 0 0;
+  width: 36px;
   background: var(--raised);
 }
 [data-desk] .mini i {

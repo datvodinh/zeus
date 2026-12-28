@@ -97,9 +97,6 @@
 .alone-step .cmd {
   background: var(--card);
 }
-.panel .alone-step .cmd {
-  background: var(--fill-pane);
-}
 .cmd > .head {
   position: relative;
   padding-right: 28px;
@@ -143,9 +140,6 @@
 }
 .alone-step .step-file {
   background: var(--card);
-}
-.panel .alone-step .step-file {
-  background: var(--fill-pane);
 }
 .step-file > .t-small {
   display: block;

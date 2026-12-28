@@ -39,10 +39,10 @@ export function ItemRow({
     return (
       <button {...props} className={cx("irow", on && "on")}>
         {face}
-        <span className="grow">
-          <span className="row">
-            <span className="t-small t2 one grow">{from}</span>
-            <span className="t-small t3 num" data-age="">
+        <span className="words2">
+          <span className="top">
+            <span className="t-sub t2 one">{from}</span>
+            <span className="t-sub t3 num" data-age="">
               {at}
             </span>
           </span>

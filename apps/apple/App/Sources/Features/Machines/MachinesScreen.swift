@@ -81,8 +81,8 @@ private struct MachineGrid: View {
                     ForEach(shown, id: \.id) { MachineTile(m: $0, threads: threads[$0.id] ?? []) }
                 }
             }
-            .padding(.horizontal, Kit.pick(16, pad: 24, mac: 24))
-            .padding(.top, Kit.pick(0, pad: 16, mac: 16))
+            .padding(.horizontal, MachineSpace.side)
+            .padding(.top, MachineSpace.top)
             .padding(.bottom, 24)
             .animation(.settle, value: shown.map(\.id))
         }
@@ -93,6 +93,12 @@ private struct MachineGrid: View {
     }
 }
 
+/// The free room around the tiles. On a Mac they begin in line with the tabs above them, and the line between is a part of it.
+private enum MachineSpace {
+    static var side: CGFloat { Kit.pick(16, pad: 16, mac: 20) }
+    static var top: CGFloat { Kit.pick(0, pad: 13, mac: 20 - Seam.wide) }
+}
+
 struct MachineTiles<Tiles: View>: View {
     @ViewBuilder let tiles: Tiles
     @State private var fit = Kit.wide ? 3 : 2
@@ -100,8 +106,8 @@ struct MachineTiles<Tiles: View>: View {
     var body: some View {
         let across = TextScale.shared.roomy && !Kit.wide ? 1 : fit
         LazyVGrid(
-            columns: Array(repeating: GridItem(.flexible(), spacing: Kit.pick(12, pad: 18, mac: 18), alignment: .top), count: across),
-            alignment: .leading, spacing: Kit.pick(20, pad: 22, mac: 22)
+            columns: Array(repeating: GridItem(.flexible(), spacing: Kit.pick(12, pad: 16, mac: 18), alignment: .top), count: across),
+            alignment: .leading, spacing: Kit.pick(20, pad: 26, mac: 24)
         ) { tiles }
         .onGeometryChange(for: Int.self) {
             max(2, Int(($0.size.width + 18) / 268))
@@ -121,8 +127,8 @@ private struct MachineBones: View {
                 }
             }
         }
-        .padding(.horizontal, Kit.pick(16, pad: 24, mac: 24))
-        .padding(.top, Kit.pick(0, pad: 16, mac: 16))
+        .padding(.horizontal, MachineSpace.side)
+        .padding(.top, MachineSpace.top)
         .frame(maxHeight: .infinity, alignment: .top)
         .screen()
     }

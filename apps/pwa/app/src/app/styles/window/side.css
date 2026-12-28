@@ -1,14 +1,100 @@
-.side {
+.rail {
   position: absolute;
-  left: 8px;
-  top: 8px;
-  bottom: 8px;
-  z-index: 30;
-  width: calc(var(--side-w) - 8px);
-  padding: 0 8px 8px;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 46;
+  width: var(--strip);
   display: flex;
   flex-direction: column;
-  transform: translateX(calc((var(--side-in) - 1) * (var(--side-w) + 16px)));
+  padding-bottom: 8px;
+}
+/* The strip's own ground, from the line down. With the list open it lies on the list's, which goes up to the top. */
+.rail::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--panel);
+  clip-path: inset(var(--bar) 0 0);
+}
+.rail-top {
+  flex: none;
+  display: grid;
+  place-items: start center;
+  height: 55px;
+  padding-top: 12px;
+}
+.spot {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 44px;
+  color: var(--t2);
+  transition: color 0.12s;
+}
+.spot::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 34px;
+  height: 34px;
+  margin: auto;
+  border-radius: 10px;
+  transition: background-color 0.12s;
+}
+.spot > * {
+  position: relative;
+}
+.spot.on {
+  color: var(--t1);
+}
+.spot.on::before {
+  background: var(--lens);
+}
+@media (hover: hover) {
+  .spot:not(.on):hover::before {
+    background: var(--hover);
+  }
+}
+.spot:active::before {
+  background: var(--down);
+}
+.spot.you {
+  margin-top: auto;
+}
+.spot:focus-visible {
+  outline: none;
+}
+.spot:focus-visible::before {
+  outline: 2px solid var(--t1);
+  outline-offset: -2px;
+}
+.tip {
+  display: grid;
+}
+.tip > .badge.badge {
+  position: absolute;
+  left: 56%;
+  top: -9px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4.5px;
+  line-height: 16px;
+  box-shadow: 0 0 0 2.5px var(--panel-a);
+}
+
+.side {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 30;
+  width: calc(var(--strip) + var(--side-w));
+  background: var(--panel);
+  transform: translateX(calc((var(--side-in) - 1) * (100% + 1px)));
 }
 .window[data-side="hidden"] .side,
 .window[data-side="tucked"] .side {
@@ -19,40 +105,84 @@
   z-index: 45;
   box-shadow: var(--over);
 }
-.side-top {
+.outside {
+  position: absolute;
+  inset: 0;
+  z-index: 44;
+}
+.slist {
+  --side-w: inherit;
+  position: absolute;
+  inset: 0 0 0 var(--strip);
+  display: flex;
+  flex-direction: column;
+  animation: title-in var(--fade);
+}
+.slist.away {
+  visibility: hidden;
+}
+/* The strip's button stands at the head of both. A list that leaves ends before it. */
+.slist-top {
+  --side-w: inherit;
+  clip-path: inset(0 0 0 calc((1 - var(--side-in)) * (var(--strip) + var(--side-w))));
   flex: none;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  height: calc(var(--bar) - 16px);
+  gap: 9px;
+  height: var(--bar-line);
+  padding: 0 13px 1px 63px;
 }
-.gl {
+.slist-top > h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 15px;
+  line-height: 20px;
+}
+.plist {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 8px 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.plist::-webkit-scrollbar {
+  display: none;
+}
+.plist > * {
   flex: none;
-  display: grid;
-  place-items: center;
-  width: 28px;
-  color: var(--t2);
 }
-.side .gl {
-  width: 24px;
-}
-.on > .gl {
-  color: var(--t1);
-}
+
 .srow,
-.prow {
-  flex: none;
+.prow,
+.irow {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 9px;
   width: 100%;
-  height: var(--side-row);
-  padding: 0 8px;
-  border-radius: var(--r-row);
-  text-align: left;
-  font-weight: 500;
+  padding: 0 10px 0 8px;
+  border-radius: calc(var(--r-row) + 2px);
   color: var(--t1);
+  text-align: left;
   transition: background-color 0.12s;
+}
+.prow {
+  height: 56px;
+}
+.irow {
+  align-items: flex-start;
+  padding-top: 11px;
+  padding-bottom: 12px;
+}
+.slist > .srow {
+  flex: none;
+  width: auto;
+  height: 40px;
+  margin: 4px 8px 10px;
+  font-weight: 500;
 }
 .srow.on,
 .prow.on,
@@ -71,80 +201,68 @@
 .prow[data-lit]:not(.on) {
   box-shadow: inset 0 0 0 1.5px var(--t3);
 }
-:is(.irow, .srow2)[data-lit] {
+.irow[data-lit] {
   background: var(--lens);
 }
 .side :is(a, button):focus-visible {
   outline-offset: -2px;
 }
-.srow.find {
-  margin: 4px 0 8px;
-  border-radius: 16px;
-  background: var(--well);
-  font-weight: 400;
-  color: var(--t3);
-}
-.srow.find .gl {
-  color: var(--t3);
-}
-.srow .k,
-kbd {
-  font: 500 11px / 14px var(--app);
-  letter-spacing: 0.04em;
-  color: var(--t3);
-}
-.slabel {
-  flex: none;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  height: 38px;
-  padding: 0 2px 2px 11px;
-  font-size: var(--small);
-  line-height: 24px;
-  font-weight: 600;
-  color: var(--t3);
-}
-.slabel .ib {
-  width: 24px;
-  height: 24px;
-}
-.plist {
-  flex: 1;
-  min-height: 0;
-  margin: 0 -8px;
-  padding: 0 8px 24px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: none;
-}
-.plist::-webkit-scrollbar {
-  display: none;
-}
 .side .face {
-  --s: 24px;
-  top: -1.5px;
+  --s: 38px;
   transition: opacity 0.2s;
 }
-.prow .pn {
+.gl {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  color: var(--t2);
+}
+.side .gl {
+  width: 38px;
+}
+.on > .gl {
+  color: var(--t1);
+}
+.words2 {
   flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.irow > .words2 {
+  gap: 1px;
+}
+.words2 > .top {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.words2 > .top > :first-child {
+  flex: 1;
+}
+.words2 .t-strong {
   transition: color 0.2s;
 }
-.prow.asks .pn {
-  font-weight: 700;
-}
-.prow.muted .pn {
+.prow.muted .t-strong {
   color: var(--t3);
 }
 .prow.muted > .face {
   opacity: 0.55;
 }
-.side > .self {
-  margin-top: 4px;
+.side .swd {
+  border-radius: calc(var(--r-row) + 2px);
 }
-.outside {
-  position: absolute;
-  inset: 0;
-  z-index: 44;
+.side .swd-body {
+  background: var(--panel-a);
+}
+.side .swd[data-state="rest"] > .swd-body {
+  background: none;
+}
+
+kbd {
+  font: 500 11px / 14px var(--app);
+  letter-spacing: 0.04em;
+  color: var(--t3);
 }

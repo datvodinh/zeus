@@ -29,7 +29,10 @@ export function setLastProject(id: string) {
   if (id) localStorage.setItem("lastProject", id);
 }
 
-export const PANE = { base: 400, wide: 560, min: 320, main: 400, rim: 8 };
+export const PANE = { base: 414, wide: 560, min: 320, main: 400 };
+
+/** Under this a window has no room for the list, a page and a pane at once, and the list gives way. */
+export const TIGHT = 1040;
 
 const widthKey = (wide: boolean) => (wide ? "paneWideWidth" : "paneWidth");
 
@@ -42,7 +45,8 @@ export function setPaneWidth(width: number, wide = false) {
   localStorage.setItem(widthKey(wide), String(Math.round(width)));
 }
 
-export function clampPane(width: number, win: number, side: number): number {
-  const max = Math.max(PANE.min, win - side - PANE.main);
+/** `before` is all that stands left of the page. */
+export function clampPane(width: number, win: number, before: number): number {
+  const max = Math.max(PANE.min, win - before - PANE.main);
   return Math.round(Math.min(Math.max(width, PANE.min), max));
 }
