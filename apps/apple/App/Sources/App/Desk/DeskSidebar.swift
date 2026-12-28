@@ -58,8 +58,6 @@ struct SideColumn<Rows: View, Buttons: View>: View {
     @Environment(\.deskTop) private var top
     /// None where the title stands still while the list comes and goes (`StandingTitle`).
     let title: String?
-    /// Whether nothing stands below the rows.
-    var last = true
     @ViewBuilder let rows: Rows
     @ViewBuilder let buttons: Buttons
 
@@ -72,7 +70,6 @@ struct SideColumn<Rows: View, Buttons: View>: View {
             }
         #else
             list
-                .modifier(RowsToTheGround(last: last))
                 .modifier(SoftTop())
                 .safeAreaInset(edge: .top, spacing: 0) {
                     head.padding(.top, top)
@@ -100,7 +97,7 @@ struct SideColumn<Rows: View, Buttons: View>: View {
             LazyVStack(spacing: SideList.between) { rows }
                 .padding(.horizontal, Kit.tileEdge)
                 .padding(.top, Kit.pick(11, pad: 11, mac: 4))
-                .padding(.bottom, 12 + SideGround.lift)
+                .padding(.bottom, 12)
         }
         .scrollIndicators(.never)
         .modifier(TopFade())

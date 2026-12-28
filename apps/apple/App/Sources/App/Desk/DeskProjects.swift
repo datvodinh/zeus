@@ -11,7 +11,7 @@ struct DeskProjects: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            SideColumn(title: "Projects", last: model.archived.isEmpty) {
+            SideColumn(title: "Projects") {
                 ForEach(model.projects, id: \.id) { SideProject(project: $0) }
             } buttons: {
                 Button {
@@ -26,12 +26,11 @@ struct DeskProjects: View {
             .animation(.settle, value: model.projects.map(\.id))
             .modifier(DeskSidebarKeys(over: .projects))
             .region("side-projects")
-            if !model.archived.isEmpty { archived.padding(.top, 4).padding(.bottom, Kit.pick(8, pad: 8, mac: 10) + SideGround.lift) }
+            if !model.archived.isEmpty { archived.padding(.top, 4).padding(.bottom, Kit.pick(8, pad: 8, mac: 10)) }
         }
         .ignoresSafeArea(edges: .bottom)
     }
 
-    /// On the line of your own face at the foot of the strip.
     private var archived: some View {
         let open = { nav.select(.archived) }
         return Button(action: open) {

@@ -48,7 +48,8 @@
                 DeskSidebar()
                     .frame(width: list)
                     .padding(.leading, strip)
-                    .modifier(ListGround())
+                    .background { Theme.panel.ignoresSafeArea() }
+                    .overlay(alignment: .trailing) { Seam(.vertical).offset(x: Seam.wide).ignoresSafeArea() }
                     .overlay(alignment: .trailing) {
                         ColumnEdge(
                             side: .trailing, width: { places.list }, dragged: $widths.listDragged,
