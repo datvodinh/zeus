@@ -50,6 +50,45 @@ struct ColumnEdge: View {
             .onChange(of: held) { _, held in if !held { ends() } }
             .offset(x: side == .leading ? -reach / 2 : reach / 2)
             .accessibilityHidden(true)
+            .task { await plays() }
+    }
+
+    /// Drags by itself a while after the pane came, as a hand would.
+    private func plays() async {
+        guard side == .leading, let after = FeedProbe.drags else { return }
+        try? await Task.sleep(for: .seconds(after))
+        for (by, seconds) in [(160.0, 1.0), (-160.0, 1.0), (160.0, 0.35), (-160.0, 0.35)] {
+            if Task.isCancelled { return }
+            let from = width()
+            FeedProbe.shared.note("drag pane \(from) by \(by) in \(seconds)")
+            await goes(from, by, seconds) { now in
+                withTransaction(\.tracksVelocity, false) {
+                    Edges.shared.steps()
+                    dragged = fits(now)
+                }
+            }
+            ends()
+            FeedProbe.shared.note("drag pane let go")
+            try? await Task.sleep(for: .seconds(1.5))
+        }
+        for by in [60.0, -60.0] {
+            guard !Task.isCancelled, let from = FeedProbe.side?(nil) else { return }
+            FeedProbe.shared.note("drag sidebar \(from) by \(by)")
+            await goes(Double(from), by, 0.6) { _ = FeedProbe.side?(CGFloat($0)) }
+            FeedProbe.shared.note("drag sidebar let go")
+            try? await Task.sleep(for: .seconds(1.5))
+        }
+        FeedProbe.shared.writes()
+    }
+
+    private func goes(_ from: Double, _ by: Double, _ seconds: Double, _ step: (Double) -> Void) async {
+        let begun = Date()
+        while !Task.isCancelled {
+            let way = min(1, Date().timeIntervalSince(begun) / seconds)
+            step(from + by * way)
+            if way == 1 { return }
+            try? await Task.sleep(for: .milliseconds(8))
+        }
     }
 
     private var drag: some Gesture {
