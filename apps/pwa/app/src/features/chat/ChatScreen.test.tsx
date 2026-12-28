@@ -213,3 +213,13 @@ test("on a phone the model stands in the box, and the plus holds only files", as
     "Project Files",
   ]);
 });
+
+test("opened from the Inbox it has the way to its threads at the end of the header", async () => {
+  renderScreen(<ChatScreen project="p1" inbox={{ ask: null, menu: [] }} />, {
+    client: client(),
+    projects: [site()],
+    wide: true,
+  });
+  await userEvent.click(await screen.findByRole("button", { name: "Show Threads" }));
+  expect(location.pathname).toBe("/p/p1/threads");
+});

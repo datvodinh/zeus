@@ -8,7 +8,7 @@ import { navigate, usePath } from "../../lib/router.ts";
 import { hideToast, toast } from "../../lib/toast.ts";
 import { project, renderScreen } from "../../test/render.tsx";
 import { settingsClient } from "../../test/settingsKit.ts";
-import { inboxView, loginVm, questionVm } from "../../test/vm.ts";
+import { inboxView, loginVm } from "../../test/vm.ts";
 import { MacShell } from "./MacShell.tsx";
 import { setPaneOpen } from "./pane.ts";
 
@@ -314,14 +314,6 @@ describe("the sidebar", () => {
     expect(at("side-title").textContent).toBe("Inbox");
     expect(await within(at("inbox-list")).findAllByTestId("inbox-row")).toHaveLength(1);
     expect(at("side-projects").hasAttribute("inert")).toBe(true);
-  });
-
-  test("a chat opened from the Inbox has the way to its threads at the end of the header", async () => {
-    const { client } = show("/inbox");
-    client.inbox = inboxView({ questions: [questionVm({ id: "q1", project: "p1", thread: "" })] });
-    act(() => client.emit("inbox"));
-    await userEvent.click(await screen.findByRole("button", { name: "Show Threads" }));
-    expect(location.pathname).toBe("/p/p1/threads");
   });
 
   test("the Inbox has a list only while something waits, and keeps what it has while it is read anew", async () => {
