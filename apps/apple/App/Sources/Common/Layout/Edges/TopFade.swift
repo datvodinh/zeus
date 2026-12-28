@@ -1,8 +1,7 @@
 import DesignSystem
 import SwiftUI
 
-/// The system's own edge under a bar. The desk leaves it out: an iPad has a softer one (`SoftTop`), and on a Mac everything
-/// stops at the line under the bar.
+/// The system's own edge under a bar. The desk leaves it out, since it has a softer one (`SoftTop`).
 struct TopFade: ViewModifier {
     func body(content: Content) -> some View { content.scrollEdgeEffectHidden(Kit.wide, for: .all) }
 }

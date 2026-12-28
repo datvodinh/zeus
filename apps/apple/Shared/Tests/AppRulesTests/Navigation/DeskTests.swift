@@ -36,7 +36,7 @@ struct DeskTests {
         #expect(Desk.paneShown(tab: .machines, chat: nil, open: true, pages: [.machine("m")]))
         #expect(!Desk.paneShown(tab: .machines, chat: nil, open: true, pages: []))
         #expect(!Desk.paneShown(tab: .agenda, chat: nil, open: false, pages: [.schedule("a", "s")]))
-        #expect(!Desk.paneShown(tab: .inbox, chat: nil, open: true, pages: [.machine("m")]))
+        for tab in [PhoneTab.inbox, .agents, .keys] { #expect(!Desk.paneShown(tab: tab, chat: nil, open: true, pages: [.machine("m")])) }
     }
 
     @Test func nextAndPreviousProjectStopAtTheEnds() {

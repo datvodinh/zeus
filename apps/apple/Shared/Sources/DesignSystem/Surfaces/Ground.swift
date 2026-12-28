@@ -33,9 +33,9 @@ public enum Ground: Sendable {
 }
 
 extension Kit {
-    /// From the edges of the pane to what is in it, and from its bar to the first of that.
+    /// From the edges of the pane to what is in it, and from the bar of any page of the desk to the first of that.
     public static var paneSide: CGFloat { pick(16, pad: 16, mac: 20) }
-    public static var paneTop: CGFloat { pick(8, pad: 17, mac: 16) }
+    public static var paneTop: CGFloat { pick(2, pad: 17, mac: 12) }
     /// What a row lies on when it is marked reaches this near to the edge of a column. Its words stand in by the rest.
     public static let tileEdge: CGFloat = 8
     public static var tileSide: CGFloat { paneSide - tileEdge }

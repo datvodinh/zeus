@@ -38,11 +38,13 @@ extension Route {
         }
     }
 
-    public var part: MachinesPart? {
+    /// The place of the desk it belongs to, for the machines and the two lists that stand beside them there. On a phone all three
+    /// are in the Machines tab.
+    public var place: PhoneTab? {
         switch self {
         case .machines, .machine: .machines
         case .agents, .harness: .agents
-        case .credentials, .credential: .connections
+        case .credentials, .credential: .keys
         default: nil
         }
     }
@@ -65,8 +67,9 @@ public enum ChangeTarget: Hashable, Codable, Sendable {
     case work(thread: String)
 }
 
+/// The places of the app. The agents and the keys have one of their own on the desk only.
 public enum PhoneTab: Hashable, CaseIterable, Sendable {
-    case projects, inbox, agenda, machines, search
+    case projects, inbox, agenda, machines, agents, keys, search
 }
 
 public enum OverviewTab: String, CaseIterable, Sendable {
@@ -81,10 +84,4 @@ public enum OverviewTab: String, CaseIterable, Sendable {
         case .schedules: "3"
         }
     }
-}
-
-public enum MachinesPart: String, CaseIterable, Sendable {
-    case machines = "Machines"
-    case agents = "Agents"
-    case connections = "Keys"
 }

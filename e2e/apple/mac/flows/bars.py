@@ -1,4 +1,4 @@
-"""The bars at the top: the buttons of the three columns on one line, the project's name in line with the words of its
+"""The bars at the top: the buttons of the three columns on one line, the project's name in the middle over its
 chat, and what ends under them. The trees beside the pictures say where everything stands."""
 
 import time

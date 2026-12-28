@@ -45,9 +45,10 @@ final class Nav {
     var inboxPath: [Route] = []
     var agendaPath: [Route] = []
     var machinesPath: [Route] = []
+    var agentsPath: [Route] = []
+    var keysPath: [Route] = []
     var searchPath: [Route] = []
 
-    var part = MachinesPart.machines
     var overviewTab = OverviewTab.threads
     var inboxItem: String? { didSet { inboxNext = nil } }
     /// What is open in the Inbox once `inboxItem` has left it.
@@ -113,7 +114,12 @@ final class Nav {
 
     private var stacks: Stacks {
         get {
-            Stacks(tab: tab, [.projects: projectsPath, .inbox: inboxPath, .agenda: agendaPath, .machines: machinesPath, .search: searchPath])
+            Stacks(
+                tab: tab,
+                [
+                    .projects: projectsPath, .inbox: inboxPath, .agenda: agendaPath, .machines: machinesPath, .agents: agentsPath, .keys: keysPath,
+                    .search: searchPath
+                ])
         }
         set {
             if tab != newValue.tab { tab = newValue.tab }
@@ -121,6 +127,8 @@ final class Nav {
             if inboxPath != newValue[.inbox] { inboxPath = newValue[.inbox] }
             if agendaPath != newValue[.agenda] { agendaPath = newValue[.agenda] }
             if machinesPath != newValue[.machines] { machinesPath = newValue[.machines] }
+            if agentsPath != newValue[.agents] { agentsPath = newValue[.agents] }
+            if keysPath != newValue[.keys] { keysPath = newValue[.keys] }
             if searchPath != newValue[.search] { searchPath = newValue[.search] }
         }
     }
@@ -131,6 +139,8 @@ final class Nav {
         case .inbox: Binding(get: { self.inboxPath }, set: { self.inboxPath = $0 })
         case .agenda: Binding(get: { self.agendaPath }, set: { self.agendaPath = $0 })
         case .machines: Binding(get: { self.machinesPath }, set: { self.machinesPath = $0 })
+        case .agents: Binding(get: { self.agentsPath }, set: { self.agentsPath = $0 })
+        case .keys: Binding(get: { self.keysPath }, set: { self.keysPath = $0 })
         case .search: Binding(get: { self.searchPath }, set: { self.searchPath = $0 })
         }
     }
@@ -156,7 +166,7 @@ final class Nav {
         if goes(to: r) { return }
         account = false
         switch r {
-        case .machine, .harness, .credentials, .credential: stacks.select(.machines, [r])
+        case .machine, .agents, .harness, .credentials, .credential: stacks.select(.machines, [r])
         case .schedule, .scheduleRun: stacks.select(.agenda, [r])
         default: stacks.select(.projects, [r])
         }
@@ -242,8 +252,9 @@ final class Nav {
             land(.inbox)
             inboxItem = id
         case .agenda: land(.agenda)
-        case .machines, .agents: land(.machines, part: r.part)
-        case .credentials where desk: land(.machines, part: .connections)
+        case .machines: land(.machines)
+        case .agents where desk: land(.agents)
+        case .credentials where desk: land(.keys)
         case .settings: account = true
         case .search where desk: searching = true
         case .search: land(.search)
@@ -252,17 +263,9 @@ final class Nav {
         return true
     }
 
-    private func land(_ to: PhoneTab, part next: MachinesPart? = nil) {
+    private func land(_ to: PhoneTab) {
         account = false
-        if desk {
-            move {
-                tab = to
-                if let next { part = next }
-            }
-        } else {
-            stacks.select(to)
-            if let next { part = next }
-        }
+        if desk { move { tab = to } } else { stacks.select(to) }
     }
 }
 
@@ -278,7 +281,7 @@ extension Nav {
         switch tab {
         case .projects: lastProject != nil && !archived
         case .agenda, .machines: !current.isEmpty || offers[home] != nil
-        case .inbox, .search: false
+        case .inbox, .agents, .keys, .search: false
         }
     }
 
@@ -294,7 +297,9 @@ extension Nav {
         case .projects: lastProject ?? ""
         case .inbox, .search: "inbox"
         case .agenda: "agenda"
-        case .machines: part.rawValue
+        case .machines: "machines"
+        case .agents: "agents"
+        case .keys: "keys"
         }
     }
 
@@ -305,10 +310,6 @@ extension Nav {
 
     /// The project marked in the sidebar.
     func opened(of projects: [Project]) -> String? { archived ? nil : chat(of: projects) }
-
-    func turn(_ to: MachinesPart) {
-        if !desk { part = to } else if part != to { move { part = to } }
-    }
 
     private func move(_ change: () -> Void) {
         kept[home] = Kept(pages: current, tab: overviewTab)
@@ -339,10 +340,7 @@ extension Nav {
             archived = true
         case .desktop(let id): full = .screen(id)
         case .machine, .harness, .credential:
-            move {
-                tab = .machines
-                part = r.part ?? part
-            }
+            move { tab = r.place ?? .machines }
             show(r)
         case .schedule where tab == .agenda: show(r)
         case .scheduleRun where tab == .agenda: push(r)
@@ -381,10 +379,17 @@ extension Nav {
     var sideFolds: Bool { DeskSide.folds(on: tab) }
     /// The projects give way for the pane in a window too narrow for both and a page.
     var sideGives: Bool { sideFolds && narrow && paneShown }
-    private var lists: Bool { tab != .inbox || waits() }
-    var sideShown: Bool { side.shown(on: tab, gives: sideGives, waits: lists) }
+    /// Whether anything is in the list of this place, also while that is not known yet.
+    private var lists: Bool {
+        switch tab {
+        case .inbox: waits()
+        case .keys: Stores.credentials.connections?.isEmpty != true
+        default: true
+        }
+    }
+    var sideShown: Bool { side.shown(on: tab, gives: sideGives, full: lists) }
     /// Whether the list takes room from the page. Where it gives way, an iPad shows it over the page.
-    var sideBeside: Bool { side.beside(on: tab, gives: sideGives, waits: lists) }
+    var sideBeside: Bool { side.beside(on: tab, gives: sideGives, full: lists) }
     var sideOver: Bool { sideGives && sideShown }
     var sideKept: Bool { side.kept }
 
@@ -460,22 +465,21 @@ extension Nav {
             let moved = DeskPane(phone: projectsPath)
             if let p = moved.project { lastProject = p }
             projectsPath = moved.pages
-            if machinesPath.first == .credentials {
-                part = .connections
-                machinesPath.removeFirst()
-            } else if let p = machinesPath.first?.part {
-                part = p
-            }
+            let machines = DeskMachines(phone: machinesPath)
+            machinesPath = []
+            path(machines.place).wrappedValue = machines.pages
+            if tab == .machines { tab = machines.place }
             panes = [.projects: moved.open, .machines: !machinesPath.isEmpty, .agenda: !agendaPath.isEmpty]
             if tab == .search { tab = .projects }
         } else {
             projectsPath = DeskPane(project: lastProject, open: panes[.projects] ?? false, pages: projectsPath).phone
             if panes[.machines] != true { machinesPath = [] }
             if panes[.agenda] != true { agendaPath = [] }
-            if part == .connections {
-                part = .agents
-                machinesPath.insert(.credentials, at: 0)
+            if tab == .agents || tab == .keys {
+                machinesPath = DeskMachines(place: tab, pages: current).phone
+                tab = .machines
             }
+            (agentsPath, keysPath) = ([], [])
         }
         desk = on
     }

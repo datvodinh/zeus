@@ -13,7 +13,7 @@ struct OnMachine: View {
 
     private static let most: CGFloat = 180
     private static let dot: CGFloat = 7
-    private static var side: CGFloat { Kit.pick(14, pad: 14, mac: BarLine.lead) }
+    private static var side: CGFloat { Kit.pick(14, pad: 14, mac: 11) }
 
     var body: some View {
         if let run = tv.runs.last {
@@ -37,7 +37,7 @@ struct OnMachine: View {
                         .background(over ? Theme.hover : .clear, in: .capsule)
                         .contentShape(Capsule())
                         .fixedSize()
-                        .modifier(OnGlass(on: !Kit.pointer, shape: Capsule(), touch: true, firm: true))
+                        .floats(in: .capsule, touch: true, firm: true)
                         .onHover { over = $0 && Kit.pointer }
                     }
                     .buttonStyle(.press)
@@ -70,9 +70,9 @@ struct OnMachine: View {
     /// Both names whole, with all that stands in the pane's bar beside them (`PaneRow`, `BarTitle`).
     private var fits: Bool {
         guard place == .pane, let widths else { return true }
-        let titleSide: CGFloat = Kit.pick(18, pad: 17, mac: BarLine.lead)
+        let titleSide: CGFloat = Kit.pick(18, pad: 17, mac: 14)
         let icons: CGFloat = nav.paneGoesBack ? 2 : 1
-        let bar = BarLine.words + icons * (BarLine.side + BarLine.gap) + BarLine.gap + BarLine.ends
+        let bar = BarLine.inset + icons * (BarLine.side + BarLine.gap) + BarLine.gap + BarLine.ends
         return words + 2 * titleSide + 2 * Self.dot + 2 * Self.side + bar <= widths.bar
     }
 

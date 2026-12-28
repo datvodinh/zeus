@@ -301,14 +301,17 @@ class AppCase: XCTestCase {
         see(el("inbox"))
     }
 
-    /// The page of the machines, the agents or the keys: the Machines tab on iPhone, the sidebar's row elsewhere.
+    /// The machines, the agents or the keys: a place of its own in the sidebar, and in the Machines tab on iPhone.
     func openMachines(_ page: String = "machines") {
-        if wide { tap("side-machines") } else { tab("Machines") }
-        if page == "keys", !wide {
-            tap("machines-tab-agents")
-            tap("open-connections")
-        } else {
-            tap("machines-tab-\(page)")
+        if wide {
+            tap("side-\(page)")
+            return
+        }
+        tab("Machines")
+        switch page {
+        case "agents": tap("open-agents")
+        case "keys": tap("open-connections")
+        default: break
         }
     }
 

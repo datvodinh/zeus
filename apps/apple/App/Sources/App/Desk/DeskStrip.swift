@@ -23,6 +23,8 @@ struct DeskStrip: View {
             place("tab-inbox", "Inbox", on: nav.tab == .inbox, count: client.inbox().waiting, id: "side-inbox") { nav.select(.inbox) }
             place("tab-calendar", "Agenda", on: nav.tab == .agenda, id: "side-schedules") { nav.select(.agenda) }
             place("tab-monitor", "Machines", on: nav.tab == .machines, id: "side-machines") { nav.select(.machines) }
+            place("tab-agents", "Agents", on: nav.tab == .agents, id: "side-agents") { nav.select(.agents) }
+            place("tab-keys", "Keys", on: nav.tab == .keys, id: "side-keys") { nav.select(.credentials) }
             search
             Spacer(minLength: 0)
             me

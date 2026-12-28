@@ -13,6 +13,6 @@ struct InboxAlone: View {
         }
         .padding(24)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .ignoresSafeArea(.container, edges: Kit.pointer ? [] : .vertical)
+        .ignoresSafeArea(.container, edges: .vertical)
     }
 }

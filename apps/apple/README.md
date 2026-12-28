@@ -82,7 +82,7 @@ and a screen is built from the parts below.
   `QuestionTests` how one makes room for steps you open and for a question's card, and `ThreadOpenTests` how many are
   in memory.
 - **The desk** (`DeskRoot`): a strip of icons (`DeskStrip`), a list beside it (`DeskSidebar`: in Projects the projects, in
-  the Inbox what waits, elsewhere none), a main column and a pane (`PaneColumn`: a column beside a project, a card over the
+  the Inbox what waits, in Agents and Keys all of them, elsewhere none), a main column and a pane (`PaneColumn`: a column beside a project, a card over the
   window, `FloatingPane`, in the Agenda and in Machines). `DeskSide` (`AppRules`) says which place has a list and whether
   it shows: only the projects can be hidden, and in a narrow window they give way for the pane instead of squeezing the
   page. Asking for them there brings them over the page on an iPad and closes the pane on the Mac. An iPad that changes
@@ -104,21 +104,19 @@ and a screen is built from the parts below.
     the one that comes, never moves one along with a page, and lays out the whole toolbar at each step of an edge. The
     toolbar is still there, with nothing in it (`DeskBarCenter`), because the window has its corners from it. Empty as it
     is it leaves every press to what lies below, so the free part of a bar moves the window itself (`MovesTheWindow`).
-    Only a window with one page has its bar in the toolbar (`BarLead`, `BarTail`).
+    Only a window with one page has its bar in the toolbar (`DeskBarCenter`, `BarTail`).
   - **The buttons that belong to no page are there once**, over all columns: the one of the projects and the pane's, on
-    the Mac both in `DeskTools`, on an iPad in `StandingSide` and `StandingToggle`. The pane's stands still. Over a column
-    it has the bar's own color behind it, or the words of a pane that comes would show through. The one of the projects
-    goes along with the edge of their list and stops at the head of the page, on the Mac beside the window's lights. A
-    page's title begins behind it there (`DeskBar`). The list's own title stands in a row below the lights on the Mac and on
+    the Mac both in `DeskTools`, on an iPad in `StandingSide` and `StandingToggle`. The pane's stands still. The one of the
+    projects goes along with the edge of their list and stops at the head of the page, on the Mac beside the window's
+    lights. A page's title stands in the middle and moves aside only for a button it would touch (`DeskBar`). The list's own title stands in a row below the lights on the Mac and on
     the line of the bars on an iPad (`SideColumn`).
   - In full screen macOS lays the toolbar over the page as a window of its own, and that window keeps every press, though
     nothing is in it. So it comes only for a pointer at the top edge, and the columns have their room without it
     (`BelowTheBar`). It comes with the menu bar and the window's lights then. Of its band only the lights are drawn, a press
     beside them is handed to the page, and the page moves down as far as the menu bar covers it (`MacFullScreen`).
   - **One line for all bars** (`BarLine`): the height of the bar, and the side, the inset and the gap of a button.
-    `MacLights` brings the window's lights to the same line. On the Mac the bar is on the page's own ground with one line
-    under it (`Seam`), and the page begins below that. On an iPad the same parts are glass over the page (`OnGlass`). The
-    pictures and trees of `flows/bars.py` say where everything stands.
+    `MacLights` brings the window's lights to the same line. On the Mac as on an iPad a bar has no ground and no line of its
+    own: each button and each title is a piece of glass over the page (`floats`). The pictures and trees of `flows/bars.py` say where everything stands.
   - The Mac's pane is taken out of the window half a second after it went (`MacPane`), once nothing of it shows.
   - On an iPad a bar in the pane is made anew when its page is covered and when it comes back: a button that VoiceOver
     could not reach for a while otherwise has its picture lying over it as something of its own.
@@ -182,14 +180,14 @@ and a screen is built from the parts below.
   as high as the page over the box: on the Mac because macOS draws a line above content that ends below the bar, on an
   iPhone and an iPad so that the system takes it along with the keyboard like a long one (`FeedFloor`). While its page
   opens or closes, `TopDim` darkens what lies under the bar; at rest the system does.
-- On an iPad what goes under the glass at the top of a column blurs and goes under a veil of the ground's own color, as on
-  an iPhone: `SoftTop` over a list, `OverFeed` over a feed, how much at each height in `SoftEdge.pad` (`AppRules`). The
+- On the Mac and an iPad what goes under the glass at the top of a column blurs and goes under a veil of the ground's own color, as on
+  an iPhone: `SoftTop` over a list, `OverFeed` over a feed, how much at each height in `SoftEdge.desk` (`AppRules`). The
   system does all of the blur (`Softened`, a filter of its compositor), and the app does nothing at a scroll but tell
   whether something lies above the page. The filter has no public name. It is looked up by its name, and where a system no
   longer has it the veil is there alone. Nothing public blurs by a slope without a tint of its own: the system's edge
-  effect darkens, and a material turns white gray. The filter sits in the system's own blur view, which takes one pixel in
-  four each way: `Softened` sets that to every pixel, or the weak end of the blur breaks into blocks. On a Mac nothing lies
-  over the top of a page: it ends at the line under the bar.
+  effect darkens, and a material turns white gray. On an iPad the filter sits in the system's own blur view, which takes one
+  pixel in four each way: `Softened` sets that to every pixel, or the weak end of the blur breaks into blocks. On the Mac it
+  sits in a backdrop layer of its own.
 - What an agent did between its words is one line (`Calls/Steps.swift`) that unfolds in place; its words are
   `CallWords`. What you opened is kept for each feed while the app runs (`OpenSteps`), not by the page, which is built
   again when you come back to it. The last line, Mochi and what is done now, is `Tail`.

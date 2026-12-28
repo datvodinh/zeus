@@ -5,12 +5,6 @@
     // The bars of a window with one page stand in its toolbar. In the window with the columns each column draws its own
     // (`DeskBar`), and the toolbar there has nothing in it.
 
-    struct BarLead<Title: View>: ToolbarContent {
-        let title: Title
-
-        var body: some ToolbarContent { ToolbarItem(placement: .navigation) { title }.sharedBackgroundVisibility(.hidden) }
-    }
-
     struct BarTail<Buttons: View>: ToolbarContent {
         @ViewBuilder let buttons: Buttons
 
@@ -27,11 +21,18 @@
         }
     }
 
-    /// Without any item a window has no toolbar, and with it lower corners and a lower top.
-    struct DeskBarCenter: ToolbarContent {
-        var body: some ToolbarContent {
-            ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) }
-                .sharedBackgroundVisibility(.hidden)
-        }
+    /// The title in the middle. Without any item a window has no toolbar, and with it lower corners and a lower top.
+    struct DeskBarCenter<Title: View>: ToolbarContent {
+        @ViewBuilder let title: Title
+
+        var body: some ToolbarContent { ToolbarItem(placement: .principal) { title }.sharedBackgroundVisibility(.hidden) }
+    }
+
+    extension DeskBarCenter where Title == NoTitle {
+        init() { self.init { NoTitle() } }
+    }
+
+    struct NoTitle: View {
+        var body: some View { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) }
     }
 #endif
