@@ -84,6 +84,26 @@
             } action: {
                 side.room = $0
             }
+            .task { await twice() }
+        }
+
+        /// Shows and hides the pane by itself, twice in quick order, as impatient hands would.
+        private func twice() async {
+            guard let after = FeedProbe.twice else { return }
+            try? await Task.sleep(for: .seconds(after))
+            for gap in [0.15, 0.3, 0.45, 0.6] {
+                for _ in 0..<2 {
+                    if Task.isCancelled { return }
+                    FeedProbe.shared.note("twice after \(gap) from \(nav.paneShown ? "shown" : "hidden")")
+                    nav.togglePane()
+                    try? await Task.sleep(for: .seconds(gap))
+                    nav.togglePane()
+                    try? await Task.sleep(for: .seconds(2))
+                    nav.togglePane()
+                    try? await Task.sleep(for: .seconds(2))
+                }
+            }
+            FeedProbe.shared.writes()
         }
     }
 

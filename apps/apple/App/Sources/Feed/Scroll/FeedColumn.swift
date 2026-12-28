@@ -76,7 +76,7 @@ struct StandsStill: ViewModifier {
                 .modifier(Shifts(part: -part))
                 .frame(width: wide, alignment: .leading)
                 .transaction { if $0.breaks { $0.animation = nil } }
-                .modifier(Shifts(part: part))
+                .modifier(Shifts(part: part, row: row ?? ""))
             if cuts { still.clippedHigh() } else { still }
         } else {
             content
@@ -93,8 +93,14 @@ struct CutsWords: ViewModifier {
 /// height it will have: one around the other they move it by what is still missing, and at rest by nothing.
 private struct Shifts: GeometryEffect {
     let part: CGFloat
+    var row = ""
 
     nonisolated func effectValue(size: CGSize) -> ProjectionTransform {
+        if part > 0, FeedProbe.on { FeedProbe.shared.note("high \(row) part \(part) \(size.height)") }
+        return shifted(size)
+    }
+
+    nonisolated private func shifted(_ size: CGSize) -> ProjectionTransform {
         ProjectionTransform(CGAffineTransform(translationX: 0, y: part * size.height))
     }
 }

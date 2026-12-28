@@ -55,6 +55,7 @@ final class Breaks {
         if run == nil { at = was }
         run = Run(read: read, from: at, to: now, starts: free ? nil : page.gone, stands: page.gone)
         last = read
+        FeedProbe.shared.note("starts lines \(at) to \(now) row \(read.row ?? "end") free \(free) gone \(page.gone) reach \(page.reach) high \(page.high) \(stand.probed)")
         watch = free ? nil : stand.watches { [weak self, weak stand] in if let stand { self?.keeps(stand) } }
         stand.bar(shows: false, always: true)
     }
@@ -66,7 +67,11 @@ final class Breaks {
         let there = now == run.to
         if let starts = run.starts, let ends = run.read.gone(stand.places) {
             let way = there || run.from == run.to ? 1 : Double((now - run.from) / (run.to - run.from))
+            let was = stand.probed
             puts(stand, at: starts + (ends - starts) * way, rests: there)
+            FeedProbe.shared.note("goes lines \(now) way \(way) from \(starts) to \(ends) set \(starts + (ends - starts) * way) was \(was) is \(stand.probed)")
+        } else {
+            FeedProbe.shared.note("goes lines \(now) alone \(stand.probed)")
         }
         if there { rests(stand) }
     }
@@ -82,6 +87,7 @@ final class Breaks {
     /// goes to its new end at once.
     private func keeps(_ stand: FeedStand) {
         guard !mine, let run, run.starts != nil, abs(stand.shown.gone - run.stands) > 0.5 else { return }
+        FeedProbe.shared.note("undone \(stand.probed) back to \(run.stands)")
         puts(stand, at: run.stands)
     }
 
@@ -89,6 +95,7 @@ final class Breaks {
     /// page goes along.
     func finds(_ id: String, _ was: FeedRead.Place, _ now: FeedRead.Place, in stand: FeedStand) {
         guard let run, run.read.row == id, let starts = run.starts else { return }
+        FeedProbe.shared.note("finds \(id) above \(was.above) to \(now.above) high \(was.high) to \(now.high) again \(run.found)")
         if run.found { self.run?.starts = starts + run.read.at(now) - run.read.at(was) }
         self.run?.found = true
         goes(at: at, in: stand)
@@ -96,6 +103,7 @@ final class Breaks {
 
     /// You scroll, or the app brings something on screen. The words go the rest of their way without the page.
     func frees() {
+        if run?.starts != nil { FeedProbe.shared.note("frees") }
         run?.starts = nil
         watch = nil
     }
@@ -115,6 +123,8 @@ final class Breaks {
             if let run, run.starts != nil, let ends = run.read.gone(stand.places) { puts(stand, at: ends, rests: true) }
             stops()
             stand.bar(shows: true)
+            FeedProbe.shared.note("rests \(stand.probed)")
+            FeedProbe.shared.writes()
         }
     }
 }

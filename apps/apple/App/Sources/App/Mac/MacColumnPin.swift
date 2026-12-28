@@ -41,8 +41,20 @@
 
             required init?(coder: NSCoder) { nil }
 
+            private func steps(to width: CGFloat?) -> CGFloat {
+                guard let column else { return 0 }
+                if let width {
+                    drags = true
+                    Edges.shared.steps()
+                    column.split.setPosition(width, ofDividerAt: column.index)
+                    later(after: 0.3)
+                }
+                return column.width
+            }
+
             override func viewDidMoveToWindow() {
                 super.viewDidMoveToWindow()
+                if window != nil { FeedProbe.side = { [weak self] in self?.steps(to: $0) ?? 0 } }
                 if window == nil { leave() } else { later() }
             }
 
