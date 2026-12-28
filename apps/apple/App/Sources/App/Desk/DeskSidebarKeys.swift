@@ -12,7 +12,7 @@ struct DeskSidebarKeys: ViewModifier {
     @FocusState private var focused: Bool
     let over: Over
 
-    private static let places: [PhoneTab] = [.projects, .inbox, .agenda, .machines]
+    private static let places: [PhoneTab] = [.projects, .inbox, .agenda, .machines, .agents, .keys]
 
     func body(content: Content) -> some View {
         if Kit.pointer {
@@ -43,6 +43,8 @@ struct DeskSidebarKeys: ViewModifier {
         case .inbox: nav.select(.inbox)
         case .agenda: nav.select(.agenda)
         case .machines: nav.select(.machines)
+        case .agents: nav.select(.agents)
+        case .keys: nav.select(.credentials)
         case .projects, .search: nav.selectProjects()
         }
     }

@@ -54,7 +54,7 @@ test("Settings opens over the page you were on, keeps its last tab and closes ba
   await app.getByTestId("side-account").click();
   await app.getByTestId("go-approvals").click();
   await expect(app).toHaveURL(/\/settings\/approvals$/);
-  await expect(app.getByTestId("machines-page")).toBeVisible();
+  await expect(app.getByTestId("agent-detail")).toBeVisible();
   await app.keyboard.press("Escape");
   await expect(app).toHaveURL(/\/machines\/agents$/);
   await app.getByTestId("side-account").click();

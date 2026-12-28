@@ -27,8 +27,8 @@ private struct Paged: ViewModifier {
     func body(content: Content) -> some View {
         content
             .padding(.horizontal, ground.narrow ? Kit.paneSide : Kit.pick(16, pad: 28, mac: 28))
-            .padding(.top, ground.narrow ? Kit.paneTop : Kit.pick(2, pad: 8, mac: 12))
-            .frame(maxWidth: Kit.wide && !ground.narrow ? 696 : .infinity)
+            .padding(.top, Kit.paneTop)
+            .frame(maxWidth: Kit.wide && !ground.narrow ? 776 : .infinity)
             .frame(maxWidth: .infinity)
     }
 }

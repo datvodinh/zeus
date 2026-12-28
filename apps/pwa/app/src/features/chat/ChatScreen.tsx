@@ -1,6 +1,7 @@
 import { lookOf, useDesk } from "@app/ui";
 import { useMemo, useRef, useState } from "react";
 import { MoreMenu } from "../../components/chrome/MoreMenu.tsx";
+import { NavButton } from "../../components/chrome/NavButton.tsx";
 import { Page } from "../../components/chrome/Page.tsx";
 import { stateOf } from "../../components/thread/state.ts";
 import { ThreadsButton } from "../../components/thread/ThreadsButton.tsx";
@@ -85,13 +86,22 @@ export function ChatScreen({ project, inbox }: { project: string; inbox?: InInbo
       mood={p && moodOf(p)}
       sub={<Status p={p} host={host} busy={busy} />}
       state={!wide && offline ? <span data-testid="offline">Connecting</span> : undefined}
-      dots={!inbox}
       onTitle={() => (inbox ? navigate(`/p/${project}`) : openProjectSettings(project))}
       titleLabel={inbox ? `Open ${p?.name ?? ""}` : `${p?.name ?? ""}, settings`}
       titleTestId="project-name-capsule"
       right={
         inbox ? (
-          <MoreMenu testId="item-more" items={inbox.menu} />
+          <>
+            <MoreMenu testId="item-more" items={inbox.menu} />
+            {wide && (
+              <NavButton
+                icon="panel"
+                label="Show Threads"
+                onClick={() => navigate(`/p/${project}/threads`)}
+                testId="open-threads"
+              />
+            )}
+          </>
         ) : wide ? undefined : (
           <ThreadsButton project={project} busy={busy} />
         )

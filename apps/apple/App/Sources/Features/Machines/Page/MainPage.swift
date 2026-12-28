@@ -69,7 +69,7 @@ struct FinishSetup: View {
 
     var body: some View {
         if !items.isEmpty {
-            Rows("Finish setup") {
+            Rows("Finish setup", leads: true) {
                 ForEach(items, id: \.key) { item in
                     VStack(alignment: .leading, spacing: 0) {
                         Text(Fmt.nice(item.title)).words(.strong).foregroundStyle(Theme.text)

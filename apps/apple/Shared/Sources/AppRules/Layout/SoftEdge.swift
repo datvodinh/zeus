@@ -1,4 +1,4 @@
-/// The soft edge at the top of an iPad's columns. What scrolls there blurs from its foot to the top edge, under a veil of the
+/// The soft edge at the top of the desk's columns. What scrolls there blurs from its foot to the top edge, under a veil of the
 /// ground's own color.
 public struct SoftEdge: Sendable {
     /// How far the blur spreads a point at the top edge, as the standard deviation in points.
@@ -7,7 +7,7 @@ public struct SoftEdge: Sendable {
     let blurs: [Double]
     let covers: [Double]
 
-    public static let pad = Self(
+    public static let desk = Self(
         spread: 3.6, blurs: [1, 1, 1, 1, 0.9, 0.69, 0.44, 0.28, 0.15, 0.05, 0], covers: [0.67, 0.67, 0.67, 0.66, 0.57, 0.42, 0.27, 0.14, 0.05, 0.01, 0])
 
     /// Its blur at a height, with 0 at the top edge and 1 at the foot.

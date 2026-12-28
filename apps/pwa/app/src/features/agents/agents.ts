@@ -140,6 +140,12 @@ function agentOf(k: Known, harness: string): AgentVm {
   return { ...a, line: lineOf(a, k) };
 }
 
+export const agentPath = (a: AgentVm) => `/machines/agents/${a.harness}`;
+export const isAgent = (a: AgentVm, id: string | undefined) =>
+  !!id && (a.harness === id || a.record.id === id);
+
+export const percent = (of: Limit) => `${Math.round(of.used * 100)}%`;
+
 export const hostOf = (harness: string, model = ""): CoordinatorHost => ({
   $typeName: "protocol.v1.CoordinatorHost",
   harness,

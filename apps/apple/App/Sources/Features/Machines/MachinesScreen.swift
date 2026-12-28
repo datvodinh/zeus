@@ -4,39 +4,51 @@ import CoreFFI
 import DesignSystem
 import SwiftUI
 
+/// A phone's Machines tab, with the agents beside the machines. The desk has a place for each (`MachinesDesk`, `AgentsDesk`).
 struct MachinesScreen: View {
     @Environment(Nav.self) private var nav
-
-    private var options: [(value: MachinesPart, label: String)] {
-        (Kit.wide ? MachinesPart.allCases : [.machines, .agents]).map { ($0, $0.rawValue) }
-    }
 
     var body: some View {
         Turning(key: nav.part, keys: MachinesPart.allCases) { part in
             switch part {
             case .machines: MachineGrid()
             case .agents: AgentsList()
-            case .connections: ConnectionsList()
             }
         }
         .screen()
-        .modifier(SegmentBar(id: "machines-tab", options: options, selection: part, name: "Machines", adds: nav.part != .agents) { plus })
+        .modifier(SegmentBar(id: "machines-tab", options: MachinesPart.allCases.map { ($0, $0.rawValue) }, selection: part, adds: nav.part == .machines) { AddMachine() })
         .tabPage()
         .modifier(WatchesMachines())
     }
 
-    private var part: Binding<MachinesPart> { Binding(get: { nav.part }, set: { nav.turn($0) }) }
+    private var part: Binding<MachinesPart> { Binding(get: { nav.part }, set: { nav.part = $0 }) }
+}
 
-    private var plus: some View {
-        let words = nav.part == .connections ? "Add a Key" : "Add a Machine"
-        return Button {
-            if nav.part == .connections { nav.addConnection = true } else { nav.addMachine = true }
+struct MachinesDesk: View {
+    var body: some View {
+        MachineGrid()
+            .screen()
+            .bar(BarName(name: "Machines", plain: true)) {
+            } buttons: {
+                AddMachine()
+            }
+            .tabPage()
+            .modifier(WatchesMachines())
+    }
+}
+
+private struct AddMachine: View {
+    @Environment(Nav.self) private var nav
+
+    var body: some View {
+        Button {
+            nav.addMachine = true
         } label: {
             Image(systemName: "plus")
         }
-        .help(words)
-        .accessibilityLabel(words)
-        .accessibilityIdentifier(nav.part == .connections ? "add-connection" : "add-machine")
+        .help("Add a Machine")
+        .accessibilityLabel("Add a Machine")
+        .accessibilityIdentifier("add-machine")
     }
 }
 
@@ -57,7 +69,7 @@ private struct MachineGrid: View {
         } skeleton: {
             MachineBones()
         }
-        .onChange(of: all.first?.id, initial: true) { _, id in nav.offer(id.map(Route.machine), for: MachinesPart.machines.rawValue) }
+        .onChange(of: all.first?.id, initial: true) { _, id in nav.offer(id.map(Route.machine), for: "machines") }
         .onChange(of: fleet.loaded ? paired.map(\.id) : nil, initial: true) { _, ids in if let ids { Snapshots.prune(ids) } }
     }
 
@@ -93,10 +105,9 @@ private struct MachineGrid: View {
     }
 }
 
-/// The free room around the tiles. On a Mac they begin in line with the tabs above them, and the line between is a part of it.
 private enum MachineSpace {
-    static var side: CGFloat { Kit.pick(16, pad: 16, mac: 20) }
-    static var top: CGFloat { Kit.pick(0, pad: 13, mac: 20 - Seam.wide) }
+    static var side: CGFloat { Kit.paneSide }
+    static var top: CGFloat { Kit.wide ? Kit.paneTop : 0 }
 }
 
 struct MachineTiles<Tiles: View>: View {

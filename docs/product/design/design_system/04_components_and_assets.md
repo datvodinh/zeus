@@ -15,12 +15,12 @@ has the same name on both sides.
 | The word over a part of a list, with how many are in it | `ListHead` | `Listed` |
 | Buttons | `.quiet`, `.main`, `.bare`, `.danger` (`Capsules`) with `.wide`, `.small` | `Button`, `.btn` |
 | A round button | `RoundButton` | `IconButton`, `.ib` |
-| Segments, and the tabs of the pointer desk with a box around the chosen one | `Segments` | `Segmented`, `.seg`, `.tabs-in` |
+| Segments, and the tabs of the pane in a glass pill | `Segments` | `Segmented`, `.seg`, `.seg.tabs` |
 | A field | `.field()` | `.field` |
 | A count | `Badge` | `Badge` |
 | A sheet or dialog | `SheetPage`, `ConfirmSheet`, `PasskeySheet` | `Sheet`, `Confirm`, `PasskeySheet` |
 | A page's bar | `.bar(BarName(...))`, `SegmentBar` | `Page`, `PageTitle` |
-| A list beside the strip of icons, under its title | `SideColumn` | `SideList` |
+| A list beside the strip of icons, under its title | `SideColumn` | `SideList`, `SideItem` |
 | The line between the parts of a window | `Seam` | `--line` in `window/frame.css` |
 | A pane that floats | `FloatingPane` over `PanelBack` | `.pane.panel`, `.rim` |
 | An empty page, a page that failed | `Nothing`, `Trouble` | `Nothing`, `Gone` |
@@ -69,7 +69,7 @@ has the same name on both sides.
   24. Pressed, it shrinks to 0.965. It has no icon.
 - A button says its action ("Run Now", "End Control"), and after it what it did ("Copied", "Allowed").
 - **A round button** is an icon in a circle of 44, 40 on the pointer desk: glass over content, plain on a surface. In the
-  header of a window for a pointer it is a plain icon on a place of 28
+  header of the desk it is glass as well, 40 on the pointer desk, and in the list a plain icon on a place of 28
   ([The header](03_layout_and_elements.md#the-header)).
 
 ## Sheets, menus and popovers
@@ -161,7 +161,7 @@ there. The strip opens the screen. Then the conversation. What it needs from you
 conversation: a question, or why it failed with Run Again. The message box stays under it.
 
 The page is the same on a phone and on the desk. On the desk the line stands in the title, under the name, and the strip
-is at most 480 wide: glass over the conversation on an iPad, under the header's line in a window for a pointer.
+is at most 480 wide: glass over the conversation, under the header.
 
 ### Steps
 
@@ -277,6 +277,6 @@ them, a chat two bubbles and two answers.
   bordered shape. A round glass button is chrome, not a disc.
 - What something is (a file, an artifact, a pull request, a link, a run of a schedule) has a drawing of its own in two
   grays, the same in every app ([Files and artifacts](#files-and-artifacts)).
-- For the rest Apple uses SF Symbols and four drawn icons for the places (`Assets.xcassets/Tabs`), 25 on a phone's tabs, 24 and 20 on
+- For the rest Apple uses SF Symbols and six drawn icons for the places (`Assets.xcassets/Tabs`), 25 on a phone's tabs, 24 and 20 on
   the strip of an iPad and a Mac. The web has its own set of lines (`apps/pwa/packages/ui/src/icons.ts`), 22 on a phone
-  and 17 on the desk, 20 on the strip and 18 in the header.
+  and 17 on the desk, 20 on the strip and 16 in the header.

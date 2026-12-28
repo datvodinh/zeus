@@ -44,8 +44,8 @@ is one page of the interaction contract, a look at the web and at the iPhone, iP
 | Use the accent for what is yours and for the one main button | Use it for a state, a link or a second button |
 | Keep red for what failed or removes | Color a pull request, a diff, a chart or a tag |
 | Write a row, a menu and a button in words | Put an icon beside a label, or on a tile, a disc or a circle |
-| Put the message box on glass, and on a phone and an iPad the bars and the tabs | Put content on glass, or a band behind glass |
-| End what scrolls at the header's line in a window for a pointer | Blur, dim or fade it there |
+| Put the message box, the bars and the tabs on glass | Put content on glass, or a band behind glass |
+| Let what scrolls blur and fade under the glass at the top | Give the header a ground or a line |
 | Do it at once and offer Undo | Ask "Are you sure?" for something that can be taken back |
 | Let the pressed button say what happened | Show a message elsewhere on the screen |
 | Use gray blocks while a page loads | Let a row, a message or a bar move when data arrives |

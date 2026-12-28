@@ -5,6 +5,8 @@ import { Face } from "../../components/glass/index.ts";
 import { SideList } from "../../components/list/SideList.tsx";
 import { projectMenu } from "../../components/menu/rows.ts";
 import { useHold } from "../../components/menu/useHold.ts";
+import { AgentsColumn } from "../../features/agents/index.ts";
+import { ConnectionsColumn } from "../../features/connections/index.ts";
 import { InboxColumn } from "../../features/inbox/index.ts";
 import { useClient } from "../../hooks/useClient.ts";
 import { useProjects } from "../../hooks/useProjects.ts";
@@ -74,7 +76,7 @@ function Archived({ count, on }: { count: number; on: boolean }) {
   );
 }
 
-/** The list beside the strip of icons: your projects, or in the Inbox what waits for you. */
+/** The list beside the strip of icons: your projects, what waits for you, the agents or the keys. */
 export function MacSidebar({
   path,
   project,
@@ -85,12 +87,12 @@ export function MacSidebar({
   onNewProject: () => void;
 }) {
   const { projects, archived = [] } = useProjects();
-  const inbox = placeOf(path) === "/inbox";
+  const at = placeOf(path);
   return (
     <div className="side" data-testid="sidebar">
       <SideList
         title="Projects"
-        away={inbox}
+        away={at === "/inbox" || at === "/machines/agents" || at === "/machines/connections"}
         onKeyDown={arrowKeys}
         testId="side-projects"
         right={
@@ -109,7 +111,11 @@ export function MacSidebar({
           <ProjectRow key={p.id} p={p} on={p.id === project} />
         ))}
       </SideList>
-      {inbox && <InboxColumn id={match("/inbox/:id", path)?.id} />}
+      {at === "/inbox" && <InboxColumn id={match("/inbox/:id", path)?.id} />}
+      {at === "/machines/agents" && <AgentsColumn id={match("/machines/agents/:id", path)?.id} />}
+      {at === "/machines/connections" && (
+        <ConnectionsColumn name={match("/machines/connections/:name", path)?.name} />
+      )}
     </div>
   );
 }

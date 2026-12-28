@@ -116,7 +116,7 @@ const places: [string, IconName, string][] = [
   ["Inbox", "inbox", "/inbox"],
   ["Agenda", "calendar", "/schedules"],
   ["Machines", "monitor", "/machines"],
-  ["Agents", "monitor", "/machines/agents"],
+  ["Agents", "agent", "/machines/agents"],
   ["Keys", "key", "/machines/connections"],
   ["Settings", "gear", "/settings"],
 ];

@@ -29,7 +29,7 @@
   flex: none;
 }
 [data-desk] .stack {
-  padding: calc(var(--bar-line) + 16px) var(--edge) 20px;
+  padding: calc(var(--bar) + var(--head)) var(--edge) 20px;
   gap: 10px;
 }
 
@@ -57,6 +57,10 @@
   display: flex;
   justify-content: center;
   white-space: nowrap;
+}
+/* Its lens is right only while all parts are as wide, which takes the room of the widest for each. */
+.nav > .mid:has(> .seg) {
+  width: max-content;
 }
 .nav > .void {
   width: 44px;
@@ -108,8 +112,8 @@
   display: none;
 }
 [data-desk] .below {
-  top: var(--bar-line);
-  padding: 16px var(--edge) 8px;
+  top: var(--bar);
+  padding: var(--head) var(--edge) 8px;
 }
 
 .bar {
@@ -264,13 +268,13 @@
   padding: calc(var(--under) - 4px) 0 var(--over-bar);
 }
 [data-desk] .scroll.list {
-  padding: calc(var(--bar-line) + 10px) 0 40px;
+  padding: calc(var(--bar) + var(--head)) 0 40px;
 }
 [data-desk] .at-pane > .scroll.list {
-  padding: calc(var(--bar-line) + 8px) 8px 40px;
+  padding: calc(var(--bar) + var(--head)) 8px 40px;
 }
 [data-desk] .at-main > .stack {
-  padding: calc(var(--bar-line) + 16px) max(var(--aside), calc((100% - 640px) / 2)) 48px;
+  padding: calc(var(--bar) + var(--head)) max(var(--aside), calc((100% - var(--column)) / 2)) 48px;
 }
 [data-desk] .footed.at-pane > .scroll {
   padding-bottom: 72px;
@@ -282,6 +286,7 @@
   visibility: hidden;
 }
 
+/* The bar of a desk has no ground: each title and each button is a piece of glass over the page, on one middle line. */
 .tbar,
 .phead {
   position: absolute;
@@ -290,98 +295,118 @@
   top: 0;
   z-index: 15;
   height: var(--bar);
-  display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 0 calc(15px + var(--tools, 0px)) 0 calc(12px + var(--clear, 0px));
-  background: var(--page);
+  gap: 8px;
+  pointer-events: none;
+}
+.tbar {
+  display: grid;
+  grid-template-columns: minmax(min-content, 1fr) minmax(0, auto) minmax(min-content, 1fr);
 }
 .phead {
-  --tools: 37px;
-  --clear: 0px;
+  display: flex;
+  padding: 0 calc(var(--ends) + var(--tool) + 8px) 0 var(--ends);
 }
-:is(.tbar, .phead):has(> .ib:first-child) {
-  padding-left: calc(11px + var(--clear, 0px));
+.phead > .grow {
+  margin-left: -8px;
 }
-[data-kind="feed"] > .tbar {
-  padding-left: max(12px + var(--clear, 0px), max(var(--aside), (100% - var(--column)) / 2) - 8px);
+.tbar > .ends {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
-/* On a pane that floats there is no line for things to stop at: they go away softly under the title. */
+.tbar > .ends:first-child {
+  padding-left: calc(var(--ends) + var(--clear, 0px));
+}
+.tbar > .ends:last-child {
+  grid-column: 3;
+  padding-right: calc(var(--ends) + var(--tools, 0px));
+}
+.tbar > :not(.ends),
+.tbar > .ends > :not(.grow),
+.phead > :not(.grow) {
+  pointer-events: auto;
+}
+[data-desk] :is(.tbar, .phead) .ib {
+  width: var(--tool);
+  height: var(--tool);
+  color: var(--t1);
+}
+[data-desk] .tbar .seg {
+  height: var(--tool);
+  padding: 4px;
+}
+[data-desk] .tbar .seg .lens {
+  left: 4px;
+  top: 4px;
+  bottom: 4px;
+  width: calc((100% - 8px) / var(--n, 2));
+}
 .panel .phead {
-  padding-right: 44px;
-  background: var(--panel-a);
+  height: calc(var(--bar) - var(--in));
+  padding: 0 calc(var(--ends) - var(--in) + var(--tool) + 8px) 0 var(--edge);
 }
-.panel .phead::after {
-  content: "";
-  position: absolute;
-  inset: 100% 0 auto;
-  height: 12px;
-  background: linear-gradient(var(--panel-a), transparent);
-  pointer-events: none;
+.panel .phead:has(> .ib:first-child) {
+  padding-left: calc(var(--ends) - var(--in));
 }
 .panel .page {
   background: none;
 }
-[data-kind="feed"] > .tbar > .grow {
-  order: 1;
-}
-[data-kind="feed"] > .tbar > .ttl ~ .ib {
-  margin-left: -11px;
-}
 .ttl {
   display: flex;
   align-items: center;
-  gap: 9px;
-  height: 36px;
+  gap: 8px;
+  height: var(--tool);
   min-width: 0;
-  padding: 0 8px;
-  border-radius: 18px;
+  padding: 0 16px;
   text-align: left;
-  transition:
-    background-color 0.12s,
-    opacity var(--fade);
 }
-.ib + .ttl {
-  margin-left: -14px;
+.ttl.faced {
+  padding-left: 5px;
 }
-.ttl > .i {
-  flex: none;
-  margin-left: 2px;
-  color: var(--t2);
-}
+/* What stands behind a name goes to a second line, which is cut off, before the name itself is cut. */
 .ttl .name {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   gap: 6px;
+  height: var(--body-l);
   min-width: 0;
+  overflow: hidden;
 }
 .ttl .name > .num {
   flex: none;
-  font-size: var(--sub);
+}
+.ttl .t-strong {
+  font-size: var(--body);
+  line-height: var(--body-l);
 }
 .ttl .ts {
-  font-size: var(--sub);
-  line-height: 15px;
+  font-size: var(--small);
+  line-height: var(--small-l);
 }
-:is(.tbar, .panel .phead) .tt {
-  flex-direction: row;
+/* On the card that floats a title is one line of plain words, in line with the rows below. */
+.panel .ttl {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.panel .ttl::before {
+  content: none;
+}
+.panel .ttl .tt {
+  flex-flow: row wrap;
   align-items: baseline;
-  gap: 9px;
-}
-:is(.tbar, .panel .phead) .tt > .ts {
-  flex: 0 1000 auto;
-}
-[data-desk] .tbar .t-strong {
-  font-size: 15px;
-  line-height: 20px;
+  gap: 8px;
+  height: var(--body-l);
+  overflow: hidden;
 }
 @media (hover: hover) {
   button.ttl:hover {
-    background: var(--hover);
+    filter: brightness(var(--brighter));
   }
-}
-button.ttl:active {
-  background: var(--down);
 }
 [data-desk] .foot {
   left: var(--edge);
@@ -396,7 +421,7 @@ button.ttl:active {
   min-width: 96px;
 }
 [data-desk] .at-main > .foot {
-  left: max(var(--aside), calc((100% - 640px) / 2));
-  right: max(var(--aside), calc((100% - 640px) / 2));
+  left: max(var(--aside), calc((100% - var(--column)) / 2));
+  right: max(var(--aside), calc((100% - var(--column)) / 2));
   bottom: 24px;
 }

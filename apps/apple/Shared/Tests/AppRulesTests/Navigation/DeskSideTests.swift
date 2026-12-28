@@ -26,18 +26,19 @@ struct DeskSideTests {
         #expect(!projects(side, gives: false))
     }
 
-    /// The Inbox has what waits there also while the projects are hidden, and nothing to bring it back with.
-    @Test(arguments: [true, false]) func onlyTheProjectsAndTheInboxHaveAListAndOnlyTheProjectsHide(kept: Bool) {
+    /// The other lists are there also while the projects are hidden, and nothing would bring them back.
+    @Test(arguments: [true, false]) func onlyTheProjectsHideAndTheOtherListsStay(kept: Bool) {
         let side = DeskSide(kept: kept)
-        #expect(PhoneTab.allCases.filter { side.shown(on: $0, gives: false) } == (kept ? [.projects, .inbox] : [.inbox]))
-        #expect(PhoneTab.allCases.filter { side.beside(on: $0, gives: false) } == (kept ? [.projects, .inbox] : [.inbox]))
+        let lists: [PhoneTab] = (kept ? [.projects] : []) + [.inbox, .agents, .keys]
+        #expect(PhoneTab.allCases.filter { side.shown(on: $0, gives: false) } == lists)
+        #expect(PhoneTab.allCases.filter { side.beside(on: $0, gives: false) } == lists)
         #expect(PhoneTab.allCases.filter(DeskSide.folds) == [.projects])
     }
 
-    @Test func anInboxWithNothingInItHasNoListAndTheProjectsKeepTheirs() {
+    @Test func aPlaceWithNothingInItHasNoListAndTheProjectsKeepTheirs() {
         let side = DeskSide()
-        #expect(PhoneTab.allCases.filter { side.shown(on: $0, gives: false, waits: false) } == [.projects])
-        #expect(PhoneTab.allCases.filter { side.beside(on: $0, gives: false, waits: false) } == [.projects])
+        #expect(PhoneTab.allCases.filter { side.shown(on: $0, gives: false, full: false) } == [.projects])
+        #expect(PhoneTab.allCases.filter { side.beside(on: $0, gives: false, full: false) } == [.projects])
     }
 }
 
@@ -60,9 +61,9 @@ struct DeskSidePropertyTests {
                     let gave = gives
                     let turn = rng.next(6)
                     switch turn {
-                    case 0, 1: if tab != .inbox { open.toggle() }
+                    case 0, 1: if !DeskSide.turns(on: tab) { open.toggle() }
                     case 2, 3: if DeskSide.folds(on: tab) { side.shows(!side.shown(on: tab, gives: gives), gives: gives) }
-                    case 4: (tab, open) = ([PhoneTab.projects, .inbox, .agenda, .machines][Int(rng.next(4))], false)
+                    case 4: (tab, open) = ([PhoneTab.projects, .inbox, .agenda, .machines, .agents, .keys][Int(rng.next(6))], false)
                     default: window = Double(744 + rng.next(756))
                     }
                     let first = places

@@ -4,24 +4,31 @@ import CoreFFI
 import DesignSystem
 import SwiftUI
 
-/// The list beside the strip of icons: your projects, or in the Inbox what waits for you. No other place has one.
+/// The list beside the strip of icons: your projects, what waits for you in the Inbox, your agents or your keys. No other place
+/// has one.
 struct DeskSidebar: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
 
     var body: some View {
-        let inbox = nav.tab == .inbox
+        let other = DeskSide.turns(on: nav.tab)
         ZStack {
             DeskProjects()
-                .opacity(inbox ? 0 : 1)
-                .allowsHitTesting(!inbox)
-                .accessibilityHidden(true, isEnabled: inbox)
-            if inbox { InboxColumn() }
+                .opacity(other ? 0 : 1)
+                .allowsHitTesting(!other)
+                .accessibilityHidden(true, isEnabled: other)
+            switch nav.tab {
+            case .inbox: InboxColumn()
+            case .agents: AgentsColumn()
+            case .keys: KeysColumn()
+            case .projects, .agenda, .machines, .search: EmptyView()
+            }
         }
         .frame(maxHeight: .infinity, alignment: .top)
         .environment(\.ground, .side)
         .region("sidebar")
+        .keeps(Stores.credentials)
         .task(id: "side") { await client.watching([Streams.inbox, Streams.fleet]) }
         .task(id: model.projects.map(\.id)) { await client.watching(model.projects.map { Streams.chat($0.id) }) }
     }
@@ -35,9 +42,10 @@ enum SideList {
     static var face: CGFloat { Kit.pick(46, pad: 46, mac: 38) }
     static var gap: CGFloat { Kit.pick(10, pad: 10, mac: 9) }
     static var radius: CGFloat { Kit.now.radius.row + 2 }
+    static var row: CGFloat { CGFloat(Kit.pick(68, pad: 68, mac: 56)).grown }
 
     /// The row of a Mac's title, whose middle is the first icon's.
-    static var head: CGFloat { DeskStrip.step + 2 * (DeskStrip.under - Seam.wide) }
+    static var head: CGFloat { DeskStrip.step + 2 * DeskStrip.under }
 
     /// How far a list this wide goes to leave a Mac's window, with the line behind it.
     static func away(_ list: CGFloat) -> CGFloat { CGFloat(DeskColumns.mac.strip) + list + Seam.wide }
@@ -45,7 +53,7 @@ enum SideList {
 
 /// A list beside the strip under its title. On an iPad that stands on the line of all bars, whose end is free for the button
 /// that hides the projects, and the rows go on under it. On a Mac that line has the window's own buttons, so the title has a
-/// row of its own below, in line with the first icon of the strip.
+/// row of its own below, in line with the first icon of the strip, and the rows go away softly under that.
 struct SideColumn<Rows: View, Buttons: View>: View {
     @Environment(\.deskTop) private var top
     /// None where the title stands still while the list comes and goes (`StandingTitle`).
@@ -56,9 +64,9 @@ struct SideColumn<Rows: View, Buttons: View>: View {
     var body: some View {
         #if os(macOS)
             VStack(spacing: 0) {
-                MovesTheWindow().frame(height: BarLine.high).padding(.bottom, Seam.wide)
+                MovesTheWindow().frame(height: BarLine.high)
                 head.frame(height: SideList.head)
-                list
+                list.modifier(SoftHead())
             }
         #else
             list
@@ -81,7 +89,7 @@ struct SideColumn<Rows: View, Buttons: View>: View {
         }
         .buttonStyle(BarIcon())
         .frame(height: BarLine.side)
-        .padding(.trailing, BarLine.listed + (Kit.pointer ? 0 : BarLine.side + BarLine.gap))
+        .padding(.trailing, BarLine.inset + (Kit.pointer ? 0 : BarLine.side + BarLine.gap))
     }
 
     private var list: some View {
@@ -93,6 +101,28 @@ struct SideColumn<Rows: View, Buttons: View>: View {
         }
         .scrollIndicators(.never)
         .modifier(TopFade())
+    }
+}
+
+/// The rows of a Mac's list end at its title. What goes on above that fades there, and a list at its beginning stands clear.
+private struct SoftHead: ViewModifier {
+    @State private var under = false
+
+    func body(content: Content) -> some View {
+        content
+            .onScrollGeometryChange(for: Bool.self) {
+                $0.contentOffset.y + $0.contentInsets.top > 1
+            } action: { _, now in
+                under = now
+            }
+            .overlay(alignment: .top) {
+                LinearGradient(colors: [Theme.panelTop, Theme.panelTop.opacity(0)], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 16)
+                    .opacity(under ? 1 : 0)
+                    .animation(.fade, value: under)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
     }
 }
 
@@ -111,15 +141,25 @@ struct SideTitle: View {
     }
 }
 
-/// The name of a place whose list comes and goes. It stands over the list and does not move with it.
+/// The name of a place whose list comes and goes. It stands over the list and does not move with it. Without the list the page has
+/// the name in its bar.
 struct StandingTitle: View {
     @Environment(\.deskTop) private var top
-    let title: String
+    @Environment(Nav.self) private var nav
+
+    private var title: String? {
+        switch nav.tab {
+        case .inbox: "Inbox"
+        case .agents: "Agents"
+        case .keys: "Keys"
+        case .projects, .agenda, .machines, .search: nil
+        }
+    }
 
     var body: some View {
-        SideTitle(title: title)
+        Group { if nav.sideShown, let title { SideTitle(title: title).transition(.opacity) } }
             .frame(height: Kit.pointer ? SideList.head : BarLine.side)
-            .padding(.top, Kit.pointer ? 0 : top)
+            .padding(.top, top)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .allowsHitTesting(false)
     }

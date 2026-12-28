@@ -83,6 +83,8 @@ struct ScreenPage: View {
         if lies { title = BarName(name: "", plain: true, closes: true) }
         guard Kit.wide, let d else { return title }
         #if os(macOS)
+            // The picture of the screen begins right below the bar. Nothing scrolls there that would need a soft edge.
+            title.feeds = true
             title.beside.append(
                 AnyView(
                     ScreenButton(icon: "arrow.up.left.and.arrow.down.right", label: "Full Screen", id: "control-full") {

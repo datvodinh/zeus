@@ -66,7 +66,9 @@ private struct ConnectionBody: View {
             }
             Rows {
                 Cell("Delete", danger: true) {
+                    let next = InboxTurn.next(after: c.name, in: (Stores.credentials.connections ?? []).map(\.name))
                     nav.leave(.credential(c.name))
+                    if nav.desk, let next { nav.open(.credential(next)) }
                     model.remove(c)
                 }
                 .accessibilityIdentifier("delete")

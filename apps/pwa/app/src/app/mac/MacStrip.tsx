@@ -4,7 +4,6 @@ import { Face } from "../../components/glass/index.ts";
 import { useInboxCount } from "../../features/inbox/index.ts";
 import { useAuth } from "../../hooks/useAuth.ts";
 import { navigate } from "../../lib/router.ts";
-import { isApple } from "../../lib/window/appearance.ts";
 import { arrowKeys } from "../../lib/window/arrowKeys.ts";
 import { addressOf } from "./pane.ts";
 import { placeOf } from "./side.ts";
@@ -48,18 +47,9 @@ function Spot({
 
 /** The places of the app, and you at the foot. They stand at the edge of the window in every state, on a strip as wide as
  *  they are. */
-export function MacStrip({
-  path,
-  project,
-  onSearch,
-}: {
-  path: string;
-  project?: string;
-  onSearch: () => void;
-}) {
+export function MacStrip({ path, project }: { path: string; project?: string }) {
   const { auth } = useAuth();
   const count = useInboxCount();
-  const mac = isApple();
   const at = placeOf(path);
   const you = auth.name || auth.email || "You";
   return (
@@ -87,16 +77,20 @@ export function MacStrip({
         to={addressOf("/machines")}
         testId="side-machines"
       />
-      <button
-        type="button"
-        className="spot"
-        title={`Search (${mac ? "⌘K" : "Ctrl K"})`}
-        aria-label="Search"
-        onClick={onSearch}
-        data-testid="side-search"
-      >
-        <Icon name="search" size={20} />
-      </button>
+      <Spot
+        icon="agent"
+        name="Agents"
+        on={at === "/machines/agents"}
+        to="/machines/agents"
+        testId="side-agents"
+      />
+      <Spot
+        icon="key"
+        name="Keys"
+        on={at === "/machines/connections"}
+        to="/machines/connections"
+        testId="side-keys"
+      />
       <button
         type="button"
         className="spot you"

@@ -81,10 +81,10 @@
   padding: calc(var(--navt) + 66px) 20px calc(var(--low) + 96px);
 }
 [data-desk] .at-pane > .scroll.doc {
-  padding: calc(var(--bar-line) + 16px) var(--edge) 40px;
+  padding: calc(var(--bar) + var(--head)) var(--edge) 40px;
 }
 [data-desk] .at-main > .scroll.doc {
-  padding: 90px max(28px, calc((100% - 720px) / 2)) 48px;
+  padding: calc(var(--bar) + var(--head)) max(var(--aside), calc((100% - var(--column)) / 2)) 48px;
 }
 .doc .t-title {
   text-wrap: balance;
@@ -180,15 +180,15 @@
 [data-desk] .at-pane > .shown {
   left: 8px;
   right: 8px;
-  top: calc(var(--bar-line) + 8px);
+  top: calc(var(--bar) + 8px);
   bottom: 8px;
   width: calc(100% - 16px);
-  height: calc(100% - var(--bar-line) - 16px);
+  height: calc(100% - var(--bar) - 16px);
   border-radius: 10px;
 }
 [data-desk] .at-main > .shown {
-  top: var(--bar-line);
-  height: calc(100% - var(--bar-line));
+  top: var(--bar);
+  height: calc(100% - var(--bar));
 }
 .rename {
   width: auto;

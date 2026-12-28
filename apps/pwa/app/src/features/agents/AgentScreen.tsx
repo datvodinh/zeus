@@ -7,7 +7,7 @@ import { ModelPopup } from "../../components/form/ModelPopup.tsx";
 import { Popup } from "../../components/form/Popup.tsx";
 import { count, mark, midway } from "../../lib/format.ts";
 import { AgentMachines } from "./AgentMachines.tsx";
-import { type AgentVm, type Limit, spendCaps } from "./agents.ts";
+import { type AgentVm, isAgent, type Limit, percent, spendCaps } from "./agents.ts";
 import { type Agents, useAgents } from "./useAgents.ts";
 
 const HOME = "/machines/agents";
@@ -15,7 +15,7 @@ const HOME = "/machines/agents";
 export function AgentScreen({ id }: { id: string }) {
   const wide = useDesk();
   const all = useAgents();
-  const a = all.list.find((x) => x.harness === id || x.record.id === id);
+  const a = all.list.find((x) => isAgent(x, id));
   if (!a) return all.loaded ? <Gone what="Agent" home={HOME} /> : <Page title="" back={HOME} />;
   const signed = a.on.filter((m) => m.sign?.state === "yes").length;
   return (
@@ -105,6 +105,5 @@ function Meters({ a, all }: { a: AgentVm; all: Agents }) {
 }
 
 function usedWords(of: Limit): string {
-  const pct = `${Math.round(of.used * 100)}%`;
-  return of.resetsMs ? `${pct}, resets ${midway(mark(of.resetsMs))}` : pct;
+  return of.resetsMs ? `${percent(of)}, resets ${midway(mark(of.resetsMs))}` : percent(of);
 }

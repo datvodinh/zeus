@@ -6,6 +6,10 @@
   box-shadow: var(--glass-shadow);
   border-radius: 999px;
 }
+/* What small words on it need, so that they stay readable over a white message. */
+.glass.firm {
+  background: var(--glass-firm);
+}
 .glass::before,
 .rim::after {
   content: "";
@@ -32,7 +36,7 @@
   box-shadow: var(--lit);
 }
 .panel {
-  background: var(--panel);
+  background: var(--float);
   border-radius: var(--r-card);
   box-shadow: var(--glass-shadow);
 }
@@ -119,6 +123,30 @@
     transparent
   );
 }
+/* The iPad's soft edge: what goes up under the glass blurs, under a veil of the ground's own color (`SoftEdge` in Swift). */
+[data-desk] .edge.top {
+  --mist: var(--ground, var(--page));
+  top: 0;
+  height: calc(var(--bar) + 10px);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--mist) 67%, transparent) 30%,
+    color-mix(in srgb, var(--mist) 57%, transparent) 40%,
+    color-mix(in srgb, var(--mist) 42%, transparent) 50%,
+    color-mix(in srgb, var(--mist) 27%, transparent) 60%,
+    color-mix(in srgb, var(--mist) 14%, transparent) 70%,
+    color-mix(in srgb, var(--mist) 5%, transparent) 80%,
+    transparent
+  );
+}
+[data-desk] [data-kind="feed"] > .edge.top {
+  height: calc(var(--bar) + 24px);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+[data-desk] [data-kind="feed"] > .edge.top.on {
+  opacity: 1;
+}
 [data-desk] .edge.bottom {
   height: 120px;
   background: linear-gradient(
@@ -159,6 +187,24 @@
 .edge.top.calm.on {
   opacity: 1;
 }
-.panel .edge.bottom {
+[data-desk] .edge.top::before {
+  inset: 0;
+  -webkit-backdrop-filter: blur(3.6px);
+  backdrop-filter: blur(3.6px);
+  -webkit-mask: linear-gradient(var(--screen) 40%, transparent);
+  mask: linear-gradient(var(--screen) 40%, transparent);
+}
+[data-desk] .edge.top::after {
+  content: none;
+}
+/* Under a title without glass nothing may show. */
+[data-desk] .panel .edge.top {
+  height: calc(var(--bar) + 10px);
+  background: linear-gradient(0deg, transparent, var(--mist) 12px);
+}
+[data-theme="dark"] .panel .edge.top {
+  --ground: var(--panel-a);
+}
+[data-theme="dark"] .panel .edge.bottom {
   --ground: var(--panel-b);
 }

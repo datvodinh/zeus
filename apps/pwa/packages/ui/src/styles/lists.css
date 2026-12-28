@@ -13,8 +13,8 @@
   background: var(--fill-card);
   box-shadow: none;
 }
-.panel .rows,
-.panel .card {
+[data-theme="dark"] .panel .rows,
+[data-theme="dark"] .panel .card {
   background: var(--fill-pane);
   box-shadow: none;
 }
@@ -105,18 +105,22 @@
 [data-desk] .sec {
   font-size: 11px;
   line-height: 14px;
-  padding: 16px 12px 6px;
+  padding: 16px 14px 6px;
 }
 [data-desk] .stack .sec {
-  padding: 10px 12px 0;
+  padding: 10px 14px 0;
+}
+/* The first thing on a page begins where a card would: with the top of its letters. */
+[data-desk] .stack > .sec:first-child,
+[data-desk] .stack > .rowset:first-child > .sec,
+[data-desk] .bare > .sec:first-child {
+  padding-top: 0;
+  margin-top: -3px;
 }
 [data-desk] .bare .sec {
   padding: 17px 12px 7px;
   font-size: var(--sub);
   line-height: var(--sub-l);
-}
-[data-desk] .bare > .sec:first-child {
-  padding-top: 7px;
 }
 
 .group {
@@ -356,7 +360,7 @@
   gap: 7px;
 }
 [data-desk] .rowset > .sec {
-  padding: 10px 12px 0;
+  padding: 10px 14px 0;
 }
 [data-desk] .note {
   padding: 0 14px;

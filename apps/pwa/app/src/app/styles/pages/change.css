@@ -54,6 +54,9 @@
 .diff-well {
   -webkit-touch-callout: none;
 }
+[data-desk] .change-head {
+  padding-top: 0;
+}
 [data-desk] .diffs {
   gap: 10px;
 }
@@ -67,7 +70,7 @@
   padding: 2px 14px 6px;
 }
 [data-desk] .card.diff {
-  scroll-margin-top: calc(var(--bar-line) + 4px);
+  scroll-margin-top: calc(var(--bar) + var(--head));
 }
 .lines-of.split > .halves {
   display: grid;

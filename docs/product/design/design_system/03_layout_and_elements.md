@@ -5,13 +5,14 @@
 | Platform | Structure |
 | --- | --- |
 | iPhone | A floating tab bar with four icons, Projects, Inbox (with its count), Agenda and Machines, and a round search button beside it. One stack per tab. A project opens to its chat; the button at the top right opens its Threads, Files and Schedules. "You", your own clear Glass, stands at the top left of the four pages and opens Settings |
-| iPad, Mac | The desk: a strip of icons at the edge of the window (Projects, Inbox with its count, Agenda, Machines, Search, and you at the foot), the page, and a pane at the other side. Projects has the list of your projects beside the strip, the Inbox the list of what waits. An iPad in a compact width is the iPhone |
+| iPad, Mac | The desk: a strip of icons at the edge of the window (Projects, Inbox with its count, Agenda, Machines, Agents, Keys, and you at the foot), the page, and a pane at the other side. Projects, the Inbox, Agents and Keys have their list beside the strip. An iPad in a compact width is the iPhone |
 | Web, 700 px and wider | The Mac's window |
 | Web under 700 px | The iPhone's pages, with the tab bar and the search button drawn by the web |
 
-- Machines holds Machines and Agents as a segment in its title, on the desk Keys too. On a phone Keys is
-  a row under the agents. A project holds Threads, Files and Schedules as a segment right under its bar, on a phone and
-  in the pane alike. Settings on an iPad and the web is a row of tabs. Nowhere else has a page tabs.
+- On the desk Agents and Keys are places of their own, and Machines has no tabs. On a phone Machines holds Machines and
+  Agents as a segment in its title, and Keys is a row under the agents. A project holds Threads, Files and Schedules as
+  a segment right under its bar, on a phone and in the pane alike. Settings on an iPad and the web is a row of tabs.
+  Nowhere else has a page tabs.
 - What waits for you is decided in the Inbox and in the chat or the thread that asked. A project's row shows its last
   news and a thread's row its state, never the question.
 - Machine and agent names stay out of the conversation. A thread's bar says which machine it runs
@@ -40,7 +41,7 @@
 The Mac's window and the web at 700 px and wider are used with a pointer and keys: the sizes are the pointer desk's
 ([Scale](01_foundations.md#scale)), and what the pointer and the keys do is in
 [interaction](06_interaction_and_states.md#the-desks-pointer). An iPad has the same parts and pages, drawn at a finger's
-sizes and with an iPhone's glass at the top ([the iPad](#the-ipad)).
+sizes ([the iPad](#the-ipad)).
 
 ### The window
 
@@ -48,13 +49,19 @@ sizes and with an iPhone's glass at the top ([the iPad](#the-ipad)).
   and the list are the sidebar: one gray (`panel`) from the window's top to its foot. The page and the pane stand on the
   page's own color.
 - **The projects stand beside the strip only in Projects.** The Inbox has the list of what waits there, while
-  something does. The Agenda and Machines have no list and fill the window. Another place is there at once, with its columns.
-- **One quiet line parts them, and nothing else does**: no gap, no frame, no rounded corner. It is 1 wide in `line`, stands
-  at each edge of a column and under the header over the whole width of the window, and all of it meets. One thing floats:
-  what you open in the Agenda and in Machines ([The pane](#the-pane)).
-- The strip, the header and its line never move. The list and the pane come and go beside the page.
-- The page is never narrower than 400. A page holds 640 of content, a conversation 720 of words, a table and a picture
-  page the whole width.
+  something does, Agents the agents, and Keys the keys, once there is one. The Agenda and Machines have no list and fill
+  the window. Another place is there at once, with its columns.
+- **One quiet line parts them, and nothing else does**: no gap, no frame. It is 1 wide in `line` and stands at each edge
+  of a column, from the window's top to its foot. Only the strip's goes round its corners
+  ([The strip of icons](#the-strip-of-icons)), and there is none under the header. One thing floats: what you open in the
+  Agenda and in Machines ([The pane](#the-pane)).
+- The strip and the header never move. The list and the pane come and go beside the page.
+- The page is never narrower than 400. **What it holds is 720 wide in its middle**: a conversation, a document, an agent, a
+  key, the archived projects. The Agenda, Machines and a picture have the whole width, and the files of a
+  change 1080.
+- **The first thing on a page or in a pane begins 12 under the header**, 72 under the window's top. A group's
+  label that comes first begins there with the top of its letters. A group's label is in line with the words in the
+  cards.
 - Under 1040 wide the projects give way for the pane: they are away while the pane is open and there again once it closes.
   The strip stays, with the Inbox's count on it.
 - Each column's width is remembered, and whether the projects show. The pane is remembered for each kind of place: a
@@ -64,46 +71,55 @@ sizes and with an iPhone's glass at the top ([the iPad](#the-ipad)).
 
 ### The strip of icons
 
-- 52 wide, no wider than its icons need, and there in every state. Under the header stand Projects, Inbox, Agenda, Machines
-  and Search, an icon of 20 each, 44 from one to the next. Your own Glass (28) stands at the foot and opens Settings.
+- 52 wide, no wider than its icons need, and there in every state. Under the header stand Projects, Inbox, Agenda, Machines,
+  Agents and Keys, an icon of 20 each, 44 from one to the next. Your own Glass (28) stands at the foot and opens Settings.
 - The chosen place lies on a tile of 34 (`lens`, corners of 10) and is `text`, the others are `text-2`. An icon says its
   name under the pointer, and always to VoiceOver.
 - The Inbox's count stands up right of its icon, in a ring of the strip's own gray.
-- While the list is away the gray begins at the header's line, so the window's own buttons stand on the header.
+- The gray begins 60 under the window's top. **It is round at both ends**: a corner of 16 at its top and at its foot,
+  and one thin line all along, over the top, down and under the foot. It is the same whether the list is there or away,
+  so nothing on the strip changes as the list goes.
 
 ### The list beside it
 
-- 260 wide, its edge drags between 220 and 340. **Its title has a row of its own, 48 high, under the header's line**:
-  Projects or Inbox, in line with the strip's first icon and with the names below, and at the end of the row the plus for
-  a new project. The header over the list holds the window's own buttons and, over the projects, the button that hides
-  them, right above the plus.
+- 260 wide, its edge drags between 220 and 340. **Its title has a row of its own, 50 high, under the header**: Projects,
+  Inbox, Agents or Keys, in line with the strip's first icon and with the names below, and at the end of the row the
+  plus for a new project or a new key. The header over the list holds the window's own buttons and, over the projects,
+  the button that hides them, right above the plus.
 - Only the projects can be hidden. In another place there is nothing the button could hide, so it is not there.
 - A project is a row of 56 with corners of 12: its face (38), its name with the time of the last message, and under it the
   last words in one line, in `text` while it asks or has something new, else in `text-2`. A muted one is dimmed and says
   Muted in place of the time. Its face works, asks or rests ([mascot.md](../mascot.md#where-it-stands)).
 - Archived stands at the foot with how many there are, on the line of your own Glass.
 - In the Inbox what waits for you stands in place of the projects ([Inbox](#inbox)).
+- Agents and Keys have rows of 56 as well, of two lines. In Agents a row has the agent's mark, its name and what it does
+  now, or Sign In; how much is used stands on the agent's page. In Keys a row has the name and the websites that get it,
+  or what it is for; with more than 12 a search field stands on top. What is chosen fills the page beside, the first one
+  until you choose. With no key there is no list: the page says "No keys yet" in its middle, over Add a Key, and has the
+  title and the plus in its header, as the Agenda and Machines have.
 - The open row is marked (`lens`), the one under the pointer has `hover`. No row has a chevron, and the app's name stands
   nowhere.
 
 ### The header
 
-- 52 high, over the whole window: a part of it, in the color of the column below. What scrolls ends at its line. There is
-  no glass, no blur and no fade at the top.
-- **Everything in it stands on one line**, the window's own buttons as well: its middle is 26 under the window's top.
-- **Over a chat** stand the project's face (26), its name, a few words in one line behind it (the repository, how many
-  threads are working, or what is wrong) and "…", in line with the words of the conversation. Pressing them opens the
-  project's settings as a popover. The title or the tabs of any other page begin 20 from the page's edge, in line with
-  what is below them, and its buttons stand at the end.
-- **Tabs are words, and the chosen one stands in a box**: 32 high with corners of 10, `bg-3` with a thin edge of `sep`, its
-  words in `text`, the others in `text-2`. The box begins in line with the words below it. Threads, Files and Schedules
-  over the pane are tabs, with the plus behind them, and so are Machines, Agents and Keys.
-- What you opened in the pane has Back, its title with one line under it, and a "…" menu. A thread's title has how far
-  its plan is beside the name, and its line says how the thread is.
-- A button is a plain icon in `text-2` on a place of 28, `text` on a round of `hover` under the pointer, 9 from the next.
+- 60 high, with no ground, no color and no line of its own: each button and each title is a piece of
+  [glass](#glass) over the page. What scrolls under it blurs toward the top and goes under a veil of the page's color, down
+  to 70 on a list and 84 over a feed.
+- **Everything in it stands on one line**, the window's own buttons as well: its middle is 30 under the window's top.
+- **All glass in it is 40 high**, the title, the tabs, the buttons and a machine's name: 10 from the window's top and from the
+  column's edge, 8 from one to the next.
+- **The title is a glass capsule in the middle of the page**, the name over one small line. Over a chat it has the
+  project's face (30) and says how many threads are working, the repository, or what is wrong; pressing it opens the
+  project's settings as a popover. It moves aside only for a button it would touch. The name is 13 in every title, alone or
+  over a line.
+- In the pane the title stands at the start, behind Back, and a "…" menu at the end. A thread's title has how far its plan
+  is beside the name, and its line says how the thread is.
+- **Tabs are words in one glass pill**, the chosen one on `lens`, 4 inside the pill, with 14 beside each word and 7 where
+  the pane has no more room: Threads, Files and Schedules over the pane, with the plus at the end.
+- A button is a round glass with its icon (15) in `text`.
 - **Each button is there once, also while a column comes or goes.** The pane's stands still at the window's edge, and
   is absent where there is nothing to show. The one that hides the projects goes along with the edge of their list. While
-  they are away it stands at the head of the page: beside the window's own buttons, on the web 12 from the strip. A title
+  they are away it stands at the head of the page: beside the window's own buttons, on the web 10 from the strip. A title
   and the other buttons go with their column.
 
 ### The message box
@@ -122,9 +138,12 @@ sizes and with an iPhone's glass at the top ([the iPad](#the-ipad)).
 - 414 wide, 560 for a file, an artifact or a change; each of the two keeps the width you drag it to, never under 320.
 - **Beside a project it is a column of the window**: the page's own color, and its cards and fields are the page's. A
   marked row in it is `picked`, which looks like the marked row on the sidebar's gray.
-- **In the Agenda and in Machines it floats**: what you open there is a card in the sidebar's gray (`panel`) with corners of
-  18, a rim and a shadow, 8 from the window's edge at the top, the side and the foot. The page gives it room as it does a
-  column, and the header's line ends at the card. Its bar stands on the line of all bars, with the title in one row.
+- **In the Agenda and in Machines it floats**: what you open there is a card with corners of 25, a rim and a shadow, 5 from
+  the window's edge at the top, the side and the foot. The page gives it room as it does a column. In dark it has the sidebar's gray (`panel`), in light the page's, with white cards on it as everywhere.
+- **On that card the title is plain words**, one line without glass, 20 from the side in line with the rows. The buttons
+  are glass, 5 from its top and its side, so they stay on the line of all bars. What scrolls ends under the title.
+- **Where a title has too little room**, what stands behind the name (a thread's count, the project on that card) goes
+  before the name is cut.
 - Its first page is the project's Threads, Files and Schedules. The threads that are done fill the column down to its
   foot, five at the least, and what is left is one line, "12 more" (the web shows five). What you open there goes one level
   deeper in the pane; Back returns.
@@ -134,13 +153,14 @@ sizes and with an iPhone's glass at the top ([the iPad](#the-ipad)).
 
 - What waits stands in place of the projects, and nothing else: no list of what you decided. Each item has who asks, its age,
   the question in two lines at most, and under it the command or the code it is about. What is open of it fills the page,
-  under the chat's own header. There is no pane, and no button that hides the list.
+  under the chat's own header. There is no pane, and no button that hides the list. A chat has the pane's button at the end
+  here too, after its "…": it opens the project with its threads.
 - A sign-in and a machine that wants to join have no chat. Their card stands in the middle of the page, 420 wide on the Mac
   and the web and 460 on an iPad, 22 under the machine's Glass (84 and 96). The header is the machine's, where a chat's
   header stands.
 - The first item is open until you pick one; when one is answered or deleted the next opens.
 - With nothing waiting there is no list. The page has all the room beside the strip, Glass sleeps in its middle over "Nothing
-  needs you", and the title "Inbox" stays where the list had it. The list goes and comes as the projects do.
+  needs you", and "Inbox" is the title in its header. The list goes and comes as the projects do.
 
 ### Settings
 
@@ -160,27 +180,28 @@ sizes and with an iPhone's glass at the top ([the iPad](#the-ipad)).
 
 ### Search
 
-Command K opens one panel over the dimmed window: 620 wide, a field of 44, rows of 36, grouped by projects, places,
+Command K, and no icon, opens one panel over the dimmed window: 620 wide, a field of 44, rows of 36, grouped by projects, places,
 threads, messages, files and what you can make. The field keeps its place while you type: only the list under it grows
 and shrinks.
 
 ### The iPad
 
-The same parts, drawn like the iPhone's and not like the Mac's: there is no header and no line under one. The lines at the
-edges of the columns run from the top of the screen to its foot.
+The same parts at a finger's sizes. The lines at the edges of the columns run from the top of the screen to its foot, the
+strip's as well.
 
 - **Glass at the top.** Each title is a capsule and each button a round of glass, 44 high, under the clock (37 from the top,
   16 in a window without one) and 16 from the edge. A page's title stands in the middle of its column and gives way only to
   the buttons beside it. A chat's has the project's face (34) and its line under the name. Threads, Files and Schedules
   are one capsule with a lens on the chosen one.
 - **What scrolls goes on under the glass** and fades there as on an iPhone ([Glass](#glass)).
-- The strip is 66 wide: icons of 24 on tiles of 42, 50 from one to the next, your Glass 34. Its first icon is in line with
-  the titles. The list is 262 wide and drags between 232 and 360. Projects is written large (20) on the line of the titles,
-  with the plus and the button that hides the list at its end, over rows of 68 with faces of 46. While the projects are
-  away that button stands at the head of the page, 16 from the strip.
+- The first thing on a page begins 17 under the header. The strip is 66 wide: icons of 24 on tiles of 42, 50 from one to
+  the next, your Glass 34. Its first icon is in line with the titles. The list is 262 wide and drags between 232 and
+  360. Projects is written large (20) on the line of the titles, with the plus and the button that hides the list at its
+  end, over rows of 68 with faces of 46. While the projects are away that button stands at the head of the page, 16 from
+  the strip.
 - The pane is 394 (520 for a document) and drags from 360 to what the page leaves it. What takes the finger at an edge is
-  24 wide, half of it on each side, and shows nothing. In the Agenda and in Machines it floats with corners of 26, 8 over
-  the line of its buttons, so it begins under the clock.
+  24 wide, half of it on each side, and shows nothing. In the Agenda and in Machines it floats with corners of 26, 8 from the
+  window's edges and 8 over the line of its buttons, so it begins under the clock.
 - The projects give way for the pane under 1100. Asked for there they come over the page, and a press beside them puts
   them away.
 - There is no key hint and nothing under a pointer. Settings is a sheet.
@@ -214,19 +235,19 @@ balanced over their lines (`.balanced()`, `text-wrap: balance`).
 
 ## Glass
 
-- Glass is for what floats: the message box, round buttons over content, menus and the Undo capsule, and on an iPhone and
-  an iPad the bars and the tabs. Content is never glass, and neither is the header of a window for a pointer.
+- Glass is for what floats: the message box, round buttons over content, menus, the Undo capsule, the bars and the tabs.
+  Content is never glass.
 - On Apple it is the system's (`.glassEffect`), and controls that stand beside each other share one glass container.
 - What floats over a page has a ground of its own under its words (`.floats(in:)` in Swift: `glass-solid` at 70%), so they
-  stay readable over a white card or a bright picture. The titles, tabs and buttons at the top of an iPad have it too,
+  stay readable over a white card or a bright picture. The titles, tabs and buttons at the top of the desk have it too,
   because white messages go through below them. A title has small words, so its ground is 86% (`firm`), over a chat and
   a thread on an iPhone too.
 - Content fades out under what floats: at both ends of an iPhone's page with the system's soft scroll edge, under the
   message box and a page's foot on the desk with a drawn fade (`.lower` in Swift, `.edge` on the web).
-- At the top of an iPad's columns the app draws the iPhone's edge itself (`SoftTop`): what scrolls there blurs toward the
-  top edge under a veil of the ground's own color (`SoftEdge.pad`), never darker than that. It ends where a list begins,
-  and over a chat it comes only once something lies above the page, so what is at rest below the glass is sharp.
-- In a window for a pointer nothing lies over the top of a page. What scrolls ends at the header's line.
+- At the top of the desk's columns the app draws the iPhone's edge itself (`SoftTop`, `.edge.top` on the web): what
+  scrolls there blurs toward the top edge under a veil of the ground's own color (`SoftEdge.pad`), never darker than
+  that. It ends where a list begins, and over a chat it comes only once something lies above the page, so what is at
+  rest below the glass is sharp.
 - Words that float without glass, such as the line under a thread's title on a phone, stand on the page's ground, and
   what scrolls fades out under them too (`TopShade`). Nothing ever runs through words.
 

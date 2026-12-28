@@ -23,7 +23,7 @@ export function InboxDesk({ id, beside }: { id?: string; beside?: (p: Place) => 
   if (!shown)
     return (
       <div ref={page} data-testid="inbox">
-        <Page kind="list" tab title="Inbox" className="listed">
+        <Page kind="list" tab title="Inbox">
           {loaded && <Nothing words="Nothing needs you" mood="sleep" testId="inbox-clear" />}
         </Page>
       </div>

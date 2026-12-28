@@ -115,7 +115,7 @@ public enum Tokens {
     public static let nativeLightWell = Color(red: 0.000, green: 0.000, blue: 0.000, opacity: 0.050980392156862744)
     public static let nativeMacAsk = CGFloat(16)
     public static let nativeMacAskLine = CGFloat(22)
-    public static let nativeMacBar = CGFloat(52)
+    public static let nativeMacBar = CGFloat(60)
     public static let nativeMacBody = CGFloat(13)
     public static let nativeMacBodyLine = CGFloat(18)
     public static let nativeMacButton = CGFloat(28)

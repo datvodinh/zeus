@@ -11,9 +11,8 @@ struct OnMachine: View {
     @State private var words: CGFloat = 0
     @State private var over = false
 
-    private static let most: CGFloat = 180
     private static let dot: CGFloat = 7
-    private static var side: CGFloat { Kit.pick(14, pad: 14, mac: BarLine.lead) }
+    private static let side: CGFloat = 14
 
     var body: some View {
         if let run = tv.runs.last {
@@ -24,7 +23,7 @@ struct OnMachine: View {
                     Button {
                         nav.open(.machine(run.machine))
                     } label: {
-                        AtMost(Self.most) {
+                        AtMost(most) {
                             HStack(spacing: Self.dot) {
                                 dot(online)
                                 name(run.machineName)
@@ -37,7 +36,7 @@ struct OnMachine: View {
                         .background(over ? Theme.hover : .clear, in: .capsule)
                         .contentShape(Capsule())
                         .fixedSize()
-                        .modifier(OnGlass(on: !Kit.pointer, shape: Capsule(), touch: true, firm: true))
+                        .floats(in: .capsule, touch: true, firm: true)
                         .onHover { over = $0 && Kit.pointer }
                     }
                     .buttonStyle(.press)
@@ -53,7 +52,7 @@ struct OnMachine: View {
                         .accessibilityIdentifier("open-thread-machine")
                     } label: {
                         Image(systemName: "desktopcomputer")
-                            .font(.system(size: Kit.pick(14, pad: 16, mac: 13), weight: .semibold))
+                            .font(.system(size: Kit.pick(14, pad: 16, mac: 15), weight: .semibold))
                             .accessibilityHidden(true)
                             .overlay(alignment: .topTrailing) { dot(online).offset(x: 4, y: -4) }
                     }
@@ -67,19 +66,33 @@ struct OnMachine: View {
         }
     }
 
-    /// Both names whole, with all that stands in the pane's bar beside them (`PaneRow`, `BarTitle`).
+    /// The machine's name stands in every pane of a Mac that is as wide as a pane is at first. In a narrower one, and on an
+    /// iPad, it stands where both names are whole. The thread's count and its second line give way before (`BarTitle`).
     private var fits: Bool {
-        guard place == .pane, let widths else { return true }
-        let titleSide: CGFloat = Kit.pick(18, pad: 17, mac: BarLine.lead)
+        guard let room, let widths else { return true }
+        return bothWhole(in: room) || Kit.pointer && widths.bar > DeskWidths.columns.pane - 1
+    }
+
+    private var most: CGFloat {
+        guard let room, !bothWhole(in: room) else { return 180 }
+        return min(180, room / 2)
+    }
+
+    private func bothWhole(in room: CGFloat) -> Bool {
+        let titleSide: CGFloat = Kit.pick(18, pad: 17, mac: 16)
+        return words + 2 * titleSide + 2 * Self.dot + 2 * Self.side <= room
+    }
+
+    /// What the two names have in the pane's bar, beside all that stands there (`PaneRow`).
+    private var room: CGFloat? {
+        guard place == .pane, let widths else { return nil }
         let icons: CGFloat = nav.paneGoesBack ? 2 : 1
-        let bar = BarLine.words + icons * (BarLine.side + BarLine.gap) + BarLine.gap + BarLine.ends
-        return words + 2 * titleSide + 2 * Self.dot + 2 * Self.side + bar <= widths.bar
+        return widths.bar - BarLine.inset - icons * (BarLine.side + BarLine.gap) - BarLine.gap - BarLine.ends
     }
 
     private func whole(_ machine: String) -> some View {
         HStack(spacing: 0) {
             Text(tv.thread?.title ?? "").font(.role(.body, .semibold))
-            if let step = tv.step?.short { Text(step).font(.role(.small)).monospacedDigit().padding(.leading, 6) }
             name(machine)
         }
         .lineLimit(1)

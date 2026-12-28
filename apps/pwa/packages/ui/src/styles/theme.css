@@ -22,6 +22,7 @@
   --sheet: var(--native-color-sheet);
   --panel-a: var(--native-color-panel-top);
   --panel-b: var(--native-color-panel-bottom);
+  --float: var(--panel);
   --glass-solid: var(--native-color-glass-solid);
   --red: var(--native-color-danger);
   --off: var(--native-color-switch-off);
@@ -87,6 +88,7 @@
   --sheet: var(--native-light-sheet);
   --panel-a: var(--native-light-panel-top);
   --panel-b: var(--native-light-panel-bottom);
+  --float: var(--page);
   --glass-solid: var(--native-light-glass-solid);
   --red: var(--native-light-danger);
   --off: var(--native-light-switch-off);
@@ -133,6 +135,7 @@
   --accent-dark: var(--native-accent-default-dark);
   --accent-light: var(--native-accent-default-light);
   --panel: linear-gradient(180deg, var(--panel-a), var(--panel-b));
+  --glass-firm: var(--glass), color-mix(in srgb, var(--glass-solid) 86%, transparent);
   --knob: var(--native-color-knob);
   --knob-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
   --page-canvas: #fff;

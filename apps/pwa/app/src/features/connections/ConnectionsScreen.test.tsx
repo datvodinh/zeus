@@ -7,6 +7,8 @@ import { credential } from "../../test/controlKit.ts";
 import { FakeClient } from "../../test/fakeClient.ts";
 import { renderScreen } from "../../test/render.tsx";
 import { ConnectionScreen } from "./ConnectionScreen.tsx";
+import { ConnectionsColumn } from "./ConnectionsColumn.tsx";
+import { ConnectionsDesk } from "./ConnectionsDesk.tsx";
 import { ConnectionsScreen } from "./ConnectionsScreen.tsx";
 
 vi.mock("../../lib/toast.ts", () => ({ toast: vi.fn() }));
@@ -51,18 +53,29 @@ test("with no connections the page says so once the list loaded, and offers one"
   expect(screen.getByTestId("add-credential-sheet")).toBeTruthy();
 });
 
-test("the list says where each one may be used, wide also where it goes, and a row opens it", async () => {
+test("the list says where each one may be used, on the desk where it goes, and a row opens it", async () => {
   renderScreen(<ConnectionsScreen />, { client: client() });
   await screen.findByTestId("connection-list");
   expect(rows()).toEqual(["dbNone yet", "stripe2 threads, 1 schedule"]);
   cleanup();
-  renderScreen(<ConnectionsScreen on="stripe" />, { client: client(), wide: true });
+  renderScreen(<ConnectionsColumn name="stripe" />, { client: client(), wide: true });
   await screen.findByTestId("connection-list");
-  expect(rows()).toEqual(["dbNone yet", "stripe2 threads, 1 scheduleapi.stripe.com"]);
+  expect(rows()).toEqual(["db", "stripeapi.stripe.com"]);
   const [, open] = screen.getAllByTestId("connection-row");
-  expect(open?.className).toBe("on");
+  expect(open?.getAttribute("aria-current")).toBe("true");
   await userEvent.click(open as HTMLElement);
   expect(location.pathname).toBe("/machines/connections/stripe");
+});
+
+test("on the desk the first one is open until you pick, and with none the page offers one", async () => {
+  renderScreen(<ConnectionsDesk />, { client: client(), wide: true });
+  expect((await screen.findByTestId("title")).textContent).toBe("db");
+  cleanup();
+  renderScreen(<ConnectionsDesk />, { client: client([]), wide: true });
+  expect(await screen.findByTestId("empty-add-connection")).toBeTruthy();
+  expect(screen.getByTestId("title").textContent).toBe("Keys");
+  await userEvent.click(screen.getByTestId("add-connection"));
+  expect(screen.getByTestId("add-credential-sheet")).toBeTruthy();
 });
 
 test("a long list has a search, over names and what they are for", async () => {

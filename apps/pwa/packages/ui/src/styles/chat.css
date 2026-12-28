@@ -190,7 +190,7 @@ button.under {
   --col: calc(min(var(--column) + 2 * var(--aside), var(--goal)) - 2 * var(--aside));
   max-width: calc(var(--column) + 2 * var(--aside));
   margin: 0 auto;
-  padding: calc(var(--bar-line) + 15px + var(--top, 0px)) var(--aside) calc(var(--dock, 78px) + 38px);
+  padding: calc(var(--bar) + var(--head) + var(--top, 0px)) var(--aside) calc(var(--dock, 78px) + 38px);
 }
 [data-desk] .feed > * + .when {
   margin-top: 18px;

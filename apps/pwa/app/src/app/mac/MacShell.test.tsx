@@ -245,15 +245,15 @@ describe("the inspector", () => {
 });
 
 describe("the Machines page", () => {
-  test("its tabs are Machines, Agents and Keys, each at its own address", async () => {
+  test("it has the machines alone: the agents and the keys have icons and lists of their own", () => {
     show("/machines");
     expect(at("add-machine")).toBeTruthy();
-    await userEvent.click(at("machines-tab-agents"));
-    expect(location.pathname).toBe("/machines/agents");
-    expect(screen.queryByTestId("add-machine")).toBeNull();
-    expect(screen.queryByTestId("add-connection")).toBeNull();
-    await userEvent.click(at("machines-tab-keys"));
-    expect(location.pathname).toBe("/machines/connections");
+    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(win().dataset.side).toBe("none");
+    fireEvent.click(at("side-agents"));
+    expect([win().dataset.side, at("side-title").textContent]).toEqual([undefined, "Agents"]);
+    fireEvent.click(at("side-keys"));
+    expect(at("side-title").textContent).toBe("Keys");
     expect(at("add-connection")).toBeTruthy();
   });
 });
@@ -263,6 +263,8 @@ describe("the icons at the edge", () => {
     show("/p/p2");
     for (const [icon, path] of [
       ["side-machines", "/machines"],
+      ["side-agents", "/machines/agents"],
+      ["side-keys", "/machines/connections"],
       ["side-schedules", "/schedules"],
       ["side-inbox", "/inbox"],
       ["side-chats", "/p/p2"],
@@ -373,7 +375,7 @@ describe("the sidebar", () => {
 
   test("Agenda and Machines have the whole window, and no button or key of theirs hides the projects", () => {
     show("/p/p1");
-    for (const path of ["/schedules", "/machines", "/machines/agents"]) {
+    for (const path of ["/schedules", "/machines"]) {
       act(() => navigate(path));
       expect([win().dataset.side, goals()[0]]).toEqual(["none", "1388px"]);
       hold("s", { ctrlKey: true });

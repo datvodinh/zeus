@@ -16,7 +16,9 @@ final class DeskTests: AppCase {
     func testSidebarChatAndPane() async throws {
         try await start()
         see(el("sidebar"))
-        for id in ["hide-sidebar", "side-chats", "side-inbox", "side-schedules", "side-machines", "side-search", "side-account"] { see(el(id)) }
+        for id in ["hide-sidebar", "side-chats", "side-inbox", "side-schedules", "side-machines", "side-agents", "side-keys", "side-account"] {
+            see(el(id))
+        }
         see(el("new-project"))
         openChat("Billing web")
         XCTAssertFalse(el("pane").exists, "the pane opens only when asked")
@@ -109,10 +111,15 @@ final class DeskTests: AppCase {
         tap("side-machines")
         see(el("machine-card"))
         gone(el("side-projects"))
+        tap("side-agents")
+        see(el("agent-list"))
+        see(el("agent-detail"))
+        tap("side-keys")
+        see(el("empty-add-connection"))
         tap("side-inbox")
         see(el("inbox-clear"))
 
-        tap("side-search")
+        app.typeKey("k", modifierFlags: .command)
         let field = el("palette-field")
         see(field)
         typeChecked(field, "Bi")
@@ -239,7 +246,7 @@ final class DeskTests: AppCase {
     }
 
     private func finds(_ wanted: String, in project: String) async throws {
-        tap("side-search")
+        app.typeKey("k", modifierFlags: .command)
         let field = el("palette-field")
         see(field)
         typeChecked(field, "currency")
@@ -280,7 +287,7 @@ final class DeskTests: AppCase {
 
             tap("open-threads")
             see(el("pane"))
-            tap("side-search")
+            app.typeKey("k", modifierFlags: .command)
             see(el("palette-field"))
             escape()
             gone(el("palette"))

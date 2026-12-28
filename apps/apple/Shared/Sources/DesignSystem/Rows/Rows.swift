@@ -47,22 +47,24 @@ public struct Rows<Content: View>: View {
     @Environment(\.ground) private var ground
     private let head: String
     private let note: String
+    private let leads: Bool
     private let content: Content
 
-    public init(_ head: String = "", note: String = "", @ViewBuilder content: () -> Content) {
+    public init(_ head: String = "", note: String = "", leads: Bool = false, @ViewBuilder content: () -> Content) {
         self.head = head
         self.note = note
+        self.leads = leads
         self.content = content()
     }
 
     public var body: some View {
-        Group(subviews: content.environment(\.ground, ground.open ? .card : ground).environment(\.underHead, !head.isEmpty)) { rows in
+        Group(subviews: content.environment(\.ground, ground.within).environment(\.underHead, !head.isEmpty)) { rows in
             if !rows.isEmpty {
                 VStack(alignment: .leading, spacing: asForm ? 6 : Kit.pick(10, pad: 8, mac: 7)) {
                     if asForm {
                         VStack(spacing: 0) { ForEach(rows) { $0 } }.overlay(alignment: .topLeading) { side }
                     } else {
-                        if !head.isEmpty { Head(head) }
+                        if !head.isEmpty { Head(head, leads: leads) }
                         LinedRows(rows: rows).card()
                     }
                     if !note.isEmpty { Note(note) }
@@ -85,18 +87,21 @@ public struct Rows<Content: View>: View {
 public struct Head: View {
     private let words: String
     private let bare: Bool
+    private let leads: Bool
 
-    public init(_ words: String, bare: Bool = false) {
+    /// `leads` is for the first of a page, whose bar keeps the room above it.
+    public init(_ words: String, bare: Bool = false, leads: Bool = false) {
         self.words = words
         self.bare = bare
+        self.leads = leads && Kit.wide
     }
 
     public var body: some View {
         Text(words)
             .words(.label)
             .foregroundStyle(Theme.text3)
-            .padding(.leading, bare ? 0 : Kit.pick(18, pad: 14, mac: 12))
-            .padding(.top, bare ? 0 : Kit.pick(14, pad: 12, mac: 10))
+            .padding(.leading, bare ? 0 : Kit.now.rowSide)
+            .padding(.top, bare ? 0 : leads ? -Role.label.above : Kit.pick(14, pad: 12, mac: 10))
             .accessibilityAddTraits(.isHeader)
     }
 }

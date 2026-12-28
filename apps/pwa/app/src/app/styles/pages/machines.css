@@ -1,8 +1,8 @@
 .tabbody > .tiles {
   padding: 0 16px;
 }
-[data-desk] .tabbody > .tiles {
-  padding: 9px var(--edge) 0;
+[data-desk] .list > .tiles {
+  padding: 0 var(--edge);
 }
 .over-list {
   padding: 0 16px 14px;

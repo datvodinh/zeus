@@ -15,6 +15,7 @@ struct AgendaTable: View {
     private var day: Bool { width >= 600 }
     private var repeats: Bool { width >= 732 }
     private var next: CGFloat { Fmt.halves() ? Kit.pick(132, pad: 152, mac: 132) : Kit.pick(108, pad: 124, mac: 108) }
+    private static let titles: CGFloat = 26
     private var columns: Columns {
         Columns(widths: [.part(1)] + (day ? [.part(1.7)] : []) + [.fixed(next)] + (repeats ? [.fixed(96)] : []))
     }
@@ -26,7 +27,7 @@ struct AgendaTable: View {
                 ForEach(list, id: \.id) { row($0) }
             }
             .padding(.horizontal, Kit.tileEdge)
-            .padding(.top, Kit.paneTop - 6)
+            .padding(.top, Kit.paneTop - (Self.titles - Role.small.line) / 2 - Role.small.above)
             .padding(.bottom, 40)
         }
         .onGeometryChange(for: CGFloat.self) {
@@ -47,7 +48,7 @@ struct AgendaTable: View {
         .words(.small, .semibold)
         .foregroundStyle(Theme.text3)
         .padding(.horizontal, Kit.tileSide)
-        .frame(height: 26)
+        .frame(height: Self.titles)
         .accessibilityHidden(true)
     }
 
@@ -97,7 +98,7 @@ private struct HourMarks: View {
             Text(Fmt.clock(now))
                 .foregroundStyle(Theme.text)
                 .fixedSize()
-                .position(x: min(box.size.width * at, box.size.width - (Fmt.halves() ? 14 : 8)), y: box.size.height / 2)
+                .position(x: min(box.size.width * at, box.size.width - (Fmt.halves() ? 26 : 16)), y: box.size.height / 2)
         }
         .monospacedDigit()
         .frame(height: 16)

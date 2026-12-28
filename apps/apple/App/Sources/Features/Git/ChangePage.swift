@@ -67,7 +67,7 @@ struct ChangePage: View {
                     if let held { LinesMenu(held: held, thread: change.thread(client)).onChange(of: stage) { _, _ in held.close() } }
                 }
                 .padding(.horizontal, ground.narrow ? Kit.paneSide : Kit.pick(16, pad: 28, mac: 28))
-                .padding(.top, ground.narrow ? Kit.paneTop : Kit.pick(2, pad: 8, mac: 12))
+                .padding(.top, Kit.paneTop)
                 .padding(.bottom, 40)
                 .frame(maxWidth: alone ? 1136 : .infinity)
                 .frame(maxWidth: .infinity)
@@ -75,9 +75,7 @@ struct ChangePage: View {
             .screen()
             .lower {
                 if let pull, let stage {
-                    FootButtons { MergeButton(change: change, pull: pull, stage: stage) }
-                        .padding(.horizontal, alone ? 4 : 0)
-                        .frame(maxWidth: alone ? 1136 : .infinity)
+                    FootButtons(widest: 1136) { MergeButton(change: change, pull: pull, stage: stage) }
                 }
             }
             .bar(title(change, pull, thread, names, scroll)) {

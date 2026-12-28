@@ -129,10 +129,10 @@
 }
 
 [data-desk] .lpic {
-  top: var(--bar-line);
+  top: var(--bar);
   bottom: 0;
   width: 100%;
-  height: calc(100% - var(--bar-line));
+  height: calc(100% - var(--bar));
   translate: none;
 }
 [data-desk] .live .screen:focus-visible {

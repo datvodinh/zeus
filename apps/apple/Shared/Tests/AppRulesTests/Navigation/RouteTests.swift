@@ -13,10 +13,10 @@ struct RouteTests {
         for r in [Route.thread("gone"), .machine("m"), .inbox, .archived] { #expect(r.project(of: of) == nil, "\(r)") }
     }
 
-    @Test func aPageOfTheMachinesTabKnowsItsPart() {
-        #expect(Route.machine("m").part == .machines)
-        #expect(Route.harness("codex").part == .agents)
-        #expect(Route.credential("k").part == .connections)
-        #expect(Route.chat("p").part == nil)
+    @Test func aMachineAnAgentAndAKeyKnowTheirPlaceOnTheDesk() {
+        #expect(Route.machine("m").place == .machines)
+        #expect(Route.harness("codex").place == .agents)
+        #expect(Route.credential("k").place == .keys)
+        #expect(Route.chat("p").place == nil)
     }
 }
