@@ -21,8 +21,7 @@ struct BarName {
     var field: AnyView?
     var beside: [AnyView] = []
     var choice: AnyView?
-    /// Its page is a chat or a thread: the title stands over the words there, and the feed has the soft edge itself
-    /// (`FeedScroll`).
+    /// Its page is a chat or a thread, whose feed has the soft edge itself (`FeedScroll`).
     var feeds = false
     var width: CGFloat?
     var aside: CGFloat = 0

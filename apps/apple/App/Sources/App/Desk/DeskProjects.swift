@@ -95,7 +95,7 @@ private struct SideProjectRow: View {
             }
             .padding(.leading, SideList.lead)
             .padding(.trailing, SideList.trail)
-            .frame(minHeight: CGFloat(Kit.pick(68, pad: 68, mac: 56)).grown)
+            .frame(minHeight: SideList.row)
         }
         .buttonStyle(SidePress(on: on, opens: open))
         .animation(.fade, value: project.muted)

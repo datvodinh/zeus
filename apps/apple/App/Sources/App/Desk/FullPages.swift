@@ -14,7 +14,7 @@ struct FullBody: View {
         if case .screen = page {
             content
         } else {
-            content.modifier(TopFade()).overlay(alignment: .top) { if Kit.pointer { UnderToolbar() } }
+            content.modifier(TopFade()).overlay(alignment: .top) { if Kit.pointer { SoftBand(reach: .bar).ignoresSafeArea(edges: .top) } }
         }
     }
 
@@ -30,16 +30,6 @@ struct FullBody: View {
     private func swap(_ old: Route, _ new: Route) {
         if case .file(let was) = page, old == .file(was), case .file(let now) = new { page = .file(now) }
         nav.replace(old, with: new)
-    }
-}
-
-/// The toolbar of a window with one page: the page's own color, and the line that all bars of a Mac have.
-private struct UnderToolbar: View {
-    var body: some View {
-        Theme.bg.ignoresSafeArea(edges: .top)
-            .frame(height: 0)
-            .overlay(alignment: .top) { Seam(.horizontal) }
-            .allowsHitTesting(false)
     }
 }
 

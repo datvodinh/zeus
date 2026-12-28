@@ -6,9 +6,6 @@ import SwiftUI
 struct ArchivedScreen: View {
     @Environment(AppModel.self) private var model
     @State private var deleting: Project?
-    /// The faces stand in line with the title, and the times with the last button. A Mac's list keeps 8 points free beside its
-    /// rows, and a row 14 more.
-    private static let side = BarLine.words - 14 - 8
 
     var body: some View {
         Group {
@@ -21,8 +18,7 @@ struct ArchivedScreen: View {
                 .listStyle(.plain)
                 .environment(\.defaultMinListRowHeight, 0)
                 .contentMargins(.bottom, 40, for: .scrollContent)
-                .frame(maxWidth: Kit.pick(.infinity, pad: 760, mac: .infinity))
-                .padding(.horizontal, Kit.pick(0, pad: 0, mac: Self.side))
+                .frame(maxWidth: Kit.wide ? 760 : .infinity)
                 .frame(maxWidth: .infinity)
             }
         }

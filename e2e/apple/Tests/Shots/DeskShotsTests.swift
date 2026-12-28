@@ -64,17 +64,16 @@ final class DeskShotsTests: WorldCase {
         shot("agenda", after: 2)
         if go("agenda-row", "Nightly backup") { shot("schedule", after: 2) }
         go("side-machines")
-        go("machines-tab-machines")
         shot("machines", after: 3)
         if go("machine-card", "mac-studio") { shot("machine", after: 2) }
-        go("machines-tab-agents")
+        go("side-agents")
         if go("agent-row", "Claude") { shot("agents", after: 2) }
         if go("agent-row", "Codex"), go("agent-sign-in") {
             comes("sign-in-code")
             shot("signIn", after: 2)
             outside()
         }
-        go("machines-tab-keys")
+        go("side-keys")
         shot("connections")
         go("side-account")
         shot("settings", after: 2)
@@ -154,9 +153,8 @@ final class DeskShotsTests: WorldCase {
             go("side-schedules")
             sheet("new-schedule", "newSchedule")
             go("side-machines")
-            go("machines-tab-machines")
             sheet("add-machine", "addMachine")
-            go("machines-tab-keys")
+            go("side-keys")
             sheet("add-connection", "newConnection")
         }
     }

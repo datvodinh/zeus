@@ -99,7 +99,7 @@ public enum Desk {
         switch tab {
         case .projects: open && chat != nil
         case .agenda, .machines: open && !pages.isEmpty
-        case .inbox, .search: false
+        case .inbox, .agents, .keys, .search: false
         }
     }
 }

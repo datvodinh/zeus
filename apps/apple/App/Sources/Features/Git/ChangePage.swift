@@ -67,7 +67,7 @@ struct ChangePage: View {
                     if let held { LinesMenu(held: held, thread: change.thread(client)).onChange(of: stage) { _, _ in held.close() } }
                 }
                 .padding(.horizontal, ground.narrow ? Kit.paneSide : Kit.pick(16, pad: 28, mac: 28))
-                .padding(.top, ground.narrow ? Kit.paneTop : Kit.pick(2, pad: 8, mac: 12))
+                .padding(.top, Kit.paneTop)
                 .padding(.bottom, 40)
                 .frame(maxWidth: alone ? 1136 : .infinity)
                 .frame(maxWidth: .infinity)

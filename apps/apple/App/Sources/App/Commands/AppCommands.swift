@@ -104,6 +104,8 @@ private struct GoCommands: View {
         Button("Inbox") { nav.select(.inbox) }.keyboardShortcut("i", modifiers: [.command, .shift])
         Button("Agenda") { nav.select(.agenda) }.keyboardShortcut("a", modifiers: [.command, .shift])
         Button("Machines") { nav.select(.machines) }.keyboardShortcut("m", modifiers: [.command, .shift])
+        Button("Agents") { nav.select(.agents) }
+        Button("Keys") { nav.select(.credentials) }
         Divider()
         Button("Back") { nav.back() }.keyboardShortcut("[").disabled(nav.desk ? !(nav.paneShown && nav.paneGoesBack) : nav.current.isEmpty)
         Divider()

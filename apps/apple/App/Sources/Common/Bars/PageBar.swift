@@ -28,8 +28,8 @@ struct PageBar<Line: View, Buttons: View>: ViewModifier {
             if place.draws(host) {
                 content.modifier(SoftTop(feeds: title.feeds)).modifier(
                     DeskBar(
-                        name: title.name, back: back, hasButtons: hasButtons, beside: title.beside, choice: title.choice, feeds: title.feeds,
-                        aside: title.aside, lead: Kit.pointer ? BarLine.lead : 0, title: words, buttons: buttons))
+                        name: title.name, back: back, hasButtons: hasButtons, beside: title.beside, choice: title.choice, aside: title.aside,
+                        title: words, buttons: buttons))
             } else {
                 content.modifier(BarWords(name: title.plain && says ? "Connecting" : title.name))
                     .inlineTitle()
@@ -58,8 +58,7 @@ struct PageBar<Line: View, Buttons: View>: ViewModifier {
 
     #if os(macOS)
         @ToolbarContentBuilder private var items: some ToolbarContent {
-            BarLead(title: words)
-            DeskBarCenter()
+            DeskBarCenter { words }
             if hasButtons || title.choice != nil || !title.beside.isEmpty {
                 BarTail {
                     title.choice

@@ -7,36 +7,22 @@ import SwiftUI
 struct MachinesScreen: View {
     @Environment(Nav.self) private var nav
 
-    private var options: [(value: MachinesPart, label: String)] {
-        (Kit.wide ? MachinesPart.allCases : [.machines, .agents]).map { ($0, $0.rawValue) }
-    }
-
     var body: some View {
-        Turning(key: nav.part, keys: MachinesPart.allCases) { part in
-            switch part {
-            case .machines: MachineGrid()
-            case .agents: AgentsList()
-            case .connections: ConnectionsList()
+        MachineGrid()
+            .screen()
+            .bar(BarName(name: "Machines", plain: true)) {
+            } buttons: {
+                Button {
+                    nav.addMachine = true
+                } label: {
+                    Image(systemName: "plus")
+                }
+                .help("Add a Machine")
+                .accessibilityLabel("Add a Machine")
+                .accessibilityIdentifier("add-machine")
             }
-        }
-        .screen()
-        .modifier(SegmentBar(id: "machines-tab", options: options, selection: part, name: "Machines", adds: nav.part != .agents) { plus })
-        .tabPage()
-        .modifier(WatchesMachines())
-    }
-
-    private var part: Binding<MachinesPart> { Binding(get: { nav.part }, set: { nav.turn($0) }) }
-
-    private var plus: some View {
-        let words = nav.part == .connections ? "Add a Key" : "Add a Machine"
-        return Button {
-            if nav.part == .connections { nav.addConnection = true } else { nav.addMachine = true }
-        } label: {
-            Image(systemName: "plus")
-        }
-        .help(words)
-        .accessibilityLabel(words)
-        .accessibilityIdentifier(nav.part == .connections ? "add-connection" : "add-machine")
+            .tabPage()
+            .modifier(WatchesMachines())
     }
 }
 
@@ -57,15 +43,29 @@ private struct MachineGrid: View {
         } skeleton: {
             MachineBones()
         }
-        .onChange(of: all.first?.id, initial: true) { _, id in nav.offer(id.map(Route.machine), for: MachinesPart.machines.rawValue) }
+        .onChange(of: all.first?.id, initial: true) { _, id in nav.offer(id.map(Route.machine), for: "machines") }
         .onChange(of: fleet.loaded ? paired.map(\.id) : nil, initial: true) { _, ids in if let ids { Snapshots.prune(ids) } }
     }
 
-    private var empty: some View {
-        Nothing("No machines yet", item: "laptop", place: .rest) {
+    @ViewBuilder private var empty: some View {
+        if Kit.wide {
+            none(.rest).screen()
+        } else {
+            ScrollView {
+                VStack(spacing: 0) {
+                    none(.bare).padding(.top, 40).padding(.bottom, 48)
+                    OnMachines().padding(.horizontal, MachineSpace.side)
+                }
+                .padding(.bottom, 24)
+            }
+            .screen()
+        }
+    }
+
+    private func none(_ place: NothingPlace) -> some View {
+        Nothing("No machines yet", item: "laptop", place: place) {
             Button("Add a Machine") { nav.addMachine = true }.buttonStyle(.main).accessibilityIdentifier("add-machine-zero")
         }
-        .screen()
     }
 
     private func tiles(_ all: [MachineVm]) -> some View {
@@ -80,6 +80,7 @@ private struct MachineGrid: View {
                 MachineTiles {
                     ForEach(shown, id: \.id) { MachineTile(m: $0, threads: threads[$0.id] ?? []) }
                 }
+                if !Kit.wide { OnMachines().padding(.top, 10) }
             }
             .padding(.horizontal, MachineSpace.side)
             .padding(.top, MachineSpace.top)
@@ -93,10 +94,24 @@ private struct MachineGrid: View {
     }
 }
 
-/// The free room around the tiles. On a Mac they begin in line with the tabs above them, and the line between is a part of it.
+/// A phone's way to the agents and the keys, which have places of their own on the desk.
+private struct OnMachines: View {
+    @Environment(Nav.self) private var nav
+
+    var body: some View {
+        Rows {
+            Cell("Agents", chevron: true) { nav.open(.agents) }.accessibilityIdentifier("open-agents")
+            Cell("Keys", value: Stores.credentials.connections.map { "\($0.count)" } ?? "", chevron: true) { nav.open(.credentials) }
+                .monospacedDigit()
+                .accessibilityIdentifier("open-connections")
+        }
+        .keeps(Stores.credentials)
+    }
+}
+
 private enum MachineSpace {
-    static var side: CGFloat { Kit.pick(16, pad: 16, mac: 20) }
-    static var top: CGFloat { Kit.pick(0, pad: 13, mac: 20 - Seam.wide) }
+    static var side: CGFloat { Kit.paneSide }
+    static var top: CGFloat { Kit.wide ? Kit.paneTop : 0 }
 }
 
 struct MachineTiles<Tiles: View>: View {

@@ -18,8 +18,7 @@
     }
 
     /// What of the window stands where. The strip of icons and the page do not move: the list and the pane lie over the page,
-    /// so what comes or goes there builds nothing in it, and what the page shows goes to its new place in one movement. A pane
-    /// that floats lies over the line below the bars too.
+    /// so what comes or goes there builds nothing in it, and what the page shows goes to its new place in one movement.
     private struct Columned: View {
         @Environment(Nav.self) private var nav
         let widths: DeskWidths
@@ -34,12 +33,11 @@
                     .modifier(NotFound())
                     .modifier(BelowTheBar())
                     .layoutValue(key: ColumnPart.self, value: .page)
-                MacPane(widths: widths, window: window).layoutValue(key: ColumnPart.self, value: .pane).zIndex(nav.paneFloats ? 1 : 0)
+                MacPane(widths: widths, window: window).layoutValue(key: ColumnPart.self, value: .pane)
                 MacSidebar(widths: widths, window: window).layoutValue(key: ColumnPart.self, value: .sheet)
-                if nav.tab == .inbox { StandingTitle(title: "Inbox").layoutValue(key: ColumnPart.self, value: .title) }
+                StandingTitle().layoutValue(key: ColumnPart.self, value: .title)
                 MacStrip().layoutValue(key: ColumnPart.self, value: .strip)
-                Seam(.horizontal).layoutValue(key: ColumnPart.self, value: .line)
-                DeskTools(widths: widths, window: window).layoutValue(key: ColumnPart.self, value: .bar).zIndex(2)
+                DeskTools(widths: widths, window: window).layoutValue(key: ColumnPart.self, value: .bar)
             }
             .ignoresSafeArea(.container, edges: .top)
             .transaction(value: nav.tab) { $0.animation = nil }
@@ -55,17 +53,17 @@
         }
     }
 
-    /// The page and the pane have the room of the bar and its line without the toolbar. In full screen macOS lays that over the
+    /// The page and the pane have the room of the bar without the toolbar. In full screen macOS lays that over the
     /// page as a window of its own, which would keep every press on the bars, so it comes only for a pointer at the top edge. A
     /// chat whose room changed for a moment as the toolbar went did not stand at its end after that.
     private struct BelowTheBar: ViewModifier {
-        func body(content: Content) -> some View { content.safeAreaPadding(.top, BarLine.high + Seam.wide) }
+        func body(content: Content) -> some View { content.safeAreaPadding(.top, BarLine.high) }
     }
 
     private enum ColumnPart: LayoutValueKey {
         static let defaultValue = Self.page
 
-        case page, pane, sheet, title, strip, line, bar
+        case page, pane, sheet, title, strip, bar
     }
 
     /// Only this is gone through at each step of an edge that is dragged, never the columns themselves.
@@ -97,9 +95,8 @@
             case .page: CGRect(x: strip, y: 0, width: window.width - strip, height: high)
             case .pane: CGRect(x: window.width - CGFloat(places.under), y: 0, width: pane, height: high)
             case .sheet: CGRect(x: beside.listed ? 0 : -SideList.away(CGFloat(places.list)), y: 0, width: sheet, height: high)
-            case .title: CGRect(x: strip, y: BarLine.high + Seam.wide, width: window.width - strip, height: SideList.head)
+            case .title: CGRect(x: strip, y: BarLine.high, width: window.width - strip, height: SideList.head)
             case .strip: CGRect(x: 0, y: 0, width: strip, height: high)
-            case .line: CGRect(x: 0, y: BarLine.high, width: window.width, height: Seam.wide)
             case .bar: CGRect(x: 0, y: 0, width: window.width, height: BarLine.high)
             }
         }
@@ -131,12 +128,31 @@
         }
     }
 
-    /// The icons stand on the sidebar's gray from the bar down, also when the list is away.
+    /// The icons stand on the sidebar's gray from the bar down, also when the list is away. The line around it is there in both.
     private struct MacStrip: View {
+        nonisolated private static let corner: CGFloat = 16
+
         var body: some View {
             DeskStrip()
-                .background { Theme.panel.mask { Rectangle().padding(.top, BarLine.high) } }
-                .overlay(alignment: .trailing) { Seam(.vertical).offset(x: Seam.wide).padding(.top, BarLine.high) }
+                .background { Theme.panel.mask { ground.padding(.top, BarLine.high) } }
+                .background { Around().stroke(Theme.seam, lineWidth: Seam.wide).padding(.top, BarLine.high).allowsHitTesting(false) }
+        }
+
+        private var ground: some Shape { UnevenRoundedRectangle(topTrailingRadius: Self.corner, style: .circular) }
+
+        /// Along the top, round the corner and down, in the middle of a line that lies just outside of the ground.
+        private struct Around: Shape {
+            nonisolated func path(in rect: CGRect) -> Path {
+                let half = Seam.wide / 2
+                let radius = MacStrip.corner + half
+                let (top, side) = (rect.minY - half, rect.maxX + half)
+                return Path { path in
+                    path.move(to: CGPoint(x: rect.minX, y: top))
+                    path.addLine(to: CGPoint(x: side - radius, y: top))
+                    path.addArc(tangent1End: CGPoint(x: side, y: top), tangent2End: CGPoint(x: side, y: top + radius), radius: radius)
+                    path.addLine(to: CGPoint(x: side, y: rect.maxY))
+                }
+            }
         }
     }
 

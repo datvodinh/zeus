@@ -44,7 +44,8 @@ def empty(broker):
     with App(broker) as app:
         app.see("first-run", 40)
         app.shot("firstRun", 3)
-        for button, name in (("side-inbox", "inboxEmpty"), ("side-schedules", "agendaEmpty"), ("side-machines", "machinesEmpty")):
+        for button, name in (("side-inbox", "inboxEmpty"), ("side-schedules", "agendaEmpty"), ("side-machines", "machinesEmpty"),
+                             ("side-keys", "connectionsEmpty")):
             board(name, lambda button=button, name=name: (app.click(button), app.shot(name, 2)))
 
 

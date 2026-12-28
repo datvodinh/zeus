@@ -12,7 +12,7 @@ def machines(broker):
 
 
 def grid(app):
-    app.click("machines-tab-machines")
+    app.click("side-machines")
     app.see("machine-card")
     app.shot("machines", 4)
     app.tree("machines")
@@ -26,7 +26,7 @@ def machine(app):
 
 
 def agents(app):
-    app.click("machines-tab-agents")
+    app.click("side-agents")
     app.see("agent-row")
     app.shot("agents", 3)
 
@@ -39,7 +39,7 @@ def agent(app):
 
 def sign_in(app):
     """A machine that is not signed in to an agent: the sheet with the code that machine asked for."""
-    app.click("machines-tab-agents")
+    app.click("side-agents")
     app.click("agent-row", "Codex")
     app.click("agent-sign-in")
     app.held("sign-in-code", 60)
@@ -47,7 +47,7 @@ def sign_in(app):
 
 
 def connections(app):
-    app.click("machines-tab-keys")
+    app.click("side-keys")
     app.see("connection-row")
     app.shot("connections", 2)
 
@@ -60,7 +60,7 @@ def connection(app):
 
 def add(app, broker):
     """The sheet with its command, then with the machine that ran it."""
-    app.click("machines-tab-machines")
+    app.click("side-machines")
     app.click("add-machine")
     sheet = app.held("command", 30)
     app.shot("addMachine", 3)
@@ -77,7 +77,7 @@ def command(app, sheet):
 
 
 def new_connection(app):
-    app.click("machines-tab-keys")
+    app.click("side-keys")
     app.click("add-connection")
     app.held("cred-name")
     app.shot("newConnection", 2)

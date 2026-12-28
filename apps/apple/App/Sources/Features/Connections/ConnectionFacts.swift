@@ -8,6 +8,7 @@ extension Connection {
     var later: String { "connection:\(name)" }
     var threads: [Protocol_V1_ConnectionUse] { allowed.filter { !$0.thread.isEmpty } }
     var schedules: [Protocol_V1_ConnectionUse] { allowed.filter { !$0.schedule.isEmpty } }
+    func has(_ words: String) -> Bool { "\(name)\n\(description_p)".localizedCaseInsensitiveContains(words) }
     var places: String { ConnectionWords.allowed(threads: threads.count, schedules: schedules.count) }
 }
 

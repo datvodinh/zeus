@@ -16,7 +16,9 @@ final class DeskTests: AppCase {
     func testSidebarChatAndPane() async throws {
         try await start()
         see(el("sidebar"))
-        for id in ["hide-sidebar", "side-chats", "side-inbox", "side-schedules", "side-machines", "side-search", "side-account"] { see(el(id)) }
+        for id in ["hide-sidebar", "side-chats", "side-inbox", "side-schedules", "side-machines", "side-agents", "side-keys", "side-search", "side-account"] {
+            see(el(id))
+        }
         see(el("new-project"))
         openChat("Billing web")
         XCTAssertFalse(el("pane").exists, "the pane opens only when asked")
@@ -109,6 +111,11 @@ final class DeskTests: AppCase {
         tap("side-machines")
         see(el("machine-card"))
         gone(el("side-projects"))
+        tap("side-agents")
+        see(el("agent-list"))
+        see(el("agent-detail"))
+        tap("side-keys")
+        see(el("empty-add-connection"))
         tap("side-inbox")
         see(el("inbox-clear"))
 

@@ -15,7 +15,7 @@
             let places = DeskColumns.mac.places(in: Double(window), widths.beside(nav))
             ZStack(alignment: .leading) {
                 if nav.sideFolds { SideToggle().modifier(AtTheEdge(edge: nav.sideBeside ? CGFloat(places.lead) : 0)) }
-                if nav.hasPane || nav.paneShown { PaneToggle().modifier(OverThePane()).frame(maxWidth: .infinity, alignment: .trailing) }
+                if nav.hasPane || nav.paneShown { PaneToggle().padding(.trailing, BarLine.inset).frame(maxWidth: .infinity, alignment: .trailing) }
             }
             .buttonStyle(BarIcon())
             .frame(maxWidth: .infinity, minHeight: BarLine.high, maxHeight: BarLine.high, alignment: .leading)
@@ -32,29 +32,7 @@
             set { edge = newValue }
         }
 
-        func body(content: Content) -> some View { content.offset(x: max(90, edge - BarLine.listed - BarLine.side)) }
-    }
-
-    /// A pane that is a column comes and goes under its button, which has the bar's own color behind it, or the words there
-    /// would show through. One that floats brings its own color along.
-    private struct OverThePane: ViewModifier {
-        @Environment(Nav.self) private var nav
-
-        func body(content: Content) -> some View {
-            content
-                .padding(.trailing, BarLine.inset)
-                .frame(height: BarLine.high)
-                .background { if !nav.paneFloats { patch } }
-        }
-
-        private var patch: some View {
-            HStack(spacing: 0) {
-                LinearGradient(colors: [Theme.bg.opacity(0), Theme.bg], startPoint: .leading, endPoint: .trailing).frame(width: BarLine.gap)
-                Theme.bg
-            }
-            .padding(.leading, -BarLine.gap)
-            .allowsHitTesting(false)
-        }
+        func body(content: Content) -> some View { content.offset(x: max(90, edge - BarLine.inset - BarLine.side)) }
     }
 
     /// The free part of a bar moves the window, and two presses there do what they do on any title bar. The toolbar has nothing

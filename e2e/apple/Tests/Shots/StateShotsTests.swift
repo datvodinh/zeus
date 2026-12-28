@@ -19,8 +19,9 @@ final class StateShotsTests: ShotCase {
         shot("agendaEmpty")
         home("Machines")
         shot("machinesEmpty")
-        go("machines-tab-agents")
+        go("open-agents")
         shot("agentsEmpty", after: 2)
+        home("Machines")
         if go("open-connections") { shot("connectionsEmpty") }
 
         _ = try await broker.project("Launch site")
