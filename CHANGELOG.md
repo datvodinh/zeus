@@ -5,6 +5,49 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.35.0 (2026-12-28)
+
+### Everywhere
+
+- A thread has no card in the project's chat any more. Its name stands on a thin curve under the message that started it,
+  and above what it says itself. A tap opens it.
+- What the coordinator told a thread stands under its message too, and opens right there.
+- That a thread failed no longer shows in the project's chat. The coordinator tells you in its own words what stopped and
+  what happens next, and the thread's page has the reason.
+- Files, artifacts, pull requests and links under a message stand in small boxes as wide as their names. A file you send
+  looks the same.
+- New icons for files, folders, artifacts, pull requests and links, in the chat and in every list.
+- A message of the coordinator that fits in one row is only as wide as its words.
+
+### iPhone, iPad and Mac
+
+- The Inbox on an iPad and a Mac lists only what still waits, and each row shows what you decide about: the command to allow,
+  the code to compare or the code to type.
+- A sign-in and a machine that wants to join have a page of their own there, with the code in large letters.
+- After an answer in the Inbox, Undo stands right over the next question with the face of the project you answered. It used
+  to lie over the next question's buttons.
+- With nothing waiting the Inbox has no list, and "Nothing needs you" has the whole page.
+- On an iPhone the files under a message are one row that you scroll sideways.
+- On an iPhone the project's name over a chat is easier to read when a bright message goes under it.
+- On an iPad and a Mac your projects stand beside the icons only in Projects. The Inbox has its own list there, and the
+  Agenda and Machines fill the window.
+- The button that hides the projects stands over their list, beside the plus on an iPad, and only in Projects.
+- What you open in the Agenda and in Machines, such as a machine's settings, floats at the right of the window again.
+- On the Mac the words Projects and Inbox have a row of their own below the window's buttons, and the chosen tab over the
+  pane stands in a box.
+
+### Web and desktop
+
+- The Inbox lists only what still waits, and each row shows what you decide about: the command to allow, the code to compare
+  or the code to type.
+- A sign-in and a machine that wants to join have a page of their own, with the code in large letters.
+- After an answer in the Inbox, Undo stands right over the next question with the face of the project you answered.
+- With nothing waiting the Inbox has no list, and "Nothing needs you" has the whole page.
+- Your projects stand beside the icons only in Projects, with the button that hides them over their list. The Inbox has
+  its own list there, and the Agenda and Machines fill the window.
+- What you open in the Agenda and in Machines, such as a machine's settings, floats at the right of the window again.
+- The words Projects and Inbox have a row of their own below the header, and the chosen tab over the pane stands in a box.
+
 ## 1.34.0 (2026-12-28)
 
 ### iPhone, iPad and Mac
