@@ -22,7 +22,7 @@ export function InboxColumn({ id }: { id?: string }) {
     remove(it)();
   };
   return (
-    <SideList title="Inbox" onKeyDown={keys} testId="inbox-list">
+    <SideList title="Inbox" stands onKeyDown={keys} testId="inbox-list">
       {items.map((it) => (
         <SwipeDelete key={it.id} onDelete={remove(it)}>
           <ItemRow it={it} on={it === shown} now={now} onOpen={() => openItem(it)} onDelete={remove(it)} />

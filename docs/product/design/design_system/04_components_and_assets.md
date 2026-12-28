@@ -185,9 +185,12 @@ project's Mochi at it while the thread works, what is to come has an empty ring.
 ## Inbox parts
 
 - **An item** is the project's face (a machine's picture for a machine that wants to join), the question in two lines
-  at most, the project and the thread, and the time. On the desk who asks and the time stand over the question.
+  at most, the project and the thread, and the time. On the desk who asks and the time stand over the question, and the
+  one fact it is about under it, in one line of code (`text-2`, half a point under the small words): the command that
+  would run, the code to compare or the code to type. A plain question has no such line.
 - **The open item** adds what it is about: the command, the facts, the words of the message, a code to compare, and
-  its answer. "Ask Why" writes the question into the chat's box.
+  its answer. "Ask Why" writes the question into the chat's box. On a page of its own a code is 30 high on the Mac and the
+  web and 34 on an iPad, and its two buttons share the width of the card.
 - What you answered leaves the list at once and the next item opens; Undo brings it back open. Delete is a swipe on a
   phone, a key and a menu on the desk: a question closes without an answer, a step counts as Don’t Allow, a sign-in's card
   is put away as with its x.

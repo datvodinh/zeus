@@ -1,6 +1,7 @@
 import { type AuthState, authState, Client } from "@app/client";
 import { Light, useDesk } from "@app/ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Face } from "../components/glass/index.ts";
 import { NewProject } from "../features/new-project/index.ts";
 import {
   NoOwnerScreen,
@@ -19,7 +20,7 @@ import { ProjectsContext, useProjects } from "../hooks/useProjects.ts";
 import { useSettings } from "../hooks/useSettings.ts";
 import { isTab, navigate, usePath } from "../lib/router.ts";
 import { keepZone, zoneToTake } from "../lib/settings/zone.ts";
-import { useToast } from "../lib/toast.ts";
+import { useToast, useToastSeat } from "../lib/toast.ts";
 import { FirstSteps } from "./FirstSteps.tsx";
 import { Hosts } from "./Hosts.tsx";
 import { MacShell } from "./mac/MacShell.tsx";
@@ -103,7 +104,9 @@ export function App() {
 
 function ToastHost() {
   const t = useToast();
-  return t && <Light key={t.id} text={t.text} action={t.action} onAction={t.onAction} />;
+  const at = useToastSeat() ?? undefined;
+  const lead = t?.look && <Face look={t.look} size={24} />;
+  return t && <Light key={t.id} text={t.text} action={t.action} onAction={t.onAction} {...{ at, lead }} />;
 }
 
 function Gate({

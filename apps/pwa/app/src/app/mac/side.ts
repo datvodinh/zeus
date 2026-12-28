@@ -33,9 +33,18 @@ export type Spot = "/" | "/inbox" | "/schedules" | "/machines";
 export const placeOf = (path: string): Spot =>
   (["/inbox", "/schedules", "/machines"] as const).find((home) => `${path}/`.startsWith(`${home}/`)) ?? "/";
 
-/** Only the projects are yours to hide, and only they give way for a pane or a page that needs the window. */
-export function sideOf(spot: Spot, projects: { hidden: boolean; gives: boolean; slid: boolean }) {
-  if (spot === "/inbox") return undefined;
+interface SideNow {
+  hidden: boolean;
+  gives: boolean;
+  slid: boolean;
+  /** Nothing waits in the Inbox. */
+  clear: boolean;
+}
+
+/** Only the projects are yours to hide, and only they give way for a pane or a page that needs the window. The Inbox has a
+ *  list while something waits. */
+export function sideOf(spot: Spot, projects: SideNow) {
+  if (spot === "/inbox") return projects.clear ? "hidden" : undefined;
   if (spot !== "/") return "none";
   if (projects.gives) return projects.slid ? "over" : "tucked";
   return projects.hidden ? "hidden" : undefined;

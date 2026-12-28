@@ -314,6 +314,23 @@ describe("the sidebar", () => {
     expect(at("side-projects").hasAttribute("inert")).toBe(true);
   });
 
+  test("the Inbox has a list only while something waits, and keeps what it has while it is read anew", async () => {
+    const { client } = show("/inbox");
+    const now = async (inbox: Parameters<typeof inboxView>[0]) => {
+      client.inbox = inboxView(inbox);
+      act(() => client.emit("inbox"));
+      await act(() => new Promise((done) => requestAnimationFrame(done)));
+      return [win().dataset.side, goals()[0]];
+    };
+    const none = ["hidden", "1388px"];
+    const list = [undefined, "1128px"];
+    expect(await now({})).toEqual(none);
+    expect(await now({ loaded: false })).toEqual(none);
+    expect(await now({ logins: [loginVm()] })).toEqual(list);
+    expect(await now({ loaded: false })).toEqual(list);
+    expect(await now({})).toEqual(none);
+  });
+
   test("a project is its name; what it is doing is on its face and in its label", () => {
     show("/p/p1", {
       projects: [
@@ -364,7 +381,7 @@ describe("the sidebar", () => {
     }
     act(() => navigate("/inbox"));
     hold("s", { ctrlKey: true });
-    expect([win().dataset.side, screen.queryByTestId("hide-sidebar")]).toEqual([undefined, null]);
+    expect([win().dataset.side, screen.queryByTestId("hide-sidebar")]).toEqual(["hidden", null]);
     act(() => navigate("/p/p1"));
     expect([win().dataset.side, at("hide-sidebar").getAttribute("title")]).toEqual([
       undefined,
@@ -373,7 +390,9 @@ describe("the sidebar", () => {
   });
 
   test("the choice to hide the projects counts for them alone", async () => {
-    show("/p/p1");
+    const { client } = show("/p/p1");
+    client.inbox = inboxView({ logins: [loginVm()] });
+    act(() => client.emit("inbox"));
     await userEvent.click(at("hide-sidebar"));
     await userEvent.click(at("side-inbox"));
     expect([win().dataset.side, at("side-title").textContent]).toEqual([undefined, "Inbox"]);

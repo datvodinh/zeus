@@ -9,6 +9,7 @@ test("a new machine asks for its code, an old daemon without one only by its nam
   expect(words(pair)).toEqual({
     q: "Does Mac mini show this code?",
     code: "7F2A 91C4",
+    machine: "Mac mini",
     yes: "Yes, Add It",
     no: "No",
     done: ["Mac mini joined", "Not added"],
