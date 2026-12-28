@@ -144,7 +144,7 @@ public enum Tokens {
     public static let nativeMotionTravel = Double(0.44)
     public static let nativePadAsk = CGFloat(19)
     public static let nativePadAskLine = CGFloat(25)
-    public static let nativePadBar = CGFloat(60)
+    public static let nativePadBar = CGFloat(48)
     public static let nativePadBody = CGFloat(15)
     public static let nativePadBodyLine = CGFloat(20)
     public static let nativePadButton = CGFloat(44)

@@ -118,6 +118,7 @@ final class DeskShotsTests: WorldCase {
         go("show-sidebar")
         go("side-inbox")
         shot("inbox-light", after: 2)
+        go("side-chats")
         go("project-row", "Docs site")
         go("composer")
         skipKeyboardIntro()

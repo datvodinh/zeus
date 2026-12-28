@@ -25,7 +25,7 @@ enum BarLine {
     /// What the button of the pane takes at the end of its bar.
     static var ends: CGFloat { inset + side + gap }
     /// A Mac's bar, or an iPad's glass with the room it keeps free below.
-    static var high: CGFloat { Kit.pointer ? Kit.now.bar : side + 4 }
+    static var high: CGFloat { Kit.now.bar }
 }
 
 struct SideToggle: View {

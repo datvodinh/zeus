@@ -67,13 +67,15 @@ struct StandsStill: ViewModifier {
     @Environment(\.feedLines) private var lines
     var wide: CGFloat?
     var cuts = false
-    /// A bubble is as wide as its words. It has its new size at once too, at your side of the feed, and nothing is cut.
+    /// A bubble is as wide as its words. It has its new size at once too, at your side of the feed, and nothing is cut. It
+    /// stays in the middle of its row, so one more line lies in the room between two rows and not over one of them.
     var bubble = false
 
     func body(content: Content) -> some View {
         if Kit.wide {
             let side: CGFloat = bubble ? 1 : 0
-            let part = stand.flatMap { stand in lines.map { stand.breaks.part(of: row, lines: $0, in: stand) } } ?? 0
+            let read = stand.flatMap { stand in lines.map { stand.breaks.part(of: row, lines: $0, in: stand) } } ?? 0
+            let part = bubble ? 0.5 : read
             let still =
                 content
                 .modifier(Shifts(side: -side, part: -part))

@@ -87,7 +87,7 @@ private struct HourMarks: View {
         GeometryReader { box in
             ForEach([0, 6, 12, 18], id: \.self) { hour in
                 let part = Double(hour) / 24
-                if abs(part - at) * box.size.width >= (Fmt.halves() ? 38 : 26) {
+                if abs(part - at) * box.size.width >= (Fmt.halves() ? 38 : 32) {
                     Text("\(Fmt.hourMark(hour))")
                         .fontWeight(.medium)
                         .fixedSize()

@@ -13,7 +13,7 @@
 
         var body: some View {
             let places = DeskColumns.mac.places(in: Double(window), widths.beside(nav))
-            ZStack(alignment: .topLeading) {
+            ZStack(alignment: .leading) {
                 SideToggle().modifier(AtTheEdge(edge: nav.sideBeside ? CGFloat(places.lead) : 0))
                 if nav.hasPane || nav.paneShown { PaneToggle().modifier(OverThePane()).frame(maxWidth: .infinity, alignment: .trailing) }
             }

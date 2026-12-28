@@ -21,12 +21,13 @@ struct DeskMain: View {
 
     private var chat: String? { nav.chat(of: model.projects) }
 
+    /// In the order of the list and of the strip beside it, from the top.
     private var at: Int {
         switch nav.tab {
-        case .inbox, .search: 0
-        case .agenda: 1
-        case .machines: 2
-        case .projects: nav.archived ? .max : 3 + (model.projects.firstIndex { $0.id == chat } ?? 0)
+        case .projects: nav.archived ? .max - 3 : model.projects.firstIndex { $0.id == chat } ?? 0
+        case .inbox, .search: .max - 2
+        case .agenda: .max - 1
+        case .machines: .max
         }
     }
 

@@ -6,7 +6,8 @@ import SwiftUI
 struct ArchivedScreen: View {
     @Environment(AppModel.self) private var model
     @State private var deleting: Project?
-    /// The faces stand in line with the title. A Mac's list keeps 8 points free beside its rows, and a row 14 more.
+    /// The faces stand in line with the title, and the times with the last button. A Mac's list keeps 8 points free beside its
+    /// rows, and a row 14 more.
     private static let side = BarLine.words - 14 - 8
 
     var body: some View {
@@ -19,11 +20,10 @@ struct ArchivedScreen: View {
                 }
                 .listStyle(.plain)
                 .environment(\.defaultMinListRowHeight, 0)
-                .contentMargins(.top, Kit.pick(0, pad: 0, mac: 10), for: .scrollContent)
                 .contentMargins(.bottom, 40, for: .scrollContent)
-                .frame(maxWidth: Kit.wide ? 760 : .infinity)
-                .padding(.leading, Kit.pick(0, pad: 0, mac: Self.side))
-                .frame(maxWidth: .infinity, alignment: Kit.pointer ? .leading : .center)
+                .frame(maxWidth: Kit.pick(.infinity, pad: 760, mac: .infinity))
+                .padding(.horizontal, Kit.pick(0, pad: 0, mac: Self.side))
+                .frame(maxWidth: .infinity)
             }
         }
         .screen()
@@ -45,6 +45,7 @@ struct ArchivedScreen: View {
         .buttonStyle(.row)
         .menuIndicator(.hidden)
         .accessibilityIdentifier("archived-row")
+        .padding(.top, p.id == model.archived.first?.id ? Kit.pick(0, pad: 0, mac: 10) : 0)
         .modifier(BareRow())
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             Button("Unarchive") { model.bringBack(p) }.tint(Theme.bg4).accessibilityIdentifier("unarchive-project")
