@@ -46,7 +46,7 @@ function Spot({
 }
 
 /** The places of the app, and you at the foot. They stand at the edge of the window in every state, on a strip as wide as
- *  they are. */
+ *  they are, under the app's name, where a window of the Mac app has its three buttons. */
 export function MacStrip({ path, project }: { path: string; project?: string }) {
   const { auth } = useAuth();
   const count = useInboxCount();
@@ -55,6 +55,9 @@ export function MacStrip({ path, project }: { path: string; project?: string }) 
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the arrow keys move between its icons
     <nav className="rail" aria-label="Places" onKeyDown={arrowKeys} data-testid="places">
+      <span className="brand" data-testid="brand">
+        {__PRODUCT__}
+      </span>
       <Spot
         icon="chats"
         name="Projects"

@@ -42,7 +42,7 @@
 }
 .window {
   --strip: 52px;
-  /* How far the sidebar's foot and a pane that floats stand from the edges of the window. */
+  /* How far the strip's foot and a pane that floats stand from the edges of the window. */
   --in: 5px;
   --side-in: 1;
   --room: 1;
@@ -111,19 +111,18 @@
   z-index: 47;
   pointer-events: none;
 }
+.side::after,
 .pane:not(.panel)::after {
   top: 0;
   bottom: 0;
-  left: 0;
   width: 1px;
   background: var(--line);
 }
-/* The list's goes down and along its foot to where the strip's turns up. */
 .side::after {
-  inset: 0 -1px 0 calc(var(--strip) - 15px);
-  border: solid var(--line);
-  border-width: 0 1px 1px 0;
-  border-radius: 0 0 16px 0;
+  left: 100%;
+}
+.pane:not(.panel)::after {
+  left: 0;
 }
 .rail::after {
   inset: var(--bar) -1px 0 0;
@@ -157,9 +156,6 @@
   background: var(--t3);
   opacity: 0;
   transition: opacity 0.14s;
-}
-.grip.side1::after {
-  bottom: calc(var(--in) + 17px);
 }
 .window[data-float] .grip.pane1::after {
   top: 26px;
