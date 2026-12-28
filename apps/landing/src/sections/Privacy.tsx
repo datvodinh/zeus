@@ -84,7 +84,7 @@ export function Privacy() {
               preload="none"
               poster="img/f-data.webp"
               data-src="films/data.mp4"
-              aria-label="Moving a project to another computer, and a recovery phrase"
+              aria-label="Moving a project to another computer, and a backup phrase"
             />
           </figure>
         </div>

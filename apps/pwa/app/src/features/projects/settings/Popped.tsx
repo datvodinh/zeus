@@ -10,24 +10,30 @@ import {
   useProjectSettings,
 } from "../../../lib/projectSettings.ts";
 import { match, navigate, usePath } from "../../../lib/router.ts";
-import { MachineAccess } from "./MachineAccess.tsx";
+import { Machines } from "./Machines.tsx";
 import { Main, type Part } from "./Main.tsx";
-import { RunsOn } from "./RunsOn.tsx";
 import { useProjectEdit } from "./useProjectEdit.ts";
 
-const titles: Record<Part, string> = { look: "Look", machines: "Machines", host: "Runs on" };
+const titles: Record<Part, string> = { look: "Appearance", machines: "Machines" };
 
 export function ProjectSettingsHost() {
   const project = useProjectSettings();
   const path = usePath();
   const p = useProjects().projects.find((x) => x.id === project);
   const [from, setFrom] = useState<HTMLElement | null>(null);
-  const asked = useDesk() ? match("/p/:project/settings", path)?.project : undefined;
+  const [first, setFirst] = useState<Part>();
+  const address = match("/p/:project/settings", path) ?? match("/p/:project/settings/:part", path);
+  const asked = useDesk() ? address?.project : undefined;
+  const part = address?.part === "machines" ? address.part : undefined;
   useLayoutEffect(() => {
     if (!asked) return;
+    setFirst(part);
     navigate(`/p/${asked}`, true);
     openProjectSettings(asked);
-  }, [asked]);
+  }, [asked, part]);
+  useLayoutEffect(() => {
+    if (!project) setFirst(undefined);
+  }, [project]);
   useLayoutEffect(() => {
     const at = project && path.startsWith(`/p/${project}`);
     setFrom(at ? document.querySelector<HTMLElement>('[data-testid="project-name-capsule"]') : null);
@@ -41,13 +47,13 @@ export function ProjectSettingsHost() {
       onClose={closeProjectSettings}
       testId="project-settings"
     >
-      <Parts key={p.id} p={p} />
+      <Parts key={p.id} p={p} first={first} />
     </Popover>
   );
 }
 
-function Parts({ p }: { p: Project }) {
-  const [part, setPart] = useState<Part>();
+function Parts({ p, first }: { p: Project; first: Part | undefined }) {
+  const [part, setPart] = useState(first);
   const [moved, setMoved] = useState(false);
   const edit = useProjectEdit(p);
   const go = (to: Part | undefined) => {
@@ -76,8 +82,7 @@ function Parts({ p }: { p: Project }) {
         <Main p={p} edit={edit} onOpen={go} onClose={closeProjectSettings} />
       )}
       {part === "look" && <LookPicker look={edit.look} onLook={edit.wear} />}
-      {part === "machines" && <MachineAccess p={p} />}
-      {part === "host" && <RunsOn project={p.id} />}
+      {part === "machines" && <Machines p={p} />}
     </div>
   );
 }

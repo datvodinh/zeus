@@ -16,7 +16,7 @@ const wakeWait = 20 * time.Second
 
 // NoHost is the refusal of a new project when no computer can run its coordinator.
 func NoHost() error {
-	return &wire.Error{Code: "unavailable", Message: "Pair a machine that can run a coordinator first", Reason: "no_host"}
+	return &wire.Error{Code: "unavailable", Message: "Add a machine that can run a project first", Reason: "no_host"}
 }
 
 // Away is the refusal of a new project whose computer cannot be woken.

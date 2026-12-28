@@ -14,6 +14,7 @@ test.each([
   ["/machines/credentials/connection%3Astripe", "/machines/connections/stripe"],
   ["/settings/agents", "/machines/agents"],
   ["/settings/agents/a1", "/machines/agents/a1"],
+  ["/p/p1/coordinator", "/p/p1/settings/machines"],
   ["/p/p1/outputs", "/p/p1/files"],
   ["/p/p1/library", "/p/p1/files"],
   ["/p/p1/artifacts", "/p/p1/files"],

@@ -65,7 +65,7 @@ test("turning it on sends only the public half, then shows the twelve words once
   expect(await screen.findByTestId("backup-list")).toBeTruthy();
 });
 
-test("a broker that refuses the key shows no words and stays off", async () => {
+test("a server that refuses the key shows no words and stays off", async () => {
   show({}, "Backups need object storage");
   await userEvent.click(await screen.findByTestId("backup-on"));
   await waitFor(() => expect(screen.getByTestId("said").textContent).toBe("Backups need object storage"));
@@ -97,7 +97,7 @@ test("a new phrase asks once more in its own row before it replaces the old one"
   await userEvent.click(row);
   await screen.findByTestId("phrase-sheet");
   expect(client.sentOf("backupKeySet")).toEqual([{ publicKey: "PUBLIC" }]);
-  expect(row.textContent).toBe("New Recovery Phrase");
+  expect(row.textContent).toBe("New Backup Phrase");
 });
 
 test("turning it off asks once more, then sends an empty key", async () => {

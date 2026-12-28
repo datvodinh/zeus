@@ -1,3 +1,4 @@
+import type { Integration as Branch } from "@app/protocol";
 import { Row, Rows } from "@app/ui";
 import { useState } from "react";
 import { useClient, useLoad } from "../../../hooks/useClient.ts";
@@ -5,14 +6,22 @@ import { count } from "../../../lib/format.ts";
 import { navigate } from "../../../lib/router.ts";
 import { toast } from "../../../lib/toast.ts";
 
-export function Integration({ project }: { project: string }) {
-  const c = useClient();
+export function Integration({ project, repository }: { project: string; repository: string }) {
   const { data: it, reload } = useLoad(
     (x) => x.call("integrationGet", { project }, "integration"),
     [project],
   );
+  return (
+    <Rows testId="integration">
+      <Row label="Code" value={repository} testId="project-code" />
+      {it && <Ahead project={project} it={it} reload={reload} />}
+    </Rows>
+  );
+}
+
+function Ahead({ project, it, reload }: { project: string; it: Branch; reload: () => void }) {
+  const c = useClient();
   const [busy, setBusy] = useState(false);
-  if (!it) return null;
   const open = (repo: string, n: number) => navigate(`/p/${project}/pr/${repo}/${n}`);
   const propose = async () => {
     setBusy(true);
@@ -27,15 +36,11 @@ export function Integration({ project }: { project: string }) {
     }
   };
   const pull = it.pullRequest;
-  const ahead = count(it.ahead, "commit");
   return (
-    <Rows head="Integration branch" testId="integration">
-      <Row label={it.branch} mono testId="integration-branch" />
-      <Row
-        label={`Ahead of ${it.base}`}
-        value={it.ahead > 0 ? ahead : "Up to date"}
-        testId="integration-ahead"
-      />
+    <>
+      {it.ahead > 0 && (
+        <Row label={`${count(it.ahead, "commit")} not in ${it.base} yet`} testId="integration-ahead" />
+      )}
       {pull ? (
         <Row
           label={`Merge into ${it.base}`}
@@ -47,13 +52,13 @@ export function Integration({ project }: { project: string }) {
       ) : (
         it.ahead > 0 && (
           <Row
-            label={busy ? "Opening a pull request" : `Propose a merge into ${it.base}`}
+            label={busy ? "Opening a pull request" : `Open a pull request into ${it.base}`}
             disabled={busy}
             onClick={() => void propose()}
             testId="integration-propose"
           />
         )
       )}
-    </Rows>
+    </>
   );
 }

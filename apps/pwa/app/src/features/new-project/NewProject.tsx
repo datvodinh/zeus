@@ -77,7 +77,7 @@ export function NewProject({
     );
   return (
     <Sheet
-      title={part === "code" ? "Code" : part === "look" ? "Look" : "New Project"}
+      title={part === "code" ? "Code" : part === "look" ? "Appearance" : "New Project"}
       onClose={part ? back : onClose}
       onBack={part && back}
       done={later ? "Not Now" : undefined}
@@ -103,7 +103,13 @@ export function NewProject({
 function Born({ draft, onLook, size }: { draft: Draft; onLook: () => void; size: number }) {
   return (
     <div className="born">
-      <button type="button" className="press" aria-label="Look" onClick={onLook} data-testid="project-look">
+      <button
+        type="button"
+        className="press"
+        aria-label="Appearance"
+        onClick={onLook}
+        data-testid="project-look"
+      >
         <Face look={draft.look} mood="hello" size={size} whole />
       </button>
       <input
@@ -145,20 +151,20 @@ function Choices({
         <Row label="Code" value={draft.code} go onClick={onCode} testId="project-code" />
         {hosts.length === 0 ? (
           <Row
-            label="Runs on"
+            label="Machine"
             sub={draft.joined > 0 ? "None of your machines can run a project" : undefined}
             value="Add a Machine"
             onClick={onAddMachine}
             testId="coordinator-missing"
           />
         ) : hosts.length === 1 ? (
-          <Row label="Runs on" value={hosts[0]?.name} testId="coordinator-row" />
+          <Row label="Machine" value={hosts[0]?.name} testId="coordinator-row" />
         ) : (
           <Row
-            label="Runs on"
+            label="Machine"
             right={
               <Popup
-                label="Runs on"
+                label="Machine"
                 value={host}
                 onChange={draft.setHost}
                 options={hosts.map((m) => ({

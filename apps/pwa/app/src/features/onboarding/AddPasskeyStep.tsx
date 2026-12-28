@@ -19,7 +19,7 @@ export function AddPasskeyStep({ onDone }: { onDone: () => void }) {
     <Intro
       testId="add-passkey-step"
       title="Add a passkey"
-      words="Adding a machine or opening an editor asks for it."
+      words="Adding a machine or opening VS Code asks for it."
       error={error}
       foot={
         <>

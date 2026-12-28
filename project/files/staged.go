@@ -61,7 +61,7 @@ func (s *Service) RunStaged(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if s.assets == nil || !s.hasRepository(r.Context(), t.ProjectID) {
-		http.Error(w, "this project keeps no bucket folder: it needs a repository and the broker a bucket", http.StatusServiceUnavailable)
+		http.Error(w, "this project keeps no bucket folder: it needs a repository and the server a bucket", http.StatusServiceUnavailable)
 		return
 	}
 	base, from := int32(0), ""
@@ -122,7 +122,7 @@ func (s *Service) proposeStaged(ctx context.Context, run store.Run, t store.Thre
 func (s *Service) acceptStaged(ctx context.Context, fp store.FileProposal, key string) (map[string]any, error) {
 	out := map[string]any{"id": fp.ID, "path": fp.Path}
 	if s.assets == nil {
-		return nil, wire.Errf("unavailable", "this broker has no bucket for %s", fp.Path)
+		return nil, wire.Errf("unavailable", "this server has no bucket for %s", fp.Path)
 	}
 	cur, cerr := s.q.GetFile(ctx, store.GetFileParams{ProjectID: fp.ProjectID, Path: fp.Path})
 	err := errStale

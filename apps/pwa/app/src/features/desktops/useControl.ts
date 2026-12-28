@@ -58,7 +58,7 @@ export function useControl({
         away.current = false;
         if (now.current.driver === "you") void take();
         else if (!leaving.current) {
-          toast("Handed back after 2 min away");
+          toast("Control ended after 2 min away");
           go();
         }
       }

@@ -1,4 +1,4 @@
-//! The recovery phrase (twelve words from sixteen random bytes the shell supplies) and the key pair it derives,
+//! The backup phrase (twelve words from sixteen random bytes the shell supplies) and the key pair it derives,
 //! which a project's backup is sealed for. Only the public half leaves the app; restoring reseals the backup's data
 //! key for the restoring computer's box key. Nothing is stored: the shell passes the words in each time.
 
@@ -35,7 +35,7 @@ pub enum BackupError {
 impl std::fmt::Display for BackupError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(match self {
-            Self::BadPhrase => "the recovery phrase is not twelve words of the list",
+            Self::BadPhrase => "the backup phrase is not twelve words of the list",
             Self::BadRandom => "too few random bytes",
             Self::BadKey => "a key does not parse",
             Self::WrongPhrase => "these words do not open the backup",

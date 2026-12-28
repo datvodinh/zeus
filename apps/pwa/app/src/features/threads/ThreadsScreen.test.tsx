@@ -142,7 +142,7 @@ test("a finished thread says the time today, the weekday this week, then the dat
 test("a right click on a row offers what the thread can do", async () => {
   const c = show({ threads: [threadVm({ id: "w1", title: "Old work" })] });
   fireEvent.contextMenu(rows()[0] as HTMLElement);
-  expect(screen.getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Open", "Resolve", "Stop"]);
+  expect(screen.getAllByRole("menuitem").map((m) => m.textContent)).toEqual(["Open", "Mark as Done", "Stop"]);
   await userEvent.click(screen.getByTestId("hold-stop-thread"));
   expect(c.sentOf("threadAct")).toEqual([{ thread: "w1", action: "stop" }]);
 });

@@ -14,7 +14,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file protocol/v1/settings.proto.
  */
 export const file_protocol_v1_settings: GenFile = /*@__PURE__*/
-  fileDesc("Chpwcm90b2NvbC92MS9zZXR0aW5ncy5wcm90bxILcHJvdG9jb2wudjEiCwoJQWdlbnRMaXN0Ii0KCEFnZW50U2V0EiEKBWFnZW50GAEgASgLMhIucHJvdG9jb2wudjEuQWdlbnQiGQoLQWdlbnREZWxldGUSCgoCaWQYASABKAkiLAoGQWdlbnRzEiIKBmFnZW50cxgBIAMoCzISLnByb3RvY29sLnYxLkFnZW50Ig0KC1NldHRpbmdzR2V0IvADCghTZXR0aW5ncxI3ChFjb29yZGluYXRvcl9ob3N0cxgBIAMoCzIcLnByb3RvY29sLnYxLkNvb3JkaW5hdG9ySG9zdBIlCh1tYXhfcGFyYWxsZWxfcGVyX3N1YnNjcmlwdGlvbhgCIAEoBRIbChNkYWlseV9zcGVuZF9jYXBfdXNkGAMgASgBEhEKCXRpbWVfem9uZRgEIAEoCRIcChRkZWZhdWx0X3dvcmtlcl9tb2RlbBgFIAEoCRISCgpicmllZl90aW1lGAggASgJEhQKDGJyaWVmX3RvcGljcxgJIAMoCRIaChJhcHByb3ZhbHNfb25fcGhvbmUYCyABKAgSEwoLcXVpZXRfaG91cnMYDCABKAkSEQoJb25ib2FyZGVkGA4gASgIEi0KB25ldHdvcmsYECABKAsyHC5wcm90b2NvbC52MS5OZXR3b3JrU2V0dGluZ3MSEgoKYWdlbnRfbW9kZRgRIAEoCRIPCgdpbmJvdW5kGBIgASgJSgQIBhAHSgQIBxAISgQIChALSgQIDRAOSgQIDxAQUg9zd2l0Y2hfb25fbGltaXRSF3N3aXRjaF9iYWNrX2FmdGVyX3Jlc2V0UhFhcHByb3ZlX3Byb2Rfd2l0aFIMZW52X2RlZmF1bHRzUgtlbnZfaW5ib3VuZCIiCgxCYWNrdXBLZXlTZXQSEgoKcHVibGljX2tleRgBIAEoCSIMCgpCYWNrdXBMaXN0IkMKB0JhY2t1cHMSEgoKcHVibGljX2tleRgBIAEoCRIkCgdiYWNrdXBzGAIgAygLMhMucHJvdG9jb2wudjEuQmFja3VwIm4KBkJhY2t1cBIPCgdwcm9qZWN0GAEgASgJEg0KBWF0X21zGAIgASgDEg0KBWJ5dGVzGAMgASgDEg4KBmtleV9pZBgEIAEoCRISCgpzZWFsZWRfa2V5GAUgASgMEhEKCXdhaXRzX2ZvchgGIAEoCSIcCglCYWNrdXBCb3gSDwoHbWFjaGluZRgBIAEoCSI+Cg1CYWNrdXBSZXN0b3JlEg8KB3Byb2plY3QYASABKAkSDwoHbWFjaGluZRgCIAEoCRILCgNrZXkYAyABKAwiUAoPTmV0d29ya1NldHRpbmdzEg8KB2Jsb2NrZWQYASADKAkSGQoRb25seV9saXN0ZWRfaG9zdHMYAyABKAhKBAgCEANSC2xpc3RlZF9vbmx5IkkKD0Nvb3JkaW5hdG9ySG9zdBIPCgdoYXJuZXNzGAEgASgJEg0KBW1vZGVsGAIgASgJEhAKCG5vX2xvZ2luGAQgASgISgQIAxAEQjJaMGV4YW1wbGUuY29tL2FwcC9zaGFyZWQvZ2VuL3Byb3RvY29sdjE7cHJvdG9jb2x2MWIGcHJvdG8z", [file_protocol_v1_common]);
+  fileDesc("Chpwcm90b2NvbC92MS9zZXR0aW5ncy5wcm90bxILcHJvdG9jb2wudjEiCwoJQWdlbnRMaXN0Ii0KCEFnZW50U2V0EiEKBWFnZW50GAEgASgLMhIucHJvdG9jb2wudjEuQWdlbnQiGQoLQWdlbnREZWxldGUSCgoCaWQYASABKAkiLAoGQWdlbnRzEiIKBmFnZW50cxgBIAMoCzISLnByb3RvY29sLnYxLkFnZW50Ig0KC1NldHRpbmdzR2V0IokECghTZXR0aW5ncxI3ChFjb29yZGluYXRvcl9ob3N0cxgBIAMoCzIcLnByb3RvY29sLnYxLkNvb3JkaW5hdG9ySG9zdBIlCh1tYXhfcGFyYWxsZWxfcGVyX3N1YnNjcmlwdGlvbhgCIAEoBRIbChNkYWlseV9zcGVuZF9jYXBfdXNkGAMgASgBEhEKCXRpbWVfem9uZRgEIAEoCRISCgpicmllZl90aW1lGAggASgJEhQKDGJyaWVmX3RvcGljcxgJIAMoCRIaChJhcHByb3ZhbHNfb25fcGhvbmUYCyABKAgSEwoLcXVpZXRfaG91cnMYDCABKAkSEQoJb25ib2FyZGVkGA4gASgIEi0KB25ldHdvcmsYECABKAsyHC5wcm90b2NvbC52MS5OZXR3b3JrU2V0dGluZ3MSEgoKYWdlbnRfbW9kZRgRIAEoCRIPCgdpbmJvdW5kGBIgASgJEhkKEWNvb3JkaW5hdG9yX2Fsb25lGBMgASgISgQIBRAGSgQIBhAHSgQIBxAISgQIChALSgQIDRAOSgQIDxAQUhRkZWZhdWx0X3dvcmtlcl9tb2RlbFIPc3dpdGNoX29uX2xpbWl0Uhdzd2l0Y2hfYmFja19hZnRlcl9yZXNldFIRYXBwcm92ZV9wcm9kX3dpdGhSDGVudl9kZWZhdWx0c1ILZW52X2luYm91bmQiIgoMQmFja3VwS2V5U2V0EhIKCnB1YmxpY19rZXkYASABKAkiDAoKQmFja3VwTGlzdCJDCgdCYWNrdXBzEhIKCnB1YmxpY19rZXkYASABKAkSJAoHYmFja3VwcxgCIAMoCzITLnByb3RvY29sLnYxLkJhY2t1cCJuCgZCYWNrdXASDwoHcHJvamVjdBgBIAEoCRINCgVhdF9tcxgCIAEoAxINCgVieXRlcxgDIAEoAxIOCgZrZXlfaWQYBCABKAkSEgoKc2VhbGVkX2tleRgFIAEoDBIRCgl3YWl0c19mb3IYBiABKAkiHAoJQmFja3VwQm94Eg8KB21hY2hpbmUYASABKAkiPgoNQmFja3VwUmVzdG9yZRIPCgdwcm9qZWN0GAEgASgJEg8KB21hY2hpbmUYAiABKAkSCwoDa2V5GAMgASgMIlAKD05ldHdvcmtTZXR0aW5ncxIPCgdibG9ja2VkGAEgAygJEhkKEW9ubHlfbGlzdGVkX2hvc3RzGAMgASgISgQIAhADUgtsaXN0ZWRfb25seSJJCg9Db29yZGluYXRvckhvc3QSDwoHaGFybmVzcxgBIAEoCRINCgVtb2RlbBgCIAEoCRIQCghub19sb2dpbhgEIAEoCEoECAMQBEIyWjBleGFtcGxlLmNvbS9hcHAvc2hhcmVkL2dlbi9wcm90b2NvbHYxO3Byb3RvY29sdjFiBnByb3RvMw", [file_protocol_v1_common]);
 
 /**
  * AgentList lists configured agents.
@@ -130,11 +130,6 @@ export type Settings = Message<"protocol.v1.Settings"> & {
   timeZone: string;
 
   /**
-   * @generated from field: string default_worker_model = 5;
-   */
-  defaultWorkerModel: string;
-
-  /**
    * Daily brief time "08:00" (empty = off) and topics (threads | approvals | usage | schedules).
    *
    * @generated from field: string brief_time = 8;
@@ -185,6 +180,14 @@ export type Settings = Message<"protocol.v1.Settings"> & {
    * @generated from field: string inbound = 18;
    */
   inbound: string;
+
+  /**
+   * Nobody steps in for the agent that runs your projects: picking another one replaces it (v1.107). Set by the
+   * update for an account whose coordinator_hosts held one agent.
+   *
+   * @generated from field: bool coordinator_alone = 19;
+   */
+  coordinatorAlone: boolean;
 };
 
 /**
@@ -196,7 +199,7 @@ export const SettingsSchema: GenMessage<Settings> = /*@__PURE__*/
 
 /**
  * BackupKeySet sets the key your projects' backups are sealed for: the public half of an X25519 key pair
- * the app makes from your recovery phrase, base64. The broker keeps each backup and cannot open one; only the phrase
+ * the app makes from your backup phrase, base64. The broker keeps each backup and cannot open one; only the phrase
  * can. Empty turns backups off and deletes the ones kept. Answers Backups.
  *
  * @generated from message protocol.v1.BackupKeySet

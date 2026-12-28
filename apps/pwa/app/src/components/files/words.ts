@@ -1,10 +1,10 @@
 import type { FileBy, FileEntry } from "@app/protocol";
 import { when } from "../../lib/format.ts";
 
-export function who(by?: FileBy): string {
+export function who(by: FileBy | undefined, project: string): string {
   if (by?.kind === "human") return "You";
   if (by?.kind === "thread") return by.threadTitle || "A thread";
-  return "Coordinator";
+  return project;
 }
 
 export function size(b: number): string {
@@ -16,8 +16,8 @@ export function size(b: number): string {
 
 const named: Record<string, string> = {
   "": "Files",
-  outputs: "Outputs",
-  uploads: "Uploads",
+  outputs: "From agents",
+  uploads: "From you",
   memory: "Memory",
   ".trash": "Recently Deleted",
 };
@@ -32,14 +32,15 @@ export const base = (path: string) => path.split("/").at(-1) ?? path;
 
 export function trail(path: string): string {
   const at = parent(path);
-  return at.startsWith("uploads/") ? "Uploads" : folder(at);
+  return at.startsWith("uploads/") ? "From you" : folder(at);
 }
 
 export const line = (parts: string[]) => parts.filter(Boolean).join(", ");
 
 export const isDir = (e: FileEntry) => e.kind === "dir";
 
-export const madeBy = (e: FileEntry) => (e.conflictOf ? line(["Conflict copy", who(e.by)]) : who(e.by));
+export const madeBy = (e: FileEntry, project: string) =>
+  line([e.conflictOf ? "Second version" : "", who(e.by, project)]);
 
 export const madeAt = (e: FileEntry, now = Date.now()) => when(Number(e.modifiedMs), now);
 

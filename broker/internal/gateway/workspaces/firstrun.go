@@ -182,7 +182,7 @@ func (r *firstRun) render() string {
 		{done: true, label: "Stack up"},
 		{
 			done: claimed, label: "Claimed", detail: since(r.claimed, r.started, "after start"),
-			todo: "Claim the broker: open this link and create a passkey", action: r.setupLink,
+			todo: "Set up your server: open this link and create a passkey", action: r.setupLink,
 		},
 		{done: r.passkeys > 0, label: "Passkey", detail: plural(r.passkeys, "registered"), todo: "Add a passkey in the app"},
 		{

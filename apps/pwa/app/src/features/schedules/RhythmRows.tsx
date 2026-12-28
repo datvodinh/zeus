@@ -10,7 +10,7 @@ const repeats: Choice<Repeat>[] = [
   { value: "weekdays", label: "Weekdays" },
   { value: "weekly", label: "Every week" },
   { value: "every", label: "More often" },
-  { value: "cron", label: "Cron" },
+  { value: "cron", label: "Custom (cron)" },
 ];
 
 export function RhythmRows({ value, onChange }: { value: Rhythm; onChange: (r: Rhythm) => void }) {

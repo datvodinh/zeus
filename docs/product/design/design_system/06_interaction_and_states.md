@@ -45,7 +45,7 @@ the app sends what waits. A refusal brings the thing back and says so for 4 seco
 | Merging a pull request | The button itself: Merge, Undo, Merging, Merged |
 
 - **Some steps ask instead**, in a small sheet with one question: removing a machine, deleting a project with its
-  data, a new recovery phrase, turning the backup off.
+  data, a new backup phrase, turning the backup off.
 - **Some ask for your passkey** (Face ID, Touch ID or a security key): a new machine, Always Allow for a machine,
   deleting a project, and what opens a machine further: scripts outside the sandbox, its real screen and pictures of
   it, its editor, a folder to work in. The sheet says what happens and its button is "Continue with Passkey". These

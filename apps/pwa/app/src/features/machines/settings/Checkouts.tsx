@@ -22,7 +22,7 @@ export function Checkouts({
   if (s.locked || s.local.includes("checkouts")) {
     if (held.length === 0) return null;
     return (
-      <Rows head="Checkouts" note="Set on the machine itself." testId="machine-checkouts">
+      <Rows head="Code folders" note="Set on the machine itself." testId="machine-checkouts">
         {held.map((c) => (
           <Row key={c.path} label={c.repo} sub={<span className="mono">{c.path}</span>} testId="checkout" />
         ))}
@@ -31,7 +31,7 @@ export function Checkouts({
   }
   const paths = (s.chosen?.checkouts?.checkouts ?? []).map((c) => c.path);
   return (
-    <Rows head="Checkouts" testId="machine-checkouts">
+    <Rows head="Code folders" testId="machine-checkouts">
       {paths.map((path) => {
         const repo = held.find((c) => c.path === path)?.repo;
         const why = s.errors[`checkouts:${path}`];
@@ -64,7 +64,7 @@ export function Checkouts({
           />
         );
       })}
-      <Row label="Add a Checkout" onClick={() => setAdding(true)} testId="checkout-add" />
+      <Row label="Add a Folder" onClick={() => setAdding(true)} testId="checkout-add" />
       {adding && (
         <AddCheckout
           name={m.name}

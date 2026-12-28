@@ -1,5 +1,5 @@
 import { type AuthState, authState, type Client } from "@app/client";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { FakeClient } from "../test/fakeClient.ts";
@@ -61,8 +61,15 @@ function start(w: World = {}) {
 
 const press = (testId: string) => userEvent.click(screen.getByTestId(testId));
 
+const here = (timeZone: string) =>
+  vi
+    .spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions")
+    .mockReturnValue({ timeZone } as Intl.ResolvedDateTimeFormatOptions);
+
 beforeEach(() => {
+  here("Europe/Paris");
   sessionStorage.clear();
+  localStorage.clear();
   vi.mocked(authState).mockReset();
   openClient.mockReset();
 });
@@ -172,11 +179,6 @@ describe("signed in on a phone", () => {
   });
 });
 
-const here = (timeZone: string) =>
-  vi
-    .spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions")
-    .mockReturnValue({ timeZone } as Intl.ResolvedDateTimeFormatOptions);
-
 describe("the account's time zone", () => {
   test("is this browser's when none was ever chosen, and is sent once", async () => {
     here("Asia/Ho_Chi_Minh");
@@ -188,11 +190,16 @@ describe("the account's time zone", () => {
     expect(client.sentOf("settingsSet")).toHaveLength(1);
   });
 
-  test("stays the one you chose", async () => {
+  test("follows a device that moves, and is left alone by one that stays", async () => {
     here("Asia/Ho_Chi_Minh");
-    const client = start({ timeZone: "Etc/UTC" });
+    localStorage.setItem("timeZoneTaken", "Asia/Ho_Chi_Minh");
+    const stays = start({ timeZone: "Europe/Paris" });
     await screen.findByTestId("projects");
-    expect(client.sentOf("settingsSet")).toEqual([]);
+    expect(stays.sentOf("settingsSet")).toEqual([]);
+    cleanup();
+    here("Asia/Tokyo");
+    const moves = start({ timeZone: "Europe/Paris" });
+    await waitFor(() => expect(moves.sentOf("settingsSet")).toMatchObject([{ timeZone: "Asia/Tokyo" }]));
   });
 });
 

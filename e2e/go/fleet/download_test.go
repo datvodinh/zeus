@@ -18,7 +18,7 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-const noSignedRelease = "This broker has no signed daemon release"
+const noSignedRelease = "This server has no signed release for machines"
 
 // signDownloads signs the binaries in dl with a new release key, as an operator does, and returns its public key.
 func signDownloads(t *testing.T, dl string) string {

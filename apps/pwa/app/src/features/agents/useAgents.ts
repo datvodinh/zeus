@@ -1,6 +1,6 @@
 import type { Agent, CoordinatorHost } from "@app/protocol";
-import { kept } from "../../hooks/kept.ts";
 import { useMachines } from "../../hooks/machines/useMachines.ts";
+import { agentRecords, saveAgent } from "../../hooks/useAgentRecords.ts";
 import { useClient, useView } from "../../hooks/useClient.ts";
 import { modelName, useModelNames } from "../../hooks/useModels.ts";
 import { useNow } from "../../hooks/useNow.ts";
@@ -8,32 +8,24 @@ import { useSettings } from "../../hooks/useSettings.ts";
 import { toast } from "../../lib/toast.ts";
 import { type AgentVm, agentsOf } from "./agents.ts";
 
-const records = kept(async (c) => (await c.call("agentList", {}, "agents")).agents);
-
 export interface Agents {
   list: AgentVm[];
   loaded: boolean;
   hosts: CoordinatorHost[];
   save: (a: AgentVm, patch: Partial<Agent>) => void;
-  setHosts: (hosts: CoordinatorHost[]) => void;
+  spendCap: number;
+  setSpendCap: (usd: number) => void;
 }
 
 export function useAgents(): Agents {
   const c = useClient();
   const now = useNow(30_000);
-  const all = records.useNow();
+  const all = agentRecords.useNow();
   const { s, save: saveSettings } = useSettings();
   const { machines, loaded } = useMachines();
   const fleet = useView(["fleet"], (x) => x.core.fleet());
   const hosts = s?.coordinatorHosts ?? [];
   useModelNames([...(all ?? []), ...hosts].map((x) => x.harness));
-  const save = (a: AgentVm, patch: Partial<Agent>) => {
-    const next = { ...a.record, ...patch };
-    const list = [...(all ?? []).filter((r) => r.harness !== a.harness), next];
-    records
-      .change(c, list, () => c.request("agentSet", { agent: next }))
-      .catch((e: Error) => toast(e.message));
-  };
   return {
     list: agentsOf({
       records: all ?? [],
@@ -47,7 +39,8 @@ export function useAgents(): Agents {
     }),
     loaded: !!all && !!s && loaded && fleet.loaded,
     hosts,
-    save,
-    setHosts: (coordinatorHosts) => saveSettings({ coordinatorHosts }),
+    save: (a, patch) => void saveAgent(c, { ...a.record, ...patch }).catch((e: Error) => toast(e.message)),
+    spendCap: s?.dailySpendCapUsd ?? 0,
+    setSpendCap: (dailySpendCapUsd) => saveSettings({ dailySpendCapUsd }),
   };
 }

@@ -284,7 +284,7 @@ func TestAppleCallbackRefusals(t *testing.T) {
 		c := startApple(t, h, "?setup=wrong&native="+testScheme)
 		rec := postForm(t, h, "/v1/auth/apple/callback", url.Values{"code": {"code-1"}, "state": {c.Value}}, c)
 		q := nativeResult(t, rec)
-		if q.Get("result") != "error:open the setup link the broker printed to claim this workspace" || q.Has("redeem") {
+		if q.Get("result") != "error:open the setup link the server printed to set it up" || q.Has("redeem") {
 			t.Fatalf("query = %v", q)
 		}
 	})

@@ -217,7 +217,7 @@ export class Client {
         reject(
           new RequestError(
             "unavailable",
-            open ? "The broker didn't answer in 30 seconds" : "Not connected to the broker",
+            open ? "The server didn't answer in 30 seconds" : "Not connected to the server",
           ),
         );
       }, 30000);

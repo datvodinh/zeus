@@ -14,7 +14,7 @@ import (
 )
 
 // backup seals the records of project p1's backup, to be restored on mac_b, for a recovery key, as the computer that holds the project does, and
-// returns the sealed stream with its data key resealed for box, as the app that holds the recovery phrase does.
+// returns the sealed stream with its data key resealed for box, as the app that holds the backup phrase does.
 func backup(t *testing.T, box *ecdh.PrivateKey, plain []byte) (sealed, key []byte) {
 	t.Helper()
 	recovery, err := sealbox.NewKey()

@@ -134,7 +134,7 @@ function Access({ onLeave }: { onLeave: () => void }) {
   const view = useGithubApp();
   if (view.who === "loading") return null;
   if (view.who === "other" || !view.status.installUrl)
-    return <p className="note">Missing one? The broker’s owner gives the GitHub App access to it.</p>;
+    return <p className="note">Missing one? The server’s owner gives the GitHub App access to it.</p>;
   return (
     <p className="note">
       Missing one?{" "}

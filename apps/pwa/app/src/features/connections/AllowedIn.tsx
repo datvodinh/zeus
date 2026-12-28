@@ -28,11 +28,11 @@ export function AllowedIn({ c }: { c: CredentialInfo }) {
   };
   return (
     <Rows
-      head="Allowed in"
+      head="Threads using it"
       note="A thread asks you the first time it needs it, and keeps it until it is done."
       testId="allowed-in"
     >
-      {threads.length + schedules.length === 0 && <Row label="Nowhere yet" testId="allowed-none" />}
+      {threads.length + schedules.length === 0 && <Row label="None yet" testId="allowed-none" />}
       {threads.map((u) => (
         <Row
           key={u.thread}
@@ -41,7 +41,7 @@ export function AllowedIn({ c }: { c: CredentialInfo }) {
           right={
             <IconButton
               icon="x"
-              label={`Take it from ${nameOf(u)}`}
+              label={`Stop ${nameOf(u)} using it`}
               size={14}
               onClick={() => setAsking(u)}
               testId="revoke-thread"
@@ -61,12 +61,12 @@ export function AllowedIn({ c }: { c: CredentialInfo }) {
         />
       ))}
       {threads.length > 1 && (
-        <Row label="Take It from Every Thread" danger onClick={() => setAsking("all")} testId="revoke-all" />
+        <Row label="Stop Every Thread Using It" danger onClick={() => setAsking("all")} testId="revoke-all" />
       )}
       {asking && (
         <Confirm
           {...(asking === "all" ? revokeAllWords(c) : revokeWords(c.name, nameOf(asking)))}
-          act="Take It Away"
+          act={asking === "all" ? "Stop Every Thread Using It" : "Stop This Thread Using It"}
           onAct={() => void take(asking === "all" ? "" : asking.thread)}
           onClose={() => setAsking(undefined)}
           testId={asking === "all" ? "confirm-revoke-all" : "confirm-revoke"}

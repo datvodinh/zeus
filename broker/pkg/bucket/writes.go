@@ -70,7 +70,7 @@ func (s *Service) Unstage(ctx context.Context, host, key string) error {
 // may refuses a write for a computer that does not hold the project.
 func (s *Service) may(ctx context.Context, host, project, what, p string) error {
 	if s.store == nil {
-		return wire.Errf("unavailable", "this broker keeps no bucket")
+		return wire.Errf("unavailable", "this server keeps no bucket")
 	}
 	if host == "" || s.holds == nil || !s.holds(ctx, host, project) {
 		s.note(ctx, host, "asset.refused", map[string]any{"project": project, "path": p, "what": what})

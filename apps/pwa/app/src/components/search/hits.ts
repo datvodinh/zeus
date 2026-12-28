@@ -117,7 +117,7 @@ const places: [string, IconName, string][] = [
   ["Agenda", "calendar", "/schedules"],
   ["Machines", "monitor", "/machines"],
   ["Agents", "monitor", "/machines/agents"],
-  ["Connections", "key", "/machines/connections"],
+  ["Keys", "key", "/machines/connections"],
   ["Settings", "gear", "/settings"],
 ];
 
@@ -127,7 +127,7 @@ const placeHits = (k: string): Hit[] =>
     .map(([title, icon, to]) => ({ id: `g:${to}`, kind: "place", title, sub: "", icon, to }));
 
 const bare = (h: Hit): Hit => ({ ...h, sub: "", mark: undefined });
-const atWork = (h: Hit): Hit => (h.mood === "work" ? { ...h, mark: "At work" } : h);
+const atWork = (h: Hit): Hit => (h.mood === "work" ? { ...h, mark: "Working" } : h);
 const asFile = (h: Hit): Hit => ({ ...h, mark: h.file?.line ? h.mark : "File" });
 
 export function paletteHits(

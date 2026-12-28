@@ -26,7 +26,7 @@ test("names come first, then the lines with the word marked, and a line opens th
   const hit = await screen.findByTestId("search-file-line", {}, { timeout: 2000 });
   expect(hit.textContent).toContain("knowledge.md, line 4");
   expect(hit.querySelector("b")?.textContent).toBe("acct");
-  expect(screen.getByTestId("search-file").textContent).toContain("Outputs");
+  expect(screen.getByTestId("search-file").textContent).toContain("From agents");
   await userEvent.click(hit);
   expect(location.pathname).toBe("/p/p1/file/memory%2Fknowledge.md");
   const { result } = renderHook(() => useOpenedFile("p1", "memory/knowledge.md"));

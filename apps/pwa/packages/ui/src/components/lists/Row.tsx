@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import { cx } from "../../lib/cx.ts";
 import { Icon } from "../basics/Icon.tsx";
 
@@ -22,7 +22,7 @@ export function Row({
   value?: ReactNode;
   lead?: ReactNode;
   right?: ReactNode;
-  onClick?: () => void;
+  onClick?: (e: MouseEvent<HTMLElement>) => void;
   go?: boolean;
   mono?: boolean;
   danger?: boolean;

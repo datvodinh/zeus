@@ -162,7 +162,7 @@ func TestAProjectsCoordinatorComputerMustBeAbleToHostOne(t *testing.T) {
 		return err
 	}
 	for machine, want := range map[string]string{
-		"m_nope": "no such machine", "m_new": "no such machine", "m_cap": "db only answers commands", "m_none": "bare has none of the coordinator's agents",
+		"m_nope": "no such machine", "m_new": "no such machine", "m_cap": "db only answers commands", "m_none": "bare has none of the agents that run your projects",
 	} {
 		err := update(machine)
 		wantCode(t, err, "bad_request")

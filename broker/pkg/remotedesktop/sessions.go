@@ -30,7 +30,7 @@ func (s *Service) Open(ctx context.Context, v Viewer, machine string, codecs []s
 	f := computers.FactsOf(m)
 	switch {
 	case !f.Remote:
-		return nil, &wire.Error{Code: "unavailable", Message: m.Name + " has no remote desktop: its daemon runs without a capture helper", Reason: "helper"}
+		return nil, &wire.Error{Code: "unavailable", Message: m.Name + " has no remote desktop: it was started without a capture helper", Reason: "helper"}
 	case !f.RemoteOn:
 		return nil, wire.Errf("conflict", "turn on the remote desktop of %s first", m.Name)
 	case !s.Media.on():

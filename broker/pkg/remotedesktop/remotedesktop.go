@@ -80,7 +80,7 @@ func (s *Service) Switch(ctx context.Context, id who.Identity, machine string, o
 	}
 	f := computers.FactsOf(m)
 	if on && !f.Remote {
-		return &wire.Error{Code: "unavailable", Message: m.Name + " has no remote desktop: its daemon runs without a capture helper", Reason: "helper"}
+		return &wire.Error{Code: "unavailable", Message: m.Name + " has no remote desktop: it was started without a capture helper", Reason: "helper"}
 	}
 	if f.RemoteOn == on {
 		return nil

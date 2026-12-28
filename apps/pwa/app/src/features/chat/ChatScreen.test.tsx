@@ -26,7 +26,7 @@ const human = (text: string): Item => ({
   threadTitle: "",
 });
 
-function client(): FakeClient {
+function client(coordinatorAlone = false): FakeClient {
   const c = new FakeClient()
     .on("settingsGet", () => ({
       case: "settings",
@@ -35,6 +35,7 @@ function client(): FakeClient {
           { harness: "claude-code", model: "opus" },
           { harness: "codex", model: "" },
         ],
+        coordinatorAlone,
         timeZone: "UTC",
       },
     }))
@@ -106,7 +107,7 @@ test("the status counts the threads at work, then says where a standby runs, els
     chatView({ threads: [threadVm({ active: true }), threadVm({ id: "t2", state: "done" })] }),
   );
   show(c, { standbyFor: "m2" });
-  expect(screen.getByTestId("status-working").textContent).toBe("1 thread at work");
+  expect(screen.getByTestId("status-working").textContent).toBe("1 thread working");
 });
 
 test("a thread that asks you something is not counted at work", () => {
@@ -115,10 +116,10 @@ test("a thread that asks you something is not counted at work", () => {
   const asks: Item = { type: "question", id: "i1", tsMs: 1, question: questionVm({ thread: "t2" }) };
   c.chats.set("p1", chatView({ threads, items: [asks] }));
   show(c);
-  expect(screen.getByTestId("status-working").textContent).toBe("1 thread at work");
+  expect(screen.getByTestId("status-working").textContent).toBe("1 thread working");
   cleanup();
   show(c, {}, false);
-  expect(screen.getByRole("button", { name: "Threads, 1 at work" }).textContent).toBe("1");
+  expect(screen.getByRole("button", { name: "Threads, 1 working" }).textContent).toBe("1");
 });
 
 test("a project lost with its removed machine is read only: the reason and Archive replace the message box", async () => {
@@ -180,9 +181,12 @@ test("a project from before repositories is asked for one, with messages in its 
   expect(screen.getByTestId("choose-repository")).toBeTruthy();
 });
 
-test("the model by the box names the coordinator's, and a pick puts that agent first in its order", async () => {
+test.each([
+  ["the one before steps in", false, [["claude-code", "opus"]]],
+  ["nobody steps in where nobody did", true, []],
+])("the model by the box names who runs the project; after a pick %s", async (_, alone, next) => {
   const user = userEvent.setup();
-  const c = client();
+  const c = client(alone);
   show(c);
   await user.click(await screen.findByRole("button", { name: "Model: Opus" }));
   const pop = screen.getByRole("dialog", { name: "Model" });
@@ -192,7 +196,7 @@ test("the model by the box names the coordinator's, and a pick puts that agent f
   const sent = c.sentOf("settingsSet")[0];
   expect(sent.coordinatorHosts.map((h: { harness: string; model: string }) => [h.harness, h.model])).toEqual([
     ["codex", "sonnet"],
-    ["claude-code", "opus"],
+    ...next,
   ]);
   expect(sent.timeZone).toBe("UTC");
   expect(screen.queryByRole("dialog", { name: "Model" })).toBeNull();

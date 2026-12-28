@@ -37,7 +37,7 @@ export function useRemote(machine: string, driver: string | undefined) {
       view.controls.release();
       away = setTimeout(() => {
         void view.handBack().catch(() => {});
-        toast("Handed back after 2 min away");
+        toast("Control ended after 2 min away");
       }, AWAY_MS);
     };
     document.addEventListener("visibilitychange", seen);

@@ -27,8 +27,8 @@ export function NoGithubApp() {
   return (
     <>
       <Told
-        title="This broker has no GitHub App"
-        words="A project keeps its work in a GitHub repository. Whoever runs the broker adds the App on its server."
+        title="This server has no GitHub App"
+        words="A project keeps its work in a GitHub repository. Whoever runs the server adds the App there."
         testId="no-github-app"
       />
       <GithubAppAction app={false} />

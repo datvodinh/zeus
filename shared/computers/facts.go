@@ -15,12 +15,13 @@ type Facts struct {
 	Repos     []string `json:"repos"`
 	Secrets   []string `json:"secrets"`
 	Capacity  int      `json:"capacity"`
-	// Sandbox: the daemon can sandbox scripts. HostScripts: you allowed scripts on the host.
+	// Sandbox: the daemon can sandbox scripts. HostScripts: you allowed scripts where it cannot.
 	Sandbox bool `json:"sandbox"`
 	// Desktops: the daemon runs sandbox desktops (Docker or Podman and the sidecar).
 	Desktops    bool `json:"desktops"`
 	HostScripts bool `json:"hostScripts"`
-	// HostScreen: the daemon can show the computer's real screen. HostOn and AgentsOnHost are your two switches for it.
+	// HostScreen: the daemon can show the computer's real screen. HostOn and AgentsOnHost let you
+	// control it and agents use it: on for a computer from the day you add it.
 	HostScreen   bool `json:"hostScreen"`
 	HostOn       bool `json:"hostOn"`
 	AgentsOnHost bool `json:"agentsOnHost"`
@@ -51,11 +52,10 @@ type Facts struct {
 	Commands []*pb.CapabilityCommand `json:"commands,omitempty"`
 	// Hardware is what the computer has, as its daemon read it.
 	Hardware *pb.MachineHardware `json:"hardware,omitempty"`
-	// Description and Labels are yours: what the computer is for, and free "key=value" notes. Placement reads neither.
+	// Description is yours: what the computer is for. Placement does not read it.
 	// SignIns: which agents are signed in there, as its daemon found. Never the sign-in itself.
 	SignIns     []*pb.MachineSignIn `json:"signIns,omitempty"`
 	Description string              `json:"description,omitempty"`
-	Labels      []string            `json:"labels,omitempty"`
 }
 
 // HostShown: the real screen is there and you switched it on.

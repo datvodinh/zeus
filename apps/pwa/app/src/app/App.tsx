@@ -18,7 +18,7 @@ import { ClientContext, useClient, useConnection, useLoad } from "../hooks/useCl
 import { ProjectsContext, useProjects } from "../hooks/useProjects.ts";
 import { useSettings } from "../hooks/useSettings.ts";
 import { isTab, navigate, usePath } from "../lib/router.ts";
-import { zoneToTake } from "../lib/settings/zone.ts";
+import { keepZone, zoneToTake } from "../lib/settings/zone.ts";
 import { useToast } from "../lib/toast.ts";
 import { FirstSteps } from "./FirstSteps.tsx";
 import { Hosts } from "./Hosts.tsx";
@@ -172,10 +172,16 @@ function SignedOut({
 function Signed() {
   const c = useClient();
   const { s: settings, put } = useSettings();
+  const loaded = !!settings;
   const zone = settings && zoneToTake(settings.timeZone);
   useEffect(() => {
-    if (zone) void put({ timeZone: zone }).catch(() => undefined);
-  }, [zone, put]);
+    if (zone)
+      put({ timeZone: zone }).then(
+        () => keepZone(zone),
+        () => {},
+      );
+    else if (loaded) keepZone();
+  }, [zone, loaded, put]);
   useSchedulesAhead();
   const projects = useLoad((c) => c.call("projectList", {}, "projects"), []);
   const archived = useLoad((c) => c.call("projectList", { archived: true }, "projects"), []);

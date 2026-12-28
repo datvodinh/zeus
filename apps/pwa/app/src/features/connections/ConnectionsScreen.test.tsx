@@ -46,19 +46,19 @@ test("with no connections the page says so once the list loaded, and offers one"
   const none = client([credential({ kind: "github_token", name: "github" })]);
   renderScreen(<ConnectionsScreen />, { client: none });
   expect(screen.queryByTestId("connections-empty")).toBeNull();
-  expect((await screen.findByTestId("connections-empty")).textContent).toContain("No connections yet");
-  await userEvent.click(screen.getByRole("button", { name: "Add a Connection" }));
+  expect((await screen.findByTestId("connections-empty")).textContent).toContain("No keys yet");
+  await userEvent.click(screen.getByRole("button", { name: "Add a Key" }));
   expect(screen.getByTestId("add-credential-sheet")).toBeTruthy();
 });
 
 test("the list says where each one may be used, wide also where it goes, and a row opens it", async () => {
   renderScreen(<ConnectionsScreen />, { client: client() });
   await screen.findByTestId("connection-list");
-  expect(rows()).toEqual(["dbNowhere yet", "stripe2 threads, 1 schedule"]);
+  expect(rows()).toEqual(["dbNone yet", "stripe2 threads, 1 schedule"]);
   cleanup();
   renderScreen(<ConnectionsScreen on="stripe" />, { client: client(), wide: true });
   await screen.findByTestId("connection-list");
-  expect(rows()).toEqual(["dbNowhere yet", "stripe2 threads, 1 scheduleapi.stripe.com"]);
+  expect(rows()).toEqual(["dbNone yet", "stripe2 threads, 1 scheduleapi.stripe.com"]);
   const [, open] = screen.getAllByTestId("connection-row");
   expect(open?.className).toBe("on");
   await userEvent.click(open as HTMLElement);
@@ -72,10 +72,10 @@ test("a long list has a search, over names and what they are for", async () => {
   expect(rows()).toEqual(["stripe2 threads, 1 schedule"]);
 });
 
-test("one place is taken away at once after a yes, every place with its own words", async () => {
+test("one thread stops using it at once after a yes, every thread with its own words", async () => {
   const c = renderScreen(<ConnectionScreen name="stripe" />, { client: client() });
-  await userEvent.click(await screen.findByRole("button", { name: "Take it from Refund it" }));
-  expect(screen.getByRole("dialog").textContent).toContain("Take stripe from “Refund it”?");
+  await userEvent.click(await screen.findByRole("button", { name: "Stop Refund it using it" }));
+  expect(screen.getByRole("dialog").textContent).toContain("Stop “Refund it” using stripe?");
   await userEvent.click(screen.getByTestId("confirm-yes"));
   expect(c.sentOf("credentialDisallow")).toEqual([{ name: "stripe", thread: "t2" }]);
   await userEvent.click(screen.getByTestId("revoke-all"));
@@ -127,7 +127,7 @@ test("a deleted connection leaves the list at once and is gone for good only aft
     { client: client() },
   );
   await user.click(await screen.findByTestId("delete"));
-  expect(rows()).toEqual(["dbNowhere yet"]);
+  expect(rows()).toEqual(["dbNone yet"]);
   expect(vi.mocked(toast).mock.calls[0]?.slice(0, 2)).toEqual(["Deleted", "Undo"]);
   expect(c.sentOf("credentialRevoke")).toEqual([]);
   await vi.advanceTimersByTimeAsync(5000);

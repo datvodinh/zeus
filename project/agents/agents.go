@@ -1,4 +1,4 @@
-// Package agents is your agents: one per harness, with its model, limits and dev allowances.
+// Package agents is your agents: one per harness, with its model, where it may run and how many at once.
 package agents
 
 import (
@@ -9,7 +9,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/encoding/protojson"
 
-	"example.com/app/project/policy"
 	"example.com/app/shared/common/ids"
 	"example.com/app/shared/common/who"
 	"example.com/app/shared/common/wire"
@@ -130,33 +129,6 @@ func For(as []*pb.Agent, harness string) *pb.Agent {
 		}
 	}
 	return nil
-}
-
-// Command globs behind the agent toggles "Run tests and linters", "Edit files, open PRs", "Install packages".
-const (
-	testCmds    = "npm test*|npm run test*|npm run lint*|pnpm test*|pnpm run test*|pnpm lint*|pnpm run lint*|yarn test*|go test *|go vet *|golangci-lint *|cargo test*|cargo clippy*|cargo nextest*|pytest*|uv run pytest*|ruff *|make test*|make lint*|eslint *|biome *|tsc*|mise run *test*|mise run *lint*|mise run *check*"
-	prCmds      = "git add *|git commit *|git checkout -b *|git switch -c *|gh pr create*|gh pr view*|git push -u origin *|git push origin *"
-	packageCmds = "npm install*|npm i *|npm ci*|pnpm install*|pnpm add *|yarn add *|pip install *|uv add *|uv sync*|cargo add *|cargo fetch*|go get *|go mod download*|brew install *|apt-get install *|apt install *"
-)
-
-// agentRules turns each agent's toggles into allow rules scoped to its harness.
-func Rules(as []*pb.Agent) []policy.Rule {
-	var out []policy.Rule
-	for _, a := range as {
-		h := []string{a.Harness}
-		if a.AutoTests {
-			out = append(out, policy.Rule{Effect: policy.Allow, Action: []string{"shell"}, Cmd: testCmds, Harness: h, Note: "agent: tests and linters"})
-		}
-		if a.AutoEdits {
-			out = append(out,
-				policy.Rule{Effect: policy.Allow, Action: []string{"file_write"}, Harness: h, Note: "agent: edit files"},
-				policy.Rule{Effect: policy.Allow, Action: []string{"shell", "push"}, Cmd: prCmds, Harness: h, Note: "agent: open PRs"})
-		}
-		if a.AutoPackages {
-			out = append(out, policy.Rule{Effect: policy.Allow, Action: []string{"shell"}, Cmd: packageCmds, Harness: h, Note: "agent: install packages"})
-		}
-	}
-	return out
 }
 
 // Usable is what placement may start on a machine: what it has, narrowed by what you allowed there and by

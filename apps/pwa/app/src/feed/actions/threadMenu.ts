@@ -6,7 +6,7 @@ import { toast } from "../../lib/toast.ts";
 type Act = "resolve" | "reopen" | "pause" | "resume" | "stop";
 
 const undone: Partial<Record<Act, [string, Act]>> = {
-  resolve: ["Resolved", "reopen"],
+  resolve: ["Marked as done", "reopen"],
   reopen: ["Reopened", "resolve"],
 };
 
@@ -31,7 +31,7 @@ export function threadMenu(c: Client, id: string, t: ThreadVm | undefined): Menu
       state === "done"
         ? { label: "Reopen", onSelect: () => void threadAct(c, id, "reopen"), testId: "hold-reopen-thread" }
         : {
-            label: "Resolve",
+            label: "Mark as Done",
             onSelect: () => void threadAct(c, id, "resolve"),
             testId: "hold-resolve-thread",
           },

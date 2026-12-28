@@ -59,7 +59,7 @@ test("a document's first heading is its title, and its bar says the version and 
   const doc = await screen.findByTestId("file-markdown");
   expect(doc.querySelector("h1")?.textContent).toBe("Currency fix plan");
   expect(doc.textContent).toContain("Refund first.");
-  expect(screen.getByTestId("file-name").textContent).toBe("plan.mdv3, Coordinator");
+  expect(screen.getByTestId("file-name").textContent).toBe("plan.mdv3, Site");
 });
 
 test("a search's line is marked, in a table too; a picture and a PDF show from their bytes", async () => {

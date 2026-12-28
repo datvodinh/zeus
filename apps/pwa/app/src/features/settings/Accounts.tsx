@@ -106,7 +106,7 @@ export function Accounts() {
         <Row label="Add Passkey" onClick={() => void add()} className="lone" testId="add-passkey" />
       </Rows>
       <Rows>
-        <Row label="Broker" value={location.host} />
+        <Row label="Server" value={location.host} />
       </Rows>
       {wide && <SignOut />}
       {codes.length > 0 && <CodesSheet codes={codes} onSaved={() => setCodes([])} />}

@@ -81,7 +81,7 @@ func ParseFile(body []byte) (File, error) {
 	return f, nil
 }
 
-// ForFile is the rules a policy file decides with, before the agents' own allowances.
+// ForFile is the rules a policy file decides with.
 func ForFile(f File) []Rule {
 	return append(ForMode(f.Mode, f.Network), f.Rules...)
 }

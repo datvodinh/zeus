@@ -55,7 +55,7 @@ export function AddMachineSheet({ onClose }: { onClose: () => void }) {
           <>
             <PairStatus
               error={pair.error}
-              text={stage === "nocontact" ? "Nothing has reached the broker yet" : undefined}
+              text={stage === "nocontact" ? "Nothing has reached the server yet" : undefined}
             />
             <CopyCommand pair={pair} />
           </>

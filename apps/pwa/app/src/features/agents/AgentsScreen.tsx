@@ -42,7 +42,7 @@ function Connections() {
   return (
     <div className="rows">
       <Row
-        label="Connections"
+        label="Keys"
         value={<span className="num">{list.length}</span>}
         go
         onClick={() => navigate("/machines/connections")}

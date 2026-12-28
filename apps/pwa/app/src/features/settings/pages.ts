@@ -1,25 +1,21 @@
 import type { IconName } from "@app/ui";
 
-export type Tab =
-  | "accounts"
-  | "appearance"
-  | "notifications"
-  | "approvals"
-  | "network"
-  | "backup"
-  | "advanced";
+export type Tab = "accounts" | "appearance" | "approvals" | "backup";
 
 export const tabs: { key: Tab; label: string; icon: IconName }[] = [
   { key: "accounts", label: "You", icon: "person" },
-  { key: "appearance", label: "Appearance", icon: "half" },
-  { key: "notifications", label: "Notifications", icon: "bell" },
+  { key: "appearance", label: "General", icon: "half" },
   { key: "approvals", label: "Approvals", icon: "hand" },
-  { key: "network", label: "Network", icon: "globe" },
   { key: "backup", label: "Backup", icon: "cloud" },
-  { key: "advanced", label: "Advanced", icon: "gear" },
 ];
 
-const moved: Record<string, Tab> = { general: "advanced", usage: "advanced" };
+const moved: Record<string, Tab> = {
+  general: "appearance",
+  usage: "appearance",
+  notifications: "appearance",
+  network: "approvals",
+  advanced: "appearance",
+};
 const last = "settingsTab";
 
 export const pageOf = (name?: string | null): Tab | undefined =>

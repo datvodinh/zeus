@@ -28,7 +28,7 @@ func TestARunBeginsWithAllThatIsIts(t *testing.T) {
 		}
 	}
 	exec(`UPDATE projects SET repository = 'ada/site', instructions = 'Write little.'`)
-	backup := w.schedule(&pb.Schedule{Name: "Backup", Kind: "script", Run: "make backup", Every: "1h", TimeoutS: 77})
+	backup := w.schedule(&pb.Schedule{Name: "Backup", Kind: "script", Run: "make backup", Runtime: "host", Every: "1h", TimeoutS: 77})
 	cut := func(id string) { // off in a turn, by a restart
 		exec(`UPDATE runs SET state = 'finished', native_session = 'native' WHERE thread_id = $1`, id)
 		exec(`UPDATE threads SET in_turn = true, needs = '{"repo":"ada/site"}' WHERE id = $1`, id)

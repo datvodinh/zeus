@@ -16,8 +16,8 @@ import (
 )
 
 // Scheduled scripts run in a sandbox where the computer has one: the file system read-only, the daemon's state and
-// the home folder hidden, no network but the egress proxy. Running on the host is your choice per computer, and a
-// script that needs one or the other waits with a reason until a computer fits.
+// the home folder hidden, no network but the egress proxy. On a computer that has none a script waits with a reason, until
+// you let it run there without one.
 func TestScriptSandbox(t *testing.T) {
 	site := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = fmt.Fprintf(w, "hello from %s", strings.Split(r.Host, ":")[0])
@@ -65,7 +65,7 @@ func TestScriptSandbox(t *testing.T) {
 			Egress: []string{"granted.localhost"},
 		})
 		th := pausedFor(sc)
-		if th.PauseReason != "no_computer" || th.Reason != "No machine can run this script in a sandbox" || !strings.Contains(th.Fix, "host scripts") {
+		if th.PauseReason != "no_computer" || th.Reason != "No machine can run this script in a sandbox" || !strings.Contains(th.Fix, "without a sandbox") {
 			t.Fatalf("paused %q / %q / %q", th.PauseReason, th.Reason, th.Fix)
 		}
 		// Allowing host scripts on the computer lets it run there, with the proxy still in the way.
@@ -109,21 +109,9 @@ func TestScriptSandbox(t *testing.T) {
 			t.Fatalf("sandbox log has no %q:\n%s", want, log)
 		}
 	}
-	// "host" needs your permission on the computer; once given, it runs outside the sandbox.
-	host := kit.SetSchedule(t, app, &pb.Schedule{
-		Project: pr.Id, Name: "Host", Every: "6h", Kind: "script", Run: probe, Runtime: "host", Notify: "never",
-		Egress: []string{"granted.localhost"},
-	})
-	if th := pausedFor(host); th.Reason != "No machine allows scripts outside a sandbox" {
-		t.Fatalf("host paused %q", th.Reason)
-	}
+	// Letting scripts out changes nothing where there is a sandbox.
 	on := true
 	app.Do(&pb.Request_MachineDecide{MachineDecide: &pb.MachineDecide{Machine: mc.Id, Decision: "update", HostScripts: &on}})
-	runs = kit.WaitRuns(t, app, host.Id, "host run", func(r []*pb.ScheduleRun) bool { return len(r) == 1 && r[0].State == "succeeded" })
-	if strings.Contains("\n"+runs[0].Log, "\nstate=work\n") || !strings.Contains(runs[0].Log, "direct-open") {
-		t.Fatalf("host run log %q", runs[0].Log)
-	}
-	// With both available, an unmarked script still prefers the sandbox.
 	_, _ = kit.ActSchedule(app, sc.Id, "run_now")
 	runs = kit.WaitRuns(t, app, sc.Id, "probe ran again", func(r []*pb.ScheduleRun) bool { return len(r) == 2 && r[0].State == "succeeded" })
 	if !strings.Contains(runs[0].Log, "direct-blocked") {

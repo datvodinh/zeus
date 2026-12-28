@@ -283,7 +283,7 @@ both on one schema.
 ### The sealed backup
 
 A standby is a second computer. The backup is for the day there is none, or both are gone: the broker keeps the
-newest snapshot of each project, sealed so that only your recovery phrase opens it
+newest snapshot of each project, sealed so that only your backup phrase opens it
 ([identity.md](identity.md#the-tunnel-to-a-computer-with-records)). The app makes the phrase and from it a key pair, and sends the
 broker only the public half (`backup.key_set`). From then on a pass (`broker/internal/worker/backup`, with the housekeeping tick)
 asks each connected computer for the mark of each project it holds, and when the backup the broker has is of
@@ -495,7 +495,7 @@ keeps a copy of the project, sealed and apart from its own records, which the br
 half a minute of a change while both machines are connected
 ([The standby's copy](#the-standbys-copy)). 
 
-Apart from the standby, the broker can keep a sealed backup of each project that only your recovery phrase opens
+Apart from the standby, the broker can keep a sealed backup of each project that only your backup phrase opens
 ([The sealed backup](#the-sealed-backup)). It is made on the project's machine. When that machine is away or
 gone, the project is restored from it onto another of your machines (`backup.restore`) and stays there; the first
 machine puts its own rows aside if it returns. Meanwhile the project's state is `restoring` and the apps read
@@ -532,7 +532,7 @@ When a turn ends (`judge` in `project/chat/verdict.go`):
 - `spent`: the API key that the host is on has cost its daily cap ([usage meters](harnesses.md#usage-meters)). No turn
   ends so: a wake is not given to such a host (`hostFor` in `project/chat/coordinator.go`), and the next one in the list
   with another agent has it. A turn that has begun is not cut off.
-- When the list runs out, the wake fails and the chat says "The coordinator can't answer right now: every host is at
+- When the list runs out, the wake fails and the chat says "No agent can answer right now: every host is at
   its limit" (or "Codex is not signed in on linux-01", or "Claude's API key has reached its daily limit. Raise it in the
   settings under Advanced, or ask again tomorrow", or after an error "its turn failed on every host. Ask again in a
   moment"). A wake that ends any way but `ok` is one line in the daemon's log and one in the project side's, with the

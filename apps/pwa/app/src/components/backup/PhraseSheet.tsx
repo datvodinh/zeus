@@ -5,7 +5,7 @@ const testIds = { sheet: "phrase-sheet", copy: "phrase-copy", saved: "phrase-sav
 export function PhraseSheet({ words, onSaved }: { words: string; onSaved: () => void }) {
   return (
     <SecretSheet
-      title="Recovery Phrase"
+      title="Backup Phrase"
       words="Keep these 12 words. You see them only once."
       secret={words}
       onSaved={onSaved}

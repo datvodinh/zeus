@@ -80,6 +80,6 @@ func (s *Service) ScheduleChange(ctx context.Context, sc *pb.Schedule, asking st
 		return nil
 	}
 	_, err = s.card(ctx, sc.Project, "schedule", asking,
-		"The coordinator made or changed a schedule that runs a script or uses a connection. It runs only once you approve it.", pattern)
+		"Your project made or changed a schedule that runs a script or uses a connection. It runs only once you approve it.", pattern)
 	return err
 }

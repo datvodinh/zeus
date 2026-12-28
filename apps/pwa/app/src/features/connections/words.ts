@@ -17,7 +17,7 @@ export function allowedLine(c: CredentialInfo): string {
   const t = threadsOf(c).length;
   const s = schedulesOf(c).length;
   const parts = [t && count(t, "thread"), s && count(s, "schedule")].filter(Boolean);
-  return parts.join(", ") || "Nowhere yet";
+  return parts.join(", ") || "None yet";
 }
 
 export function placeLine(u: ConnectionUse, now = Date.now()): string {
@@ -34,7 +34,7 @@ export interface Words {
 }
 
 export const revokeWords = (name: string, thread: string): Words => ({
-  ask: `Take ${name} from “${thread}”?`,
+  ask: `Stop “${thread}” using ${name}?`,
   words: `Its run stops. The thread asks you again the next time it needs ${name}.`,
 });
 
@@ -42,7 +42,7 @@ export function revokeAllWords(c: CredentialInfo): Words {
   const n = threadsOf(c).length;
   const lose = `${count(n, "thread")} ${n === 1 ? "loses it and asks" : "lose it and ask"} again.`;
   return {
-    ask: `Take ${c.name} from every thread?`,
+    ask: `Stop every thread using ${c.name}?`,
     words: schedulesOf(c).length > 0 ? `${lose} Schedules keep it.` : lose,
   };
 }

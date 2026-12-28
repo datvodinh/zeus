@@ -108,7 +108,7 @@ sequenceDiagram
   and its signature). An unchecked file is `404`. `proto/openapi/app.yaml` and `daemon.yaml` change in the same pull
   request.
 - **A broker with no signed release** follows D4: the pairing screen and both scripts refuse with
-  "This broker has no signed daemon release", unless the operator starts the broker with
+  "This server has no signed release for machines", unless the operator starts the broker with
   `-unsigned-downloads`, in which case the scripts check the sha256 the broker computed of the file and print
   "Not signed: checked against this broker only".
 

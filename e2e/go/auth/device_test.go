@@ -68,7 +68,7 @@ func TestDeviceKeyStepUp(t *testing.T) {
 		t.Fatalf("recovery sign-in %d %s", st, body)
 	}
 	phoneApp := phone.Open()
-	on := true
+	on, off := true, false
 	turnOn := func(a *stack.App, m *pb.MachineDecide) error {
 		m.Machine, m.Decision = machine, "update"
 		_, err := a.Try(&pb.Request_MachineDecide{MachineDecide: m})
@@ -80,6 +80,9 @@ func TestDeviceKeyStepUp(t *testing.T) {
 		if !errors.As(err, &re) || re.Reason != "passkey" {
 			t.Fatalf("%s: %v", what, err)
 		}
+	}
+	if err := turnOn(app, &pb.MachineDecide{HostScreen: &off}); err != nil {
+		t.Fatalf("real screen off: %v", err)
 	}
 	needsPasskey(turnOn(phoneApp, &pb.MachineDecide{HostScreen: &on}), "real screen on without confirming")
 

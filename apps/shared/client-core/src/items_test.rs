@@ -28,42 +28,42 @@ fn a_model_change_reads_as_a_line_for_each_harness_and_model() {
 #[test]
 fn a_host_change_says_who_the_coordinator_runs_on_and_why() {
     let cases = [
-        ("claude-code", "", 0, "", "Coordinator back on Claude"),
+        ("claude-code", "", 0, "", "Back on Claude"),
         (
             "codex",
             "limit",
             1_700_000_000_000,
             "",
-            "Coordinator on Codex until the limit resets",
+            "On Codex until the limit resets",
         ),
         (
             "codex",
             "error",
             1_700_000_000_000,
             "",
-            "Coordinator on Codex after an error",
+            "On Codex after an error",
         ),
-        ("codex", "back", 0, "", "Coordinator back on Codex"),
-        ("opencode", "", 0, "", "Coordinator back on OpenCode"),
-        ("gemini-cli", "", 0, "", "Coordinator back on Gemini"),
-        ("grok", "", 0, "", "Coordinator back on Grok"),
-        ("grok-build", "", 0, "", "Coordinator back on Grok"),
-        ("other", "", 0, "", "Coordinator back on other"),
+        ("codex", "back", 0, "", "Back on Codex"),
+        ("opencode", "", 0, "", "Back on OpenCode"),
+        ("gemini-cli", "", 0, "", "Back on Gemini"),
+        ("grok", "", 0, "", "Back on Grok"),
+        ("grok-build", "", 0, "", "Back on Grok"),
+        ("other", "", 0, "", "Back on other"),
         (
             "codex",
             "no_login",
             0,
             "opus",
-            "Coordinator on Codex: no machine is signed in for opus",
+            "On Codex: no machine is signed in for opus",
         ),
         (
             "codex",
             "no_login",
             1_700_000_000_000,
             "opus",
-            "Coordinator on Codex: no machine is signed in for opus",
+            "On Codex: no machine is signed in for opus",
         ),
-        ("", "", 0, "", "Coordinator back on "),
+        ("", "", 0, "", "Back on "),
     ];
     for (harness, reason, until_ms, skipped, want) in cases {
         let h = pb::HostChanged {

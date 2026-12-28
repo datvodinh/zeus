@@ -10,7 +10,7 @@ export function doingOn(d: DesktopVm): string {
   if (d.state === "booting") return "Starting";
   if (d.driver === "you") return "You have control";
   if (d.threadTitle) return d.threadTitle;
-  return d.driver === "agent" ? `${agentOf(d)} is using it` : "Free";
+  return d.driver === "agent" ? `${agentOf(d)} is using it` : "Nothing running";
 }
 
 export function findDesktop(ds: DesktopVm[], id: string): DesktopVm | undefined {

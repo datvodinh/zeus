@@ -86,7 +86,7 @@ func TestSnapshotsSwitchAndPictures(t *testing.T) {
 	}
 	snapRow(t, app, id, "on, no picture yet", func(s *pb.ScreenSnapshots) bool { return s.GetState() == "on" && s.GetStillMs() == 0 })
 	row = machineNamed(t, app, "desk").GetScreen()
-	if row.GetRemote() != nil || row.GetHostOn() || row.GetAgentsOnHost() {
+	if row.GetRemote() != nil {
 		t.Fatalf("pictures turned on more than themselves: %v", row)
 	}
 

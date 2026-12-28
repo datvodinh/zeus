@@ -95,7 +95,7 @@ export function Viewer({ a, live, picked, threads, home, onShow }: ViewerProps) 
         ...(page
           ? [
               {
-                label: "What It Can Reach",
+                label: "What This Page Can Access",
                 onClick: () => setOver("about" as const),
                 testId: "artifact-sandbox",
               },

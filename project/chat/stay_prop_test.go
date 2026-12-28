@@ -346,7 +346,7 @@ func (s *tale) over() {
 	// Bug (2026-12-27): the chat called whatever kept the first host from a wake a limit, and said that it is back before it
 	// had done anything. After each answer it names who gave it, and it speaks of no more limits than there were.
 	isRight := func() {
-		if !strings.HasPrefix(on, by) && !strings.HasPrefix(on, "Coordinator on "+names[by]) {
+		if !strings.HasPrefix(on, by) && !strings.HasPrefix(on, "On "+names[by]) {
 			s.rt.Fatalf("%s gave an answer, and the chat says %q\n%s", by, on, in(log))
 		}
 		by = ""

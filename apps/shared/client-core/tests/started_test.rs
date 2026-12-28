@@ -98,7 +98,7 @@ fn a_thread_opens_on_your_message_and_the_brief_it_was_started_with() {
     let s = first(&view.items);
     assert_eq!(s.by, "coordinator");
     assert_eq!(s.title, "Started from the project chat");
-    assert_eq!(s.brief_label, "Coordinator's brief");
+    assert_eq!(s.brief_label, "The project's brief");
     assert_eq!(s.brief, "Find why export does nothing");
     assert_eq!(s.ts_ms, 100);
     assert_eq!(

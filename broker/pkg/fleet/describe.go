@@ -12,11 +12,7 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-const (
-	maxDescription = 500
-	maxLabels      = 20
-	maxLabel       = 64
-)
+const maxDescription = 500
 
 // checkedDescription is a description trimmed, or an error when it is too long.
 func checkedDescription(s string) (string, error) {
@@ -27,57 +23,22 @@ func checkedDescription(s string) (string, error) {
 	return s, nil
 }
 
-// checkedLabels keeps each "key=value" label once, trimmed, in the order given.
-func checkedLabels(in []string) ([]string, error) {
-	out := []string{}
-	seen := map[string]bool{}
-	for _, l := range in {
-		l = strings.TrimSpace(l)
-		if l == "" || seen[l] {
-			continue
-		}
-		key, _, ok := strings.Cut(l, "=")
-		if !ok || strings.TrimSpace(key) == "" || strings.ContainsAny(l, "\n\r\t") {
-			return nil, wire.Errf("bad_request", "a label is key=value on one line")
-		}
-		if utf8.RuneCountInString(l) > maxLabel {
-			return nil, wire.Errf("bad_request", "a label is at most %d characters", maxLabel)
-		}
-		seen[l] = true
-		out = append(out, l)
-	}
-	if len(out) > maxLabels {
-		return nil, wire.Errf("bad_request", "a machine has at most %d labels", maxLabels)
-	}
-	return out, nil
-}
-
-// Describe sets what you wrote about a computer: its description and its labels. Nil leaves one as it is. Neither
-// changes where work goes: they are for you, and for the coordinator to read.
-func (s *Machines) Describe(ctx context.Context, who, id string, description *string, labels *pb.MachineLabels) error {
+// Describe sets what you wrote about a computer. It does not change where work goes: it is for you, and for the
+// coordinator to read.
+func (s *Machines) Describe(ctx context.Context, who, id, description string) error {
 	m, err := s.q.GetMachine(ctx, id)
 	if err != nil {
 		return wire.Missing(err, "no such machine")
 	}
-	wrote := map[string]any{}
-	if description != nil {
-		if wrote["description"], err = checkedDescription(*description); err != nil {
-			return err
-		}
+	if description, err = checkedDescription(description); err != nil {
+		return err
 	}
-	if labels != nil {
-		if wrote["labels"], err = checkedLabels(labels.Labels); err != nil {
-			return err
-		}
-	}
-	// Only what you wrote is written: a report from the computer, or your other change, at the same moment stays.
-	patch, _ := json.Marshal(wrote)
+	patch, _ := json.Marshal(map[string]string{"description": description})
 	b, err := s.q.MergeMachineFacts(ctx, store.MergeMachineFactsParams{ID: id, Patch: patch})
 	if err != nil {
 		return err
 	}
-	wrote["machine"] = id
-	s.host.Audit(ctx, who, "machine.describe", wrote)
+	s.host.Audit(ctx, who, "machine.describe", map[string]string{"machine": id, "description": description})
 	m.Facts = b
 	s.host.Emit(ctx, eventlog.FleetStream, &pb.StreamEvent{Id: "machine:" + id, Kind: "computer.updated", Body: &pb.StreamEvent_Computer{Computer: &pb.ComputerChanged{Machine: s.View(ctx, m)}}})
 	return nil

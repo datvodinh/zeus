@@ -1,44 +1,12 @@
 package agents
 
 import (
-	"context"
 	"slices"
 	"testing"
 
-	"example.com/app/project/policy"
 	"example.com/app/shared/db/gen/store"
 	pb "example.com/app/shared/gen/protocolv1"
 )
-
-type noHost struct{}
-
-func (noHost) Audit(context.Context, string, string, any) {}
-func (noHost) ReplacePaused(context.Context)              {}
-
-func TestRulesDecideForTheAgentsHarnessOnly(t *testing.T) {
-	t.Parallel()
-	ask := policy.Rule{Effect: policy.Ask, Note: "ask every step"}
-	rules := append(Rules([]*pb.Agent{{Harness: "codex", AutoTests: true, AutoEdits: true, AutoPackages: true}}), ask)
-	cases := []struct {
-		name string
-		req  policy.Request
-		want policy.Effect
-	}{
-		{"tests run", policy.Request{Harness: "codex", Action: "shell", Detail: "go test ./..."}, policy.Allow},
-		{"linters run", policy.Request{Harness: "codex", Action: "shell", Detail: "pnpm lint"}, policy.Allow},
-		{"files are edited", policy.Request{Harness: "codex", Action: "file_write", Detail: "a.go"}, policy.Allow},
-		{"a commit is made", policy.Request{Harness: "codex", Action: "shell", Detail: "git commit -m x"}, policy.Allow},
-		{"a branch is pushed", policy.Request{Harness: "codex", Action: "push", Detail: "git push origin feature"}, policy.Allow},
-		{"packages install", policy.Request{Harness: "codex", Action: "shell", Detail: "npm install zod"}, policy.Allow},
-		{"another command still asks", policy.Request{Harness: "codex", Action: "shell", Detail: "curl example.com"}, policy.Ask},
-		{"another harness still asks", policy.Request{Harness: "claude-code", Action: "shell", Detail: "go test ./..."}, policy.Ask},
-	}
-	for _, c := range cases {
-		if got := policy.Decide(rules, c.req).Effect; got != c.want {
-			t.Errorf("%s: %s, want %s", c.name, got, c.want)
-		}
-	}
-}
 
 func TestUsableNarrowsWhatAMachineHas(t *testing.T) {
 	t.Parallel()

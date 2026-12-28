@@ -1081,13 +1081,17 @@ pub struct Needs {
     /// Preferred machine names, from project settings or an @mention. A constraint, never a picker.
     #[prost(string, repeated, tag="7")]
     pub prefer: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
-    /// Scripts: sandbox (needs a computer that can sandbox) | host (needs one that allows host scripts) | empty
-    /// (a sandbox where the computer has one, else the host where you allowed it).
+    /// Scripts: sandbox (needs a computer that can sandbox) | empty (a sandbox where the computer has one, else the host
+    /// where you allowed it). host is read as empty since v1.107: nothing leaves a sandbox that is there.
     #[prost(string, tag="8")]
     pub runtime: ::prost::alloc::string::String,
     /// Machine ids you allowed for this thread only (Allow Once). The list ends when the thread is resolved.
     #[prost(string, repeated, tag="9")]
     pub granted: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Computer work on the machine's own screen, for what is only there: an app or a sign-in. Without it the agent gets a
+    /// desktop of its own wherever the machine can give one. One that names apps asks for it too.
+    #[prost(bool, tag="10")]
+    pub real_screen: bool,
 }
 /// Project is one goal with its own coordinator chat.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -1356,9 +1360,6 @@ pub struct Machine {
     /// What you wrote about it. The coordinator reads it with the fleet.
     #[prost(string, tag="25")]
     pub description: ::prost::alloc::string::String,
-    /// Free "key=value" labels you gave it. Shown only: placement does not read them.
-    #[prost(string, repeated, tag="26")]
-    pub labels: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     /// It can run an editor (VS Code) for you: you chose one on its page, or its daemon was started with one. See EditorOpen.
     #[prost(bool, tag="27")]
     pub editor: bool,
@@ -1724,8 +1725,7 @@ pub struct ChecklistStep {
     #[prost(string, tag="2")]
     pub state: ::prost::alloc::string::String,
 }
-/// Agent is one configured worker harness: which model it uses, where it may run, and what it may do
-/// without asking.
+/// Agent is one configured worker harness: which model it uses and where it may run.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct Agent {
     #[prost(string, tag="1")]
@@ -1740,12 +1740,6 @@ pub struct Agent {
     pub machines: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     #[prost(int32, tag="7")]
     pub max_parallel: i32,
-    #[prost(bool, tag="8")]
-    pub auto_tests: bool,
-    #[prost(bool, tag="9")]
-    pub auto_edits: bool,
-    #[prost(bool, tag="10")]
-    pub auto_packages: bool,
 }
 /// RuleInfo is a standing "always allow" rule.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -2183,9 +2177,6 @@ pub struct MachineDecide {
     /// update: what you wrote about it (at most 500 characters). Unset keeps it.
     #[prost(string, optional, tag="9")]
     pub description: ::core::option::Option<::prost::alloc::string::String>,
-    /// update: its labels, replacing the ones it has. Unset keeps them.
-    #[prost(message, optional, tag="10")]
-    pub labels: ::core::option::Option<MachineLabels>,
     /// update: turn its remote desktop on (needs your passkey) or off (ends every watch and hands back). Unset keeps it.
     #[prost(bool, optional, tag="11")]
     pub remote_desktop: ::core::option::Option<bool>,
@@ -2199,12 +2190,6 @@ pub struct MachineDecide {
     /// update: its settings, each unset field kept (v1.94). Turning the editor on needs your passkey.
     #[prost(message, optional, tag="14")]
     pub settings: ::core::option::Option<MachineSettings>,
-}
-/// MachineLabels is a computer's whole set of labels: "key=value", at most 20 of 64 characters each.
-#[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
-pub struct MachineLabels {
-    #[prost(string, repeated, tag="1")]
-    pub labels: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 /// Challenge is sent by the broker on every connect; the daemon signs the nonce with its machine key.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -3588,8 +3573,6 @@ pub struct Settings {
     pub daily_spend_cap_usd: f64,
     #[prost(string, tag="4")]
     pub time_zone: ::prost::alloc::string::String,
-    #[prost(string, tag="5")]
-    pub default_worker_model: ::prost::alloc::string::String,
     /// Daily brief time "08:00" (empty = off) and topics (threads | approvals | usage | schedules).
     #[prost(string, tag="8")]
     pub brief_time: ::prost::alloc::string::String,
@@ -3612,9 +3595,13 @@ pub struct Settings {
     /// Messages from other threads: accept | ask | refuse (accept by default).
     #[prost(string, tag="18")]
     pub inbound: ::prost::alloc::string::String,
+    /// Nobody steps in for the agent that runs your projects: picking another one replaces it (v1.107). Set by the
+    /// update for an account whose coordinator_hosts held one agent.
+    #[prost(bool, tag="19")]
+    pub coordinator_alone: bool,
 }
 /// BackupKeySet sets the key your projects' backups are sealed for: the public half of an X25519 key pair
-/// the app makes from your recovery phrase, base64. The broker keeps each backup and cannot open one; only the phrase
+/// the app makes from your backup phrase, base64. The broker keeps each backup and cannot open one; only the phrase
 /// can. Empty turns backups off and deletes the ones kept. Answers Backups.
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
 pub struct BackupKeySet {
@@ -4822,7 +4809,7 @@ pub mod request {
         /// a computer that holds projects' records speaks to the broker (see HostFrame)
         #[prost(message, tag="153")]
         HostFrame(super::HostFrame),
-        /// backups, sealed for your recovery phrase
+        /// backups, sealed for your backup phrase
         #[prost(message, tag="154")]
         BackupKeySet(super::BackupKeySet),
         #[prost(message, tag="155")]

@@ -196,7 +196,7 @@ func check(m store.Machine, f computers.Facts, want *pb.MachineSettings) error {
 	case m.Role == "capability":
 		return wire.Errf("bad_request", "a capability node has no settings")
 	case said == nil, want.Desktops != nil && said.GetApplied().Desktops == nil, want.Checkouts != nil && said.GetApplied().Checkouts == nil:
-		return refuse("unavailable", "version", m.Name+" takes settings after its daemon's next update")
+		return refuse("unavailable", "version", m.Name+" takes settings after its next update")
 	case said.Locked:
 		return refuse("conflict", "locked", "settings are locked on "+m.Name)
 	case want.Editor != nil && slices.Contains(said.Local, "editor"), want.IdleMinutes != nil && slices.Contains(said.Local, "idle"),

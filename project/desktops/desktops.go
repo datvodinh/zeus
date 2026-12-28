@@ -62,10 +62,14 @@ func (s *Service) hostReady(ctx context.Context, key string) error {
 	return nil
 }
 
-// lendHost gives a computer thread's run the real screen when you let agents use it and no other agent has it.
-func (s *Service) LendHost(ctx context.Context, machine, run string) string {
+// LendHost gives a computer thread's run the real screen where agents may use it and no other agent has it: when the task
+// needs it, or when the machine can give the agent no desktop of its own.
+func (s *Service) LendHost(ctx context.Context, machine, run string, needed bool) string {
 	m, err := s.q.GetMachine(ctx, machine)
-	if err != nil || !s.host.Facts(m).AgentsOnHost {
+	if err != nil {
+		return ""
+	}
+	if f := s.host.Facts(m); !f.AgentsOnHost || f.Desktops && !needed {
 		return ""
 	}
 	key := HostID(machine)
@@ -225,7 +229,7 @@ func (s *Service) Open(ctx context.Context, who who.Identity, machine, kind stri
 		return nil, wire.Missing(err, "no such machine")
 	}
 	if !s.host.Facts(m).HostScreen {
-		return nil, wire.Errf("unavailable", "%s cannot show its real screen: its daemon runs without -host-screen", m.Name)
+		return nil, wire.Errf("unavailable", "%s cannot show its real screen: it was started without -host-screen", m.Name)
 	}
 	id := HostID(m.ID)
 	if err := s.hostReady(ctx, id); err != nil {

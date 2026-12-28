@@ -18,7 +18,7 @@ func (s *Server) setHostScreen(ctx context.Context, who auth.Identity, id string
 	}
 	f := factsOf(m)
 	if !f.HostScreen && ((screen != nil && *screen) || (agents != nil && *agents)) {
-		return wire.Errf("unavailable", "%s cannot show its real screen: its daemon runs without -host-screen", m.Name)
+		return wire.Errf("unavailable", "%s cannot show its real screen: it was started without -host-screen", m.Name)
 	}
 	on, ag := f.HostShown(), f.AgentsOnScreen()
 	wasOn, wasAg := on, ag

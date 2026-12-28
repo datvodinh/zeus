@@ -24,7 +24,7 @@ export function ConnectionScreen({ name }: { name: string }) {
   const { list, loaded } = useConnections();
   const c = list.find((x) => x.name === name);
   const back = wide ? undefined : HOME;
-  if (!c) return loaded ? <Gone what="Connection" home={HOME} /> : <Page title={name} back={back} />;
+  if (!c) return loaded ? <Gone what="Key" home={HOME} /> : <Page title={name} back={back} />;
   return (
     <Page title={c.name} sub={c.hosts[0] ?? firstLine(c.description)} back={back} testId="connection-detail">
       <Body key={c.name} c={c} />
@@ -85,7 +85,7 @@ function Body({ c }: { c: CredentialInfo }) {
         ))}
         <Row label="Add a Value" onClick={() => setKey("")} testId="conn-add-value" />
       </Rows>
-      <Rows head="Goes to" testId="conn-where">
+      <Rows head="Websites that get it" testId="conn-where">
         <WordRows
           words={c.hosts}
           add="api.example.com"

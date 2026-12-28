@@ -20,6 +20,7 @@ import { openMenu, toggles } from "../../../components/menu/menu.ts";
 import { AskBox } from "../../../components/upload/AskBox.tsx";
 import { usePlace } from "../../../hooks/page/usePlace.ts";
 import { useClient } from "../../../hooks/useClient.ts";
+import { useProjectName } from "../../../hooks/useProjectName.ts";
 import { filePath, useOpenedFile } from "../../../lib/fileOpen.ts";
 import { dayTime } from "../../../lib/format.ts";
 import { backTo } from "../../../lib/router.ts";
@@ -34,6 +35,7 @@ export function FilePage({ project, path }: { project: string; path: string }) {
   const c = useClient();
   const wide = useDesk();
   const main = usePlace() === "main" && wide;
+  const made = useProjectName(project);
   const seed = useOpenedFile(project, path);
   const [version, setVersion] = useState(seed?.version ?? 0);
   const [over, setOver] = useState<"move" | "rename">();
@@ -139,7 +141,7 @@ export function FilePage({ project, path }: { project: string; path: string }) {
       close={!wide}
       backLabel={wide ? "Back" : "Close"}
       title={title}
-      sub={entry && line([v > 1 ? `v${v}` : "", madeBy(entry)])}
+      sub={entry && line([v > 1 ? `v${v}` : "", madeBy(entry, made)])}
       extra={!wide && v > 1 && !over ? `v${v}` : undefined}
       capsule
       late={late}

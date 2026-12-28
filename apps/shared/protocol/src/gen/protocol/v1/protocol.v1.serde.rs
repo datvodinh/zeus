@@ -117,15 +117,6 @@ impl serde::Serialize for Agent {
         if self.max_parallel != 0 {
             len += 1;
         }
-        if self.auto_tests {
-            len += 1;
-        }
-        if self.auto_edits {
-            len += 1;
-        }
-        if self.auto_packages {
-            len += 1;
-        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.Agent", len)?;
         if !self.id.is_empty() {
             struct_ser.serialize_field("id", &self.id)?;
@@ -141,15 +132,6 @@ impl serde::Serialize for Agent {
         }
         if self.max_parallel != 0 {
             struct_ser.serialize_field("maxParallel", &self.max_parallel)?;
-        }
-        if self.auto_tests {
-            struct_ser.serialize_field("autoTests", &self.auto_tests)?;
-        }
-        if self.auto_edits {
-            struct_ser.serialize_field("autoEdits", &self.auto_edits)?;
-        }
-        if self.auto_packages {
-            struct_ser.serialize_field("autoPackages", &self.auto_packages)?;
         }
         struct_ser.end()
     }
@@ -167,12 +149,6 @@ impl<'de> serde::Deserialize<'de> for Agent {
             "machines",
             "max_parallel",
             "maxParallel",
-            "auto_tests",
-            "autoTests",
-            "auto_edits",
-            "autoEdits",
-            "auto_packages",
-            "autoPackages",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -182,9 +158,6 @@ impl<'de> serde::Deserialize<'de> for Agent {
             Model,
             Machines,
             MaxParallel,
-            AutoTests,
-            AutoEdits,
-            AutoPackages,
             __SkipField__,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
@@ -212,9 +185,6 @@ impl<'de> serde::Deserialize<'de> for Agent {
                             "model" => Ok(GeneratedField::Model),
                             "machines" => Ok(GeneratedField::Machines),
                             "maxParallel" | "max_parallel" => Ok(GeneratedField::MaxParallel),
-                            "autoTests" | "auto_tests" => Ok(GeneratedField::AutoTests),
-                            "autoEdits" | "auto_edits" => Ok(GeneratedField::AutoEdits),
-                            "autoPackages" | "auto_packages" => Ok(GeneratedField::AutoPackages),
                             _ => Ok(GeneratedField::__SkipField__),
                         }
                     }
@@ -239,9 +209,6 @@ impl<'de> serde::Deserialize<'de> for Agent {
                 let mut model__ = None;
                 let mut machines__ = None;
                 let mut max_parallel__ = None;
-                let mut auto_tests__ = None;
-                let mut auto_edits__ = None;
-                let mut auto_packages__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Id => {
@@ -276,24 +243,6 @@ impl<'de> serde::Deserialize<'de> for Agent {
                                 Some(map_.next_value::<::pbjson::private::NumberDeserialize<_>>()?.0)
                             ;
                         }
-                        GeneratedField::AutoTests => {
-                            if auto_tests__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("autoTests"));
-                            }
-                            auto_tests__ = Some(map_.next_value()?);
-                        }
-                        GeneratedField::AutoEdits => {
-                            if auto_edits__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("autoEdits"));
-                            }
-                            auto_edits__ = Some(map_.next_value()?);
-                        }
-                        GeneratedField::AutoPackages => {
-                            if auto_packages__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("autoPackages"));
-                            }
-                            auto_packages__ = Some(map_.next_value()?);
-                        }
                         GeneratedField::__SkipField__ => {
                             let _ = map_.next_value::<serde::de::IgnoredAny>()?;
                         }
@@ -305,9 +254,6 @@ impl<'de> serde::Deserialize<'de> for Agent {
                     model: model__.unwrap_or_default(),
                     machines: machines__.unwrap_or_default(),
                     max_parallel: max_parallel__.unwrap_or_default(),
-                    auto_tests: auto_tests__.unwrap_or_default(),
-                    auto_edits: auto_edits__.unwrap_or_default(),
-                    auto_packages: auto_packages__.unwrap_or_default(),
                 })
             }
         }
@@ -22398,9 +22344,6 @@ impl serde::Serialize for Machine {
         if !self.description.is_empty() {
             len += 1;
         }
-        if !self.labels.is_empty() {
-            len += 1;
-        }
         if self.editor {
             len += 1;
         }
@@ -22499,9 +22442,6 @@ impl serde::Serialize for Machine {
         if !self.description.is_empty() {
             struct_ser.serialize_field("description", &self.description)?;
         }
-        if !self.labels.is_empty() {
-            struct_ser.serialize_field("labels", &self.labels)?;
-        }
         if self.editor {
             struct_ser.serialize_field("editor", &self.editor)?;
         }
@@ -22563,7 +22503,6 @@ impl<'de> serde::Deserialize<'de> for Machine {
             "hardware",
             "load",
             "description",
-            "labels",
             "editor",
             "sign_ins",
             "signIns",
@@ -22601,7 +22540,6 @@ impl<'de> serde::Deserialize<'de> for Machine {
             Hardware,
             Load,
             Description,
-            Labels,
             Editor,
             SignIns,
             Fingerprint,
@@ -22655,7 +22593,6 @@ impl<'de> serde::Deserialize<'de> for Machine {
                             "hardware" => Ok(GeneratedField::Hardware),
                             "load" => Ok(GeneratedField::Load),
                             "description" => Ok(GeneratedField::Description),
-                            "labels" => Ok(GeneratedField::Labels),
                             "editor" => Ok(GeneratedField::Editor),
                             "signIns" | "sign_ins" => Ok(GeneratedField::SignIns),
                             "fingerprint" => Ok(GeneratedField::Fingerprint),
@@ -22706,7 +22643,6 @@ impl<'de> serde::Deserialize<'de> for Machine {
                 let mut hardware__ = None;
                 let mut load__ = None;
                 let mut description__ = None;
-                let mut labels__ = None;
                 let mut editor__ = None;
                 let mut sign_ins__ = None;
                 let mut fingerprint__ = None;
@@ -22864,12 +22800,6 @@ impl<'de> serde::Deserialize<'de> for Machine {
                             }
                             description__ = Some(map_.next_value()?);
                         }
-                        GeneratedField::Labels => {
-                            if labels__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("labels"));
-                            }
-                            labels__ = Some(map_.next_value()?);
-                        }
                         GeneratedField::Editor => {
                             if editor__.is_some() {
                                 return Err(serde::de::Error::duplicate_field("editor"));
@@ -22942,7 +22872,6 @@ impl<'de> serde::Deserialize<'de> for Machine {
                     hardware: hardware__,
                     load: load__,
                     description: description__.unwrap_or_default(),
-                    labels: labels__.unwrap_or_default(),
                     editor: editor__.unwrap_or_default(),
                     sign_ins: sign_ins__.unwrap_or_default(),
                     fingerprint: fingerprint__.unwrap_or_default(),
@@ -23195,9 +23124,6 @@ impl serde::Serialize for MachineDecide {
         if self.description.is_some() {
             len += 1;
         }
-        if self.labels.is_some() {
-            len += 1;
-        }
         if self.remote_desktop.is_some() {
             len += 1;
         }
@@ -23235,9 +23161,6 @@ impl serde::Serialize for MachineDecide {
         if let Some(v) = self.description.as_ref() {
             struct_ser.serialize_field("description", v)?;
         }
-        if let Some(v) = self.labels.as_ref() {
-            struct_ser.serialize_field("labels", v)?;
-        }
         if let Some(v) = self.remote_desktop.as_ref() {
             struct_ser.serialize_field("remoteDesktop", v)?;
         }
@@ -23271,7 +23194,6 @@ impl<'de> serde::Deserialize<'de> for MachineDecide {
             "agentsOnHost",
             "role",
             "description",
-            "labels",
             "remote_desktop",
             "remoteDesktop",
             "name",
@@ -23290,7 +23212,6 @@ impl<'de> serde::Deserialize<'de> for MachineDecide {
             AgentsOnHost,
             Role,
             Description,
-            Labels,
             RemoteDesktop,
             Name,
             ScreenSnapshots,
@@ -23325,7 +23246,6 @@ impl<'de> serde::Deserialize<'de> for MachineDecide {
                             "agentsOnHost" | "agents_on_host" => Ok(GeneratedField::AgentsOnHost),
                             "role" => Ok(GeneratedField::Role),
                             "description" => Ok(GeneratedField::Description),
-                            "labels" => Ok(GeneratedField::Labels),
                             "remoteDesktop" | "remote_desktop" => Ok(GeneratedField::RemoteDesktop),
                             "name" => Ok(GeneratedField::Name),
                             "screenSnapshots" | "screen_snapshots" => Ok(GeneratedField::ScreenSnapshots),
@@ -23357,7 +23277,6 @@ impl<'de> serde::Deserialize<'de> for MachineDecide {
                 let mut agents_on_host__ = None;
                 let mut role__ = None;
                 let mut description__ = None;
-                let mut labels__ = None;
                 let mut remote_desktop__ = None;
                 let mut name__ = None;
                 let mut screen_snapshots__ = None;
@@ -23412,12 +23331,6 @@ impl<'de> serde::Deserialize<'de> for MachineDecide {
                             }
                             description__ = map_.next_value()?;
                         }
-                        GeneratedField::Labels => {
-                            if labels__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("labels"));
-                            }
-                            labels__ = map_.next_value()?;
-                        }
                         GeneratedField::RemoteDesktop => {
                             if remote_desktop__.is_some() {
                                 return Err(serde::de::Error::duplicate_field("remoteDesktop"));
@@ -23456,7 +23369,6 @@ impl<'de> serde::Deserialize<'de> for MachineDecide {
                     agents_on_host: agents_on_host__,
                     role: role__.unwrap_or_default(),
                     description: description__,
-                    labels: labels__,
                     remote_desktop: remote_desktop__,
                     name: name__,
                     screen_snapshots: screen_snapshots__,
@@ -23640,101 +23552,6 @@ impl<'de> serde::Deserialize<'de> for MachineHardware {
             }
         }
         deserializer.deserialize_struct("protocol.v1.MachineHardware", FIELDS, GeneratedVisitor)
-    }
-}
-impl serde::Serialize for MachineLabels {
-    #[allow(deprecated)]
-    fn serialize<S>(&self, serializer: S) -> std::result::Result<S::Ok, S::Error>
-    where
-        S: serde::Serializer,
-    {
-        use serde::ser::SerializeStruct;
-        let mut len = 0;
-        if !self.labels.is_empty() {
-            len += 1;
-        }
-        let mut struct_ser = serializer.serialize_struct("protocol.v1.MachineLabels", len)?;
-        if !self.labels.is_empty() {
-            struct_ser.serialize_field("labels", &self.labels)?;
-        }
-        struct_ser.end()
-    }
-}
-impl<'de> serde::Deserialize<'de> for MachineLabels {
-    #[allow(deprecated)]
-    fn deserialize<D>(deserializer: D) -> std::result::Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        const FIELDS: &[&str] = &[
-            "labels",
-        ];
-
-        #[allow(clippy::enum_variant_names)]
-        enum GeneratedField {
-            Labels,
-            __SkipField__,
-        }
-        impl<'de> serde::Deserialize<'de> for GeneratedField {
-            fn deserialize<D>(deserializer: D) -> std::result::Result<GeneratedField, D::Error>
-            where
-                D: serde::Deserializer<'de>,
-            {
-                struct GeneratedVisitor;
-
-                impl<'de> serde::de::Visitor<'de> for GeneratedVisitor {
-                    type Value = GeneratedField;
-
-                    fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-                        write!(formatter, "expected one of: {:?}", &FIELDS)
-                    }
-
-                    #[allow(unused_variables)]
-                    fn visit_str<E>(self, value: &str) -> std::result::Result<GeneratedField, E>
-                    where
-                        E: serde::de::Error,
-                    {
-                        match value {
-                            "labels" => Ok(GeneratedField::Labels),
-                            _ => Ok(GeneratedField::__SkipField__),
-                        }
-                    }
-                }
-                deserializer.deserialize_identifier(GeneratedVisitor)
-            }
-        }
-        struct GeneratedVisitor;
-        impl<'de> serde::de::Visitor<'de> for GeneratedVisitor {
-            type Value = MachineLabels;
-
-            fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-                formatter.write_str("struct protocol.v1.MachineLabels")
-            }
-
-            fn visit_map<V>(self, mut map_: V) -> std::result::Result<MachineLabels, V::Error>
-                where
-                    V: serde::de::MapAccess<'de>,
-            {
-                let mut labels__ = None;
-                while let Some(k) = map_.next_key()? {
-                    match k {
-                        GeneratedField::Labels => {
-                            if labels__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("labels"));
-                            }
-                            labels__ = Some(map_.next_value()?);
-                        }
-                        GeneratedField::__SkipField__ => {
-                            let _ = map_.next_value::<serde::de::IgnoredAny>()?;
-                        }
-                    }
-                }
-                Ok(MachineLabels {
-                    labels: labels__.unwrap_or_default(),
-                })
-            }
-        }
-        deserializer.deserialize_struct("protocol.v1.MachineLabels", FIELDS, GeneratedVisitor)
     }
 }
 impl serde::Serialize for MachineList {
@@ -26807,6 +26624,9 @@ impl serde::Serialize for Needs {
         if !self.granted.is_empty() {
             len += 1;
         }
+        if self.real_screen {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.Needs", len)?;
         if !self.kind.is_empty() {
             struct_ser.serialize_field("kind", &self.kind)?;
@@ -26832,6 +26652,9 @@ impl serde::Serialize for Needs {
         if !self.granted.is_empty() {
             struct_ser.serialize_field("granted", &self.granted)?;
         }
+        if self.real_screen {
+            struct_ser.serialize_field("realScreen", &self.real_screen)?;
+        }
         struct_ser.end()
     }
 }
@@ -26850,6 +26673,8 @@ impl<'de> serde::Deserialize<'de> for Needs {
             "prefer",
             "runtime",
             "granted",
+            "real_screen",
+            "realScreen",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -26862,6 +26687,7 @@ impl<'de> serde::Deserialize<'de> for Needs {
             Prefer,
             Runtime,
             Granted,
+            RealScreen,
             __SkipField__,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
@@ -26892,6 +26718,7 @@ impl<'de> serde::Deserialize<'de> for Needs {
                             "prefer" => Ok(GeneratedField::Prefer),
                             "runtime" => Ok(GeneratedField::Runtime),
                             "granted" => Ok(GeneratedField::Granted),
+                            "realScreen" | "real_screen" => Ok(GeneratedField::RealScreen),
                             _ => Ok(GeneratedField::__SkipField__),
                         }
                     }
@@ -26919,6 +26746,7 @@ impl<'de> serde::Deserialize<'de> for Needs {
                 let mut prefer__ = None;
                 let mut runtime__ = None;
                 let mut granted__ = None;
+                let mut real_screen__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Kind => {
@@ -26969,6 +26797,12 @@ impl<'de> serde::Deserialize<'de> for Needs {
                             }
                             granted__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::RealScreen => {
+                            if real_screen__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("realScreen"));
+                            }
+                            real_screen__ = Some(map_.next_value()?);
+                        }
                         GeneratedField::__SkipField__ => {
                             let _ = map_.next_value::<serde::de::IgnoredAny>()?;
                         }
@@ -26983,6 +26817,7 @@ impl<'de> serde::Deserialize<'de> for Needs {
                     prefer: prefer__.unwrap_or_default(),
                     runtime: runtime__.unwrap_or_default(),
                     granted: granted__.unwrap_or_default(),
+                    real_screen: real_screen__.unwrap_or_default(),
                 })
             }
         }
@@ -44708,9 +44543,6 @@ impl serde::Serialize for Settings {
         if !self.time_zone.is_empty() {
             len += 1;
         }
-        if !self.default_worker_model.is_empty() {
-            len += 1;
-        }
         if !self.brief_time.is_empty() {
             len += 1;
         }
@@ -44735,6 +44567,9 @@ impl serde::Serialize for Settings {
         if !self.inbound.is_empty() {
             len += 1;
         }
+        if self.coordinator_alone {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.Settings", len)?;
         if !self.coordinator_hosts.is_empty() {
             struct_ser.serialize_field("coordinatorHosts", &self.coordinator_hosts)?;
@@ -44747,9 +44582,6 @@ impl serde::Serialize for Settings {
         }
         if !self.time_zone.is_empty() {
             struct_ser.serialize_field("timeZone", &self.time_zone)?;
-        }
-        if !self.default_worker_model.is_empty() {
-            struct_ser.serialize_field("defaultWorkerModel", &self.default_worker_model)?;
         }
         if !self.brief_time.is_empty() {
             struct_ser.serialize_field("briefTime", &self.brief_time)?;
@@ -44775,6 +44607,9 @@ impl serde::Serialize for Settings {
         if !self.inbound.is_empty() {
             struct_ser.serialize_field("inbound", &self.inbound)?;
         }
+        if self.coordinator_alone {
+            struct_ser.serialize_field("coordinatorAlone", &self.coordinator_alone)?;
+        }
         struct_ser.end()
     }
 }
@@ -44793,8 +44628,6 @@ impl<'de> serde::Deserialize<'de> for Settings {
             "dailySpendCapUsd",
             "time_zone",
             "timeZone",
-            "default_worker_model",
-            "defaultWorkerModel",
             "brief_time",
             "briefTime",
             "brief_topics",
@@ -44808,6 +44641,8 @@ impl<'de> serde::Deserialize<'de> for Settings {
             "agent_mode",
             "agentMode",
             "inbound",
+            "coordinator_alone",
+            "coordinatorAlone",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -44816,7 +44651,6 @@ impl<'de> serde::Deserialize<'de> for Settings {
             MaxParallelPerSubscription,
             DailySpendCapUsd,
             TimeZone,
-            DefaultWorkerModel,
             BriefTime,
             BriefTopics,
             ApprovalsOnPhone,
@@ -44825,6 +44659,7 @@ impl<'de> serde::Deserialize<'de> for Settings {
             Network,
             AgentMode,
             Inbound,
+            CoordinatorAlone,
             __SkipField__,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
@@ -44851,7 +44686,6 @@ impl<'de> serde::Deserialize<'de> for Settings {
                             "maxParallelPerSubscription" | "max_parallel_per_subscription" => Ok(GeneratedField::MaxParallelPerSubscription),
                             "dailySpendCapUsd" | "daily_spend_cap_usd" => Ok(GeneratedField::DailySpendCapUsd),
                             "timeZone" | "time_zone" => Ok(GeneratedField::TimeZone),
-                            "defaultWorkerModel" | "default_worker_model" => Ok(GeneratedField::DefaultWorkerModel),
                             "briefTime" | "brief_time" => Ok(GeneratedField::BriefTime),
                             "briefTopics" | "brief_topics" => Ok(GeneratedField::BriefTopics),
                             "approvalsOnPhone" | "approvals_on_phone" => Ok(GeneratedField::ApprovalsOnPhone),
@@ -44860,6 +44694,7 @@ impl<'de> serde::Deserialize<'de> for Settings {
                             "network" => Ok(GeneratedField::Network),
                             "agentMode" | "agent_mode" => Ok(GeneratedField::AgentMode),
                             "inbound" => Ok(GeneratedField::Inbound),
+                            "coordinatorAlone" | "coordinator_alone" => Ok(GeneratedField::CoordinatorAlone),
                             _ => Ok(GeneratedField::__SkipField__),
                         }
                     }
@@ -44883,7 +44718,6 @@ impl<'de> serde::Deserialize<'de> for Settings {
                 let mut max_parallel_per_subscription__ = None;
                 let mut daily_spend_cap_usd__ = None;
                 let mut time_zone__ = None;
-                let mut default_worker_model__ = None;
                 let mut brief_time__ = None;
                 let mut brief_topics__ = None;
                 let mut approvals_on_phone__ = None;
@@ -44892,6 +44726,7 @@ impl<'de> serde::Deserialize<'de> for Settings {
                 let mut network__ = None;
                 let mut agent_mode__ = None;
                 let mut inbound__ = None;
+                let mut coordinator_alone__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::CoordinatorHosts => {
@@ -44921,12 +44756,6 @@ impl<'de> serde::Deserialize<'de> for Settings {
                                 return Err(serde::de::Error::duplicate_field("timeZone"));
                             }
                             time_zone__ = Some(map_.next_value()?);
-                        }
-                        GeneratedField::DefaultWorkerModel => {
-                            if default_worker_model__.is_some() {
-                                return Err(serde::de::Error::duplicate_field("defaultWorkerModel"));
-                            }
-                            default_worker_model__ = Some(map_.next_value()?);
                         }
                         GeneratedField::BriefTime => {
                             if brief_time__.is_some() {
@@ -44976,6 +44805,12 @@ impl<'de> serde::Deserialize<'de> for Settings {
                             }
                             inbound__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::CoordinatorAlone => {
+                            if coordinator_alone__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("coordinatorAlone"));
+                            }
+                            coordinator_alone__ = Some(map_.next_value()?);
+                        }
                         GeneratedField::__SkipField__ => {
                             let _ = map_.next_value::<serde::de::IgnoredAny>()?;
                         }
@@ -44986,7 +44821,6 @@ impl<'de> serde::Deserialize<'de> for Settings {
                     max_parallel_per_subscription: max_parallel_per_subscription__.unwrap_or_default(),
                     daily_spend_cap_usd: daily_spend_cap_usd__.unwrap_or_default(),
                     time_zone: time_zone__.unwrap_or_default(),
-                    default_worker_model: default_worker_model__.unwrap_or_default(),
                     brief_time: brief_time__.unwrap_or_default(),
                     brief_topics: brief_topics__.unwrap_or_default(),
                     approvals_on_phone: approvals_on_phone__.unwrap_or_default(),
@@ -44995,6 +44829,7 @@ impl<'de> serde::Deserialize<'de> for Settings {
                     network: network__,
                     agent_mode: agent_mode__.unwrap_or_default(),
                     inbound: inbound__.unwrap_or_default(),
+                    coordinator_alone: coordinator_alone__.unwrap_or_default(),
                 })
             }
         }

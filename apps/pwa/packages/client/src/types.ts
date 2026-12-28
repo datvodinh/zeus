@@ -373,7 +373,7 @@ export type Item =
       /** The line above it: "Started from the project chat", or a schedule's "Scheduled · daily 8 AM". */
       title: string;
       from: StartedFromVm[];
-      /** What names the brief ("Coordinator's brief"), and the brief; both empty when your words are all of it. */
+      /** What names the brief ("The project's brief"), and the brief; both empty when your words are all of it. */
       briefLabel: string;
       brief: string;
     })

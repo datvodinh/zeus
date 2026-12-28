@@ -139,7 +139,7 @@ fn a_backup_refusal_is_a_backup_error_with_the_cores_message() {
         (phrase_new(vec![0; 15]).err(), "too few random bytes"),
         (
             backup_public_key("not a phrase".to_owned()).err(),
-            "the recovery phrase is not twelve words of the list",
+            "the backup phrase is not twelve words of the list",
         ),
         (
             backup_restore_key(

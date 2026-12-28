@@ -303,7 +303,7 @@ Each project's coordinator runs on one of your own computers, and you choose whi
   first connected computer that can host, empty on update keeps the current one. The broker refuses a computer that is
   not approved, a capability node, and one with none of the coordinator's agents installed. The broker holds no
   project (v1.76): `project.create` with no computer that can run a coordinator is refused `unavailable`, reason
-  `no_host`, "Pair a machine that can run a coordinator first", and one whose computer does not wake within 20 seconds
+  `no_host`, "Add a machine that can run a project first", and one whose computer does not wake within 20 seconds
   `unavailable`, reason `away`, "linux-01 is offline: choose another machine or wait for it"; nothing is made. New
   Project shows the message where it shows every refusal; with no computer that can host it already offers Add a
   Machine, and Start Project is off.

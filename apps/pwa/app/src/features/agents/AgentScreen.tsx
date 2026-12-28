@@ -1,29 +1,16 @@
-import { Row, Rows, Toggle, useDesk } from "@app/ui";
-import { type ReactNode, useState } from "react";
+import { Row, Rows, useDesk } from "@app/ui";
 import { AgentMark } from "../../components/agents/AgentMark.tsx";
 import { Gone } from "../../components/chrome/Gone.tsx";
 import { Page } from "../../components/chrome/Page.tsx";
 import { Meter } from "../../components/form/Meter.tsx";
 import { ModelPopup } from "../../components/form/ModelPopup.tsx";
 import { Popup } from "../../components/form/Popup.tsx";
-import { MachinesSheet, machineWords } from "../../components/machines/MachinesSheet.tsx";
-import { modelName } from "../../hooks/useModels.ts";
 import { count, mark, midway } from "../../lib/format.ts";
-import { hostHarnesses } from "../../lib/names.ts";
-import { AllowOn } from "./AllowOn.tsx";
-import { type AgentVm, hostOf, type Limit, runBy, shortName } from "./agents.ts";
-import { HostsSheet } from "./HostsSheet.tsx";
-import { SignedInOn } from "./SignedInOn.tsx";
+import { AgentMachines } from "./AgentMachines.tsx";
+import { type AgentVm, type Limit, spendCaps } from "./agents.ts";
 import { type Agents, useAgents } from "./useAgents.ts";
 
 const HOME = "/machines/agents";
-const several = ["1", "2", "3", "4", "5"];
-
-const freely = [
-  ["autoTests", "Run tests"],
-  ["autoEdits", "Edit files, open pull requests"],
-  ["autoPackages", "Install packages"],
-] as const;
 
 export function AgentScreen({ id }: { id: string }) {
   const wide = useDesk();
@@ -49,145 +36,38 @@ export function AgentScreen({ id }: { id: string }) {
 }
 
 function Body({ a, all }: { a: AgentVm; all: Agents }) {
-  const hosts = hostHarnesses.includes(a.harness) && (a.host >= 0 || (a.on.length > 0 && !a.out));
-  if (a.on.length === 0)
+  if (a.on.length + a.off.length === 0)
     return (
-      <>
-        {hosts && <Projects a={a} all={all} />}
-        {a.off.length > 0 ? (
-          <AllowOn a={a} />
-        ) : (
-          <p className="t-sub t2 center-text" data-testid="agent-nowhere">
-            Install {a.name} on a machine and it shows here within a minute.
-          </p>
-        )}
-      </>
+      <p className="t-sub t2 center-text" data-testid="agent-nowhere">
+        Install {a.name} on a machine and it shows here within a minute.
+      </p>
     );
   return (
     <>
-      {hosts && <Projects a={a} all={all} />}
-      {!a.out && (
+      {a.on.length > 0 && !a.out && (
         <>
-          <Threads a={a} all={all} head={hosts ? "Threads" : undefined} />
-          <Meters a={a} />
-          <Rows head="Without asking">
-            {freely.map(([key, label]) => (
-              <Row
-                key={key}
-                label={label}
-                right={
-                  <Toggle on={a.record[key]} label={label} onChange={(on) => all.save(a, { [key]: on })} />
-                }
-              />
-            ))}
+          <Meters a={a} all={all} />
+          <Rows>
+            <Row
+              label="Model"
+              right={
+                <ModelPopup
+                  harness={a.harness}
+                  value={a.record.model}
+                  onChange={(model) => all.save(a, { model })}
+                  testId="agent-model"
+                />
+              }
+            />
           </Rows>
         </>
       )}
-      <SignedInOn a={a} />
-      <AllowOn a={a} />
+      <AgentMachines a={a} all={all} />
     </>
   );
 }
 
-function Projects({ a, all }: { a: AgentVm; all: Agents }) {
-  const [sheet, setSheet] = useState(false);
-  const { hosts, setHosts } = all;
-  const host = hosts[a.host];
-  const next = hosts[a.host + 1];
-  const spare = next && (next.harness === a.harness ? modelName(next.model) : shortName(next.harness));
-  return (
-    <div className="rows">
-      <Row
-        label="Runs your projects"
-        right={
-          <Toggle
-            on={a.host === 0}
-            label="Runs your projects"
-            disabled={a.host === 0 && hosts.every((h) => h.harness === a.harness)}
-            onChange={(on) => setHosts(runBy(hosts, a.harness, on))}
-            testId="runs-projects"
-          />
-        }
-      />
-      {host && (
-        <>
-          <Row
-            label="Model"
-            right={
-              <ModelPopup
-                harness={a.harness}
-                value={host.model}
-                onChange={(model) =>
-                  setHosts(hosts.map((h, i) => (i === a.host ? hostOf(h.harness, model) : h)))
-                }
-                testId="host-model"
-              />
-            }
-          />
-          <Row
-            label="If it is busy"
-            value={spare ?? "No one"}
-            go
-            onClick={() => setSheet(true)}
-            testId="open-hosts"
-          />
-        </>
-      )}
-      {sheet && <HostsSheet hosts={hosts} setHosts={setHosts} onClose={() => setSheet(false)} />}
-    </div>
-  );
-}
-
-function Threads({ a, all, head }: { a: AgentVm; all: Agents; head?: ReactNode }) {
-  const [sheet, setSheet] = useState(false);
-  const chosen = a.record.machines;
-  const at = String(a.record.maxParallel || 3);
-  return (
-    <Rows head={head}>
-      <Row
-        label="Model"
-        right={
-          <ModelPopup
-            harness={a.harness}
-            value={a.record.model}
-            onChange={(model) => all.save(a, { model })}
-            testId="agent-model"
-          />
-        }
-      />
-      <Row
-        label={head ? "At once" : "Threads at once"}
-        right={
-          <Popup
-            label="Threads at once"
-            value={at}
-            onChange={(v) => all.save(a, { maxParallel: Number(v) })}
-            options={(several.includes(at) ? several : [...several, at]).map((n) => ({ value: n, label: n }))}
-            testId="agent-parallel"
-          />
-        }
-      />
-      <Row
-        label="Runs on"
-        value={machineWords(chosen)}
-        go
-        onClick={() => setSheet(true)}
-        testId="agent-machines"
-      />
-      {sheet && (
-        <MachinesSheet
-          title="Runs on"
-          chosen={chosen}
-          only={a.on.map((m) => m.name)}
-          onChange={(machines) => all.save(a, { machines })}
-          onClose={() => setSheet(false)}
-        />
-      )}
-    </Rows>
-  );
-}
-
-function Meters({ a }: { a: AgentVm }) {
+function Meters({ a, all }: { a: AgentVm; all: Agents }) {
   const { session, week, key } = a.limits;
   const meters: [string, Limit | undefined][] = [
     ["This session", session],
@@ -200,11 +80,25 @@ function Meters({ a }: { a: AgentVm }) {
         ([label, of]) => of && <Meter key={label} label={label} value={usedWords(of)} pct={of.used * 100} />,
       )}
       {key && (
-        <Meter
-          label="API key today"
-          value={`$${key.spent.toFixed(2)}${key.cap ? ` of $${key.cap.toFixed(0)}` : ""}`}
-          pct={key.cap ? (key.spent / key.cap) * 100 : 0}
-        />
+        <>
+          <Meter
+            label="API key today"
+            value={`$${key.spent.toFixed(2)}`}
+            pct={all.spendCap ? (key.spent / all.spendCap) * 100 : 0}
+          />
+          <Row
+            label="Most a day"
+            right={
+              <Popup
+                label="Most a day"
+                value={String(all.spendCap)}
+                options={spendCaps(all.spendCap)}
+                onChange={(usd) => all.setSpendCap(Number(usd))}
+                testId="key-spend"
+              />
+            }
+          />
+        </>
       )}
     </div>
   );

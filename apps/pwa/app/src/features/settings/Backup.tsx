@@ -35,7 +35,7 @@ export function Backup() {
   const sheet = words && <PhraseSheet words={words} onSaved={() => setWords("")} />;
   if (!on)
     return (
-      <Nothing words="A sealed copy of every project" mood="sleep" size={170} testId="backup-off">
+      <Nothing words="An encrypted copy of every project" mood="sleep" size={170} testId="backup-off">
         <Button main onClick={() => void make()} testId="backup-on">
           Turn On Backup
         </Button>
@@ -60,7 +60,7 @@ export function Backup() {
       </Rows>
       <Rows>
         <Row
-          label={asks === "new" ? "Replace the Phrase" : "New Recovery Phrase"}
+          label={asks === "new" ? "Replace the Phrase" : "New Backup Phrase"}
           onClick={() => (asks === "new" ? void make() : setAsks("new"))}
           className="lone"
           testId="backup-new-phrase"

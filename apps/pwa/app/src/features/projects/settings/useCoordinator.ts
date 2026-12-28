@@ -51,7 +51,6 @@ export function useCoordinator(project: string) {
     restores,
     going,
     backup,
-    backsUp: saved.on,
     state: state(),
     isOff: (m: MachineVm) => (away && !restores) || !m.online || (!!going && going !== m.id),
     move: async (to: MachineVm) => {

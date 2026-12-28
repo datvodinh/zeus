@@ -428,7 +428,7 @@ project's row and a thread's row say only that something waits.
 - **Machines** has a row for each machine that runs threads: Always, This thread or Ask. Always asks for your passkey.
 - **Runs on** has the machine that holds the project with how it is, the others to move it to (`project.update` with
   `coordinator_machine`), and "Takes over if it is off", its standby. While that machine is away and there is a
-  backup, the others read "Restore to" and ask for the recovery phrase. Under them, when there is something to say:
+  backup, the others read "Restore to" and ask for the backup phrase. Under them, when there is something to say:
   what is not pushed yet, the newest backup, and the integration branch with "Propose a merge into main".
 
 ## New Project
@@ -587,12 +587,12 @@ it is set to.
 | Notifications | Quiet hours; on the iPhone the system's own settings, on the Mac "Show in menu bar" |
 | Approvals | What agents ask before ([agents/approvals.md](agents/approvals.md)); whether this phone may answer; messages between threads; what you always allowed, each to take back |
 | Network | Hosts that are always blocked, and "Only listed hosts". A host is saved as you add it, and one that is not a host is refused with the line under it. Cloud metadata and link-local addresses are always blocked |
-| Backup | "A sealed copy of every project" and the recovery phrase ([Backup](#backup)) |
+| Backup | "A sealed copy of every project" and the backup phrase ([Backup](#backup)) |
 | Advanced | Threads at once, the daily API key limit ("None" is no limit), the model of new threads, the time zone. Until you pick one it is your device's: the app that first loads the settings writes it (`HomeZone` in `AppRules`, `lib/settings/zone.ts`), and quiet hours, the times a coordinator goes by and new schedules follow it |
 
 ### Backup
 
-The recovery phrase and the keys it makes are in the shared core (`apps/shared/client-core/src/backup.rs`: twelve
+The backup phrase and the keys it makes are in the shared core (`apps/shared/client-core/src/backup.rs`: twelve
 words, the public key, the restore key), reached as `phrase` from `@app/client` and as `phraseNew`, `backupPublicKey`
 and `backupRestoreKey` from `CoreFFI`; the shell supplies the random bytes. The words are shown once, when the backup
 is turned on or a new phrase is made, and no screen keeps them; copied on an Apple device they stay on that device and

@@ -9,6 +9,7 @@ import { useLiveFiles } from "../../../components/files/useFiles.ts";
 import { base, line, who } from "../../../components/files/words.ts";
 import { useHold } from "../../../components/menu/useHold.ts";
 import { useClient } from "../../../hooks/useClient.ts";
+import { useProjectName } from "../../../hooks/useProjectName.ts";
 import { openFile } from "../../../lib/fileOpen.ts";
 import { count } from "../../../lib/format.ts";
 import { toast } from "../../../lib/toast.ts";
@@ -59,6 +60,7 @@ function Deleted({
   restore: () => void;
   drop: () => void;
 }) {
+  const name = useProjectName(project);
   const hold = useHold(() => ({
     testId: "file-menu",
     items: [
@@ -72,7 +74,7 @@ function Deleted({
         hold={hold}
         icon={iconOf(e.path, e.mime)}
         name={e.name}
-        line={line([who(e.by), left(e)])}
+        line={line([who(e.by, name), left(e)])}
         onClick={() => openFile({ project, path: e.path, entry: e })}
         testId="file-row"
         path={e.path}

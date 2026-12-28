@@ -129,7 +129,7 @@ function Rest({ change }: { change: Change }) {
   );
 }
 
-const views = ["Unified", "Split"] as const;
+const views = ["One Column", "Side by Side"] as const;
 
 export function ChangePage({ place, path }: { place: Place; path?: string }) {
   const { target } = place;
@@ -138,7 +138,7 @@ export function ChangePage({ place, path }: { place: Place; path?: string }) {
   const wide = useDesk();
   const alone = usePlace() === "main" && wide;
   const look = useLook(project);
-  const [view, setView] = useState<(typeof views)[number]>("Unified");
+  const [view, setView] = useState<(typeof views)[number]>("One Column");
   const [folds, setFolds] = useState<ReadonlyMap<string, boolean>>(new Map());
   const box = useRef<HTMLDivElement>(null);
   const merge = useMerge(pull, change.reload);
@@ -223,7 +223,7 @@ export function ChangePage({ place, path }: { place: Place; path?: string }) {
               name={names.get(f.path) ?? f.path}
               open={isOpen(f.path)}
               onOpen={(open) => fold(f.path, open)}
-              split={alone && view === "Split"}
+              split={alone && view === "Side by Side"}
               thread={threadOf(change)}
             />
           ))}

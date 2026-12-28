@@ -20,7 +20,7 @@ func TestFromOldDaemonIsOnlyTheAnswerOfADaemonThatDoesNotKnowTheRequest(t *testi
 	}{
 		{"an old daemon", wire.Errf("bad_request", "editor.trees is not about a project"), true},
 		{"relayed and wrapped", errors.Join(errors.New("relay"), wire.Errf("bad_request", "editor.trees is not about a project")), true},
-		{"with both versions", wire.Errf("bad_request", "editor.trees is not about a project. Mini runs daemon 1.0.4 and this broker is 1.31.0: update the daemon and try again"), true},
+		{"with both versions", wire.Errf("bad_request", "editor.trees is not about a project. Mini runs version 1.0.4 and this server is 1.31.0: update the machine and try again"), true},
 		{"another bad request", wire.Errf("bad_request", "the request does not parse"), false},
 		{"another code", wire.Errf("unavailable", "editor.trees is not about a project"), false},
 		{"no error", nil, false},

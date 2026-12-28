@@ -1,7 +1,7 @@
 import type { AnswerVm } from "@app/client";
 import { expect, test } from "vitest";
 import { questionVm } from "../../test/vm.ts";
-import { blank, closedWords, isMachineAsk, outcome, pick, saidOf, systemName } from "./answers.ts";
+import { blank, closedWords, isMachineAsk, outcome, pick, saidOf } from "./answers.ts";
 
 const chose = (...chosen: number[]): AnswerVm => ({ chosen, text: "" });
 
@@ -58,16 +58,6 @@ test("the Inbox says what an answer did", () => {
   expect(isMachineAsk({ ...machine, machines: [] })).toBe(false);
   expect(outcome(questionVm(), [chose(0)])).toBe("Answered");
   expect(outcome(questionVm(), [{ chosen: [], text: "both" }])).toBe("Answered");
-});
-
-test("a system is named as its maker writes it, and an unknown one as it came", () => {
-  expect(["macos", "Linux", "windows", "plan9", ""].map(systemName)).toEqual([
-    "macOS",
-    "Linux",
-    "Windows",
-    "plan9",
-    "",
-  ]);
 });
 
 test("a closed question says who closed it and where", () => {

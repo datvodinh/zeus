@@ -42,11 +42,11 @@ func TestMachineDecideDoesEachPartOfTheDecision(t *testing.T) {
 			"ScopeMachine u_ada m_1 harnesses=[] scripts=-",
 		}},
 		{"update with everything", &pb.MachineDecide{
-			Decision: "update", Role: "worker", HostScreen: &yes, AgentsOnHost: &no, Description: &words, Labels: &pb.MachineLabels{}, HostScripts: &no,
+			Decision: "update", Role: "worker", HostScreen: &yes, AgentsOnHost: &no, Description: &words, HostScripts: &no,
 		}, []string{
 			"SetMachineRole u_ada m_1 worker",
 			"SetHostScreen u_ada m_1 screen=true agents=false",
-			"DescribeMachine u_ada m_1 description=the build box labels=true",
+			"DescribeMachine u_ada m_1 the build box",
 			"ScopeMachine u_ada m_1 harnesses=[] scripts=false",
 		}},
 		{"update of the agents' screen alone", &pb.MachineDecide{Decision: "update", AgentsOnHost: &yes}, []string{
@@ -56,8 +56,8 @@ func TestMachineDecideDoesEachPartOfTheDecision(t *testing.T) {
 			"SetMachineSettings u_ada m_1 editor=code-server", "ScopeMachine u_ada m_1 harnesses=[] scripts=-",
 		}},
 		{"approve takes no settings", &pb.MachineDecide{Decision: "approve", Settings: &pb.MachineSettings{Editor: &editor}}, []string{"DecideMachine u_ada m_1 approve"}},
-		{"update of the labels alone", &pb.MachineDecide{Decision: "update", Labels: &pb.MachineLabels{}}, []string{
-			"DescribeMachine u_ada m_1 description=- labels=true", "ScopeMachine u_ada m_1 harnesses=[] scripts=-",
+		{"update of the description alone", &pb.MachineDecide{Decision: "update", Description: &words}, []string{
+			"DescribeMachine u_ada m_1 the build box", "ScopeMachine u_ada m_1 harnesses=[] scripts=-",
 		}},
 		{"revoke takes no role or scope", &pb.MachineDecide{Decision: "revoke", Role: "coordinator", HostScreen: &yes}, []string{
 			"DecideMachine u_ada m_1 revoke",

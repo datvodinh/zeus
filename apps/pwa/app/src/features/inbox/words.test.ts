@@ -31,14 +31,14 @@ test("a schedule is asked by its name, with what it runs under it", () => {
   });
 });
 
-test("a change made outside the app is kept or put back", () => {
+test("a change made outside the app is kept or undone", () => {
   const w = words({ action: "repository_change", detail: "+ port 9000" });
-  expect([w.yes, w.no, w.done]).toEqual(["Keep It", "Put It Back", ["Kept", "Put back"]]);
+  expect([w.yes, w.no, w.done]).toEqual(["Keep It", "Undo It", ["Kept", "Undone"]]);
 });
 
 test.each([
   [{ action: "shell", why: "Don't run this twice", detail: "rm -rf build" }, "Don’t run this twice"],
-  [{ action: "push", why: "", detail: "main" }, "Publish outside the machine?"],
+  [{ action: "push", why: "", detail: "main" }, "Send this outside the machine?"],
   [{ action: "something_new", why: "", detail: "x" }, "Allow this step?"],
 ])("the step %j asks %s", (over, want) => {
   expect(words(over).q).toBe(want);
@@ -49,12 +49,12 @@ test("a step shows what it runs, but never the same words twice", () => {
   expect(words({ why: "Clean the build", detail: "Clean the build" }).cmd).toBeUndefined();
 });
 
-test("a sign-in names the machine it is on, or the coordinator", () => {
+test("a sign-in names the machine it is on, or your projects", () => {
   expect(loginWords(loginVm({ harness: "codex", machineName: "Studio" }))).toBe(
     "Sign in to ChatGPT on Studio",
   );
   expect(loginWords(loginVm({ harness: "codex", machine: "coordinator" }))).toBe(
-    "Sign in to ChatGPT for the coordinator",
+    "Sign in to ChatGPT for your projects",
   );
 });
 

@@ -11,7 +11,7 @@ export const showsScreen = ({ screen, thread }: Pick<ThreadView, "screen" | "thr
     : thread?.needsKind === "computer" && (is === "busy" || is === "waits");
 
 function doing(tv: ThreadView, is: Is): string {
-  if (is === "asks") return "Waits for you";
+  if (is === "asks") return "Needs you";
   const step = stepOf(tv);
   if (is === "failed") return step ? `Stopped at step ${step.at} of ${step.of}` : "Stopped";
   if (!tv.screen) return "Starting the screen";

@@ -17,7 +17,7 @@ test.each([
   [{ active: true, latest: "Reading app.ts" }, "busy", "Reading app.ts"],
   [{ active: true, latest: "x", planTotal: 3, planStep: "Write the tests" }, "busy", "Write the tests"],
   [{}, "waits", "Starting"],
-  [{ state: "needs_you", latest: "Ask you" }, "asks", "Waits for you"],
+  [{ state: "needs_you", latest: "Ask you" }, "asks", "Needs you"],
   [{ state: "needs_you", signIn: "l1", reason: "Sign in to Codex", latest: "x" }, "asks", "Sign in to Codex"],
   [{ state: "paused", reason: "Out of budget", latest: "x" }, "paused", "Out of budget"],
   [{ state: "paused" }, "paused", "Paused"],
@@ -97,7 +97,7 @@ test("the Threads button counts the ones at work, by name and by number", () => 
       <ThreadsButton project="p2" busy={0} />
     </>,
   );
-  expect(screen.getByRole("button", { name: "Threads, 1 at work" }).textContent).toBe("1");
+  expect(screen.getByRole("button", { name: "Threads, 1 working" }).textContent).toBe("1");
   expect(screen.getByRole("button", { name: "Threads" }).textContent).toBe("");
 });
 

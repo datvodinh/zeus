@@ -38,7 +38,7 @@ const runs = (it: Item): it is Tool => it.type === "tool" && isRunning(it) && !b
 export function inHand(items: Item[]): Now {
   const last = items.at(-1);
   if (last?.type === "relay")
-    return doing("send", `To ${last.thread ? last.threadTitle || "the thread" : "the coordinator"}`);
+    return doing("send", `To ${last.thread ? last.threadTitle || "the thread" : "the project"}`);
   if (last?.type === "agent" || (last?.type === "message" && last.author === "coordinator"))
     return doing("write");
   const call = items.slice(-RECENT).findLast(runs);
@@ -74,7 +74,7 @@ export function threadNow(tv: ThreadView, t: ThreadVm, asks: boolean, beside: bo
   if (beside) return says(t.latest);
   switch (stateOf(t, asks)) {
     case "asks":
-      return says(t.signIn ? t.reason || "Waits for you to sign in" : "");
+      return says(t.signIn ? t.reason || "Needs you to sign in" : "");
     case "busy":
       return inHand(tv.items);
     case "waits":

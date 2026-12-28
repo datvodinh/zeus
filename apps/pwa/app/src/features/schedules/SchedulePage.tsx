@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { MoreMenu } from "../../components/chrome/MoreMenu.tsx";
 import { Page } from "../../components/chrome/Page.tsx";
 import { Popup } from "../../components/form/Popup.tsx";
+import { SavedRow, SavedWords } from "../../components/form/SavedField.tsx";
 import { useClient, useLoad } from "../../hooks/useClient.ts";
 import { useLook } from "../../hooks/useLook.ts";
 import { useProjects } from "../../hooks/useProjects.ts";
@@ -13,7 +14,8 @@ import { toast } from "../../lib/toast.ts";
 import { History } from "./History.tsx";
 import { RhythmRows } from "./RhythmRows.tsx";
 import { type Rhythm, rhythmOf, timesOf } from "./rhythm.ts";
-import { isBad, nextWords, ranAt, result, tellWord } from "./words.ts";
+import { useMachineChoices } from "./useMachineChoices.ts";
+import { isBad, limitsWith, nextWords, ranAt, result, tellWord } from "./words.ts";
 
 const SHOWN = 20;
 
@@ -45,6 +47,7 @@ export function SchedulePage({
   const runs = (history.data?.runs ?? []).toSorted((a, b) => ranAt(b) - ranAt(a));
   const paused = s.state === "paused";
   const waits = s.state === "pending_approval";
+  const script = s.kind === "script";
   const save = async (patch: Partial<Schedule>) => {
     try {
       await c.request("scheduleSet", { schedule: { ...s, ...patch } });
@@ -95,10 +98,15 @@ export function SchedulePage({
     >
       <History runs={runs} />
       <Settings s={s} save={save} />
-      <div className="card wordsof">
-        <p className={s.kind === "script" ? "mono" : "t-body"}>{s.kind === "script" ? s.run : s.goal}</p>
-      </div>
-      <Grants s={s} />
+      <SavedWords
+        label={script ? "The command" : "What to do"}
+        value={script ? s.run : s.goal}
+        needed
+        mono={script}
+        onSave={(text) => void save(script ? { run: text } : { goal: text })}
+        testId="schedule-words"
+      />
+      <Given s={s} save={save} />
       {runs.length > 0 && (
         <div className="rows" data-testid="runs">
           {runs.slice(0, SHOWN).map((r) => (
@@ -141,10 +149,10 @@ function Settings({ s, save }: { s: Schedule; save: (patch: Partial<Schedule>) =
       <RhythmRows value={draft} onChange={change} />
       <Row label="Next" value={<span className="num">{nextWords(s)}</span>} />
       <Row
-        label="Tell me"
+        label="Notify me"
         right={
           <Popup
-            label="Tell me"
+            label="Notify me"
             value={s.notify in tellWord ? s.notify : "never"}
             options={Object.entries(tellWord).map(([value, label]) => ({ value, label }))}
             onChange={(notify) => void save({ notify })}
@@ -155,21 +163,52 @@ function Settings({ s, save }: { s: Schedule; save: (patch: Partial<Schedule>) =
   );
 }
 
-function Grants({ s }: { s: Schedule }) {
+function Given({ s, save }: { s: Schedule; save: (patch: Partial<Schedule>) => Promise<void> }) {
+  const machines = useMachineChoices(s.machine);
+  const limit = s.timeoutS || 600;
   const given: [string, string][] = [
-    ["Runs on", s.machine],
-    ["Stops after", s.timeoutS && s.timeoutS !== 600 ? `${Math.round(s.timeoutS / 60)} min` : ""],
-    ["Connections", s.secrets.join(", ")],
+    ["Keys", s.secrets.join(", ")],
     ["Network", s.egress.join(", ")],
     ["Commands", s.commands.join(", ")],
   ];
-  const shown = given.filter(([, v]) => v);
-  if (shown.length === 0) return null;
   return (
     <div className="rows" data-testid="schedule-grants">
-      {shown.map(([label, value]) => (
-        <Row key={label} label={label} value={value} />
-      ))}
+      <SavedRow
+        label="Name"
+        value={s.name}
+        needed
+        onSave={(name) => void save({ name })}
+        testId="schedule-name"
+      />
+      <Row
+        label="Machine"
+        right={
+          <Popup
+            label="Machine"
+            value={s.machine}
+            options={machines}
+            onChange={(machine) => void save({ machine })}
+            testId="schedule-machine"
+          />
+        }
+      />
+      <Row
+        label="Time limit"
+        right={
+          <Popup
+            label="Time limit"
+            value={String(limit)}
+            options={limitsWith(limit)}
+            onChange={(seconds) => void save({ timeoutS: Number(seconds) })}
+            testId="schedule-limit"
+          />
+        }
+      />
+      {given
+        .filter(([, value]) => value)
+        .map(([label, value]) => (
+          <Row key={label} label={label} value={value} />
+        ))}
     </div>
   );
 }

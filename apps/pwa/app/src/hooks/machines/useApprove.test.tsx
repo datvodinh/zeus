@@ -19,13 +19,10 @@ function setup(machine: WaitingMachine | undefined, client = new FakeClient()) {
   return { ...hook, client };
 }
 
-test("revoke sends no agents or role", async () => {
+test("revoke sends no agents", async () => {
   const { result, client } = setup(waiting());
-  act(() => result.current.setThreads(false));
   await act(() => result.current.decide("revoke"));
-  expect(client.sentOf("machineDecide")).toEqual([
-    { machine: "m1", decision: "revoke", harnesses: [], role: "" },
-  ]);
+  expect(client.sentOf("machineDecide")).toEqual([{ machine: "m1", decision: "revoke", harnesses: [] }]);
 });
 
 test("a refusal shows the broker's message, and the next try clears it", async () => {
@@ -42,12 +39,10 @@ test("another computer asking starts the choices over", () => {
   const { result, rerender } = setup(waiting());
   act(() => {
     result.current.setAgents(true);
-    result.current.setThreads(false);
     result.current.toggle("claude-code", false);
   });
   rerender({ m: waiting({ id: "m2", harnesses: ["codex", "opencode"] }) });
   expect(result.current.agents).toBe(false);
-  expect(result.current.threads).toBe(true);
   expect(result.current.on).toEqual(["codex", "opencode"]);
 });
 

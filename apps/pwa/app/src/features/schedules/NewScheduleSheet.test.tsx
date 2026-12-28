@@ -72,12 +72,12 @@ test("a script, its name, its machine and its limit are under More", async () =>
   await says("mise run backup");
   await userEvent.click(screen.getByTestId("schedule-options"));
   await userEvent.type(screen.getByTestId("schedule-name"), "Backup");
-  await pick("Runs", "script");
-  const on = screen.getByRole<HTMLSelectElement>("combobox", { name: "Runs on" });
+  await pick("Done by", "script");
+  const on = screen.getByRole<HTMLSelectElement>("combobox", { name: "Machine" });
   expect([...on.options].map((o) => o.text)).toEqual(["Any machine", "Studio"]);
-  await pick("Runs on", "Studio");
-  await pick("Stops after", "1800");
-  await pick("Tell me", "never");
+  await pick("Machine", "Studio");
+  await pick("Time limit", "1800");
+  await pick("Notify me", "never");
   expect(await add()).toMatchObject({
     name: "Backup",
     kind: "script",
@@ -127,7 +127,7 @@ test("one that needs your answer says where it waits", async () => {
   await says("x");
   await userEvent.click(screen.getByTestId("sheet-primary"));
   await waitFor(() => expect(onSaved).toHaveBeenCalled());
-  expect(screen.getByTestId("said").textContent).toBe("It waits for you in the Inbox");
+  expect(screen.getByTestId("said").textContent).toBe("It needs you, in the Inbox");
 });
 
 test("a refused one stays open with the reason, and can be sent again", async () => {

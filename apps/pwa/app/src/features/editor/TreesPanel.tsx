@@ -1,7 +1,7 @@
 import { Row, Rows } from "@app/ui";
 import { groupTrees, type Tree } from "./trees.ts";
 
-const turn = (t: Tree) => (t.active ? "at work" : t.finished ? "finished" : "idle");
+const turn = (t: Tree) => (t.active ? "working" : t.finished ? "finished" : "idle");
 
 export function TreesPanel({
   trees,
@@ -27,7 +27,7 @@ export function TreesPanel({
     <aside className="edit-side panel" data-testid="trees-panel">
       <div className="scroll stack">
         {g.here.length > 0 && (
-          <Rows head={`Agents’ trees on ${machineName}`}>
+          <Rows head={`Agents’ folders on ${machineName}`}>
             {g.here.map((t) => (
               <Row
                 key={t.thread}

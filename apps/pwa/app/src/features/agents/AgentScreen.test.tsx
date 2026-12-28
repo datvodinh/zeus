@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, test, vi } from "vitest";
 import { match, usePath } from "../../lib/router.ts";
@@ -11,7 +11,6 @@ import { fleetView, inboxView, loginVm, machineVm, usageVm } from "../../test/vm
 import { AgentScreen, AgentsScreen } from "./index.ts";
 
 type Kept = { id: string; harness: string; model?: string; machines?: string[]; maxParallel?: number };
-type Host = { harness: string; model?: string; noLogin?: boolean };
 
 const known = ["claude-code", "codex", "opencode"];
 
@@ -28,7 +27,8 @@ function show(
   path: string,
   opts: {
     records?: Kept[];
-    hosts?: Host[];
+    machines?: string[];
+    spent?: number;
     states?: string[];
     allowed?: string[];
     wide?: boolean;
@@ -38,18 +38,21 @@ function show(
 ): FakeClient {
   let agents = opts.records ?? [{ id: "a1", harness: "claude-code", model: "sonnet", maxParallel: 2 }];
   const states = opts.states ?? ["yes", "yes", "no"];
-  const client = settingsClient(opts.hosts ? { coordinatorHosts: opts.hosts } : {})
+  const names = opts.machines ?? ["Studio"];
+  const client = settingsClient()
     .on("agentList", () => ({ case: "agents", value: { agents } }))
     .on("credentialList", () => ({ case: "credentials", value: { credentials: [] } }))
     .on("machineList", () => ({
       case: "machines",
       value: {
-        machines: [
+        machines: names.map((name, at) =>
           machine({
+            id: `m${at + 1}`,
+            name,
             signIns:
               opts.signs?.() ?? known.map((harness, i) => ({ harness, state: states[i] ?? "", plan: "Max" })),
           }),
-        ],
+        ),
       },
     }))
     .on("agentSet", ({ agent }: { agent: Kept }) => {
@@ -58,12 +61,17 @@ function show(
     });
   if (opts.refuse) client.fail("agentSet", "denied", opts.refuse).fail("settingsSet", "denied", opts.refuse);
   client.fleet = fleetView({
-    machines: [machineVm({ harnesses: opts.allowed ?? known })],
+    machines: names.map((name, at) =>
+      machineVm({ id: `m${at + 1}`, name, harnesses: opts.allowed ?? known }),
+    ),
     usage: [
       usageVm({
         login: "claude-code:subscription",
         windows: [{ name: "session", utilization: 0.41, resetsMs: at(2036, 3, 10, 15) }],
       }),
+      ...(opts.spent
+        ? [usageVm({ login: "claude-code:api_key", spendTodayUsd: opts.spent, spendCapUsd: 10 })]
+        : []),
     ],
   });
   history.replaceState(null, "", path);
@@ -76,11 +84,6 @@ function show(
   );
   return client;
 }
-
-const hostsSent = (c: FakeClient) =>
-  ((c.sentOf("settingsSet").at(-1)?.coordinatorHosts ?? []) as Required<Host>[]).map(
-    (h) => `${h.harness}:${h.model}`,
-  );
 
 const said = () => screen.getByTestId("said").textContent;
 
@@ -110,39 +113,43 @@ describe("the list", () => {
 
 describe("an agent's page", () => {
   test("a change is sent with the whole record, one at a time", async () => {
-    const client = show("/machines/agents/claude-code");
+    const client = show("/machines/agents/claude-code", { machines: ["Studio", "Mini"] });
     await userEvent.selectOptions(await screen.findByTestId("agent-model"), "opus");
-    await userEvent.selectOptions(screen.getByTestId("agent-parallel"), "4");
-    await userEvent.click(screen.getByRole("switch", { name: "Install packages" }));
+    await userEvent.click(screen.getByRole("switch", { name: "Mini" }));
+    await userEvent.click(screen.getByRole("switch", { name: "Mini" }));
     await waitFor(() => expect(client.sentOf("agentSet")).toHaveLength(3));
     expect(client.sentOf("agentSet").map((x) => x.agent)).toMatchObject([
-      { id: "a1", harness: "claude-code", model: "opus", maxParallel: 2 },
-      { id: "a1", model: "opus", maxParallel: 4 },
-      { id: "a1", model: "opus", maxParallel: 4, autoPackages: true },
+      { id: "a1", harness: "claude-code", model: "opus", maxParallel: 2, machines: [] },
+      { id: "a1", model: "opus", maxParallel: 2, machines: ["Studio"] },
+      { id: "a1", model: "opus", maxParallel: 2, machines: [] },
     ]);
   });
 
-  test("an agent with no record yet gets one at the first change", async () => {
+  test("the last machine an agent works on stays on", async () => {
+    show("/machines/agents/claude-code");
+    expect(await screen.findByRole("switch", { name: "Studio" })).toHaveProperty("disabled", true);
+  });
+
+  test("an agent with no record yet gets one at the first change, with the limit in Settings", async () => {
     const client = show("/machines/agents/codex");
-    await userEvent.click(await screen.findByRole("switch", { name: "Install packages" }));
+    await userEvent.selectOptions(await screen.findByTestId("agent-model"), "opus");
     await waitFor(() =>
       expect(client.sentOf("agentSet")[0]?.agent).toMatchObject({
         id: "",
         harness: "codex",
+        model: "opus",
         maxParallel: 2,
-        autoTests: true,
-        autoEdits: true,
-        autoPackages: true,
       }),
     );
   });
 
   test("a refused change is said and taken back", async () => {
     show("/machines/agents/claude-code", { refuse: "Only the owner changes agents" });
-    const toggle = await screen.findByRole("switch", { name: "Install packages" });
-    await userEvent.click(toggle);
+    const model = await screen.findByTestId<HTMLSelectElement>("agent-model");
+    await waitFor(() => expect(model.value).toBe("sonnet"));
+    await userEvent.selectOptions(model, "opus");
     await waitFor(() => expect(said()).toBe("Only the owner changes agents"));
-    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    expect(model.value).toBe("sonnet");
   });
 
   test("its limits say how much is used and when they start again", async () => {
@@ -153,6 +160,17 @@ describe("an agent's page", () => {
         .getAllByTestId("meter")
         .map((m) => m.textContent),
     ).toEqual([expect.stringMatching(/^This session41%, resets .+/)]);
+  });
+
+  test("only an agent that uses a key says what it cost today, and the most it may", async () => {
+    show("/machines/agents/claude-code");
+    await screen.findByTestId("usage");
+    expect(screen.queryByTestId("key-spend")).toBeNull();
+    cleanup();
+    const client = show("/machines/agents/claude-code", { spent: 2.5 });
+    expect((await screen.findByTestId("usage")).textContent).toContain("API key today$2.50");
+    await userEvent.selectOptions(screen.getByTestId("key-spend"), "No limit");
+    await waitFor(() => expect(client.sentOf("settingsSet")[0]).toMatchObject({ dailySpendCapUsd: 0 }));
   });
 
   test("one that is on no machine says how it gets there and offers nothing to set", async () => {
@@ -166,7 +184,7 @@ describe("an agent's page", () => {
   test("one that a machine has but may not run is allowed there with one press", async () => {
     const client = show("/machines/agents/opencode", { allowed: ["claude-code"] });
     expect(screen.queryByTestId("agent-nowhere")).toBeNull();
-    await userEvent.click(await screen.findByTestId("allow-on"));
+    await userEvent.click(within(await screen.findByTestId("allow-on")).getByRole("switch"));
     expect(client.sentOf("machineDecide")).toEqual([
       { machine: "m1", decision: "update", harnesses: ["claude-code", "opencode"] },
     ]);
@@ -244,65 +262,5 @@ describe("an agent's page", () => {
   test("an agent nobody knows says it is gone", async () => {
     show("/machines/agents/nope");
     expect(await screen.findByTestId("gone")).toBeTruthy();
-  });
-});
-
-async function openHosts() {
-  await userEvent.click(await screen.findByTestId("open-hosts"));
-  return screen.getAllByTestId("host");
-}
-
-describe("who runs your projects", () => {
-  const hosts = [
-    { harness: "claude-code", model: "opus" },
-    { harness: "codex", model: "" },
-    { harness: "opencode", model: "", noLogin: true },
-  ];
-
-  test("the only one cannot be turned off; another turned on takes the first place", async () => {
-    const client = show("/machines/agents/claude-code");
-    expect((await screen.findByTestId("runs-projects")).hasAttribute("disabled")).toBe(true);
-    history.replaceState(null, "", "/machines/agents/codex");
-    fireEvent.popState(window);
-    await userEvent.click(await screen.findByTestId("runs-projects"));
-    await waitFor(() => expect(hostsSent(client)).toEqual(["codex:", "claude-code:"]));
-  });
-
-  test("the row says who steps in, and the sheet changes the order", async () => {
-    const client = show("/machines/agents/claude-code", { hosts });
-    expect((await screen.findByTestId("open-hosts")).textContent).toBe("If it is busyCodex");
-    await openHosts();
-    await userEvent.click(screen.getByRole("button", { name: "Move Codex up" }));
-    await waitFor(() => expect(hostsSent(client)).toEqual(["codex:", "claude-code:opus", "opencode:"]));
-  });
-
-  test("one dropped on another stands there; dropped on itself nothing is sent", async () => {
-    const client = show("/machines/agents/claude-code", { hosts });
-    const rows = await openHosts();
-    fireEvent.dragStart(rows[2] as HTMLElement);
-    fireEvent.drop(rows[2] as HTMLElement);
-    expect(client.sentOf("settingsSet")).toEqual([]);
-    fireEvent.dragStart(rows[2] as HTMLElement);
-    fireEvent.drop(rows[0] as HTMLElement);
-    await waitFor(() => expect(hostsSent(client)).toEqual(["opencode:", "claude-code:opus", "codex:"]));
-  });
-
-  test("one is removed or added in the sheet, and the last one has no Remove", async () => {
-    const client = show("/machines/agents/claude-code", { hosts: hosts.slice(0, 2) });
-    await openHosts();
-    await userEvent.click(screen.getByRole("button", { name: "Remove Codex" }));
-    await waitFor(() => expect(hostsSent(client)).toEqual(["claude-code:opus"]));
-    expect(screen.queryByTestId("host-remove")).toBeNull();
-    await userEvent.click(screen.getByTestId("add-host"));
-    await userEvent.click(screen.getByTestId("add-opencode"));
-    await waitFor(() => expect(hostsSent(client)).toEqual(["claude-code:opus", "opencode:"]));
-  });
-
-  test("a refused order is said and taken back", async () => {
-    show("/machines/agents/claude-code", { hosts, refuse: "Not now" });
-    await openHosts();
-    await userEvent.click(screen.getByRole("button", { name: "Move Codex up" }));
-    await waitFor(() => expect(said()).toBe("Not now"));
-    expect(screen.getAllByTestId("host")[0]?.textContent).toContain("Claude Code");
   });
 });

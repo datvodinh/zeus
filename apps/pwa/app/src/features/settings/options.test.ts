@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { atOnce, keySpend, modeLabel, quietLabel } from "./options.ts";
+import { modeLabel, quietLabel } from "./options.ts";
 
 test.each([
   ["", "Off"],
@@ -19,13 +19,7 @@ test("with AM and PM a full hour is said without its minutes", () => {
   }
 });
 
-test("a number set from elsewhere stands among the usual ones, in order", () => {
-  expect(atOnce(6).map((o) => o.label)).toEqual(["1", "2", "3", "4", "5", "6", "8"]);
-  expect(atOnce(2)).toHaveLength(6);
-  expect(keySpend(35).map((o) => o.label)).toEqual(["None", "$5", "$10", "$20", "$35", "$50", "$100"]);
-});
-
 test("a mode this app does not know reads as the first one", () => {
-  expect(modeLabel("ask_every")).toBe("Ask every step");
+  expect(modeLabel("ask_every")).toBe("Ask before every step");
   expect(modeLabel("")).toBe("Work on their own");
 });

@@ -33,6 +33,7 @@ func newStack(t *testing.T, online ...string) *stack {
 	k := &stack{t: t, pool: pool, h: &fakeHost{runs: map[string]ranOn{}}, links: map[string]*fakeLink{}}
 	rows := []struct{ id, status, facts string }{
 		{"full", "approved", `{"desktops":true,"hostScreen":true,"hostOn":true,"agentsOnHost":true}`},
+		{"screenonly", "approved", `{"hostScreen":true,"hostOn":true,"agentsOnHost":true}`},
 		{"shown", "approved", `{"hostScreen":true,"hostOn":true}`},
 		{"plain", "approved", `{"desktops":true}`},
 		{"dark", "approved", `{"hostScreen":true,"agentsOnHost":true}`},
@@ -168,27 +169,34 @@ func TestReportIsTakenOnlyFromTheComputerThatHasTheDesktop(t *testing.T) {
 }
 
 func TestLendHostGivesTheRealScreenOnlyWhereAgentsMayUseIt(t *testing.T) {
-	k := newStack(t, "full", "shown", "dark")
+	k := newStack(t, "full", "shown", "dark", "screenonly")
 	ctx := context.Background()
 	for _, m := range []string{"shown", "dark", "plain", "nope"} {
-		if got := k.s.LendHost(ctx, m, "r1"); got != "" {
+		if got := k.s.LendHost(ctx, m, "r1", true); got != "" {
 			t.Errorf("the real screen of %s was lent: %q", m, got)
 		}
 	}
+	if got := k.s.LendHost(ctx, "full", "r1", false); got != "" {
+		t.Errorf("the real screen was lent for a task that a desktop of its own does: %q", got)
+	}
 	k.h.addRun("r1", "full", "running")
 	k.h.addRun("r2", "full", "running")
-	if got := k.s.LendHost(ctx, "full", "r1"); got != HostID("full") {
+	if got := k.s.LendHost(ctx, "full", "r1", true); got != HostID("full") {
 		t.Fatalf("LendHost = %q, want %q", got, HostID("full"))
 	}
-	if got := k.s.LendHost(ctx, "full", "r2"); got != "" {
+	if got := k.s.LendHost(ctx, "full", "r2", true); got != "" {
 		t.Errorf("a screen a running agent has was lent to another: %q", got)
 	}
-	if got := k.s.LendHost(ctx, "full", "r1"); got != HostID("full") {
+	if got := k.s.LendHost(ctx, "full", "r1", true); got != HostID("full") {
 		t.Errorf("the agent that has the screen was refused it: %q", got)
 	}
 	k.h.addRun("r1", "full", "done")
-	if got := k.s.LendHost(ctx, "full", "r2"); got != HostID("full") {
+	if got := k.s.LendHost(ctx, "full", "r2", true); got != HostID("full") {
 		t.Errorf("a screen whose agent finished was not lent on: %q", got)
+	}
+	k.h.addRun("r3", "screenonly", "running")
+	if got := k.s.LendHost(ctx, "screenonly", "r3", false); got != HostID("screenonly") {
+		t.Errorf("where no desktop starts, the real screen is the agent's: %q", got)
 	}
 	ds, err := k.s.List(ctx, "full")
 	if err != nil {

@@ -371,7 +371,7 @@ func TestCoordinatorOnOpenCode(t *testing.T) {
 	}
 	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: "hello chatgpt again"}})
 	app.Wait("chat:"+pr.Id, 30*time.Second, "why Claude answers", func(ev *pb.StreamEvent) bool {
-		return ev.GetQuietLine().GetText() == "Coordinator on Claude for now: OpenCode is not signed in on "+c.Name
+		return ev.GetQuietLine().GetText() == "On Claude for now: OpenCode is not signed in on "+c.Name
 	})
 	answer("Answered on Claude.")
 	if n := len(kit.Calls(c.Calls(), "acp_launch")); n != len(launches) {

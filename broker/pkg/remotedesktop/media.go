@@ -33,7 +33,7 @@ func (m Media) computers() string { return net.JoinHostPort(m.Host, strconv.Itoa
 
 func (m Media) turn() string { return "turn:" + net.JoinHostPort(m.Host, strconv.Itoa(m.TURNPort)) }
 
-var errNoMedia = &wire.Error{Code: "unavailable", Message: "This broker runs no media process for the remote desktop (REMOTE_DESKTOP in its .env)", Reason: "media"}
+var errNoMedia = &wire.Error{Code: "unavailable", Message: "This server runs no media process for the remote desktop (REMOTE_DESKTOP in its .env)", Reason: "media"}
 
 var mediaClient = &http.Client{Timeout: 15 * time.Second}
 

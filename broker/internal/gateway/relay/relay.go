@@ -111,7 +111,7 @@ func (s *Service) To(ctx context.Context, user, machine, project string, call *p
 		Stepped: ctx.Value(stepped{}) != nil,
 	})
 	if err != nil {
-		return nil, &wire.Error{Code: "unavailable", Message: "the broker could not sign the call for " + named(d) + ": " + err.Error(), Reason: "signer"}
+		return nil, &wire.Error{Code: "unavailable", Message: "the server could not sign the call for " + named(d) + ": " + err.Error(), Reason: "signer"}
 	}
 	w := waiter{machine: d.ID, answer: make(chan *pb.RelayReply, 1)}
 	s.mu.Lock()

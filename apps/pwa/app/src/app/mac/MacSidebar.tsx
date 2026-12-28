@@ -49,7 +49,7 @@ function SideRow({
   );
 }
 
-const state = { ask: ", needs you", work: ", at work" };
+const state = { ask: ", needs you", work: ", working" };
 
 function says(p: Project): string {
   const mood = moodOf(p);

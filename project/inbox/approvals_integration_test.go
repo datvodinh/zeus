@@ -232,7 +232,7 @@ func TestRequestPairThenClearPairing(t *testing.T) {
 	}
 }
 
-func TestRulesAreDefaultsThenSavedThenTheAgents(t *testing.T) {
+func TestRulesAreDefaultsAndWhatYouAlwaysAllow(t *testing.T) {
 	t.Parallel()
 	k := newStack(t, Config{})
 	ctx := context.Background()
@@ -240,7 +240,6 @@ func TestRulesAreDefaultsThenSavedThenTheAgents(t *testing.T) {
 	if err := k.q.PutSetting(ctx, store.PutSettingParams{Key: "policy.saved", Value: saved}); err != nil {
 		t.Fatal(err)
 	}
-	k.h.rules = []policy.Rule{{Effect: policy.Allow, ID: "rule_agent"}}
 	ids := func() string {
 		var out []string
 		for _, r := range k.s.Rules(ctx, "") {
@@ -250,13 +249,13 @@ func TestRulesAreDefaultsThenSavedThenTheAgents(t *testing.T) {
 		}
 		return strings.Join(out, ",")
 	}
-	if got := ids(); got != "rule_saved,rule_agent" {
-		t.Errorf("rules = %s, want the saved one then the agent's", got)
+	if got := ids(); got != "rule_saved" {
+		t.Errorf("rules = %s, want the saved one", got)
 	}
 	k.h.mu.Lock()
 	k.h.settings = &pb.Settings{AgentMode: "ask_every"}
 	k.h.mu.Unlock()
 	if got := ids(); got != "rule_saved" {
-		t.Errorf("with Dev on ask every step rules = %s, want no agent allowances", got)
+		t.Errorf("asked before every step, rules = %s, want the saved one", got)
 	}
 }

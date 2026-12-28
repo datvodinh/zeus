@@ -43,7 +43,6 @@ type machineMore struct {
 	Apps    []string `json:"apps,omitempty"`
 	// What you wrote about it, and what it has: for the coordinator to read, not a rule for placing work.
 	Description string         `json:"description,omitempty"`
-	Labels      []string       `json:"labels,omitempty"`
 	Hardware    map[string]any `json:"hardware,omitempty"`
 }
 
@@ -123,7 +122,7 @@ func more(m store.Machine, c *placement.Machine, as []*pb.Agent) *machineMore {
 	f := computers.FactsOf(m)
 	o := &machineMore{
 		Role: m.Role, Agents: []string{}, Running: c.Running, Room: max(0, c.Capacity-c.Running), Apps: f.Apps,
-		Description: f.Description, Labels: f.Labels,
+		Description: f.Description,
 	}
 	if !runsThreads(m.Role) {
 		o.Room = 0

@@ -39,7 +39,7 @@ func (a *Auth) emailOff(w http.ResponseWriter) bool {
 	if a.emailOn() {
 		return false
 	}
-	http.Error(w, "email sign-in is not set up on this broker: sign in with your passkey", http.StatusNotFound)
+	http.Error(w, "email sign-in is not set up on this server: sign in with your passkey", http.StatusNotFound)
 	return true
 }
 
@@ -66,7 +66,7 @@ func (a *Auth) emailStart(w http.ResponseWriter, r *http.Request) {
 		a.claimed[email] = ws
 		a.mu.Unlock()
 	} else if a.ownerCount(ctx) == 0 {
-		http.Error(w, "open the setup link the broker printed to claim this workspace", http.StatusForbidden)
+		http.Error(w, "open the setup link the server printed to set it up", http.StatusForbidden)
 		return
 	}
 	if send {

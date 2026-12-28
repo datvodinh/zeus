@@ -197,7 +197,7 @@ func TestGitHubCallbackWithoutAnOwnerOrASetupTokenPointsAtTheSetupLink(t *testin
 	_, h := newDownAuth(t, func(c *Config) { c.GitHub = gh.config() })
 	c := startGitHub(t, h, "?setup=wrong")
 	rec := call(t, h, http.MethodGet, "/v1/auth/github/callback?state="+c.Value+"&code=code-1", nil, c)
-	if got := authResult(t, rec); got != "error:open the setup link the broker printed to claim this workspace" {
+	if got := authResult(t, rec); got != "error:open the setup link the server printed to set it up" {
 		t.Fatalf("result = %q", got)
 	}
 }

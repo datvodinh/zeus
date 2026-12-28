@@ -107,7 +107,6 @@ export function agentsOf(k: Known): AgentVm[] {
 }
 
 function fresh(harness: string, s: Settings | undefined): Agent {
-  const free = s?.agentMode !== "ask_every";
   return {
     $typeName: "protocol.v1.Agent",
     id: "",
@@ -115,9 +114,6 @@ function fresh(harness: string, s: Settings | undefined): Agent {
     model: "",
     machines: [],
     maxParallel: s?.maxParallelPerSubscription || 3,
-    autoTests: free,
-    autoEdits: free,
-    autoPackages: false,
   };
 }
 
@@ -143,23 +139,14 @@ function agentOf(k: Known, harness: string): AgentVm {
   return { ...a, line: lineOf(a, k) };
 }
 
-export function moved<T>(list: T[], from: number, to: number): T[] {
-  const next = [...list];
-  const [x] = next.splice(from, 1);
-  if (x !== undefined) next.splice(to, 0, x);
-  return next;
-}
-
-export function runBy(hosts: CoordinatorHost[], harness: string, on: boolean): CoordinatorHost[] {
-  const mine = hosts.filter((h) => h.harness === harness);
-  const rest = hosts.filter((h) => h.harness !== harness);
-  if (!on) return rest;
-  return [...(mine.length > 0 ? mine : [hostOf(harness)]), ...rest];
-}
-
 export const hostOf = (harness: string, model = ""): CoordinatorHost => ({
   $typeName: "protocol.v1.CoordinatorHost",
   harness,
   model,
   noLogin: false,
 });
+
+export const spendCaps = (now: number) =>
+  [...new Set([0, 5, 10, 20, 50, 100, now])]
+    .toSorted((a, b) => a - b)
+    .map((usd) => ({ value: String(usd), label: usd === 0 ? "No limit" : `$${usd}` }));

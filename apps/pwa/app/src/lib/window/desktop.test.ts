@@ -10,7 +10,7 @@ test.each([
   [{ driver: "agent" as const, threadTitle: "Fix login" }, "Fix login"],
   [{ driver: "agent" as const }, "An agent is using it"],
   [{ driver: "agent" as const, driverHarness: "codex" }, "Codex is using it"],
-  [{}, "Free"],
+  [{}, "Nothing running"],
 ])("a screen with %j says %j", (over, want) => {
   expect(doingOn(desktopVm(over))).toBe(want);
 });

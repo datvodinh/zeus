@@ -25,7 +25,7 @@ export function itemsOf(f: Facts): Item[] {
   const github = f.app && f.repositories > 0;
   const ready = f.computers > 0 && github;
   return [
-    { key: "claim", label: "Claim the broker", done: true, waits: false },
+    { key: "claim", label: "Set up your server", done: true, waits: false },
     { key: "passkey", label: "Add a passkey", done: f.passkeys > 0, waits: false },
     { key: "computer", label: "Add a machine", done: f.computers > 0, waits: false },
     { key: "github", label: "Add the GitHub App", done: github, waits: false },

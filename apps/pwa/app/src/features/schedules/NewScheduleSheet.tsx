@@ -3,15 +3,15 @@ import { Button, Row, Sheet } from "@app/ui";
 import { useState } from "react";
 import { InputRow } from "../../components/form/InputRow.tsx";
 import { Popup } from "../../components/form/Popup.tsx";
-import { useClient, useView } from "../../hooks/useClient.ts";
+import { useClient } from "../../hooks/useClient.ts";
 import { useProjects } from "../../hooks/useProjects.ts";
 import { toast } from "../../lib/toast.ts";
 import { RhythmRows } from "./RhythmRows.tsx";
 import { daily, timesOf } from "./rhythm.ts";
-import { tellWord } from "./words.ts";
+import { useMachineChoices } from "./useMachineChoices.ts";
+import { limitsWith, tellWord } from "./words.ts";
 
 const LONGEST = 48;
-const limits = ["60", "300", "600", "1800", "3600"];
 const kinds = [
   { value: "agent", label: "An agent" },
   { value: "script", label: "A script" },
@@ -39,7 +39,7 @@ export function NewScheduleSheet({
 }) {
   const c = useClient();
   const { projects } = useProjects();
-  const fleet = useView(["fleet"], (x) => x.core.fleet());
+  const machines = useMachineChoices();
   const [into, setInto] = useState(project ?? projects[0]?.id ?? "");
   const [words, setWords] = useState("");
   const [name, setName] = useState("");
@@ -75,7 +75,7 @@ export function NewScheduleSheet({
         },
         "schedule",
       );
-      toast(s.state === "pending_approval" ? "It waits for you in the Inbox" : `${s.name} is scheduled`);
+      toast(s.state === "pending_approval" ? "It needs you, in the Inbox" : `${s.name} is scheduled`);
       onSaved(s);
     } catch (e) {
       setErr((e as Error).message);
@@ -125,10 +125,10 @@ export function NewScheduleSheet({
           />
         )}
         <Row
-          label="Tell me"
+          label="Notify me"
           right={
             <Popup
-              label="Tell me"
+              label="Notify me"
               value={notify}
               options={Object.entries(tellWord).map(([value, label]) => ({ value, label }))}
               onChange={setNotify}
@@ -142,42 +142,23 @@ export function NewScheduleSheet({
           <InputRow
             label="Name"
             value={name}
-            placeholder={nameFrom(words) || "From the words"}
+            placeholder={nameFrom(words) || "Optional"}
             onChange={setName}
             testId="schedule-name"
           />
           <Row
-            label="Runs"
+            label="Done by"
             right={
-              <Popup label="Runs" value={kind} options={kinds} onChange={setKind} testId="schedule-kind" />
+              <Popup label="Done by" value={kind} options={kinds} onChange={setKind} testId="schedule-kind" />
             }
           />
           <Row
-            label="Runs on"
-            right={
-              <Popup
-                label="Runs on"
-                value={machine}
-                options={[
-                  { value: "", label: "Any machine" },
-                  ...fleet.machines
-                    .filter((m) => m.status === "approved")
-                    .map((m) => ({ value: m.name, label: m.name })),
-                ]}
-                onChange={setMachine}
-              />
-            }
+            label="Machine"
+            right={<Popup label="Machine" value={machine} options={machines} onChange={setMachine} />}
           />
           <Row
-            label="Stops after"
-            right={
-              <Popup
-                label="Stops after"
-                value={limit}
-                options={limits.map((v) => ({ value: v, label: `${Number(v) / 60} min` }))}
-                onChange={setLimit}
-              />
-            }
+            label="Time limit"
+            right={<Popup label="Time limit" value={limit} options={limitsWith()} onChange={setLimit} />}
           />
         </div>
       )}

@@ -41,7 +41,7 @@ func TestAnotherHostStandsInUntilTheFirstWorksAgain(t *testing.T) {
 	}
 
 	fails(true)
-	is("codex", "Coordinator on Codex for now: Claude is not signed in on m1")
+	is("codex", "On Codex for now: Claude is not signed in on m1")
 	done()
 	signedIn(t, w, "no")
 	say(t, w, "And a hotel")

@@ -31,13 +31,10 @@ export function useApprove(machine: WaitingMachine | undefined) {
   const passkey = (useAuth().auth.passkeys ?? 0) > 0;
   const [off, setOff] = useState<string[]>([]);
   const [agents, setAgents] = useState(false);
-  // Off: the computer runs coordinators only, so its agents don't apply.
-  const [threads, setThreads] = useState(true);
   const [err, setErr] = useState("");
   const id = machine?.id;
   useLayoutEffect(() => {
     setAgents(false);
-    setThreads(true);
     setErr("");
     setOff([]);
   }, [id]);
@@ -52,7 +49,6 @@ export function useApprove(machine: WaitingMachine | undefined) {
           machine: machine.id,
           decision,
           harnesses: decision === "approve" ? allowed(offered, on) : [],
-          role: decision === "approve" && !threads ? "coordinator" : "",
         });
       // Approving trusts the computer with runs and secrets, so the broker asks for the passkey; removing never does.
       await (decision === "approve" ? stepped(send) : send());
@@ -67,8 +63,6 @@ export function useApprove(machine: WaitingMachine | undefined) {
     toggle: (h: string, x: boolean) => setOff((was) => (x ? was.filter((y) => y !== h) : [...was, h])),
     agents,
     setAgents,
-    threads,
-    setThreads,
     err,
     decide,
     passkey,

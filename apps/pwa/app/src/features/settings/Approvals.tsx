@@ -8,15 +8,16 @@ import { useSettings } from "../../hooks/useSettings.ts";
 import { count } from "../../lib/format.ts";
 import { later, useLater } from "../../lib/later.ts";
 import { harnessName } from "../../lib/names.ts";
-import { agentModes, inbound } from "./options.ts";
+import { inbound } from "../../lib/settings/inbound.ts";
+import { Network } from "./Network.tsx";
+import { agentModes } from "./options.ts";
 
 const DAY = 86_400_000;
 
 function endWords(rule: RuleInfo, now: number): string {
   const agent = rule.harness && (harnessName[rule.harness] ?? rule.harness);
   const days = Math.max(0, Math.ceil((Number(rule.expiresMs) - now) / DAY));
-  const end = Number(rule.expiresMs) ? `${count(days, "day")} left` : "No end";
-  return agent ? `${agent}, ${end}` : end;
+  return [agent, Number(rule.expiresMs) > 0 && `${count(days, "day")} left`].filter(Boolean).join(", ");
 }
 
 function Allowed() {
@@ -24,12 +25,12 @@ function Allowed() {
   const now = useNow(60_000);
   const out = useLater();
   const { data, reload } = useLoad((x) => x.call("ruleList", {}, "rules"), []);
-  if (!data) return null;
-  const rules = data.rules.filter((r) => !out.has(`rule:${r.id}`));
+  const rules = (data?.rules ?? []).filter((r) => !out.has(`rule:${r.id}`));
+  if (rules.length === 0) return null;
   const remove = (id: string) =>
     later(`rule:${id}`, "Deleted", () => c.request("ruleDelete", { id }).then(reload));
   return (
-    <Rows head="Always allowed" testId="rules">
+    <Rows head="Allowed without asking" testId="rules">
       {rules.map((r) => (
         <div key={r.id} className="k-word" data-testid="rule">
           <span className="grow one mono">{r.pattern}</span>
@@ -45,7 +46,6 @@ function Allowed() {
           </button>
         </div>
       ))}
-      {!rules.length && <Row label={<span className="t2">Nothing yet</span>} />}
     </Rows>
   );
 }
@@ -72,21 +72,21 @@ export function Approvals() {
       </section>
       <Rows>
         <Row
-          label="Answer on iPhone"
+          label="Approve from iPhone"
           right={
             <Toggle
               on={s.approvalsOnPhone}
-              label="Answer on iPhone"
+              label="Approve from iPhone"
               onChange={(v) => save({ approvalsOnPhone: v })}
               testId="answer-on-phone"
             />
           }
         />
         <Row
-          label="Messages from threads"
+          label="Threads can message"
           right={
             <Popup
-              label="Messages from threads"
+              label="Threads can message"
               value={s.inbound || "accept"}
               onChange={(v) => save({ inbound: v })}
               options={inbound}
@@ -96,6 +96,7 @@ export function Approvals() {
         />
       </Rows>
       <Allowed />
+      <Network />
     </>
   );
 }

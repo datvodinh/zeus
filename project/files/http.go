@@ -126,7 +126,7 @@ func (s *Service) Thumb(w http.ResponseWriter, r *http.Request) {
 	}
 	img, _, err := image.Decode(bytes.NewReader(b))
 	if err != nil {
-		http.Error(w, "not an image this broker can read", http.StatusUnsupportedMediaType)
+		http.Error(w, "not an image this server can read", http.StatusUnsupportedMediaType)
 		return
 	}
 	var out bytes.Buffer

@@ -70,7 +70,7 @@ func TestFirstRunReport(t *testing.T) {
 		t.Fatalf("firstrun: %v\n%s", err, out)
 	}
 	for _, want := range []string{
-		"1 of 6", "✓ Stack up", "→ Claim the broker", b.URL + "/#setup=" + b.SetupToken(),
+		"1 of 6", "✓ Stack up", "→ Set up your server", b.URL + "/#setup=" + b.SetupToken(),
 		"· Add a passkey", "· Pair a machine", "· Add the GitHub App", "· Create a project",
 		"No daemon downloads", "Mail: not set, so email sign-in is off",
 	} {

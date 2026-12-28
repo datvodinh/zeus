@@ -11,21 +11,20 @@ import { MachineScreen, MachinesScreen } from "../features/machines/index.ts";
 import { navigate } from "../lib/router.ts";
 import { addressOf } from "./mac/pane.ts";
 
-const machineTabs = ["Machines", "Agents", "Connections"] as const;
+const machineTabs = ["Machines", "Agents", "Keys"] as const;
 type MachineTab = (typeof machineTabs)[number];
 
 export const machinesHome = (tab: MachineTab) =>
-  tab === "Machines" ? "/machines" : `/machines/${tab.toLowerCase()}`;
+  tab === "Machines" ? "/machines" : tab === "Keys" ? "/machines/connections" : "/machines/agents";
 
 const adds: Partial<Record<MachineTab, [string, string]>> = {
   Machines: ["Add a Machine", "add-machine"],
-  Connections: ["Add a Connection", "add-connection"],
+  Keys: ["Add a Key", "add-connection"],
 };
 
 interface MachinePlace {
   tab: MachineTab;
   id?: string;
-  part?: string;
   adding?: boolean;
 }
 
@@ -33,29 +32,28 @@ export function machinePlace(path: string): MachinePlace | undefined {
   if (path !== "/machines" && !path.startsWith("/machines/")) return undefined;
   const tab =
     machineTabs.find((t) => t !== "Machines" && `${path}/`.startsWith(`${machinesHome(t)}/`)) ?? "Machines";
-  const [id, part] = path
+  const [id] = path
     .slice(machinesHome(tab).length + 1)
     .split("/")
     .map(decodeURIComponent);
   if (tab === "Machines" && id === "new") return { tab, adding: true };
-  return { tab, id: id || undefined, part };
+  return { tab, id: id || undefined };
 }
 
 const screens = (m: MachineVm) => <DesktopGrid m={m} />;
 
-export function machineItem({ tab, id, part }: MachinePlace) {
+export function machineItem({ tab, id }: MachinePlace) {
   if (!id) return undefined;
-  const key = `${id}/${part ?? ""}`;
-  if (tab === "Machines") return <MachineScreen key={key} id={id} part={part} screens={screens} />;
-  if (tab === "Agents") return <AgentScreen key={key} id={id} />;
-  return <ConnectionScreen key={key} name={id} />;
+  if (tab === "Machines") return <MachineScreen key={id} id={id} screens={screens} />;
+  if (tab === "Agents") return <AgentScreen key={id} id={id} />;
+  return <ConnectionScreen key={id} name={id} />;
 }
 
 export function MachinesPage({ tab, id, adding }: MachinePlace) {
   const wide = useDesk();
   const [added, setAdded] = useState(0);
   const add = adds[tab];
-  const apart = !wide && tab === "Connections";
+  const apart = !wide && tab === "Keys";
   return (
     <Page
       kind="list"
@@ -82,7 +80,7 @@ export function MachinesPage({ tab, id, adding }: MachinePlace) {
       <Turning at={machineTabs.indexOf(tab)}>
         {tab === "Machines" && <MachinesScreen adding={adding} addPress={added} on={id} />}
         {tab === "Agents" && <AgentsScreen on={id} />}
-        {tab === "Connections" && <ConnectionsScreen addPress={added} on={id} />}
+        {tab === "Keys" && <ConnectionsScreen addPress={added} on={id} />}
       </Turning>
     </Page>
   );

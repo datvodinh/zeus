@@ -5,7 +5,7 @@ export function ThreadsButton({ project, busy }: { project: string; busy: number
     <button
       type="button"
       className="glass ib press"
-      aria-label={busy ? `Threads, ${busy} at work` : "Threads"}
+      aria-label={busy ? `Threads, ${busy} working` : "Threads"}
       onClick={() => navigate(`/p/${project}/threads`)}
       data-testid="open-threads"
     >

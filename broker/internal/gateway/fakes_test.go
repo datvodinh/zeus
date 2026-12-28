@@ -125,8 +125,8 @@ func (h *fakeHost) EditorOpen(_ context.Context, who auth.Identity, req *pb.Edit
 	return &pb.EditorSession{Id: "ed_1", Machine: req.Machine}, h.did("EditorOpen", "%s %s", who.UserID, req.Machine)
 }
 
-func (h *fakeHost) DescribeMachine(_ context.Context, who auth.Identity, id string, description *string, labels *pb.MachineLabels) error {
-	return h.did("DescribeMachine", "%s %s description=%v labels=%v", who.UserID, id, deref(description), labels != nil)
+func (h *fakeHost) DescribeMachine(_ context.Context, who auth.Identity, id, description string) error {
+	return h.did("DescribeMachine", "%s %s %s", who.UserID, id, description)
 }
 
 func (h *fakeHost) RenameMachine(_ context.Context, who auth.Identity, id, name string) error {

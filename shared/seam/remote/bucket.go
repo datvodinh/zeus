@@ -9,7 +9,7 @@ import (
 // bucket answers a project's computer that has the broker write its project's assets: no computer's keys write them.
 func (s *Server) bucket(ctx context.Context, method string, a *in) (any, error) {
 	if s.Bucket == nil {
-		return nil, wire.Errf("unavailable", "this broker keeps no bucket")
+		return nil, wire.Errf("unavailable", "this server keeps no bucket")
 	}
 	host := Host(ctx)
 	if host == "" {

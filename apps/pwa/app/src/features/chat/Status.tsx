@@ -25,7 +25,7 @@ export function Status({ busy, ...s }: StatusOf & { busy: number }): ReactNode {
       {trouble ? (
         <span data-testid={trouble.id}>{trouble.words}</span>
       ) : busy > 0 ? (
-        <span data-testid="status-working">{count(busy, "thread")} at work</span>
+        <span data-testid="status-working">{count(busy, "thread")} working</span>
       ) : standsIn && name ? (
         <span data-testid="coordinator-standby-line">
           On {name} until {standsIn} is back

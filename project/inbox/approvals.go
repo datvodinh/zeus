@@ -25,18 +25,12 @@ import (
 )
 
 // Rules returns the project's policy file when a merge a person allowed changed it, else the defaults plus saved
-// "always allow" rules; then the agents' allowances.
+// "always allow" rules.
 func (s *Service) Rules(ctx context.Context, project string) []policy.Rule {
-	st := s.host.Settings(ctx)
-	rules, mode, fromFile := s.projectRules(ctx, project)
-	if !fromFile {
-		rules, mode = s.settingsRules(ctx, st), policy.Mode(st.GetAgentMode())
-	}
-	// The agent toggles are allowances; "Ask every step" turns them off too.
-	if mode == "ask_every" {
+	if rules, fromFile := s.projectRules(ctx, project); fromFile {
 		return rules
 	}
-	return append(rules, s.host.AgentRules(ctx)...)
+	return s.settingsRules(ctx, s.host.Settings(ctx))
 }
 
 func (s *Service) saveRule(ctx context.Context, r policy.Rule) {

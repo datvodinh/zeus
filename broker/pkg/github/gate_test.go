@@ -136,7 +136,7 @@ func TestOnlyTheFirstWorkspaceMakesARepository(t *testing.T) {
 	t.Parallel()
 	h := gateReposHub(t).on("POST /orgs/acme/repos", 201, `{}`)
 	err := NewGate(h.app(), h.srv.URL, false, ownToken("ghu_mine")).MakeRepository(context.Background(), "acme", "notes")
-	mustContain(t, err, "only the broker's first workspace")
+	mustContain(t, err, "only the server's first workspace")
 	if len(h.seen()) != 0 {
 		t.Fatalf("GitHub was asked: %v", h.seen())
 	}

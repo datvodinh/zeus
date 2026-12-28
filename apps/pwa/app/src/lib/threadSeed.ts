@@ -1,11 +1,17 @@
-let seed = "";
-
-export function seedThread(words: string) {
-  seed = words;
+interface Seed {
+  words: string;
+  from: string;
 }
 
-export function takeSeed(): string {
-  const words = seed;
-  seed = "";
-  return words;
+const none: Seed = { words: "", from: "" };
+let seed = none;
+
+export function seedThread(next: Partial<Seed>) {
+  seed = { ...none, ...next };
+}
+
+export function takeSeed(): Seed {
+  const now = seed;
+  seed = none;
+  return now;
 }

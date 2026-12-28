@@ -101,9 +101,9 @@ test("on a phone the keyboard stays down and no row is marked until you search",
 });
 
 describe("with nothing to search", () => {
-  test("a broker with no App says so and how it is added", () => {
+  test("a server with no App says so and how it is added", () => {
     show({ reach: { data: { ...data, app: false }, error: "", reload: vi.fn() } });
-    expect(screen.getByTestId("no-github-app").textContent).toContain("This broker has no GitHub App");
+    expect(screen.getByTestId("no-github-app").textContent).toContain("This server has no GitHub App");
     expect(screen.getByTestId("github-app-command").textContent).toContain("mise run configure --github-app");
     expect(screen.queryByTestId("repo-search")).toBeNull();
   });

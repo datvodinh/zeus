@@ -27,7 +27,7 @@ export function Relay({
         }}
         data-testid="relay-sent"
       >
-        <span className="one">Told {thread ? title || "the thread" : "the coordinator"}</span>
+        <span className="one">{thread ? `Told ${title || "the thread"}` : "Sent to the project"}</span>
         <Icon name="chevR" size={11} weight={2.8} />
       </button>
       <Unfold open={open} className="under-line">

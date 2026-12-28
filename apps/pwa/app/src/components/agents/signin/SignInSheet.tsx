@@ -78,7 +78,7 @@ export function SignInSheet({
 
 function ByHand({ harness, machine, refused }: { harness: string; machine: string; refused: string }) {
   const command = commands[harness];
-  const words = command ? `Run this on ${machine}.` : `Set this where the daemon of ${machine} runs.`;
+  const words = command ? `Run this on ${machine}.` : `Set this where ${__PRODUCT__} runs on ${machine}.`;
   return (
     <>
       {refused && (

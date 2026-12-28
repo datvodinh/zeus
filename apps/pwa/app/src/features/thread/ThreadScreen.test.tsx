@@ -1,8 +1,9 @@
 import type { RunVm, ThreadView, ThreadVm } from "@app/client";
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { holdQuote } from "../../lib/quotes.ts";
+import { takeSeed } from "../../lib/threadSeed.ts";
 import { hideToast, takeToastAction, useToast } from "../../lib/toast.ts";
 import { FakeClient } from "../../test/fakeClient.ts";
 import { item } from "../../test/feedItems.ts";
@@ -13,6 +14,7 @@ import {
   fleetView,
   inboxView,
   loginVm,
+  machineVm,
   questionVm,
   threadView,
   threadVm,
@@ -80,19 +82,19 @@ const offered = async () => {
 
 describe("the menu", () => {
   test.each([
-    ["at work", {}, ["Pause", "New Thread…", "Details", "Resolve", "Stop"]],
-    ["waiting for its turn", { active: false }, ["New Thread…", "Details", "Resolve"]],
-    ["paused", { state: "paused" as const }, ["Resume", "New Thread…", "Details", "Resolve"]],
-    ["done", { state: "done" as const }, ["New Thread…", "Details", "Reopen"]],
+    ["at work", {}, ["Pause", "New Thread", "Mark as Done"]],
+    ["waiting for its turn", { active: false }, ["New Thread", "Mark as Done"]],
+    ["paused", { state: "paused" as const }, ["Resume", "New Thread", "Mark as Done"]],
+    ["done", { state: "done" as const }, ["New Thread", "Reopen"]],
   ])("of a thread %s", async (_, over, want) => {
     show(client(over));
     expect(await offered()).toEqual(want);
   });
 
-  test("Resolve can be taken back once, and taking it back says nothing more", async () => {
+  test("Mark as Done can be taken back once, and taking it back says nothing more", async () => {
     const c = show(client());
     await pick("resolve");
-    await waitFor(() => expect(said()).toBe("Resolved"));
+    await waitFor(() => expect(said()).toBe("Marked as done"));
     act(() => void takeToastAction());
     await waitFor(() => expect(acts(c)).toEqual(["resolve", "reopen"]));
     expect(said()).not.toBe("Reopened");
@@ -104,13 +106,62 @@ describe("the menu", () => {
     await waitFor(() => expect(said()).toBe("The thread is busy"));
   });
 
-  test("New Thread opens the sheet from this thread, and closing it starts nothing", async () => {
-    const c = show(client());
+  test("New Thread opens the page every plus opens, from this thread", async () => {
+    show(client());
     await pick("new-thread");
-    await userEvent.type(screen.getByTestId("new-thread-goal"), "Follow up");
-    await userEvent.click(within(screen.getByRole("dialog", { name: "New Thread" })).getByLabelText("Close"));
-    expect(screen.queryByTestId("new-thread-goal")).toBeNull();
-    expect(c.sentOf("threadSpawn")).toEqual([]);
+    expect(location.pathname).toBe("/p/p1/threads/new");
+    expect(takeSeed()).toMatchObject({ from: "t1" });
+  });
+
+  test("one with its own choice of who can message it shows it and gives it up", async () => {
+    const c = show(client({ inbound: "refuse" }));
+    expect(await offered()).toEqual(["Pause", "New Thread", "Threads can messageNo one", "Mark as Done"]);
+    await userEvent.click(screen.getByTestId("inbound"));
+    const own = within(await screen.findByTestId("inbound-menu"));
+    expect(own.getAllByRole("menuitemradio").map((m) => m.textContent)).toEqual([
+      "As in Settings",
+      "Each other",
+      "Ask me first",
+      "No one",
+    ]);
+    await userEvent.click(own.getByText("As in Settings"));
+    expect(c.sentOf("threadSetInbound")).toEqual([{ thread: "t1", inbound: "" }]);
+  });
+});
+
+const studio = (online: boolean) => {
+  const c = client();
+  c.fleet = fleetView({ machines: [machineVm({ id: "m1", name: "Studio", online })] });
+  return c;
+};
+
+describe("the machine it runs on", () => {
+  test("a phone shows its screen with a dot, and one press names it and opens its page", async () => {
+    show(studio(true));
+    const icon = screen.getByRole("button", { name: "Studio, Connected" });
+    expect(icon.textContent).toBe("");
+    await userEvent.click(icon);
+    expect(screen.getByTestId("open-thread-machine").textContent).toBe("StudioConnected");
+    await userEvent.click(screen.getByTestId("open-thread-machine"));
+    expect(location.pathname).toBe("/machines/m1");
+  });
+
+  test("a wide panel names it beside the menu, a narrow one shows the screen", async () => {
+    const width = vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(390);
+    show(studio(true), { wide: true });
+    expect(screen.getByRole("button", { name: "Studio, Connected" }).textContent).toBe("");
+    cleanup();
+    width.mockReturnValue(720);
+    show(studio(false), { wide: true });
+    const named = screen.getByRole("button", { name: "Studio, Offline" });
+    expect(named.textContent).toBe("Studio");
+    await userEvent.click(named);
+    expect(location.pathname).toBe("/machines/m1");
+  });
+
+  test("a thread that never ran has none", () => {
+    show(client({}, { runs: [] }));
+    expect(screen.queryByTestId("thread-machine")).toBeNull();
   });
 });
 
@@ -138,12 +189,12 @@ describe("the title", () => {
     },
   );
 
-  test("without a plan it stands over what the agent does, and opens the details", async () => {
+  test("without a plan it stands over what the agent does, and opens nothing", async () => {
     show(client({ latest: "Reading app.ts" }), { wide: true });
     expect(screen.getByTestId("thread-status").textContent).toBe("Reading app.ts");
     expect(screen.queryByTestId("plan-count")).toBeNull();
     await userEvent.click(screen.getByTestId("thread-capsule"));
-    expect(screen.getByTestId("details")).toBeTruthy();
+    expect(screen.queryByTestId("plan-panel")).toBeNull();
   });
 
   test("a finished thread has its whole plan done", async () => {
@@ -176,8 +227,6 @@ describe("the box", () => {
       await waitFor(() =>
         expect(c.sentOf("threadSend")).toMatchObject([{ thread: "t1", text: "Try the other host" }]),
       );
-      await userEvent.click(screen.getByTestId("failed-details"));
-      expect(screen.getByTestId("details")).toBeTruthy();
     },
   );
 

@@ -217,10 +217,7 @@ describe("what waits for you", () => {
       item("approval", { approval: approvalVm({ id: "a 1" }) }),
       item("approval", { approval: approvalVm({ id: "a2", action: "peer_message" }) }),
     ]);
-    expect(words("waits-in-inbox")).toEqual([
-      "Waits for you in the Inbox",
-      "A message waits for you in the Inbox",
-    ]);
+    expect(words("waits-in-inbox")).toEqual(["Needs you, in the Inbox", "A message needs you, in the Inbox"]);
     await userEvent.click(ids("waits-in-inbox")[0] as HTMLElement);
     expect(location.pathname).toBe("/inbox/a%201");
   });
@@ -260,7 +257,7 @@ describe("what was made", () => {
     expect(plain?.tagName).toBe("DIV");
     await userEvent.click(run as HTMLElement);
     expect(location.pathname).toBe("/p/p1/schedules/s1/runs/r:2");
-    expect(file?.textContent).toBe("plan.mdOutputs");
+    expect(file?.textContent).toBe("plan.mdFrom agents");
     await userEvent.click(file as HTMLElement);
     expect(location.pathname).toBe("/p/p1/file/outputs%2Fplan.md");
   });

@@ -22,7 +22,7 @@ export function Pin({
     <button
       type="button"
       className="press pin"
-      aria-label={look ? `${said}, at work` : pin.done ? `${said}, answered` : said}
+      aria-label={look ? `${said}, working` : pin.done ? `${said}, answered` : said}
       onClick={(e) => onOpen({ ...at, from: e.currentTarget })}
       data-busy={!!look}
       data-testid="comment-pin"

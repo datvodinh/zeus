@@ -31,7 +31,7 @@ func TestAProjectNeedsAComputer(t *testing.T) {
 	}
 
 	_, err := create("")
-	refused(err, "no_host", "Pair a machine that can run a coordinator first")
+	refused(err, "no_host", "Add a machine that can run a project first")
 
 	host := b.StartCoordinator(`{"rules":[]}`)
 	var id string

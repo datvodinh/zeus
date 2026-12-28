@@ -17,7 +17,7 @@ export function lineOf(t: ThreadVm, is = stateOf(t)): string {
     case "failed":
       return t.reason || "Failed";
     case "asks":
-      return (t.signIn && t.reason) || "Waits for you";
+      return (t.signIn && t.reason) || "Needs you";
     case "paused":
       return t.reason || latest || "Paused";
     case "done":
@@ -31,7 +31,7 @@ export function lineOf(t: ThreadVm, is = stateOf(t)): string {
 
 export const said: Record<Is, string> = {
   asks: "Needs you",
-  busy: "At work",
+  busy: "Working",
   waits: "Waiting",
   paused: "Paused",
   failed: "Failed",

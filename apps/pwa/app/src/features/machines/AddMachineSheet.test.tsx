@@ -70,20 +70,10 @@ test("a machine is added with the agents you leave on, and with what it does for
   report("approved", "", [old, { ...asking, status: "approved" }]);
   await waitFor(() =>
     expect(client.sentOf("machineDecide")).toEqual([
-      { machine: "new", decision: "approve", harnesses: ["claude-code"], role: "" },
+      { machine: "new", decision: "approve", harnesses: ["claude-code"] },
       { machine: "new", decision: "update", description: "Builds the site" },
     ]),
   );
-});
-
-test("with Runs threads off it joins only to run projects", async () => {
-  const { client, report, user } = open();
-  await screen.findByTestId("command");
-  report("awaiting_approval", "", [old, asking]);
-  await user.click(await screen.findByRole("switch", { name: "Runs threads" }));
-  await user.click(screen.getByTestId("approve-add"));
-  await waitFor(() => expect(client.sentOf("machineDecide")).toHaveLength(1));
-  expect(client.sentOf("machineDecide")[0]).toMatchObject({ decision: "approve", role: "coordinator" });
 });
 
 test("the sheet follows the machine from its key to ready, and only Done closes it", async () => {
@@ -91,7 +81,7 @@ test("the sheet follows the machine from its key to ready, and only Done closes 
   expect((await screen.findByTestId("command")).textContent).toContain("tiger1");
   await waitFor(() => expect(screen.getByTestId("pair-time").textContent).toContain("for 10 minutes."));
   report("joining");
-  expect((await screen.findByTestId("pair-joining")).textContent).toBe("Mini is proving its keyLinux, amd64");
+  expect((await screen.findByTestId("pair-joining")).textContent).toBe("Mini is proving its key");
   report("awaiting_approval", "", [old, { ...asking, fingerprint: "K7QF 2MXD 9RTA" }]);
   expect((await screen.findByTestId("machine-fingerprint")).textContent).toBe("K7QF 2MXD 9RTA");
   await user.type(screen.getByTestId("add-machine-description"), "CI box");

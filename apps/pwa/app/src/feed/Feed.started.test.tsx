@@ -81,9 +81,9 @@ describe("a message sent on", () => {
     expect(location.pathname).toBe("/t/t2");
   });
 
-  test("one to the coordinator opens no thread", async () => {
+  test("one to the project opens no thread", async () => {
     show([item("relay", { thread: "", threadTitle: "", text: "Rates applied." })], inThread());
-    expect(screen.getByTestId("relay-sent").textContent).toBe("Told the coordinator");
+    expect(screen.getByTestId("relay-sent").textContent).toBe("Sent to the project");
     await userEvent.click(screen.getByTestId("relay-sent"));
     expect(screen.queryByTestId("relay-open")).toBeNull();
   });
