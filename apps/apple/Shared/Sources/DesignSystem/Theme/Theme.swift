@@ -73,6 +73,13 @@ extension Theme {
     public static let glassMenu = sheen(
         Color(light: Tokens.nativeLightGlassMenuTop, dark: Tokens.nativeColorGlassMenuTop),
         Color(light: Tokens.nativeLightGlassMenuBottom, dark: Tokens.nativeColorGlassMenuBottom))
+    public static let rim = LinearGradient(
+        stops: [
+            .init(color: Color(light: Tokens.nativeLightRim1, dark: Tokens.nativeColorRim1), location: 0),
+            .init(color: Color(light: Tokens.nativeLightRim2, dark: Tokens.nativeColorRim2), location: 0.28),
+            .init(color: Color(light: Tokens.nativeLightRim3, dark: Tokens.nativeColorRim3), location: 0.6),
+            .init(color: Color(light: Tokens.nativeLightRim4, dark: Tokens.nativeColorRim4), location: 1)
+        ], startPoint: UnitPoint(x: 0.22, y: 0), endPoint: UnitPoint(x: 0.78, y: 1))
     public static let glassLow = glassSolid.opacity(0.7)
     public static let glassFirm = glassSolid.opacity(0.86)
 

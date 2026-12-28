@@ -51,9 +51,9 @@
         private var last = LastPages<String>()
         private var all: [String: One] = [:]
 
-        func shows(_ next: Page, in room: Room, from: CGFloat) {
+        func shows(_ next: Page, in room: Room) {
             guard !stands(next.id, after: room) else {
-                Task { if room.window != nil, !room.covered, !stands(next.id, after: room) { shows(next, in: room, from: from) } }
+                Task { if room.window != nil, !room.covered, !stands(next.id, after: room) { shows(next, in: room) } }
                 return
             }
             let (old, today) = (room.front, Calendar.current.startOfDay(for: Date()))
@@ -62,7 +62,7 @@
             guard let one = all[next.id], one.page.around.client === next.around.client, one.day == today || one.host === old else {
                 let new = One(next, on: today)
                 all[next.id] = new
-                opens(new, under: old, in: room, from: from)
+                opens(new, under: old, in: room)
                 return
             }
             if one.host !== old || one.host.superview !== room {
@@ -93,7 +93,7 @@
         }
 
         /// It takes its place under the one that was there, which fades away over it.
-        private func opens(_ one: One, under old: NSView?, in room: Room, from: CGFloat) {
+        private func opens(_ one: One, under old: NSView?, in room: Room) {
             guard let old, Page.covers, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
                 room.stands(one.host, one.lane, .above)
                 tidies(room)
@@ -102,13 +102,7 @@
             room.stands(one.host, one.lane, .below)
             CATransaction.begin()
             CATransaction.setCompletionBlock { [weak self] in MainActor.assumeIsolated { self?.tidies(room) } }
-            let fade = Self.moves("opacity", from: 1, to: 0)
-            fade.fillMode = .forwards
-            fade.isRemovedOnCompletion = false
-            old.layer?.add(fade, forKey: Self.leaves)
-            let comes = Self.moves("position.y", from: from, to: 0)
-            comes.isAdditive = true
-            one.host.layer?.add(comes, forKey: nil)
+            old.layer?.add(Self.fade, forKey: Self.leaves)
             CATransaction.commit()
         }
 
@@ -121,13 +115,15 @@
             }
         }
 
-        private static func moves(_ what: String, from: CGFloat, to: CGFloat) -> CASpringAnimation {
-            let moves = CASpringAnimation(perceptualDuration: Spring.settle.duration, bounce: 0)
-            moves.keyPath = what
-            moves.fromValue = from
-            moves.toValue = to
-            moves.duration = moves.settlingDuration
-            return moves
+        private static var fade: CASpringAnimation {
+            let fade = CASpringAnimation(perceptualDuration: Spring.settle.duration, bounce: 0)
+            fade.keyPath = "opacity"
+            fade.fromValue = 1
+            fade.toValue = 0
+            fade.duration = fade.settlingDuration
+            fade.fillMode = .forwards
+            fade.isRemovedOnCompletion = false
+            return fade
         }
     }
 #endif

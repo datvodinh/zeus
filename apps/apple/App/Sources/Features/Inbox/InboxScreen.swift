@@ -14,7 +14,7 @@ struct InboxScreen: View {
         let items = inbox.items
         let lost = nav.inboxItem.map { id in inbox.loaded && !items.contains { $0.isNamed(id) } } ?? false
         // The list beside the page has the name over it already.
-        let bar = BarName(name: Kit.wide && nav.sideShown ? "" : "Inbox", plain: true)
+        let bar = BarName(name: Kit.wide ? "" : "Inbox", plain: true)
         let place: NothingPlace = Kit.wide ? .middle : .rest
         Loading(ready: inbox.loaded, failed: client.loadFailure("the Inbox", loaded: inbox.loaded, model: model, place: place, bar: bar)) {
             if let queue = InboxQueue(items, model: model, nav: nav) {

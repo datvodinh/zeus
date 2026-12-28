@@ -4,8 +4,8 @@
     import DesignSystem
     import SwiftUI
 
-    /// The buttons that belong to no page: the sidebar's and the pane's. Each is there once, over all columns, so none is taken
-    /// away and put back as a column comes or goes.
+    /// The buttons that belong to no page: the one of the projects and the pane's. Each is there once, over all columns, so none
+    /// is taken away and put back as a column comes or goes.
     struct DeskTools: View {
         @Environment(Nav.self) private var nav
         let widths: DeskWidths
@@ -14,7 +14,7 @@
         var body: some View {
             let places = DeskColumns.mac.places(in: Double(window), widths.beside(nav))
             ZStack(alignment: .leading) {
-                SideToggle().modifier(AtTheEdge(edge: nav.sideBeside ? CGFloat(places.lead) : 0))
+                if nav.sideFolds { SideToggle().modifier(AtTheEdge(edge: nav.sideBeside ? CGFloat(places.lead) : 0)) }
                 if nav.hasPane || nav.paneShown { PaneToggle().modifier(OverThePane()).frame(maxWidth: .infinity, alignment: .trailing) }
             }
             .buttonStyle(BarIcon())
@@ -22,8 +22,8 @@
         }
     }
 
-    /// The sidebar's button goes along with the edge of the list and stops beside the window's own three, which come back with
-    /// the menu bar in full screen.
+    /// The button of the projects goes along with the edge of their list and stops beside the window's own three, which come
+    /// back with the menu bar in full screen.
     private struct AtTheEdge: ViewModifier, Animatable {
         var edge: CGFloat
 
@@ -35,20 +35,25 @@
         func body(content: Content) -> some View { content.offset(x: max(90, edge - BarLine.listed - BarLine.side)) }
     }
 
-    /// The pane comes and goes under its button, which has the bar's own color behind it, or the words there would show through.
+    /// A pane that is a column comes and goes under its button, which has the bar's own color behind it, or the words there
+    /// would show through. One that floats brings its own color along.
     private struct OverThePane: ViewModifier {
+        @Environment(Nav.self) private var nav
+
         func body(content: Content) -> some View {
             content
                 .padding(.trailing, BarLine.inset)
                 .frame(height: BarLine.high)
-                .background {
-                    HStack(spacing: 0) {
-                        LinearGradient(colors: [Theme.bg.opacity(0), Theme.bg], startPoint: .leading, endPoint: .trailing).frame(width: BarLine.gap)
-                        Theme.bg
-                    }
-                    .padding(.leading, -BarLine.gap)
-                    .allowsHitTesting(false)
-                }
+                .background { if !nav.paneFloats { patch } }
+        }
+
+        private var patch: some View {
+            HStack(spacing: 0) {
+                LinearGradient(colors: [Theme.bg.opacity(0), Theme.bg], startPoint: .leading, endPoint: .trailing).frame(width: BarLine.gap)
+                Theme.bg
+            }
+            .padding(.leading, -BarLine.gap)
+            .allowsHitTesting(false)
         }
     }
 

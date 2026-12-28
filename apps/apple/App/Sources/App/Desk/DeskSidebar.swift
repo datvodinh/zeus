@@ -4,7 +4,7 @@ import CoreFFI
 import DesignSystem
 import SwiftUI
 
-/// The list beside the strip of icons: your projects, or in the Inbox what waits for you.
+/// The list beside the strip of icons: your projects, or in the Inbox what waits for you. No other place has one.
 struct DeskSidebar: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
@@ -17,9 +17,8 @@ struct DeskSidebar: View {
                 .opacity(inbox ? 0 : 1)
                 .allowsHitTesting(!inbox)
                 .accessibilityHidden(true, isEnabled: inbox)
-            if inbox { InboxColumn().transition(.opacity) }
+            if inbox { InboxColumn() }
         }
-        .animation(.settle, value: inbox)
         .frame(maxHeight: .infinity, alignment: .top)
         .environment(\.ground, .side)
         .region("sidebar")
@@ -41,7 +40,8 @@ enum SideList {
     static func away(_ list: CGFloat) -> CGFloat { CGFloat(DeskColumns.mac.strip) + list + Seam.wide }
 }
 
-/// A list beside the strip under its title, which stands on the line of all bars. On an iPad the rows go on under it.
+/// A list beside the strip under its title, which stands on the line of all bars. On an iPad the rows go on under it. The end
+/// of that line is free for the button that hides the projects.
 struct SideColumn<Rows: View, Buttons: View>: View {
     @Environment(\.deskTop) private var top
     let title: String
@@ -79,7 +79,7 @@ struct SideColumn<Rows: View, Buttons: View>: View {
         .buttonStyle(BarIcon())
         .frame(height: BarLine.side)
         .padding(.leading, Kit.pointer ? Kit.tileEdge + SideList.lead + SideList.face + SideList.gap : 16)
-        .padding(.trailing, Kit.pointer ? BarLine.listed + BarLine.side + BarLine.gap : BarLine.inset)
+        .padding(.trailing, BarLine.listed + BarLine.side + BarLine.gap)
     }
 
     private var list: some View {

@@ -16,7 +16,7 @@ struct SegmentBar<Value: Hashable, Buttons: View>: ViewModifier {
     func body(content: Content) -> some View {
         if place.draws(host) {
             content.modifier(SoftTop()).modifier(
-                DeskBar(name: name, hasButtons: adds, lead: Kit.pointer ? SegmentPlace.reach : 0, title: segments, buttons: buttons))
+                DeskBar(name: name, hasButtons: adds, title: segments, buttons: buttons))
         } else {
             #if os(iOS)
                 content.modifier(BarWords(name: "")).inlineTitle().toolbar { if !covered { items } }

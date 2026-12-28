@@ -124,21 +124,20 @@ private struct StripPress: ButtonStyle {
 }
 
 #if os(iOS)
-    /// The button that shows and hides the list. In a window of its own it stands below the window's buttons.
+    /// The first icon stands in line with the title beside it. In a window of its own it stands below the window's buttons.
     private struct StripHead: View {
         @Environment(\.deskTop) private var top
         @State private var corner: CGFloat = 0
 
         var body: some View {
-            SideToggle()
-                .buttonStyle(BarIcon())
-                .padding(.top, max(top, corner))
-                .padding(.bottom, 7)
-                .frame(maxWidth: .infinity)
-                .onGeometryChange(for: CGFloat.self) {
-                    $0.containerCornerInsets.topLeading.height
-                } action: {
-                    corner = $0
+            Color.clear
+                .frame(height: max(top, corner) + (BarLine.side - DeskStrip.step) / 2)
+                .background(alignment: .top) {
+                    Color.clear.frame(height: 82).onGeometryChange(for: CGFloat.self) {
+                        $0.containerCornerInsets.topLeading.height
+                    } action: {
+                        corner = $0
+                    }
                 }
         }
     }

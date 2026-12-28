@@ -140,7 +140,7 @@ struct FeedScroll<Content: View>: View {
     }
 
     private var column: some View {
-        let pane = ground == .pane
+        let pane = ground.narrow
         return VStack(alignment: .leading, spacing: 0) {
             content
                 .padding(.horizontal, FeedStand.side(slim: slim))

@@ -1,11 +1,9 @@
 import SwiftUI
 
 public enum SegmentPlace: Sendable {
-    /// `tabs` are the titles of a page or of the pane: on a Mac plain words, on an iPad glass.
+    /// `tabs` are the titles of a page or of the pane: on a Mac words, with a box around the one that is open, on an iPad
+    /// glass.
     case bar, top, sheet, tabs
-
-    /// Half of what stands between two plain words. A press reaches that much farther than they show.
-    public static let reach: CGFloat = 9
 }
 
 public struct Segments<Value: Hashable>: View {
@@ -29,7 +27,7 @@ public struct Segments<Value: Hashable>: View {
     }
 
     public var body: some View {
-        EvenRow(even: place != .tabs, fills: place == .top || place == .sheet) {
+        EvenRow(even: place != .tabs, fills: place == .top || place == .sheet, gap: plain ? 2 : 0, side: plain ? 13 : 0) {
             ForEach(options, id: \.value) { option in segment(option) }
         }
         .padding(inset)
@@ -51,27 +49,34 @@ public struct Segments<Value: Hashable>: View {
                 .minimumScaleFactor(0.6)
                 .padding(.horizontal, side)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .contentShape(Capsule())
+                .contentShape(plain ? AnyShape(Theme.rounded(Kit.now.radius.row)) : AnyShape(Capsule()))
         }
         .buttonStyle(.plain)
-        .background {
-            if on, !plain { Capsule().fill(Theme.lens).matchedGeometryEffect(id: "lens", in: space) }
-        }
+        .background { if on { lens.matchedGeometryEffect(id: "lens", in: space) } }
         .accessibilityAddTraits(on ? .isSelected : [])
         .accessibilityIdentifier("\(id)-\(option.label.lowercased())")
+    }
+
+    @ViewBuilder private var lens: some View {
+        if plain {
+            let box = Theme.rounded(Kit.now.radius.row)
+            box.fill(Theme.bg3).overlay { box.strokeBorder(Theme.sep, lineWidth: 1) }
+        } else {
+            Capsule().fill(Theme.lens)
+        }
     }
 
     private var font: Role { plain ? .name : place == .tabs ? .body : Kit.pick(.sub, pad: .body, mac: .body) }
 
     private var inset: CGFloat { plain ? 0 : place == .tabs ? 4 : Kit.pick(4, pad: 4, mac: 3) }
 
-    private var high: CGFloat { place == .tabs ? Kit.pick(44, pad: 44, mac: 28) : Kit.pick(44, pad: 44, mac: 32) }
+    private var high: CGFloat { Kit.pick(44, pad: 44, mac: 32) }
 
     private var side: CGFloat {
         switch place {
         case .top, .sheet: 4
         case .bar: 18
-        case .tabs: plain ? SegmentPlace.reach : tight ? 7 : 14
+        case .tabs: plain ? 0 : tight ? 7 : 14
         }
     }
 }
@@ -92,23 +97,28 @@ private struct SegmentGround: ViewModifier {
 struct EvenRow: Layout {
     let even: Bool
     let fills: Bool
+    var gap: CGFloat = 0
+    /// What is free at both sides of each. With less room it gives before the words do.
+    var side: CGFloat = 0
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let ideal = subviews.map { $0.sizeThatFits(.unspecified) }
-        let high = proposal.height ?? ideal.map(\.height).max() ?? 0
-        let wide = even ? (ideal.map(\.width).max() ?? 0) * CGFloat(subviews.count) : ideal.map(\.width).reduce(0, +)
+        let (ideal, count) = (widths(subviews), CGFloat(subviews.count))
+        let high = proposal.height ?? subviews.map { $0.sizeThatFits(.unspecified).height }.max() ?? 0
+        let wide = (even ? (ideal.max() ?? 0) * count : ideal.reduce(0, +)) + gap * max(0, count - 1)
         guard let given = proposal.width, given.isFinite else { return CGSize(width: wide, height: high) }
         return CGSize(width: fills ? given : min(given, wide), height: high)
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let ideal = subviews.map { $0.sizeThatFits(.unspecified).width }
-        let total = max(1, ideal.reduce(0, +))
+        let ideal = widths(subviews)
+        let (total, room) = (max(1, ideal.reduce(0, +)), max(0, bounds.width - gap * CGFloat(max(0, subviews.count - 1))))
         var x = bounds.minX
         for (view, own) in zip(subviews, ideal) {
-            let width = even ? bounds.width / CGFloat(subviews.count) : own * bounds.width / total
+            let width = even ? room / CGFloat(subviews.count) : own * room / total
             view.place(at: CGPoint(x: x, y: bounds.minY), proposal: ProposedViewSize(width: width, height: bounds.height))
-            x += width
+            x += width + gap
         }
     }
+
+    private func widths(_ subviews: Subviews) -> [CGFloat] { subviews.map { $0.sizeThatFits(.unspecified).width + 2 * side } }
 }

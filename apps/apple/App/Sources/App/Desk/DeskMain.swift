@@ -14,22 +14,17 @@ struct DeskMain: View {
     var body: some View {
         let way = way.turned(to: at)
         ZStack {
-            page(from: way.sign * 10).modifier(ComesAsOne()).zIndex(-Double(way.turns)).id(key).transition(Takeover(from: way.sign * 10, covers: true))
+            page.modifier(ComesAsOne()).zIndex(-Double(way.turns)).id(key).transition(Takeover(from: way.sign * 10, covers: true))
         }
+        // Another place of the app has other columns, so its page is there at once with them.
+        .transaction(value: nav.tab) { $0.animation = nil }
         .animation(.settle, value: key)
     }
 
     private var chat: String? { nav.chat(of: model.projects) }
 
-    /// In the order of the list and of the strip beside it, from the top.
-    private var at: Int {
-        switch nav.tab {
-        case .projects: nav.archived ? .max - 3 : model.projects.firstIndex { $0.id == chat } ?? 0
-        case .inbox, .search: .max - 2
-        case .agenda: .max - 1
-        case .machines: .max
-        }
-    }
+    /// In the order of the list, from the top.
+    private var at: Int { nav.archived ? .max : model.projects.firstIndex { $0.id == chat } ?? 0 }
 
     /// On a Mac all chats are one page, which keeps those you were in.
     private var key: String {
@@ -38,11 +33,11 @@ struct DeskMain: View {
     }
 
     /// A chat of a Mac goes on under the list and the pane. What stands around it, and every other page, does not.
-    private func page(from: CGFloat) -> some View {
+    private var page: some View {
         #if os(macOS)
             ZStack {
                 if nav.tab == .projects, !nav.archived, let chat, let kept {
-                    KeptPlace(pages: kept.chats, from: from) { MacChat(id: chat, around: $0) }
+                    KeptPlace(pages: kept.chats) { MacChat(id: chat, around: $0) }
                 }
                 shown.modifier(Shown())
             }

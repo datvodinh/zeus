@@ -4,6 +4,7 @@
     import SwiftUI
 
     /// The columns of an iPad. The strip of icons stands still at the window's edge, and the list comes out from under it.
+    /// Another place of the app is there at once, with its columns.
     struct PadColumns: View {
         @Environment(Nav.self) private var nav
         @Bindable var widths: DeskWidths
@@ -22,10 +23,10 @@
                         .inRoom(main.room(CGFloat(places.page), ahead: CGFloat(places.ahead), under: CGFloat(places.under)))
                         .environment(\.barHost, .column)
                         .steady()
-                        .overlay(alignment: .leading) { if !nav.sideShown { EdgeDrag { nav.showSide(true) } } }
+                        .overlay(alignment: .leading) { if nav.sideFolds, !nav.sideShown { EdgeDrag { nav.showSide(true) } } }
                     if nav.paneShown {
                         PaneColumn()
-                            .inRoom(beside.room(pane))
+                            .inRoom(beside.room(pane - (nav.paneFloats ? FloatingPane.edge : 0)))
                             .frame(width: pane)
                             .overlay(alignment: .leading) {
                                 ColumnEdge(
@@ -56,12 +57,16 @@
                     }
                     .offset(x: nav.sideShown ? strip : -list)
                     .accessibilityHidden(true, isEnabled: !nav.sideShown)
+                if nav.sideFolds {
+                    StandingSide().offset(x: strip + (nav.sideShown ? list - BarLine.listed - BarLine.side : BarLine.inset))
+                }
                 DeskStrip()
                     .frame(width: strip)
                     .background { Theme.panel.ignoresSafeArea() }
                     .overlay(alignment: .trailing) { Seam(.vertical).offset(x: Seam.wide).ignoresSafeArea() }
             }
             .modifier(FromTheTop())
+            .transaction(value: nav.tab) { $0.animation = nil }
             .animation(.travel.inStep, value: nav.sideShown)
             .animation(.travel.inStep, value: nav.paneShown)
             .animation(slides, value: list)
@@ -75,7 +80,7 @@
 
         func body(content: Content) -> some View {
             content
-                .environment(\.deskTop, clock ? 31 : 8)
+                .environment(\.deskTop, clock ? 37 : 16)
                 .ignoresSafeArea(.container, edges: .top)
                 .background {
                     Color.clear.onGeometryChange(for: Bool.self) {
@@ -91,6 +96,13 @@
         @Environment(\.deskTop) private var top
 
         var body: some View { PaneToggle().buttonStyle(BarIcon()).padding(.trailing, BarLine.inset).padding(.top, top) }
+    }
+
+    /// The button of the projects goes along with the edge of their list. While they are away it stands at the head of the page.
+    private struct StandingSide: View {
+        @Environment(\.deskTop) private var top
+
+        var body: some View { SideToggle().buttonStyle(BarIcon()).padding(.top, top).frame(maxHeight: .infinity, alignment: .top) }
     }
 
     private struct EdgeDrag: View {
