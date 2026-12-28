@@ -31,10 +31,14 @@ struct PageBar<Line: View, Buttons: View>: ViewModifier {
                         name: title.name, back: back, hasButtons: hasButtons, beside: title.beside, choice: title.choice, aside: title.aside,
                         title: words, buttons: buttons))
             } else {
-                content.modifier(BarWords(name: title.plain && says ? "Connecting" : title.name))
-                    .inlineTitle()
-                    .modifier(OwnBack(on: title.back != nil || closes))
-                    .toolbar { if !covered { items } }
+                #if os(iOS)
+                    content.modifier(BarWords(name: title.plain && says ? "Connecting" : title.name))
+                        .inlineTitle()
+                        .navigationBarBackButtonHidden(title.back != nil || closes)
+                        .toolbar { if !covered { items } }
+                #else
+                    content
+                #endif
             }
         }
         .overlay(alignment: .top) { if connecting, place == .page { Color.clear.frame(width: 1, height: 1).region("offline") } }
@@ -56,18 +60,7 @@ struct PageBar<Line: View, Buttons: View>: ViewModifier {
         return place == .pane && nav.paneGoesBack ? { nav.back() } : nil
     }
 
-    #if os(macOS)
-        @ToolbarContentBuilder private var items: some ToolbarContent {
-            DeskBarCenter { words }
-            if hasButtons || title.choice != nil || !title.beside.isEmpty {
-                BarTail {
-                    title.choice
-                    ForEach(title.beside.indices, id: \.self) { title.beside[$0] }
-                    if hasButtons { buttons }
-                }
-            }
-        }
-    #else
+    #if os(iOS)
         @ToolbarContentBuilder private var items: some ToolbarContent {
             if closes { ToolbarItem(placement: .cancellationAction) { CloseButton() } }
             if !title.plain {
@@ -88,18 +81,6 @@ struct PageBar<Line: View, Buttons: View>: ViewModifier {
             }
         }
     #endif
-}
-
-private struct OwnBack: ViewModifier {
-    let on: Bool
-
-    func body(content: Content) -> some View {
-        #if os(iOS)
-            content.navigationBarBackButtonHidden(on)
-        #else
-            content
-        #endif
-    }
 }
 
 extension View {

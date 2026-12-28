@@ -54,9 +54,12 @@ struct BarTitle<Line: View>: View {
                 Face(look, mood: title.mood, size: place == .page ? BarName.face : Kit.pick(32, pad: 32, mac: 30)).id(title.project)
             }
             if plain {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    name.layoutPriority(1)
-                    below
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        whole
+                        below
+                    }
+                    name
                 }
             } else {
                 VStack(alignment: place == .page && title.look == nil ? .center : .leading, spacing: 0) {
@@ -71,9 +74,17 @@ struct BarTitle<Line: View>: View {
         .frame(height: high)
     }
 
+    /// What stands behind the name goes before the name itself is cut.
     private var name: some View {
+        ViewThatFits(in: .horizontal) {
+            whole
+            called
+        }
+    }
+
+    private var whole: some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Text(title.name).font(.role(.body, .semibold)).foregroundStyle(Theme.text).layoutPriority(1)
+            called
             if !title.extra.isEmpty {
                 Text(title.extra)
                     .font(.role(.small))
@@ -87,6 +98,8 @@ struct BarTitle<Line: View>: View {
         .transaction(value: title.name) { $0.animation = nil }
         .animation(.settle, value: title.extra)
     }
+
+    private var called: some View { Text(title.name).font(.role(.body, .semibold)).foregroundStyle(Theme.text) }
 
     private var below: some View {
         Group { if connecting, place == .page { Text("Connecting") } else { line } }

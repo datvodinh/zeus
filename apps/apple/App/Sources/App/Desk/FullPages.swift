@@ -10,13 +10,7 @@ struct FullBody: View {
         faded.environment(\.barPlace, .page).environment(\.replaces, swap)
     }
 
-    @ViewBuilder private var faded: some View {
-        if case .screen = page {
-            content
-        } else {
-            content.modifier(TopFade()).overlay(alignment: .top) { if Kit.pointer { SoftBand(reach: .bar).ignoresSafeArea(edges: .top) } }
-        }
-    }
+    @ViewBuilder private var faded: some View { if case .screen = page { content } else { content.modifier(TopFade()) } }
 
     @ViewBuilder private var content: some View {
         switch page {

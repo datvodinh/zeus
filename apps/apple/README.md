@@ -105,7 +105,7 @@ and a screen is built from the parts below.
     the one that comes, never moves one along with a page, and lays out the whole toolbar at each step of an edge. The
     toolbar is still there, with nothing in it (`DeskBarCenter`), because the window has its corners from it. Empty as it
     is it leaves every press to what lies below, so the free part of a bar moves the window itself (`MovesTheWindow`).
-    Only a window with one page has its bar in the toolbar (`DeskBarCenter`, `BarTail`).
+    A window with one page is the same (`MacPage`).
   - **The buttons that belong to no page are there once**, over all columns: the one of the projects and the pane's, on
     the Mac both in `DeskTools`, on an iPad in `StandingSide` and `StandingToggle`. The pane's stands still. The one of the
     projects goes along with the edge of their list and stops at the head of the page, on the Mac beside the window's
@@ -118,9 +118,10 @@ and a screen is built from the parts below.
     beside them is handed to the page, and the page moves down as far as the menu bar covers it (`MacFullScreen`).
   - **One line for all bars** (`BarLine`): the height of the bar, and the side, the inset and the gap of a button.
     `MacLights` brings the window's lights to the same line. On the Mac as on an iPad a bar has no ground and no line of its
-    own: each button and each title is a piece of glass over the page (`floats`). On the card that floats the title is
-    one line of plain words in line with the rows, and what scrolls ends under it (`SoftBand`). The pictures and trees of
-    `flows/bars.py` say where everything stands.
+    own: each button and each title is a piece of glass over the page (`floats`). In a title what stands behind the name
+    goes before the name is cut, and a thread's machine keeps its name in a pane of the Mac's first width (`OnMachine`).
+    On the card that floats the title is one line of plain words in line with the rows, and what scrolls ends under it
+    (`SoftBand`). The pictures and trees of `flows/bars.py` say where everything stands.
   - **All glass of a bar has one height**, titles, tabs and buttons alike (`BarLine.side`): 44 on an iPad, 16 from the
     top and the side, and 40 on the Mac, 10 from both, with the window's own buttons on its middle line at 30.
   - **One distance below every bar** (`Kit.paneTop`), to the first card or to the top of the first letters (`Role.above`),

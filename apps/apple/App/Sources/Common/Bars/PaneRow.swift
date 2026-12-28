@@ -28,8 +28,9 @@ struct PaneRow<Title: View, Buttons: View>: View {
                     .accessibilityLabel("Back")
                     .accessibilityIdentifier("pane-back")
             }
-            title.environment(\.titleRoom, max(60, (widths?.bar ?? 380) - taken)).layoutPriority(1)
-            Spacer(minLength: 0)
+            title.environment(\.titleRoom, max(60, (widths?.bar ?? 380) - taken))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .layoutPriority(1)
             ForEach(beside.indices, id: \.self) { beside[$0] }
             if hasButtons { buttons }
         }

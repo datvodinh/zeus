@@ -56,7 +56,7 @@
     /// The page and the pane have the room of the bar without the toolbar. In full screen macOS lays that over the
     /// page as a window of its own, which would keep every press on the bars, so it comes only for a pointer at the top edge. A
     /// chat whose room changed for a moment as the toolbar went did not stand at its end after that.
-    private struct BelowTheBar: ViewModifier {
+    struct BelowTheBar: ViewModifier {
         func body(content: Content) -> some View { content.safeAreaPadding(.top, BarLine.high) }
     }
 

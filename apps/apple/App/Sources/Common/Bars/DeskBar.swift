@@ -69,6 +69,7 @@ struct DeskBar<Title: View, Buttons: View>: ViewModifier {
     /// Without a list beside it a page of a Mac has the window's own buttons at its head, and where the projects are only hidden
     /// their button, on an iPad too.
     private var start: CGFloat {
+        if host == .window { return 95 }
         let away = host == .column && nav.sideFolds && !nav.sideBeside
         guard Kit.pointer, !nav.sideBeside else { return BarLine.inset + (away ? BarLine.side + BarLine.gap : 0) }
         return away ? 86 : 43

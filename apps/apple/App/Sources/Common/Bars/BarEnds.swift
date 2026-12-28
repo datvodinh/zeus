@@ -2,7 +2,8 @@ import ClientKit
 import DesignSystem
 import SwiftUI
 
-enum BarHost { case alone, column, cover }
+/// What a page stands in: nothing that has a bar of its own, a column of the desk, a cover of an iPad or a Mac's window with one page.
+enum BarHost { case alone, column, cover, window }
 
 extension EnvironmentValues {
     @Entry var barHost = BarHost.alone

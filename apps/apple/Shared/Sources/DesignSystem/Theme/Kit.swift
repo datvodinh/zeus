@@ -86,7 +86,7 @@ public struct Kit: Sendable {
             row: Tokens.nativeMacRadiusRow, inner: Tokens.nativeMacRadiusIn, card: Tokens.nativeMacRadiusCard,
             ask: Tokens.nativeMacRadiusAsk, sheet: Tokens.nativeMacRadiusSheet),
         gap: 10, press: Tokens.nativeMacControl, button: Tokens.nativeMacButton, smallButton: 24,
-        row: 34, rowSide: 14, rowTop: 5, bar: 60)
+        row: 34, rowSide: 14, rowTop: 5, bar: Tokens.nativeMacBar)
 }
 
 extension Kit {
