@@ -13,6 +13,11 @@
   background: var(--fill-card);
   box-shadow: none;
 }
+.panel .rows,
+.panel .card {
+  background: var(--fill-pane);
+  box-shadow: none;
+}
 .rows > * {
   position: relative;
   display: flex;
@@ -363,7 +368,7 @@
   background: var(--lens);
 }
 /* What marks a row is see-through. On the page's own ground it needs the gray it gives on a panel. */
-[data-desk] .at-pane :is(.thread.on, .rows > .on, :is(.slot, .srow2, .thread)[data-lit]) {
+[data-desk] .at-pane:not(.panel *) :is(.thread.on, .rows > .on, :is(.slot, .srow2, .thread)[data-lit]) {
   background: var(--picked);
 }
 [data-desk] .tile[data-lit] .pv {

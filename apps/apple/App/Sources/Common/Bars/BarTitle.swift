@@ -6,13 +6,15 @@ struct BarTitle<Line: View>: View {
     @Environment(\.connecting) private var connecting
     @Environment(\.barHost) private var host
     @Environment(\.titleRoom) private var room
+    @Environment(\.ground) private var ground
     let title: BarName
     let place: BarPlace
     let action: (() -> Void)?
     let line: Line
 
-    /// Over a page of a Mac everything stands in one row. The pane and a window of its own have less room.
-    private var row: Bool { Kit.pointer && place == .page && host == .column }
+    /// Over a page of a Mac everything stands in one row, and in a pane that floats, whose edge is near above. Another pane
+    /// and a window of its own have less room.
+    private var row: Bool { Kit.pointer && (place == .page ? host == .column : ground == .float) }
     private var glass: Bool { !Kit.pointer && (!title.name.isEmpty || title.look != nil || title.field != nil) }
     private var high: CGFloat { Kit.pick(44, pad: 44, mac: 36) }
     private var side: CGFloat { Kit.pick(18, pad: 17, mac: BarLine.lead) }
@@ -77,7 +79,7 @@ struct BarTitle<Line: View>: View {
 
     private var name: some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Text(title.name).font(row || lone && place == .page ? .role(.name) : .role(.body, .semibold)).foregroundStyle(Theme.text).layoutPriority(1)
+            Text(title.name).font(place == .page && (row || lone) ? .role(.name) : .role(.body, .semibold)).foregroundStyle(Theme.text).layoutPriority(1)
             if !title.extra.isEmpty {
                 Text(title.extra)
                     .font(.role(Kit.pointer ? .sub : .small))

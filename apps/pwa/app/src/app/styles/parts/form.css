@@ -132,6 +132,7 @@
 [data-desk] .bare > .hunt + .sec {
   padding-top: 8px;
 }
+.panel .hunt,
 .sheet .hunt,
 .pop .hunt {
   background: var(--fill-pane);

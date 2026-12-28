@@ -1,10 +1,11 @@
-import { Icon } from "@app/ui";
+import { cx, Icon } from "@app/ui";
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import { GettingStarted } from "../../features/getting-started/index.ts";
 import { PlaceContext } from "../../hooks/page/usePlace.ts";
 import { useWay } from "../../hooks/page/useWay.ts";
 import { useProjects } from "../../hooks/useProjects.ts";
 import { isSettingsPath, navigate, pageUnderSettings } from "../../lib/router.ts";
+import { isApple } from "../../lib/window/appearance.ts";
 import { paneArrowKeys } from "../../lib/window/arrowKeys.ts";
 import { useFirst } from "../../lib/window/inspector.ts";
 import { rootZoom } from "../../lib/window/textSize.ts";
@@ -31,7 +32,16 @@ import {
 import { usePaneMove } from "./paneMove.ts";
 import { type MacPlace, useMacRoute } from "./routes.tsx";
 import { Swap } from "./Swap.tsx";
-import { clampSide, placeOf, STRIP, setSideHidden, setSideWidth, sideHidden, sideWidth } from "./side.ts";
+import {
+  clampSide,
+  placeOf,
+  STRIP,
+  setSideHidden,
+  setSideWidth,
+  sideHidden,
+  sideOf,
+  sideWidth,
+} from "./side.ts";
 import { useWindowTitle } from "./title.ts";
 
 function useWindowWidth(): number {
@@ -43,8 +53,6 @@ function useWindowWidth(): number {
   }, []);
   return w / rootZoom();
 }
-
-const places = ["/inbox", "/schedules", "/machines"] as const;
 
 export function MacShell({ path, onNewProject }: { path: string; onNewProject: () => void }) {
   const { projects } = useProjects();
@@ -77,26 +85,29 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
     if (path === "/search") setSearching(true);
   }, [path]);
   useEffect(() => setSlid(false), [path]);
-  const { moving, from } = usePaneMove(path, !!r.pane);
+  const at = (isSettingsPath(path) && pageUnderSettings()) || path;
+  const spot = placeOf(at);
+  const folds = spot === "/";
+  const { moving, from } = usePaneMove(path, spot, !!r.pane);
   const left = useMacRoute(from ?? path, fallback);
   const pane = r.pane ?? (moving === "out" ? left.pane : undefined);
   const wide = r.pane ? !!r.wide : !!left.wide;
   const narrow = winW < TIGHT;
-  const tucked = (narrow && !!r.pane) || !!r.focus;
+  const givesFor = (pane: ReactNode) => (narrow && !!pane) || !!r.focus;
+  const sideFor = (pane: ReactNode) => sideOf(spot, { hidden, gives: givesFor(pane), slid });
+  const side = sideFor(r.pane);
   const listed = (w: number) => clampSide(w, winW, !!r.pane && !narrow);
   const listW = listed(sideW);
-  const before = (list: number, gives = tucked) => STRIP + (gives || hidden ? 0 : list);
+  const before = (list: number, pane: ReactNode) => STRIP + (sideFor(pane) ? 0 : list);
   /** A pane that leaves keeps its width, though the list is back by then. */
-  const fit = (w: number, list = listW) => clampPane(w, winW, before(list, tucked || (narrow && !!pane)));
-  const roomOf = (pane: number, list = listW) => winW - before(list) - (r.pane ? pane : 0);
+  const fit = (w: number, list = listW) => clampPane(w, winW, before(list, pane));
+  const roomOf = (w: number, list = listW) => winW - before(list, r.pane) - (r.pane ? w : 0);
   const width = fit(wide ? paneW.wide : paneW.base);
-  const at = (isSettingsPath(path) && pageUnderSettings()) || path;
-  const place = places.findIndex((x) => x === placeOf(at));
-  /** In the order of the list and of the strip beside it, from the top. */
-  const listedAt = at === "/archived" ? projects.length : projects.findIndex((p) => p.id === r.project);
-  const way = useWay(place >= 0 ? projects.length + 1 + place : listedAt);
+  /** In the order of the list, from the top. */
+  const way = useWay(at === "/archived" ? projects.length : projects.findIndex((p) => p.id === r.project));
   const toggleSide = () => {
-    if (tucked) return setSlid((s) => !s);
+    if (!folds) return;
+    if (givesFor(r.pane)) return setSlid((s) => !s);
     setSideHidden(!hidden);
     setHidden(!hidden);
   };
@@ -106,7 +117,6 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
     onSearch: () => setSearching((s) => !s),
     onSidebar: toggleSide,
   });
-  const side = tucked ? (slid ? "over" : "tucked") : hidden ? "hidden" : undefined;
   const main: ReactNode =
     r.main ?? (projects.length === 0 ? <FirstRun onNewProject={onNewProject} start={start} /> : null);
   /** A step of an edge only moves the columns. A render of the window would go through both of its pages each time. */
@@ -144,18 +154,14 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
       data-pane={r.pane ? "open" : undefined}
       data-moving={moving}
       data-side={side}
+      data-float={folds ? undefined : ""}
       data-tools={beside ? "" : undefined}
       data-resizing={dragging}
       style={{ "--pane-w": `${width}px`, "--side-w": `${listW}px`, "--way": way } as CSSProperties}
       data-testid="mac-window"
     >
-      <MacStrip
-        path={at}
-        project={fallback}
-        hides={!side || side === "over"}
-        onSide={toggleSide}
-        onSearch={() => setSearching(true)}
-      />
+      <MacStrip path={at} project={fallback} onSearch={() => setSearching(true)} />
+      {folds && <SideToggle open={!side || side === "over"} onPress={toggleSide} />}
       <MacSidebar path={at} project={r.chat ? r.project : undefined} onNewProject={onNewProject} />
       <PaneEdge
         of="side"
@@ -163,24 +169,24 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
         onDrag={(w) => resizeSide(w, false)}
         onDone={(w) => resizeSide(w, true)}
       />
-      {slid && tucked && <div className="outside" aria-hidden="true" onPointerDown={() => setSlid(false)} />}
+      {side === "over" && <div className="outside" aria-hidden="true" onPointerDown={() => setSlid(false)} />}
       <main ref={stage} className="stage" style={goalOf(roomOf(width))} data-testid="main">
         <PlaceContext.Provider value="main">
-          <Swap>{main}</Swap>
+          <Swap key={spot}>{main}</Swap>
         </PlaceContext.Provider>
       </main>
       {pane && (
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the arrow keys move between its rows
         <aside
           ref={aside}
-          className="pane slim"
+          className={cx("pane slim", !folds && "panel rim")}
           style={goalOf(width)}
           data-testid="pane"
           inert={!r.pane}
           onKeyDown={paneArrowKeys}
         >
           <PlaceContext.Provider value="pane">
-            <Swap>{pane}</Swap>
+            <Swap key={spot}>{pane}</Swap>
           </PlaceContext.Provider>
         </aside>
       )}
@@ -204,6 +210,23 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
         />
       )}
     </div>
+  );
+}
+
+/** It goes along with the edge of the projects, and stands at the head of the page while they are away. */
+function SideToggle({ open, onPress }: { open: boolean; onPress: () => void }) {
+  const label = `${open ? "Hide" : "Show"} Sidebar`;
+  return (
+    <button
+      type="button"
+      className="ib press stog"
+      aria-label={label}
+      title={`${label} (${isApple() ? "⌃⌘S" : "Ctrl Alt S"})`}
+      onClick={onPress}
+      data-testid={open ? "hide-sidebar" : "show-sidebar"}
+    >
+      <Icon name="sidebar" size={18} weight={2} />
+    </button>
   );
 }
 

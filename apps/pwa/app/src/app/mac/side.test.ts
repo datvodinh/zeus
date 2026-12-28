@@ -1,7 +1,7 @@
 import * as fc from "fast-check";
 import { expect, test } from "vitest";
 import { clampPane, PANE, TIGHT } from "./pane.ts";
-import { clampSide, placeOf, SIDE, STRIP } from "./side.ts";
+import { clampSide, placeOf, SIDE, type Spot, STRIP, sideOf } from "./side.ts";
 
 test("in every window with room for all, the list, the page and the pane keep their least widths, however they were dragged", () => {
   fc.assert(
@@ -32,3 +32,16 @@ test.each([
   ["/machines/agents/codex", "/machines"],
   ["/machinesque", "/"],
 ])("%s belongs to the icon of %s", (path, home) => expect(placeOf(path)).toBe(home));
+
+test("only the Projects and the Inbox have a list beside the icons, and only the projects hide or give way", () => {
+  const spots = fc.constantFrom<Spot[]>("/", "/inbox", "/schedules", "/machines");
+  const projects = fc.record({ hidden: fc.boolean(), gives: fc.boolean(), slid: fc.boolean() });
+  fc.assert(
+    fc.property(spots, projects, (spot, p) => {
+      const side = sideOf(spot, p);
+      if (spot === "/inbox") return side === undefined;
+      if (spot !== "/") return side === "none";
+      return side === (p.gives ? (p.slid ? "over" : "tucked") : p.hidden ? "hidden" : undefined);
+    }),
+  );
+});

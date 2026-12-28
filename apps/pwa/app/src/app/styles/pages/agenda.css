@@ -115,6 +115,9 @@
   margin: 0;
   background: var(--card);
 }
+.panel .cmd.log {
+  background: var(--fill-pane);
+}
 .field.k-words {
   min-height: 104px;
 }
@@ -127,6 +130,9 @@
 }
 [data-desk] .hist i {
   border-radius: 3px;
+}
+[data-desk] .panel .hist i:not(.last, .bad) {
+  background: var(--fill);
 }
 [data-desk] .says-how {
   padding: 0 14px;

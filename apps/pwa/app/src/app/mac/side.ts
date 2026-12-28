@@ -27,8 +27,16 @@ export function setSideHidden(hidden: boolean) {
   localStorage.setItem("sideHidden", hidden ? "1" : "0");
 }
 
-type Spot = "/" | "/inbox" | "/schedules" | "/machines";
+export type Spot = "/" | "/inbox" | "/schedules" | "/machines";
 
 /** Which icon of the strip an address belongs to. */
 export const placeOf = (path: string): Spot =>
   (["/inbox", "/schedules", "/machines"] as const).find((home) => `${path}/`.startsWith(`${home}/`)) ?? "/";
+
+/** Only the projects are yours to hide, and only they give way for a pane or a page that needs the window. */
+export function sideOf(spot: Spot, projects: { hidden: boolean; gives: boolean; slid: boolean }) {
+  if (spot === "/inbox") return undefined;
+  if (spot !== "/") return "none";
+  if (projects.gives) return projects.slid ? "over" : "tucked";
+  return projects.hidden ? "hidden" : undefined;
+}

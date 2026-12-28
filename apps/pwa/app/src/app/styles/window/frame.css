@@ -45,6 +45,8 @@
   --side-in: 1;
   --room: 1;
   --pane-in: 0;
+  /* What the bar of a page keeps free at its start for the button of the projects while they are away. */
+  --clear: calc((1 - var(--room)) * 37px);
   transition:
     --side-in var(--travel),
     --room var(--travel),
@@ -53,9 +55,12 @@
 .window[data-pane] {
   --pane-in: 1;
 }
-.window:is([data-side="hidden"], [data-side="tucked"]) {
+.window:is([data-side="hidden"], [data-side="tucked"], [data-side="none"]) {
   --side-in: 0;
   --room: 0;
+}
+.window[data-side="none"] {
+  --clear: 0px;
 }
 .window[data-side="over"] {
   --room: 0;
@@ -82,12 +87,23 @@
   background: var(--page);
   transform: translateX(calc((1 - var(--pane-in)) * 100%));
 }
+/* A pane that floats: a card a little in from the edges of the window, with its bar on the line of all bars. */
+.pane.panel {
+  --bar: 36px;
+  --bar-line: 37px;
+  right: 8px;
+  top: 8px;
+  bottom: 8px;
+  width: calc(var(--pane-w) - 8px);
+  background: var(--panel);
+  transform: translateX(calc((1 - var(--pane-in)) * (100% + 24px)));
+}
 
 /* The lines between the parts of the window: one under all bars, one at the edge of each column. */
 .window::after,
 .rail::after,
 .side::after,
-.pane::after {
+.pane:not(.panel)::after {
   content: "";
   position: absolute;
   z-index: 47;
@@ -102,7 +118,7 @@
 }
 .rail::after,
 .side::after,
-.pane::after {
+.pane:not(.panel)::after {
   top: 0;
   bottom: 0;
   width: 1px;
@@ -114,8 +130,12 @@
 .rail::after {
   top: var(--bar);
 }
-.pane::after {
+.pane:not(.panel)::after {
   left: 0;
+}
+.window[data-float]::after {
+  --pane-w: inherit;
+  right: calc(var(--pane-w) * var(--pane-in) - 16px * (1 - var(--pane-in)));
 }
 
 .grip {
@@ -144,6 +164,10 @@
   opacity: 0;
   transition: opacity 0.14s;
 }
+.window[data-float] .grip.pane1::after {
+  top: 26px;
+  bottom: 26px;
+}
 .grip:focus-visible {
   outline: none;
 }
@@ -163,14 +187,20 @@
   -webkit-user-select: none;
 }
 
+[data-desk] .stog {
+  position: absolute;
+  left: calc(var(--strip) + 12px + var(--side-in) * (var(--side-w) - 53px));
+  top: 12px;
+  z-index: 46;
+}
 [data-desk] .itog {
   position: absolute;
   right: 15px;
   top: 12px;
   z-index: 40;
 }
-/* The button stands still while the pane comes and goes, and the pane's words end before it. */
-.window[data-tools]::before {
+/* The button stands still while a pane that is a column comes and goes, and the pane's words end before it. */
+.window[data-tools]:not([data-float])::before {
   content: "";
   position: absolute;
   right: 0;

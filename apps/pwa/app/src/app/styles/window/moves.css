@@ -45,6 +45,13 @@
 .window[data-moving] .pane .page > * {
   animation-duration: 0s;
 }
+/* Another place of the app is there at once, with its columns. */
+.window[data-moving="cut"] {
+  transition: none;
+}
+.window[data-moving="cut"] :is(.slist, .stage .page > *, .stage .tbar > .ttl) {
+  animation-duration: 0s;
+}
 @keyframes come-y {
   from {
     opacity: var(--seen, 0);

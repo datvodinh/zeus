@@ -3,6 +3,7 @@ import SwiftUI
 
 struct FootButtons<Buttons: View>: View {
     @Environment(\.barPlace) private var place
+    @Environment(\.paneEdge) private var edge
     @ViewBuilder let buttons: Buttons
 
     var body: some View {
@@ -15,7 +16,7 @@ struct FootButtons<Buttons: View>: View {
             .environment(\.asksInRow, true)
             .padding(.horizontal, place == .page ? 24 : Kit.paneSide)
             .padding(.top, 10)
-            .padding(.bottom, place == .page ? home ? 14 : 24 : home ? -4 : 16)
+            .padding(.bottom, place == .page ? home ? 14 : 24 : home ? edge - 4 : 16)
         } else {
             VStack(spacing: 10) { buttons }.padding(.horizontal, 16).padding(.top, 10).modifier(AboveHome())
         }
