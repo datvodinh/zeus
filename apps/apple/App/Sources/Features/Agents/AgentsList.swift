@@ -3,8 +3,8 @@ import ClientKit
 import DesignSystem
 import SwiftUI
 
-/// The agents on a phone. The desk has them in the list beside the strip (`AgentsColumn`).
-struct AgentsPage: View {
+/// The agents in a phone's Machines tab. The desk has them in the list beside the strip (`AgentsColumn`).
+struct AgentsList: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
@@ -16,8 +16,6 @@ struct AgentsPage: View {
         } skeleton: {
             RowBones(groups: [2, 3])
         }
-        .screen()
-        .bar(BarName(name: "Agents", plain: true))
         .modifier(WatchesAgents())
     }
 
@@ -25,6 +23,7 @@ struct AgentsPage: View {
         Page {
             Rows { ForEach(list.filter(\.isHost)) { row($0) } }
             Rows { ForEach(list.filter { !$0.isHost }) { row($0) } }
+            ConnectionsCell()
         }
         .refreshable { await Stores.agents.load(client) }
         .region("agent-list")
@@ -33,5 +32,18 @@ struct AgentsPage: View {
     private func row(_ a: AgentFacts) -> some View {
         AgentRow(harness: a.harness, line: a.place.line, signIn: a.place.out) { nav.open(.harness(a.harness)) }
             .accessibilityIdentifier("agent-row")
+    }
+}
+
+private struct ConnectionsCell: View {
+    @Environment(Nav.self) private var nav
+
+    var body: some View {
+        Rows {
+            Cell("Keys", value: Stores.credentials.connections.map { "\($0.count)" } ?? "", chevron: true) { nav.open(.credentials) }
+                .monospacedDigit()
+                .accessibilityIdentifier("open-connections")
+        }
+        .keeps(Stores.credentials)
     }
 }

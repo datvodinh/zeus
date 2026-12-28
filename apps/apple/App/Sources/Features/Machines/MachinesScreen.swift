@@ -4,25 +4,51 @@ import CoreFFI
 import DesignSystem
 import SwiftUI
 
+/// A phone's Machines tab, with the agents beside the machines. The desk has a place for each (`MachinesDesk`, `AgentsDesk`).
 struct MachinesScreen: View {
     @Environment(Nav.self) private var nav
 
+    var body: some View {
+        Turning(key: nav.part, keys: MachinesPart.allCases) { part in
+            switch part {
+            case .machines: MachineGrid()
+            case .agents: AgentsList()
+            }
+        }
+        .screen()
+        .modifier(SegmentBar(id: "machines-tab", options: MachinesPart.allCases.map { ($0, $0.rawValue) }, selection: part, adds: nav.part == .machines) { AddMachine() })
+        .tabPage()
+        .modifier(WatchesMachines())
+    }
+
+    private var part: Binding<MachinesPart> { Binding(get: { nav.part }, set: { nav.part = $0 }) }
+}
+
+struct MachinesDesk: View {
     var body: some View {
         MachineGrid()
             .screen()
             .bar(BarName(name: "Machines", plain: true)) {
             } buttons: {
-                Button {
-                    nav.addMachine = true
-                } label: {
-                    Image(systemName: "plus")
-                }
-                .help("Add a Machine")
-                .accessibilityLabel("Add a Machine")
-                .accessibilityIdentifier("add-machine")
+                AddMachine()
             }
             .tabPage()
             .modifier(WatchesMachines())
+    }
+}
+
+private struct AddMachine: View {
+    @Environment(Nav.self) private var nav
+
+    var body: some View {
+        Button {
+            nav.addMachine = true
+        } label: {
+            Image(systemName: "plus")
+        }
+        .help("Add a Machine")
+        .accessibilityLabel("Add a Machine")
+        .accessibilityIdentifier("add-machine")
     }
 }
 
@@ -47,25 +73,11 @@ private struct MachineGrid: View {
         .onChange(of: fleet.loaded ? paired.map(\.id) : nil, initial: true) { _, ids in if let ids { Snapshots.prune(ids) } }
     }
 
-    @ViewBuilder private var empty: some View {
-        if Kit.wide {
-            none(.rest).screen()
-        } else {
-            ScrollView {
-                VStack(spacing: 0) {
-                    none(.bare).padding(.top, 40).padding(.bottom, 48)
-                    OnMachines().padding(.horizontal, MachineSpace.side)
-                }
-                .padding(.bottom, 24)
-            }
-            .screen()
-        }
-    }
-
-    private func none(_ place: NothingPlace) -> some View {
-        Nothing("No machines yet", item: "laptop", place: place) {
+    private var empty: some View {
+        Nothing("No machines yet", item: "laptop", place: .rest) {
             Button("Add a Machine") { nav.addMachine = true }.buttonStyle(.main).accessibilityIdentifier("add-machine-zero")
         }
+        .screen()
     }
 
     private func tiles(_ all: [MachineVm]) -> some View {
@@ -80,7 +92,6 @@ private struct MachineGrid: View {
                 MachineTiles {
                     ForEach(shown, id: \.id) { MachineTile(m: $0, threads: threads[$0.id] ?? []) }
                 }
-                if !Kit.wide { OnMachines().padding(.top, 10) }
             }
             .padding(.horizontal, MachineSpace.side)
             .padding(.top, MachineSpace.top)
@@ -91,21 +102,6 @@ private struct MachineGrid: View {
         .scrollDismissesKeyboard(.interactively)
         .refreshable { await client.refresh([Streams.fleet]) }
         .region("machines-grid")
-    }
-}
-
-/// A phone's way to the agents and the keys, which have places of their own on the desk.
-private struct OnMachines: View {
-    @Environment(Nav.self) private var nav
-
-    var body: some View {
-        Rows {
-            Cell("Agents", chevron: true) { nav.open(.agents) }.accessibilityIdentifier("open-agents")
-            Cell("Keys", value: Stores.credentials.connections.map { "\($0.count)" } ?? "", chevron: true) { nav.open(.credentials) }
-                .monospacedDigit()
-                .accessibilityIdentifier("open-connections")
-        }
-        .keeps(Stores.credentials)
     }
 }
 

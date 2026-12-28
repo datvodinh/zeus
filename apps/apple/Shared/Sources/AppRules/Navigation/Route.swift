@@ -72,6 +72,12 @@ public enum PhoneTab: Hashable, CaseIterable, Sendable {
     case projects, inbox, agenda, machines, agents, keys, search
 }
 
+/// What a phone's Machines tab turns between. Its keys are a page behind the agents.
+public enum MachinesPart: String, CaseIterable, Sendable {
+    case machines = "Machines"
+    case agents = "Agents"
+}
+
 public enum OverviewTab: String, CaseIterable, Sendable {
     case threads = "Threads"
     case files = "Files"

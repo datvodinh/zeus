@@ -87,14 +87,16 @@ enum SearchHits {
         return out
     }
 
-    private static let places = [
-        Hit(id: "g:inbox", kind: .place, title: "Inbox", icon: "tab-inbox", opens: .page(.inbox)),
-        Hit(id: "g:agenda", kind: .place, title: "Agenda", icon: "tab-calendar", opens: .page(.agenda)),
-        Hit(id: "g:machines", kind: .place, title: "Machines", icon: "tab-monitor", opens: .page(.machines)),
-        Hit(id: "g:agents", kind: .place, title: "Agents", icon: "tab-agents", opens: .page(.agents)),
-        Hit(id: "g:connections", kind: .place, title: "Keys", icon: "tab-keys", opens: .page(.credentials)),
-        Hit(id: "g:settings", kind: .place, title: "Settings", icon: "gearshape", opens: .page(.settings))
-    ]
+    private static var places: [Hit] {
+        [
+            Hit(id: "g:inbox", kind: .place, title: "Inbox", icon: "tab-inbox", opens: .page(.inbox)),
+            Hit(id: "g:agenda", kind: .place, title: "Agenda", icon: "tab-calendar", opens: .page(.agenda)),
+            Hit(id: "g:machines", kind: .place, title: "Machines", icon: "tab-monitor", opens: .page(.machines)),
+            Hit(id: "g:agents", kind: .place, title: "Agents", icon: Kit.wide ? "tab-agents" : "tab-monitor", opens: .page(.agents)),
+            Hit(id: "g:connections", kind: .place, title: "Keys", icon: Kit.wide ? "tab-keys" : "key", opens: .page(.credentials)),
+            Hit(id: "g:settings", kind: .place, title: "Settings", icon: "gearshape", opens: .page(.settings))
+        ]
+    }
 
     private static func project(_ p: Project) -> Hit {
         Hit(

@@ -304,7 +304,7 @@ final class SettingsTests: AppCase {
         gone(el("settings-phone"))
     }
 
-    func testTheMachinesTabLeadsToTheAgentsAndTheKeys() async throws {
+    func testTheMachinesTabShowsMachinesAgentsAndKeys() async throws {
         try XCTSkipIf(wide)
         _ = try await broker.project("Billing web")
         try await broker.machine("linux-02")
@@ -312,13 +312,12 @@ final class SettingsTests: AppCase {
         openMachines()
         see(el("machine-card"))
         see(text("linux-02"))
-        tap("open-agents")
+        tap("machines-tab-agents")
         let claude = all("agent-row").matching(NSPredicate(format: "label CONTAINS %@", "Claude Code")).firstMatch
         see(claude)
         claude.tap()
         see(el("agent-detail"))
         see(el("agent-machines"))
-        leave()
         leave()
         tap("open-connections")
         see(el("add-connection"))
