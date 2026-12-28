@@ -18,7 +18,7 @@ step() { # <name> <command>...
     echo "mac: $name, ok ($((SECONDS - from)) s)"
   else
     echo "mac: $name, FAILED" >&2
-    { grep -E 'error: ' "$work/$name.log" | sort -u | head -n 60; tail -n 25 "$work/$name.log"; } >&2
+    { grep -E 'error: |✘' "$work/$name.log" | sort -u | head -n 60 || true; tail -n 25 "$work/$name.log"; } >&2
     exit 1
   fi
 }

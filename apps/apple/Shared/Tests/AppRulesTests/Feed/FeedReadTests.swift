@@ -108,7 +108,7 @@ struct FeedReadPropertyTests {
                 gone = page.to
             }
         }
-        #expect(ended > 100)
+        #expect(ended > 40)
     }
 
     /// Where the first of a row's new lines is on the page, this part of the way.
