@@ -131,7 +131,7 @@ struct ArtifactViewer: View {
             if late { Menu("Versions") { versionRows }.accessibilityIdentifier("artifact-versions-open") }
             Button("Open Thread") { nav.open(.thread(a.thread)) }.accessibilityIdentifier("artifact-thread")
             if a.kind != "media", !newer { Button("Edit\u{2026}") { editing = true }.accessibilityIdentifier("artifact-edit-open") }
-            if page { Button("What It Can Reach") { about = true }.accessibilityIdentifier("artifact-sandbox") }
+            if page { Button("What This Page Can Access") { about = true }.accessibilityIdentifier("artifact-sandbox") }
         }
     }
 

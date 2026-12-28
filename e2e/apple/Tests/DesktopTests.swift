@@ -1,7 +1,7 @@
 import XCTest
 
 /// A machine's own screen on iPhone: turned on with the passkey (the device key stands in for Face ID), watched and
-/// driven (trackpad, full screen, keys), then handed back; its two switches; and New Thread from a thread's menu.
+/// driven (trackpad, full screen, keys), then left with End Control; and New Thread from a thread's menu.
 final class DesktopTests: AppCase {
     func testTurnOnTheRealScreenControlItAndHandBack() async throws {
         try XCTSkipIf(wide)
@@ -61,32 +61,6 @@ final class DesktopTests: AppCase {
         try await eventually("handed back") { try await self.driver(machine) == "none" }
     }
 
-    func testTheTwoSwitchesOfItsOwnScreen() async throws {
-        try XCTSkipIf(wide)
-        try await broker.onboarded()
-        let machine = try await broker.machine("studio-host", hostScreen: true)
-        try await launch()
-        openMachines()
-        tap("machine-card")
-        try await deviceKey()
-        see(el("host-screen"))
-        XCTAssertFalse(el("agents-on-host").isEnabled)
-        flip(el("host-screen"))
-        tap("host-continue")
-        try await eventually("the real screen is on") { try await self.screen(machine)["hostOn"] as? Bool == true }
-        try await eventually("agents can be allowed") { self.el("agents-on-host").isEnabled }
-        flip(el("agents-on-host"))
-        tap("host-continue")
-        try await eventually("agents may use it") { try await self.screen(machine)["agentsOnHost"] as? Bool == true }
-        gone(el("host-sheet"))
-        flip(el("host-screen"))
-        try await eventually("turned off without the passkey") {
-            let s = try await self.screen(machine)
-            return s["hostOn"] as? Bool != true && s["agentsOnHost"] as? Bool != true
-        }
-        XCTAssertFalse(el("host-sheet").exists)
-    }
-
     func testNewThreadFromAThreadStartsAnOrdinaryThread() async throws {
         try XCTSkipIf(wide)
         _ = try await broker.project("Billing web")
@@ -99,11 +73,10 @@ final class DesktopTests: AppCase {
         see(text("Patched: listen to pointerup only."), 60)
         tap("thread-more")
         tap("new-thread")
-        see(el("new-thread-sheet"))
+        see(el("new-thread-page"))
         type("new-thread-goal", "Check the refund flow on Safari. Use the test account.")
-        XCTAssertEqual(el("new-thread-title").value as? String, "Check the refund flow on Safari", "its title is its first sentence")
-        tap("sheet-primary")
-        gone(el("new-thread-sheet"))
+        tap("send")
+        gone(el("new-thread-page"))
         try await eventually("the new thread is open; the bar says \(el("thread-capsule").label)") {
             self.el("thread-capsule").label.contains("Check the refund flow on Safari")
         }

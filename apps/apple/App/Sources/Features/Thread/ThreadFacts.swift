@@ -19,14 +19,6 @@ extension ThreadView {
         guard let thread else { return "" }
         return thread.status(thread.phase(asked: asks), on: machine, step: stepWords)
     }
-
-    var moved: (from: String, to: String)? {
-        let names = runs.map(\.machineName).filter { !$0.isEmpty }
-        guard let i = names.indices.dropFirst().last(where: { names[$0] != names[$0 - 1] }) else { return nil }
-        return (names[i - 1], names[i])
-    }
-
-    var branch: String? { pulls.last { !$0.head.isEmpty }?.head }
 }
 
 extension ThreadTarget {

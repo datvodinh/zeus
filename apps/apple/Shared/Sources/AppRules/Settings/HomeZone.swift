@@ -1,13 +1,9 @@
-import Foundation
-
 public enum HomeZone {
-    public static let utc = "Etc/UTC"
     private static let unset: Set = ["", "UTC"]
-    private static let none: Set = ["", "UTC", "GMT", utc, "Etc/GMT"]
+    private static let none: Set = ["", "UTC", "GMT", "Etc/UTC", "Etc/GMT"]
 
-    public static func shown(_ account: String) -> String { unset.contains(account) ? utc : account }
-
-    public static func taken(by account: String, here: String) -> String? {
-        unset.contains(account) && !none.contains(here) ? here : nil
+    public static func toTake(_ account: String, taken: String?, here: String) -> String? {
+        if none.contains(here) || here == account { return nil }
+        return unset.contains(account) || here != taken ? here : nil
     }
 }

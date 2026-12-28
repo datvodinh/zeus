@@ -10,6 +10,7 @@ struct NewThreadPage: View {
     @Environment(Nav.self) private var nav
     let project: String
     @State private var words = ""
+    @State private var from = ""
     @State private var machine = ""
     @State private var harness = ""
     @State private var picked = ""
@@ -31,7 +32,9 @@ struct NewThreadPage: View {
         .region("new-thread-page")
         .onAppear {
             words = nav.threadWords
+            from = nav.threadFrom
             nav.threadWords = ""
+            nav.threadFrom = ""
             focused = true
         }
         .onDisappear { if dictation.on { dictation.cancel() } }
@@ -81,6 +84,7 @@ struct NewThreadPage: View {
                 .threadSpawn(
                     .with {
                         $0.project = project
+                        $0.fromThread = from
                         $0.goal = said
                         $0.harness = harness
                         $0.model = picked
@@ -99,11 +103,11 @@ private struct MachinePill: View {
     @Binding var machine: String
 
     var body: some View {
-        PickMenu("Runs on", selection: $machine, options: ([""] + client.fleet().workers).map { ($0, $0.isEmpty ? FleetView.anyMachine : $0) }) {
+        PickMenu("Machine", selection: $machine, options: ([""] + client.fleet().workers).map { ($0, $0.isEmpty ? FleetView.anyMachine : $0) }) {
             Pill(words: machine.isEmpty ? FleetView.anyMachine : machine)
         }
         .buttonStyle(.press)
-        .accessibilityLabel("Runs on: \(machine.isEmpty ? FleetView.anyMachine : machine)")
+        .accessibilityLabel("Machine: \(machine.isEmpty ? FleetView.anyMachine : machine)")
         .accessibilityIdentifier("machine-pill")
     }
 }

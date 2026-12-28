@@ -11,7 +11,7 @@ extension AppModel {
                 }))
         guard done != nil, undo, action == "resolve" || action == "reopen" else { return }
         let back = action == "resolve" ? "reopen" : "resolve"
-        show(action == "resolve" ? "Resolved" : "Reopened", action: "Undo") { [weak self] in
+        show(action == "resolve" ? "Marked as done" : "Reopened", action: "Undo") { [weak self] in
             Task { await self?.act(thread, back, undo: false) }
         }
     }

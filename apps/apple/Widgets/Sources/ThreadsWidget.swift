@@ -25,7 +25,7 @@ private struct AtWork: View {
         } else if threads.isEmpty {
             VStack(spacing: 8) {
                 GlassFace(look: "", mood: "sleep", size: 64)
-                Text("Nothing at work").font(.small).foregroundStyle(Paint.text2)
+                Text("Nothing running").font(.small).foregroundStyle(Paint.text2)
             }
         } else {
             VStack(alignment: .leading, spacing: 13) { ForEach(threads.prefix(3), id: \.id, content: row) }
@@ -65,7 +65,7 @@ private struct One: View {
                 GlassFace(look: t?.look ?? "", mood: t?.mood ?? "sleep", size: 46)
             }
             Spacer(minLength: 6)
-            Text(verbatim: t?.name ?? "Nothing at work").font(.strong).foregroundStyle(Paint.text).lineLimit(picture == nil ? 2 : 1)
+            Text(verbatim: t?.name ?? "Nothing running").font(.strong).foregroundStyle(Paint.text).lineLimit(picture == nil ? 2 : 1)
             if let t { Text(verbatim: t.steps.isEmpty ? t.line : t.steps).font(.small).foregroundStyle(Paint.text2).lineLimit(1) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

@@ -48,7 +48,7 @@ struct SignInSheet: View {
     @ViewBuilder private func command(on name: String) -> some View {
         let command = Self.commands[harness]
         Refused(refused)
-        Lead("\(command == nil ? "Set this where the daemon of \(name) runs." : "Run this on \(name).") It shows here within a minute.")
+        Lead("\(command == nil ? "Set this where \(AppInfo.product) runs on \(name)." : "Run this on \(name).") It shows here within a minute.")
         CommandBox(text: command ?? "\(Self.keys[harness] ?? "")=", copies: true, id: "sign-in-command")
     }
 

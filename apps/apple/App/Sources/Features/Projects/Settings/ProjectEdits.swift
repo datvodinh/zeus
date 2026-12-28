@@ -3,6 +3,12 @@ import ClientKit
 import Components
 import SwiftUI
 
+extension Project {
+    func access(_ machine: String) -> MachineAccess {
+        MachineAccess.of(machine, coordinator: coordinatorMachine, always: machines, once: machinesOnce)
+    }
+}
+
 @MainActor
 @Observable
 final class ProjectEdits {

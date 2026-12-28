@@ -148,6 +148,7 @@ private struct ScheduleTimes: View {
 
 private struct Given: View {
     @Environment(AppModel.self) private var model
+    @Environment(Client.self) private var client
     let s: Schedule
 
     var body: some View {
@@ -155,11 +156,16 @@ private struct Given: View {
             SavedRow(label: "Name", value: s.name, needed: true, id: "schedule-name") { name in
                 ScheduleStore.shared.edit(s, model) { $0.name = name }
             }
-            if !s.machine.isEmpty { Cell("Machine", value: s.machine) }
+            PickCell("Machine", selection: machine, options: client.fleet().choices(with: s.machine), id: "schedule-machine")
             PickCell("Time limit", selection: limit, options: limits.map { ($0, "\($0 / 60) min") }, id: "schedule-limit")
             ForEach(given, id: \.0) { Cell($0.0, value: $0.1) }
         }
+        .task(id: "fleet") { await client.watching([Streams.fleet]) }
         .region("schedule-grants")
+    }
+
+    private var machine: Binding<String> {
+        Binding(get: { s.machine }, set: { next in ScheduleStore.shared.edit(s, model) { $0.machine = next } })
     }
 
     private var limits: [Int32] { Set([60, 300, 600, 1800, 3600, limit.wrappedValue]).sorted() }

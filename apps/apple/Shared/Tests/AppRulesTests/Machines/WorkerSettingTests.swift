@@ -35,12 +35,11 @@ struct WorkerSettingTests {
         #expect(WorkerSetting.editorChoice("vscode", installs: ["vscode"], now: "off") == "Install VS Code")
         #expect(WorkerSetting.editorChoice("vscode", installs: ["vscode"], now: "vscode") == "VS Code")
         #expect(WorkerSetting.editorQuestion("vscode", installs: ["vscode"]) == "Install VS Code and turn it on?")
-        #expect(WorkerSetting.editorQuestion("vscode", installs: []) == "Turn on the editor?")
+        #expect(WorkerSetting.editorQuestion("vscode", installs: []) == "Turn on VS Code?")
     }
 
     @Test func names() {
         #expect(["off", "code-server", "vscode"].map(WorkerSetting.editorName) == ["Off", "code-server", "VS Code"])
-        #expect([5, 60].map(WorkerSetting.idleName) == ["After 5 min", "After 1 hour"])
     }
 
     @Test func aFolderAsTyped() {

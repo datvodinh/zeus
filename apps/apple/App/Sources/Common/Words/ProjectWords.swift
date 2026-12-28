@@ -30,6 +30,8 @@ extension Project {
 }
 
 extension AppModel {
+    func name(of project: String) -> String { self.project(project)?.name ?? archived.first { $0.id == project }?.name ?? "The project" }
+
     func look(_ project: String) -> Look {
         self.project(project)?.look ?? archived.first { $0.id == project }?.look ?? Look(id: project, avatar: "")
     }

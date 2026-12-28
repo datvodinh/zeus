@@ -21,7 +21,6 @@ struct ProjectSettingsPage: View {
                     case .look: dressing = true
                     case .code: choosing = true
                     case .machines: nav.open(.projectMachines(project))
-                    case .runsOn: nav.open(.runsOn(project))
                     }
                 } leave: {
                     nav.projectsPath = []
@@ -59,20 +58,6 @@ struct ProjectMachinesPage: View {
     }
 }
 
-struct RunsOnPage: View {
-    @Environment(AppModel.self) private var model
-    let project: String
-    @State private var edits = ProjectEdits()
-
-    var body: some View {
-        if model.project(project) != nil {
-            Page { RunsOn(project: project, edits: edits) }.titled("Machines").region("coordinator-page")
-        } else {
-            Gone(what: .project)
-        }
-    }
-}
-
 struct ProjectSettingsPopover: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
@@ -99,7 +84,7 @@ struct ProjectSettingsPopover: View {
                     case .look:
                         LookPicker(look: Binding(get: { edits.look(p) }, set: { edits.wear(p, $0, model: model) }), place: .popover)
                     case .code: RepositoryChoices(project: p, choice: choice)
-                    case .machines, .runsOn: RunsOn(project: project, edits: edits)
+                    case .machines: RunsOn(project: project, edits: edits)
                     }
                 }
                 .id(part)
@@ -143,10 +128,9 @@ struct ProjectSettingsPopover: View {
     private var title: String {
         switch part {
         case .main: ""
-        case .look: "Look"
+        case .look: "Appearance"
         case .code: "Choose a Repository"
         case .machines: "Machines"
-        case .runsOn: "Machines"
         }
     }
 

@@ -68,10 +68,10 @@ private struct NoOwner: View {
     var body: some View {
         Intro(
             id: "no-owner", mood: .hello, title: "No owner yet",
-            words: "Whoever runs this broker claims it with its setup link. On the server, this prints the link again."
+            words: "Whoever runs this server sets it up with its setup link. Run there, this prints the link again."
         ) {
             CommandBox(text: "mise run setup-link", copies: true, id: "setup-link-command")
-            Button("Use Another Broker") { model.forgetBroker() }.buttonStyle(Capsules.bare.first).accessibilityIdentifier("another-broker")
+            Button("Use Another Server") { model.forgetBroker() }.buttonStyle(Capsules.bare.first).accessibilityIdentifier("another-broker")
         }
     }
 }

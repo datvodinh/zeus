@@ -91,7 +91,7 @@ final class GlanceWriter {
 }
 
 extension ThreadVm {
-    func said(asked: Bool) -> String { asked ? "Waits for you" : line() }
+    func said(asked: Bool) -> String { asked ? "Needs you" : line() }
 
     func face(asked: Bool) -> Mood {
         switch phase(asked: asked) {

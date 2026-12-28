@@ -14,7 +14,7 @@ struct LookButton: View {
             Face(look, mood: mood, size: size, seat: .whole).contentShape(.rect)
         }
         .buttonStyle(.press)
-        .accessibilityLabel("Look")
+        .accessibilityLabel("Appearance")
         .accessibilityIdentifier("project-look")
     }
 }

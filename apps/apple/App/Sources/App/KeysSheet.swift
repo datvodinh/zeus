@@ -36,7 +36,7 @@ struct KeysSheet: View {
 
     private static let right = [
         Part(
-            "Look",
+            "View",
             [
                 ("Sidebar", "\u{2303}\u{2318}S"), ("Threads or details", "\u{2325}\u{2318}I"),
                 ("Threads, Files, Schedules", "\u{2318}1 \u{2318}2 \u{2318}3"), ("Project settings", "\u{2318}I"), ("Settings", "\u{2318},")

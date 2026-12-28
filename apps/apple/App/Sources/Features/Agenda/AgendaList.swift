@@ -32,7 +32,7 @@ struct AgendaList: View {
         let live = run?.isLive == true
         let bad = run?.isBad == true
         return SlotRow(
-            time: s.waits ? "" : Fmt.clock(slot.ms), name: s.name, line: run?.line ?? (s.waits ? "Waits for you in the Inbox" : s.repeats),
+            time: s.waits ? "" : Fmt.clock(slot.ms), name: s.name, line: run?.line ?? (s.waits ? "Needs you, in the Inbox" : s.repeats),
             dim: run != nil && !bad && !live, red: bad, id: "agenda-row"
         ) {
             nav.open(slot, of: s)

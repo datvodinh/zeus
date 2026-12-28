@@ -2,7 +2,7 @@ import Foundation
 
 /// A setting you change from a worker's page, by the name its daemon uses, and how its row reads, as the web's.
 public enum WorkerSetting: String, Sendable {
-    case editor, desktops, idle
+    case editor
 
     /// How a row stands: yours to change, on its way, or not from here.
     public enum Standing: Equatable, Sendable {
@@ -68,12 +68,8 @@ public enum WorkerSetting: String, Sendable {
     }
 
     public static func editorQuestion(_ name: String, installs: [String]) -> String {
-        installs.contains(name) ? "Install \(editorName(name)) and turn it on?" : "Turn on the editor?"
+        installs.contains(name) ? "Install \(editorName(name)) and turn it on?" : "Turn on VS Code?"
     }
-
-    public static let idleTimes: [Int32] = [5, 10, 30, 60]
-
-    public static func idleName(_ minutes: Int32) -> String { minutes == 60 ? "After 1 hour" : "After \(minutes) min" }
 
     /// A folder as typed, without spaces around it or slashes after it.
     public static func folder(_ typed: String) -> String {

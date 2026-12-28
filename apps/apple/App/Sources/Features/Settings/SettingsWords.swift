@@ -19,16 +19,6 @@ enum SettingsWords {
         Set(all + [now]).sorted().map { ($0, words($0)) }
     }
 
-    static func zones(with now: String) -> [(String, String)] {
-        Set(TimeZone.knownTimeZoneIdentifiers + [HomeZone.utc, now]).filter { !$0.isEmpty }.map { ($0, city($0)) }.sorted {
-            $0.1.localizedStandardCompare($1.1) == .orderedAscending
-        }
-    }
-
-    private static func city(_ zone: String) -> String {
-        (zone.split(separator: "/").last.map(String.init) ?? zone).replacingOccurrences(of: "_", with: " ")
-    }
-
     static func ends(_ rule: Protocol_V1_RuleInfo, now: Int64) -> String {
         let days = max(0, Int((Double(rule.expiresMs - now) / 86_400_000).rounded(.up)))
         let end = rule.expiresMs == 0 ? "" : days == 1 ? "1 day left" : "\(days) days left"

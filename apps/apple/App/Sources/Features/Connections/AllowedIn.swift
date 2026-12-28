@@ -17,11 +17,11 @@ struct AllowedIn: View {
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 30)) { _ in
-            Rows("Allowed in", note: ConnectionWords.keeps) {
-                if c.threads.isEmpty, c.schedules.isEmpty { Cell("Nowhere yet").accessibilityIdentifier("allowed-none") }
+            Rows("Threads using it", note: ConnectionWords.keeps) {
+                if c.threads.isEmpty, c.schedules.isEmpty { Cell("None yet").accessibilityIdentifier("allowed-none") }
                 ForEach(c.threads, id: \.thread) { use in
                     Cell(use.name, sub: ConnectionWords.thread(project: use.projectName, sinceMs: use.sinceMs, running: use.running)) {
-                        RoundButton("xmark", label: "Take It from \(use.name)", size: Kit.pick(32, pad: 32, mac: 24)) {
+                        RoundButton("xmark", label: "Stop \(use.name) Using It", size: Kit.pick(32, pad: 32, mac: 24)) {
                             taking = Taking(thread: use.thread, title: use.name)
                         }
                         .padding(.trailing, Kit.pick(-8, pad: -8, mac: -6))
@@ -37,7 +37,7 @@ struct AllowedIn: View {
                     .accessibilityIdentifier("allowed-schedule")
                 }
                 if c.threads.count > 1 {
-                    Cell("Take It from Every Thread", danger: true) { taking = Taking(thread: "", title: "") }.accessibilityIdentifier("revoke-all")
+                    Cell("Stop Every Thread Using It", danger: true) { taking = Taking(thread: "", title: "") }.accessibilityIdentifier("revoke-all")
                 }
             }
         }
@@ -47,7 +47,9 @@ struct AllowedIn: View {
                 all
                 ? ConnectionWords.takeAll(c.name, threads: c.threads.count, schedules: c.schedules.count)
                 : ConnectionWords.take(c.name, from: taking.title)
-            ConfirmSheet(ask: words.ask, words: words.words, act: "Take It Away", id: all ? "confirm-revoke-all" : "confirm-revoke") {
+            ConfirmSheet(
+                ask: words.ask, words: words.words, act: all ? "Stop Every Thread Using It" : "Stop This Thread Using It", id: all ? "confirm-revoke-all" : "confirm-revoke"
+            ) {
                 Task { await model.take(c, from: taking.thread) }
             }
         }

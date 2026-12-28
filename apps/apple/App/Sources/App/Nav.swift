@@ -7,7 +7,7 @@ extension EnvironmentValues {
     @Entry var phoneTab: PhoneTab?
 }
 
-enum ProjectPart: Hashable { case main, look, code, machines, runsOn }
+enum ProjectPart: Hashable { case main, look, code, machines }
 
 struct ProjectPopover: Equatable {
     let project: String
@@ -61,9 +61,7 @@ final class Nav {
     var addMachine = false
     var addingFile: String?
     var newSchedule: ScheduleDraftIn?
-    var newThreadFrom: String?
     var projectSettings: ProjectPopover?
-    var threadDetails: String?
     var threadPlan: String?
     var full: FullPage?
     var pip: String?
@@ -74,6 +72,7 @@ final class Nav {
     var found: FoundMessage?
     var target: ThreadTarget?
     var threadWords = ""
+    var threadFrom = ""
     var focusComposer = 0
     var driving = false
     private(set) var zooms: [Route: String] = [:]
@@ -180,6 +179,12 @@ final class Nav {
     func openThread(_ id: String, at target: ThreadTarget) {
         self.target = target
         open(.thread(id))
+    }
+
+    func newThread(in project: String, from thread: String = "", words: String = "") {
+        threadWords = words
+        threadFrom = thread
+        open(.newThread(project))
     }
 
     func openOverview(_ project: String, _ tab: OverviewTab) {
@@ -326,7 +331,6 @@ extension Nav {
         case .overview(let p): openOverview(p, overviewTab)
         case .project(let p): settings(p, .main)
         case .projectMachines(let p): settings(p, .machines)
-        case .runsOn(let p): settings(p, .runsOn)
         case .archived:
             move { tab = .projects }
             archived = true

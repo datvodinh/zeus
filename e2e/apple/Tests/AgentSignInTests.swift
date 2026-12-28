@@ -1,6 +1,6 @@
 import XCTest
 
-/// Machines › Agents on iPhone: each agent says which machines it is signed in on, Sign In starts the machine's own
+/// Machines › Agents on iPhone: each agent has a switch for every machine, Sign In starts the machine's own
 /// sign-in, and its model comes from the list its CLI gives.
 final class AgentSignInTests: AppCase {
     private func agent(_ name: String) -> XCUIElement {
@@ -19,7 +19,7 @@ final class AgentSignInTests: AppCase {
         try await eventually("Codex is on linux-02; it says \(agent("Codex").label)", 60) { self.agent("Codex").label.contains("On linux-02") }
         agent("Codex").tap()
         see(el("agent-detail"))
-        let there = all("agent-machine").matching(NSPredicate(format: "label CONTAINS %@", "linux-02")).firstMatch
+        let there = el("machine-linux-02")
         see(there)
         XCTAssertFalse(el("agent-sign-in").exists)
 
@@ -54,7 +54,7 @@ final class AgentSignInTests: AppCase {
         try await broker.touch("linux-08", "codex-device-ok")
         see(el("sign-in-done"), 90)
         tap("sign-in-finished")
-        see(all("agent-machine").matching(NSPredicate(format: "label CONTAINS %@", "linux-08")).firstMatch, 90)
+        see(el("machine-linux-08"), 90)
         XCTAssertFalse(el("agent-sign-in").exists)
     }
 
@@ -66,8 +66,7 @@ final class AgentSignInTests: AppCase {
         try await launch()
         openMachines()
         tap("machine-card")
-        tap("machine-agents")
-        see(el("machine-signins"))
+        see(el("machine-agents"))
         try await eventually("Codex is signed in; it says \(el("signin-codex").label)", 90) {
             self.el("signin-codex").label.contains("Signed in")
         }

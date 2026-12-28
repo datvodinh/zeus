@@ -45,7 +45,7 @@ public struct Glance: Codable, Equatable, Sendable {
         g.waiting = 1
         g.top = Item(id: "", words: "Push the fix to main?", project: "Billing web", look: "flower.rose")
         g.threads = [
-            Thread(id: "1", name: "Fix Safari checkout", line: "Waits for you", look: "flower.rose", mood: "ask"),
+            Thread(id: "1", name: "Fix Safari checkout", line: "Needs you", look: "flower.rose", mood: "ask"),
             Thread(id: "2", name: "Prepare refunds", line: "Checking the October credit notes", look: "flower.rose", mood: "search"),
             Thread(id: "3", name: "Order totals", line: "Reading last night\u{2019}s numbers", look: "headphones.grape", mood: "read")
         ]

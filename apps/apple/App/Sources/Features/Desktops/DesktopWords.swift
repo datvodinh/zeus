@@ -10,7 +10,7 @@ extension DesktopVm {
         if state == "booting" { return "Starting" }
         if driver == "you" { return "You have control" }
         if !threadTitle.isEmpty { return threadTitle }
-        return driver == "agent" ? "\(agent) is using it" : "Free"
+        return driver == "agent" ? "\(agent) is using it" : "Nothing running"
     }
 
     var pixels: CGSize { CGSize(width: width > 0 ? Int(width) : 1280, height: height > 0 ? Int(height) : 800) }

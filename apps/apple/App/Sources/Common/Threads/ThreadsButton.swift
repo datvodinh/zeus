@@ -12,7 +12,7 @@ struct ThreadsButton: View {
         } label: {
             ThreadsMark(busy: busy)
         }
-        .accessibilityLabel(busy > 0 ? "Threads, \(busy) at work" : "Threads")
+        .accessibilityLabel(busy > 0 ? "Threads, \(busy) working" : "Threads")
         .accessibilityIdentifier("open-threads")
     }
 }

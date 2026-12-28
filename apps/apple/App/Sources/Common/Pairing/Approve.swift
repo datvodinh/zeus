@@ -6,7 +6,6 @@ import SwiftUI
 @MainActor
 @Observable
 final class Approve {
-    var threads = true
     var agents = false
     private(set) var machine: Joining?
     private(set) var error = ""
@@ -18,7 +17,6 @@ final class Approve {
 
     func ask(about next: Joining?) {
         if next?.id != machine?.id {
-            threads = true
             agents = false
             error = ""
             off = []
@@ -44,7 +42,6 @@ final class Approve {
                 $0.decision = yes ? "approve" : "revoke"
                 guard yes else { return }
                 $0.harnesses = AgentsAllowed.sent(on, of: offered)
-                if !threads { $0.role = "coordinator" }
             })
         Task {
             defer { busy = false }

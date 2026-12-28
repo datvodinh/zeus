@@ -9,19 +9,19 @@ extension Protocol_V1_FileEntry: @retroactive Filed {
     var parent: String { FileWords.parent(path) }
     var title: String { isDir ? FileWords.folder(path) : name }
     var icon: String { path == ".trash" ? "trash" : isDir ? "folder" : FileKind.icon(path, mime: mime) }
-    var made: String { isDir ? FileWords.count(Int(childCount)) : madeBy }
-    var madeBy: String { conflictOf.isEmpty ? FileWords.who(by) : FileWords.line(["Conflict copy", FileWords.who(by)]) }
+    func made(in project: String) -> String { isDir ? FileWords.count(Int(childCount)) : madeBy(in: project) }
+    func madeBy(in project: String) -> String { FileWords.line([conflictOf.isEmpty ? "" : "Second version", FileWords.who(by, in: project)]) }
     public var isFixed: Bool { readOnly || path == "README.md" || path == "memory" || path.hasPrefix("memory/") }
 }
 
 enum FileWords {
-    private static let named = ["": "Files", "outputs": "Outputs", "uploads": "Uploads", "memory": "Memory", ".trash": "Recently Deleted"]
+    private static let named = ["": "Files", "outputs": "From agents", "uploads": "From you", "memory": "Memory", ".trash": "Recently Deleted"]
 
-    static func who(_ by: Protocol_V1_FileBy) -> String {
+    static func who(_ by: Protocol_V1_FileBy, in project: String) -> String {
         switch by.kind {
         case "human": "You"
         case "thread": by.threadTitle.isEmpty ? "A thread" : by.threadTitle
-        default: "Coordinator"
+        default: project
         }
     }
 
@@ -42,7 +42,7 @@ enum FileWords {
 
     static func trail(_ path: String) -> String {
         let at = parent(path)
-        return at.hasPrefix("uploads/") ? "Uploads" : folder(at)
+        return at.hasPrefix("uploads/") ? "From you" : folder(at)
     }
 
     static func line(_ parts: [String]) -> String { parts.filter { !$0.isEmpty }.joined(separator: ", ") }

@@ -5,7 +5,7 @@ import DesignSystem
 import SwiftUI
 
 struct ChangePage: View {
-    enum Lines: String, CaseIterable { case unified = "Unified", split = "Split" }
+    enum Lines: String, CaseIterable { case unified = "One Column", split = "Side by Side" }
 
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
@@ -135,7 +135,9 @@ private struct ChangeMenu: View {
     let alone: Bool
 
     var body: some View {
-        let branch = pull?.head ?? change.work?.branch ?? ""
+        #if os(macOS)
+            let branch = pull?.head ?? change.work?.branch ?? ""
+        #endif
         MoreMenu(id: "change-more") {
             if !thread.isEmpty, alone || !nav.current.contains(.thread(thread)) {
                 Button("Open Thread") { nav.returnTo(.thread(thread)) }.accessibilityIdentifier("change-thread")
@@ -144,7 +146,9 @@ private struct ChangeMenu: View {
                 Button("Open on GitHub") { if let url = URL(string: pull.url) { openURL(url) } }.accessibilityIdentifier("change-github")
                 Button("Copy Link") { copy(pull.url) }.accessibilityIdentifier("copy-link")
             }
-            if !branch.isEmpty { Button("Copy Branch") { copy(branch) }.accessibilityIdentifier("copy-branch") }
+            #if os(macOS)
+                if !branch.isEmpty { Button("Copy Branch") { copy(branch) }.accessibilityIdentifier("copy-branch") }
+            #endif
         }
     }
 

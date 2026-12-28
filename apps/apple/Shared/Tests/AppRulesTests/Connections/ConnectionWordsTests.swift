@@ -3,7 +3,7 @@ import Testing
 
 struct ConnectionWordsTests {
     @Test func aRowSaysWhereItIsAllowed() {
-        #expect(ConnectionWords.allowed(threads: 0, schedules: 0) == "Nowhere yet")
+        #expect(ConnectionWords.allowed(threads: 0, schedules: 0) == "None yet")
         #expect(ConnectionWords.allowed(threads: 1, schedules: 0) == "1 thread")
         #expect(ConnectionWords.allowed(threads: 0, schedules: 1) == "1 schedule")
         #expect(ConnectionWords.allowed(threads: 2, schedules: 1) == "2 threads, 1 schedule")

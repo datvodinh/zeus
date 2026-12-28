@@ -1,4 +1,4 @@
-"""A project's chat and its pane: threads, a thread with its plan and details, files, schedules and a change, then what
+"""A project's chat and its pane: threads, a thread with its plan, files, schedules and a change, then what
 opens over them. A popover's own window takes no press, so each one ends its session."""
 
 import time
@@ -26,7 +26,6 @@ def desk(broker):
     run(broker, (("model", model),))
     run(broker, (("newProject", new_project),))
     run(broker, (("newSchedule", new_schedule),))
-    run(broker, (("details", details),), E2E_THREAD_DETAILS="1")
     if look[0] == "dark":
         board("again", lambda: again(broker))
 
@@ -118,7 +117,7 @@ def files(app):
 def outputs(app):
     """The folder of what the threads made, from the project's Files."""
     app.click("overview-files")
-    app.click("file-folder", "Outputs")
+    app.click("file-folder", "From agents")
     app.see("files-folder")
 
 
@@ -203,10 +202,3 @@ def new_schedule(app):
     app.click("new-schedule")
     app.held("schedule-what")
     app.shot("newSchedule", 2)
-
-
-def details(app):
-    overview(app)
-    app.click("thread-card", "Prepare refunds")
-    app.see("details")
-    app.shot("details", 2)

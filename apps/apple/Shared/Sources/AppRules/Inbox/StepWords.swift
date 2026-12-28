@@ -12,9 +12,9 @@ public struct StepWords: Equatable, Sendable {
     public var denied = "Not allowed"
 
     private static let effects = [
-        "push": "Publish outside the machine?", "file_write": "Write this file?",
-        "file_read": "Read outside the project?", "network": "Reach this address?", "capability": "Use this on the machine?",
-        "cu_action": "Do this on the screen?", "secret": "Hand this connection to the thread?"
+        "push": "Send this outside the machine?", "file_write": "Write this file?",
+        "file_read": "Read outside the project?", "network": "Connect to this website?", "capability": "Run this command on the machine?",
+        "cu_action": "Do this on the screen?", "secret": "Let this thread use this key?"
     ]
 
     public init(action: String, detail: String, why: String = "", fingerprint: String = "", from: String = "", to: String = "") {
@@ -40,9 +40,9 @@ public struct StepWords: Equatable, Sendable {
             says = "It was made outside the app. Nothing reads it until you decide."
             command = detail
             yes = "Keep It"
-            no = "Put It Back"
+            no = "Undo It"
             allowed = "Kept"
-            denied = "Put back"
+            denied = "Undone"
         default:
             question = why.isEmpty ? Self.effects[action] ?? "Allow this step?" : Fmt.nice(why)
             command = detail == why ? "" : detail

@@ -55,7 +55,7 @@ struct FilePage: View {
         .lower { low(e) }
         .screen()
         .bar(title(e, v)) {
-            Text(FileWords.line([v > 1 ? "v\(v)" : "", e?.madeBy ?? ""]))
+            Text(FileWords.line([v > 1 ? "v\(v)" : "", e?.madeBy(in: model.name(of: project)) ?? ""]))
         } buttons: {
             more(e, v)
         }

@@ -24,9 +24,6 @@ struct RootSheets: ViewModifier {
                     if nav.desk || !draft.project.isEmpty { nav.open(.schedule(made.project, made.id)) }
                 }
             }
-            .sheet(item: Binding(get: { nav.newThreadFrom.map(SheetKey.init) }, set: { nav.newThreadFrom = $0?.id })) { key in
-                NewThreadSheet(from: key.id)
-            }
             .overlay { Pip() }
             .onChange(of: model.deleted?.id) { _, id in if let id { nav.forget(id) } }
     }

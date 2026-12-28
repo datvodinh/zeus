@@ -32,50 +32,19 @@ struct OtherScreens: View {
     }
 }
 
-struct RealScreen: View {
-    enum Ask: Identifiable {
-        case screen, agents
-
-        var id: Self { self }
-        var question: String { self == .screen ? "Open and control its screen from here?" : "Let agents use its own screen?" }
-    }
-
-    @Environment(AppModel.self) private var model
-    let m: MachineVm
-    @State private var asking: Ask?
-
-    var body: some View {
-        Rows {
-            ToggleCell("Control its screen", isOn: lets(.screen, now: m.hostOn), id: "host-screen")
-            ToggleCell("Agents use it too", isOn: lets(.agents, now: m.agentsOnHost), id: "agents-on-host").disabled(!m.hostOn)
-        }
-        .region("real-screen")
-        .sheet(item: $asking) { RealScreenSheet(m: m, ask: $0) }
-    }
-
-    private func lets(_ what: Ask, now: Bool) -> Binding<Bool> {
-        Binding {
-            now
-        } set: { on in
-            if on { asking = what } else { Task { await model.run(m.letting(what, false)) } }
-        }
-    }
-}
-
 struct RealScreenSheet: View {
     let m: MachineVm
-    let ask: RealScreen.Ask
 
-    var body: some View { PasskeySheet(title: m.name, question: ask.question, id: "host", change: m.letting(ask, true)) }
-}
+    var body: some View {
+        PasskeySheet(title: m.name, question: "Open and control its screen from here?", id: "host", change: change)
+    }
 
-extension MachineVm {
-    fileprivate func letting(_ what: RealScreen.Ask, _ on: Bool) -> Params {
+    private var change: Params {
         .machineDecide(
             .with {
-                $0.machine = id
+                $0.machine = m.id
                 $0.decision = "update"
-                if what == .screen { $0.hostScreen = on } else { $0.agentsOnHost = on }
+                $0.hostScreen = true
             })
     }
 }

@@ -7,7 +7,7 @@ struct MachineAccessTests {
         #expect(MachineAccess.of("m2", coordinator: "m1", always: ["m2"], once: ["m2"]) == .always)
         #expect(MachineAccess.of("m3", coordinator: "m1", always: ["m2"], once: ["m3"]) == .once)
         #expect(MachineAccess.of("m4", coordinator: "m1", always: ["m2"], once: ["m3"]) == .ask)
-        #expect(MachineAccess.allCases.map(\.words) == ["Always", "This thread", "Ask"])
+        #expect(MachineAccess.allCases.map(\.words) == ["Allowed", "This thread", "Ask me first"])
     }
 
     @Test func aSaveSendsOnlyWhatChanged() {

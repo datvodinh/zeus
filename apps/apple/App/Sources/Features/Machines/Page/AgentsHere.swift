@@ -12,8 +12,9 @@ struct AgentsHere: View {
 
     var body: some View {
         let info = client.info(m.id)
+        let (used, others) = m.agents(info, Stores.agents.now ?? [])
         Rows {
-            ForEach(m.agents, id: \.self) { harness in
+            ForEach(used, id: \.self) { harness in
                 let found = info?.signIn(harness)
                 let out = found?.state == "no" && SignInSheet.signsIn(harness)
                 AgentRow(harness: harness, line: found?.words ?? "", signIn: out) {
@@ -21,11 +22,10 @@ struct AgentsHere: View {
                 }
                 .accessibilityIdentifier("signin-\(harness)")
             }
-            let others = m.keptOff(info)
             if !others.isEmpty {
                 Menu {
                     ForEach(others, id: \.self) { harness in
-                        Button(Fmt.harness(harness)) { Task { await model.run(m.allowing(harness)) } }.accessibilityIdentifier("allow-\(harness)")
+                        Button(Fmt.harness(harness)) { Task { await model.use(harness, on: m) } }.accessibilityIdentifier("allow-\(harness)")
                     }
                 } label: {
                     Cell("Add an Agent")
@@ -37,6 +37,7 @@ struct AgentsHere: View {
             }
         }
         .sheet(item: $signing) { SignInSheet(harness: $0.id, machine: m.id) }
-        .region("machine-signins")
+        .keeps(Stores.agents)
+        .region("machine-agents")
     }
 }

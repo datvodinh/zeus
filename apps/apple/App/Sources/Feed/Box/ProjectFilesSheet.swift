@@ -4,6 +4,7 @@ import DesignSystem
 import SwiftUI
 
 struct ProjectFilesSheet: View {
+    @Environment(AppModel.self) private var model
     let project: String
     let pick: (Protocol_V1_FileEntry) -> Void
     @State private var folder = ""
@@ -44,7 +45,7 @@ struct ProjectFilesSheet: View {
 
     private func rows(_ files: [Protocol_V1_FileEntry], id: String) -> some View {
         ForEach(files, id: \.path) { f in
-            FileRow(icon: f.icon, name: f.title, line: f.made, at: f.modifiedMs, bare: false) {
+            FileRow(icon: f.icon, name: f.title, line: f.made(in: model.name(of: project)), at: f.modifiedMs, bare: false) {
                 if f.isDir { go(f.path) } else { pick(f) }
             }
             .accessibilityIdentifier(f.isDir ? "file-folder" : id)

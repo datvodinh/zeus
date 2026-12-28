@@ -301,10 +301,10 @@ class AppCase: XCTestCase {
         see(el("inbox"))
     }
 
-    /// The page of the machines, the agents or the connections: the Machines tab on iPhone, the sidebar's row elsewhere.
+    /// The page of the machines, the agents or the keys: the Machines tab on iPhone, the sidebar's row elsewhere.
     func openMachines(_ page: String = "machines") {
         if wide { tap("side-machines") } else { tab("Machines") }
-        if page == "connections", !wide {
+        if page == "keys", !wide {
             tap("machines-tab-agents")
             tap("open-connections")
         } else {
@@ -334,12 +334,6 @@ class AppCase: XCTestCase {
         try await eventually("the app enrolled its device key") {
             try await broker.authState()["deviceKey"] as? Bool == true
         }
-    }
-
-    /// An item of a machine's ••• menu.
-    func machineMenu(_ item: String) {
-        tap("machine-more")
-        tap(item)
     }
 
     /// A project's Threads, Files or Schedules from its chat's button, or its settings from the chat's title.

@@ -30,7 +30,7 @@ struct PairCommand: View {
             if !address.isEmpty {
                 hint("Can the machine reach \(host)? Try ", code: "curl -I \(address)", " there.")
             }
-            hint("The daemon writes to ", code: "~/.local/state/daemon.log")
+            hint("\(AppInfo.product) on the machine writes to ", code: "~/.local/state/daemon.log")
         }
         .words(.sub)
         .foregroundStyle(Theme.text2)

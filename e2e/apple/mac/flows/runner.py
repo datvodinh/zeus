@@ -28,11 +28,11 @@ def choices(broker):
     """Every choice of a row can be picked, and the row then says the one that was."""
     with App(broker, E2E_SETTINGS="1") as app:
         window = app.held("settings", 40)
-        app.click("go-advanced", window=window)
-        said = lambda: "".join(str(m.get("name") or "") + str(m.get("value") or "") for m in app.matches("threads-at-once", window))
-        app.see("threads-at-once", 10, window)
+        app.click("go-approvals", window=window)
+        said = lambda: "".join(str(m.get("name") or "") + str(m.get("value") or "") for m in app.matches("workspace-inbound", window))
+        app.see("workspace-inbound", 10, window)
         was = said()
-        app.click("threads-at-once", window=window, headed=True)
+        app.click("workspace-inbound", window=window, headed=True)
         time.sleep(1.5)
         whole("choices")
         rows = [row for row in app.menu(window) if row.get("name")]

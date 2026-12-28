@@ -40,7 +40,7 @@ private struct FileCommands: View {
 
     var body: some View {
         Button("New Project\u{2026}") { nav.newProject = true }.keyboardShortcut("n")
-        Button("New Thread") { if let open { nav.open(.newThread(open)) } }.keyboardShortcut("t").disabled(open == nil)
+        Button("New Thread") { if let open { nav.newThread(in: open) } }.keyboardShortcut("t").disabled(open == nil)
         Button("New Message") { nav.focusComposer += 1 }.keyboardShortcut("n", modifiers: [.command, .shift]).disabled(open == nil)
         Button("New Schedule\u{2026}") { nav.newSchedule = ScheduleDraftIn(project: open ?? "") }
         Button("Add a Machine\u{2026}") { nav.addMachine = true }

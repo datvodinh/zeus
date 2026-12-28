@@ -1,4 +1,4 @@
-"""Machines, agents and connections with their pages, a machine's Details, and the sheets that add one."""
+"""Machines, agents and keys with their pages, and the sheets that add one."""
 
 from app import boards
 
@@ -7,7 +7,6 @@ def machines(broker):
     begin = lambda app: app.click("side-machines", seconds=60)
     boards(broker, begin, (("machines", grid), ("machine", machine), ("agents", agents), ("agent", agent), ("connections", connections),
                            ("connection", connection), ("addMachine", lambda app: add(app, broker))))
-    boards(broker, begin, (("machineDetails", details),), E2E_MACHINE_DETAILS="1")
     boards(broker, begin, (("newConnection", new_connection),))
     boards(broker, begin, (("signIn", sign_in),))
 
@@ -24,15 +23,6 @@ def machine(app):
     app.see("machine-detail")
     app.shot("machine", 3)
     app.tree("machine")
-
-
-def details(app):
-    app.click("machines-tab-machines")
-    app.click("machine-card", "mac-studio")
-    for row in ("setting-editor", "setting-desktops", "setting-idle"):
-        app.see(row, other=f"{row}-pick")
-    app.shot("machineDetails", 2)
-    app.tree("machineDetails")
 
 
 def agents(app):
@@ -57,7 +47,7 @@ def sign_in(app):
 
 
 def connections(app):
-    app.click("machines-tab-connections")
+    app.click("machines-tab-keys")
     app.see("connection-row")
     app.shot("connections", 2)
 
@@ -87,7 +77,7 @@ def command(app, sheet):
 
 
 def new_connection(app):
-    app.click("machines-tab-connections")
+    app.click("machines-tab-keys")
     app.click("add-connection")
     app.held("cred-name")
     app.shot("newConnection", 2)

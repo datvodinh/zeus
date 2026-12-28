@@ -4,14 +4,12 @@ import CoreFFI
 struct Joining: Equatable {
     let id: String
     let name: String
-    let system: String
     let harnesses: [String]
     let fingerprint: String
 
     init(_ m: MachineVm) {
         id = m.id
         name = m.name
-        system = Self.system(m.os, m.arch)
         harnesses = m.harnesses
         fingerprint = m.fingerprint
     }
@@ -19,12 +17,9 @@ struct Joining: Equatable {
     init(_ p: SetupCodeVm) {
         id = p.machine
         name = p.machineName
-        system = Self.system(p.os, p.arch)
         harnesses = []
         fingerprint = ""
     }
-
-    static func system(_ os: String, _ arch: String) -> String { [Fmt.system(os), arch].filter { !$0.isEmpty }.joined(separator: ", ") }
 }
 
 @MainActor

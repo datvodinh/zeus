@@ -225,7 +225,7 @@ final class QuestionTests: AppCase {
 }
 
 final class ThreadTests: AppCase {
-    func testStepsPlanOutputAndResolve() async throws {
+    func testStepsPlanOutputAndMarkAsDone() async throws {
         try XCTSkipIf(wide)
         _ = try await broker.project("Billing web")
         try await broker.coordinator(Scenarios.coordinator)
@@ -304,7 +304,7 @@ final class SettingsTests: AppCase {
         gone(el("settings-phone"))
     }
 
-    func testTheMachinesTabShowsMachinesAgentsAndConnections() async throws {
+    func testTheMachinesTabShowsMachinesAgentsAndKeys() async throws {
         try XCTSkipIf(wide)
         _ = try await broker.project("Billing web")
         try await broker.machine("linux-02")
@@ -317,7 +317,7 @@ final class SettingsTests: AppCase {
         see(claude)
         claude.tap()
         see(el("agent-detail"))
-        see(el("runs-projects"))
+        see(el("agent-machines"))
         leave()
         tap("open-connections")
         see(el("add-connection"))
@@ -325,7 +325,7 @@ final class SettingsTests: AppCase {
 }
 
 final class MachinesTests: AppCase {
-    func testAddAMachineApproveItAndItShowsFree() async throws {
+    func testAddAMachineApproveItAndNothingRunsOnIt() async throws {
         try XCTSkipIf(wide)
         try await broker.onboarded()
         try await launch()
@@ -344,11 +344,10 @@ final class MachinesTests: AppCase {
         gone(el("add-machine-sheet"))
         let tile = el("machine-card")
         see(tile, 30)
-        XCTAssertTrue(tile.label.hasSuffix(", Free"), tile.label)
+        XCTAssertTrue(tile.label.hasSuffix(", Nothing running"), tile.label)
         tile.tap()
         see(el("machine-detail"))
-        machineMenu("machine-details")
-        see(el("machine-system"))
+        reach(el("machine-name"))
     }
 }
 

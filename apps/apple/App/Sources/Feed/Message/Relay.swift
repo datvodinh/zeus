@@ -13,7 +13,7 @@ struct Relay: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            FoldLine(words: "Told \(thread.isEmpty ? "the coordinator" : title.isEmpty ? "the thread" : title)", open: $open)
+            FoldLine(words: thread.isEmpty ? "Sent to the project" : "Told \(title.isEmpty ? "the thread" : title)", open: $open)
                 .accessibilityIdentifier("relay-sent")
             Unfold(open: open, gap: Kit.pick(12, pad: 14, mac: 14)) {
                 Theirs { told }

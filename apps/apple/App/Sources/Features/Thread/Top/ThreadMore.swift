@@ -18,7 +18,7 @@ struct ThreadMore: View {
             } else if runs {
                 Button("Pause") { act("pause") }.accessibilityIdentifier("pause-thread")
             }
-            Button("New Thread") { after { nav.newThreadFrom = id } }.accessibilityIdentifier("new-thread")
+            Button("New Thread") { if let t = tv.thread { nav.newThread(in: t.project, from: id) } }.accessibilityIdentifier("new-thread")
             #if os(macOS)
                 if let screen = tv.screen, screen.live {
                     Button("Open Screen in New Window") { nav.open(.desktop(client.desktop(of: screen.run))) }.accessibilityIdentifier("open-in-new-window")
@@ -27,6 +27,7 @@ struct ThreadMore: View {
                 Button(Follows.shared.ids.contains(id) ? "Stop Following" : "Follow on Lock Screen") { Follows.shared.toggle(id) }
                     .accessibilityIdentifier("follow")
             #endif
+            if let own = tv.thread?.inbound, !own.isEmpty { OwnChoice(id: id, own: own, model: model) }
             Divider()
             if state == "done" {
                 Button("Reopen") { act("reopen") }.accessibilityIdentifier("reopen")
@@ -37,11 +38,34 @@ struct ThreadMore: View {
     }
 
     private func act(_ action: String) { Task { await model.act(id, action) } }
+}
 
-    private func after(_ open: @escaping @MainActor () -> Void) {
-        Task {
-            if !Kit.wide { try? await Task.sleep(for: .milliseconds(350)) }
-            withAnimation(.settle) { open() }
+private struct OwnChoice: View {
+    let id: String
+    let own: String
+    let model: AppModel
+
+    var body: some View {
+        Picker("Threads can message", selection: choice) {
+            ForEach([("", "As in Settings")] + SettingsWords.inbound, id: \.0) { key, words in Text(words).tag(key) }
+        }
+        .pickerStyle(.menu)
+        .toggleStyle(.automatic)
+        .accessibilityIdentifier("inbound")
+    }
+
+    private var choice: Binding<String> {
+        Binding {
+            own
+        } set: { next in
+            Task {
+                await model.run(
+                    .threadSetInbound(
+                        .with {
+                            $0.thread = id
+                            $0.inbound = next
+                        }))
+            }
         }
     }
 }

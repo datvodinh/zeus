@@ -1,13 +1,14 @@
 import XCTest
 
-/// Settings > Network: a host added saves at once as the broker keeps it, an entry that is not a host shows the
-/// broker's line and keeps its text, its cross takes a host off, and Only listed hosts saves.
+/// Settings > Approvals, Blocked websites: a host added saves at once as the broker keeps it, an entry that is not a host shows the
+/// broker's line and keeps its text, its cross takes a host off, and Block every website saves.
 final class NetworkTests: AppCase {
     func testBlockedHostsAndOnlyListedHosts() async throws {
         try await broker.onboarded()
         try await launch()
         openSettings()
-        tap("go-network")
+        tap("go-approvals")
+        reach(el("add-host"))
         type("add-host", "*.Tracker.io\n")
         try await eventually("the broker keeps the pattern") { try await network()["blocked"] as? [String] == ["*.tracker.io"] }
         see(el("blocked-host"))
@@ -24,8 +25,9 @@ final class NetworkTests: AppCase {
         remove.tap()
         try await eventually("the list is empty") { (try await network()["blocked"] as? [String] ?? []).isEmpty }
 
+        reach(el("only-listed-hosts"))
         flip(el("only-listed-hosts"))
-        try await eventually("Only listed hosts is on") { try await network()["onlyListedHosts"] as? Bool == true }
+        try await eventually("Block every website is on") { try await network()["onlyListedHosts"] as? Bool == true }
     }
 
     private func network() async throws -> [String: Any] {

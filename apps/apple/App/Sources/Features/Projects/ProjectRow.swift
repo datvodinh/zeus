@@ -30,7 +30,7 @@ struct ProjectRow: View {
         .padding(.vertical, Kit.pick(11, pad: 11, mac: 8))
         .frame(maxWidth: .infinity, minHeight: Kit.pick(88, pad: 88, mac: 58), alignment: .leading)
         .accessibilityElement(children: .combine)
-        .accessibilityValue(project.mood == .ask ? "Needs you" : project.mood == .work ? "At work" : "")
+        .accessibilityValue(project.mood == .ask ? "Needs you" : project.mood == .work ? "Working" : "")
     }
 
     private func aside(_ words: Text) -> some View {

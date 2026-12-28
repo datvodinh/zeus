@@ -15,10 +15,10 @@ struct NodePage: View {
         Page {
             Rows("Commands") {
                 ForEach(m.commands, id: \.name) { command in
-                    Cell(command.signature, value: command.write ? "Writes" : "Reads", mono: true).accessibilityIdentifier("node-command")
+                    Cell(command.signature, value: command.write ? "Can change things" : "Only reads", mono: true).accessibilityIdentifier("node-command")
                 }
             }
-            if !calls.isEmpty { Rows("Latest calls") { ForEach(calls, id: \.id, content: row) } }
+            if !calls.isEmpty { Rows("Last used by") { ForEach(calls, id: \.id, content: row) } }
             Rows { Cell("Projects", value: "All") }
         }
         .bar(BarName(name: m.name)) {
@@ -50,7 +50,7 @@ struct NodePage: View {
         switch call.status {
         case "ok": Fmt.count(Int(call.rows), "row")
         case "denied": "Not allowed"
-        case "running": "Running"
+        case "running": "Working"
         default: "Failed"
         }
     }

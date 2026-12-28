@@ -61,7 +61,7 @@ private struct InstallEditorSheet: View {
     let windows: Bool
 
     var body: some View {
-        SheetPage("Install an Editor", width: 460) {
+        SheetPage("Install VS Code", width: 460) {
             Lead("Run this on \(machine). It shows here within the hour.")
             CommandBox(text: windows ? "winget install Microsoft.VisualStudioCode" : "curl -fsSL https://code-server.dev/install.sh | sh", copies: true)
             Lead(windows ? "Then sign out of Windows and in again, so the machine finds it." : "VS Code and OpenVSCode Server work too.")
@@ -74,7 +74,7 @@ private struct ServerEditorSheet: View {
     @Environment(Client.self) private var client
 
     var body: some View {
-        SheetPage("Editors on the Server", width: 460) {
+        SheetPage("VS Code on the Server", width: 460) {
             Lead("Point a second host name at the server and name it in the server\u{2019}s .env.")
             CommandBox(text: "EDITOR_HOST=editor.\(client.base.host() ?? "")", copies: true)
             Lead("Then restart it.")

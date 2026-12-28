@@ -1,7 +1,7 @@
 import XCTest
 
-/// A project on its way to another machine (contract 20): its Runs on page and the chat's last line say where to, the
-/// other machines are off meanwhile, and the line gives way once the project lands.
+/// A project on its way to another machine (contract 20): its Machines page and the chat's last line say where to, the
+/// other machines can't be chosen meanwhile, and the line gives way once the project lands.
 final class CoordinatorStateTests: AppCase {
     func testAMovingProjectReadsMovingTo() async throws {
         try XCTSkipIf(wide)
@@ -17,12 +17,11 @@ final class CoordinatorStateTests: AppCase {
         see(text("hello"))
         try await broker.hold("mac-studio", "on")
         openOverview("settings")
-        tap("project-coordinator")
-        see(el("coordinator-page"))
-        let rows = all("coordinator-move")
-        rows.matching(NSPredicate(format: "label CONTAINS %@", "mac-studio")).firstMatch.tap()
-        try await eventually("the page says where it goes") { (self.el("coordinator-now").value as? String ?? "") == "Moving to mac-studio" }
-        XCTAssertFalse(rows.matching(NSPredicate(format: "label CONTAINS %@", "linux-01")).firstMatch.isEnabled)
+        tap("project-machines")
+        see(el("project-access"))
+        pick("access-mac-studio", "Runs this project")
+        let now = el("coordinator-now")
+        try await eventually("the page says where it goes") { "\(now.label) \(now.value ?? "")".contains("Moving to mac-studio") }
         tab("Projects")
         openChat("Billing web")
         let line = all("tail").matching(NSPredicate(format: "label CONTAINS %@", "Moving to mac-studio")).firstMatch

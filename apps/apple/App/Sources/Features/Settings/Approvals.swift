@@ -37,11 +37,10 @@ private struct Allowed: View {
 
     var body: some View {
         Group {
-            if let all = Stores.rules.now, !all.isEmpty {
-                let rules = all.filter { !Later.shared.isOut("rule:\($0.id)") }
+            let rules = (Stores.rules.now ?? []).filter { !Later.shared.isOut("rule:\($0.id)") }
+            if !rules.isEmpty {
                 Rows("Allowed without asking") {
                     ForEach(rules, id: \.id, content: row)
-                    if rules.isEmpty { Text("Nothing yet").words(.body).foregroundStyle(Theme.text2).row() }
                 }
                 .region("rules")
             } else {

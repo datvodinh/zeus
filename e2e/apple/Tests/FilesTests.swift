@@ -13,14 +13,14 @@ final class FilesTests: AppCase {
         see(el("files-root"), 30)
         XCTAssertFalse(el("files-deleted").exists, "a project kept in git has no Recently Deleted")
         XCTAssertTrue(all("file-recent").firstMatch.label.contains("stripe-dashboard.png"), "the newest file stands on top")
-        openFolder("Uploads")
+        openFolder("From you")
         let day = all("file-folder").matching(NSPredicate(format: "label MATCHES %@", #"\d{4}-\d\d-\d\d.*"#)).firstMatch
         if see(day) { day.tap() }
         see(file("stripe-dashboard.png"))
         leave()
         see(day)
         leave()
-        openFolder("Outputs")
+        openFolder("From agents")
         see(file("refunds.csv"))
         file("currency-fix-plan.md").tap()
         see(el("file-viewer"))
@@ -87,7 +87,7 @@ final class FilesTests: AppCase {
         openPlus()
         tap("attach-project-files")
         see(el("pick-sheet"))
-        openFolder("Outputs")
+        openFolder("From agents")
         let csv = file("refunds.csv")
         see(csv)
         csv.tap()
@@ -127,7 +127,7 @@ final class FilesTests: AppCase {
         if see(folder) { folder.tap() }
     }
 
-    /// A project in git with the coordinator's files: the plan and refunds in Outputs, the invoices, and totals.md
+    /// A project in git with the coordinator's files: the plan and refunds in From agents, the invoices, and totals.md
     /// written twice, so its second write is version 2; then a picture you uploaded.
     private func seedFiles() async throws -> String {
         let p = try await broker.project("Billing web")

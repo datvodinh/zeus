@@ -234,7 +234,7 @@ private struct SideProjectRow: View {
     private func open() { nav.select(.chat(project.id)) }
 
     private var said: String {
-        let state = project.mood == .ask ? ", needs you" : project.mood == .work ? ", at work" : ""
+        let state = project.mood == .ask ? ", needs you" : project.mood == .work ? ", working" : ""
         return "\(project.name)\(state)\(project.muted ? ", muted" : "")"
     }
 }

@@ -71,13 +71,12 @@ private struct Limits: View {
                 if let session = a.session { Meter(label: "This session", value: session.words(), part: session.used) }
                 if let week = a.week { Meter(label: "This week", value: week.words(), part: week.used) }
                 if let key = a.key {
-                    let cap = key.spendCapUsd
+                    let cap = model.setting(\.dailySpendCapUsd, 0)
                     Meter(
                         label: "API key today",
-                        value: "$\(key.spendTodayUsd.formatted(.number.precision(.fractionLength(2))))"
-                            + (cap > 0 ? " of $\(cap.formatted(.number.precision(.fractionLength(0))))" : ""),
+                        value: "$\(key.spendTodayUsd.formatted(.number.precision(.fractionLength(2))))",
                         part: cap > 0 ? key.spendTodayUsd / cap : 0)
-                    let spend = Int(model.setting(\.dailySpendCapUsd, 0))
+                    let spend = Int(cap)
                     PickCell(
                         "Most a day",
                         selection: Binding(get: { spend }, set: { v in model.changeSettings { $0.dailySpendCapUsd = Double(v) } }),
@@ -96,7 +95,7 @@ private struct AgentMachines: View {
 
     var body: some View {
         let names = a.on.map(\.name)
-        let on = a.record.machines.isEmpty ? names : names.filter(a.record.machines.contains)
+        let on = names.filter(a.record.uses)
         Rows("Machines") {
             ForEach(a.on) { m in
                 if m.sign?.state == "no", SignInSheet.signsIn(a.harness) {
@@ -108,7 +107,7 @@ private struct AgentMachines: View {
                 }
             }
             ForEach(a.off, id: \.id) { m in
-                ToggleCell(m.name, isOn: Binding(get: { false }, set: { _ in Task { await model.run(m.allowing(a.harness)) } }), id: "allow-on")
+                ToggleCell(m.name, isOn: Binding(get: { false }, set: { _ in Task { await model.use(a.harness, on: m) } }), id: "allow-on")
             }
         }
         .sheet(item: $signing) { SignInSheet(harness: a.harness, machine: $0.id) }

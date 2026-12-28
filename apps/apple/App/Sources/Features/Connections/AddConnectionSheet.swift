@@ -28,7 +28,7 @@ struct AddConnectionSheet: View {
     }
 
     private var main: some View {
-        SheetPage("New Connection", size: Kit.wide ? .fits : .tall, width: 460) {
+        SheetPage("New Key", size: Kit.wide ? .fits : .tall, width: 460) {
             Rows {
                 InputRow(label: "Name", text: $form.name, prompt: "stripe", id: "cred-name")
                     .focused($naming)
@@ -54,7 +54,7 @@ struct AddConnectionSheet: View {
             .region("conn-values")
             if form.badKey { Refused(ConnectionWords.badKey) }
             Rows {
-                InputRow(label: "Goes to", text: $form.hosts, prompt: "api.stripe.com", mono: true, id: "conn-hosts")
+                InputRow(label: "Websites that get it", text: $form.hosts, prompt: "api.stripe.com", mono: true, id: "conn-hosts")
                     #if os(iOS)
                         .textInputAutocapitalization(.never)
                         .keyboardType(.URL)

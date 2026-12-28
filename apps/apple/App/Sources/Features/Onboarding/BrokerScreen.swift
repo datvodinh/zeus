@@ -15,9 +15,9 @@ struct BrokerScreen: View {
 
     var body: some View {
         Intro(
-            id: "broker", mood: .hello, title: "Where is your broker?", words: "The address of the server it runs on.", error: model.error
+            id: "broker", mood: .hello, title: "Where is your server?", words: "The address it runs on.", error: model.error
         ) {
-            TextField("Broker address", text: $text, prompt: Text(verbatim: "https://").foregroundStyle(Theme.text3))
+            TextField("Server address", text: $text, prompt: Text(verbatim: "https://").foregroundStyle(Theme.text3))
                 .multilineTextAlignment(.center)
                 .autocorrectionDisabled()
                 .textContentType(.URL)

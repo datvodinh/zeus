@@ -72,7 +72,7 @@ struct AddPasskeyStep: View {
     var body: some View {
         if codes.isEmpty {
             Intro(
-                id: "add-passkey-step", title: "Add a passkey", words: "Adding a machine or opening an editor asks for it.", error: tries.error
+                id: "add-passkey-step", title: "Add a passkey", words: "Adding a machine or opening VS Code asks for it.", error: tries.error
             ) {
                 Button("Add a Passkey") { get { try await Passkeys.register(model: model, setupToken: nil) } }
                     .buttonStyle(Capsules.main.first)

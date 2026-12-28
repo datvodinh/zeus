@@ -19,7 +19,7 @@ struct FileItem: View {
 
     var body: some View {
         FileRow(
-            icon: e.icon, name: title ?? e.title, line: line ?? e.made, at: e.modifiedMs, fresh: fresh, action: open
+            icon: e.icon, name: title ?? e.title, line: line ?? e.made(in: model.name(of: project)), at: e.modifiedMs, fresh: fresh, action: open
         )
         .opacity(online || e.isDir || FileCopies.has(client, project, e) ? 1 : 0.45)
         .fileDrag(project: project, path: e.path, on: !e.isDir)

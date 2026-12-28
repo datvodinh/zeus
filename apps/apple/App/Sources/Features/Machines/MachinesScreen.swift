@@ -8,7 +8,7 @@ struct MachinesScreen: View {
     @Environment(Nav.self) private var nav
 
     private var options: [(value: MachinesPart, label: String)] {
-        (Kit.wide ? MachinesPart.allCases : [.machines, .agents]).map { ($0, $0 == .connections ? "Keys" : $0.rawValue) }
+        (Kit.wide ? MachinesPart.allCases : [.machines, .agents]).map { ($0, $0.rawValue) }
     }
 
     var body: some View {

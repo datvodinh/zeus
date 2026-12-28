@@ -6,7 +6,7 @@ public enum ConnectionWords {
 
     public static func allowed(threads: Int, schedules: Int) -> String {
         let parts = [threads > 0 ? Fmt.count(threads, "thread") : "", schedules > 0 ? Fmt.count(schedules, "schedule") : ""]
-        return parts.contains { !$0.isEmpty } ? parts.filter { !$0.isEmpty }.joined(separator: ", ") : "Nowhere yet"
+        return parts.contains { !$0.isEmpty } ? parts.filter { !$0.isEmpty }.joined(separator: ", ") : "None yet"
     }
 
     public static func firstLine(_ description: String) -> String {
@@ -21,12 +21,12 @@ public enum ConnectionWords {
     public static func schedule(project: String) -> String { line(project, "schedule") }
 
     public static func take(_ name: String, from thread: String) -> (ask: String, words: String) {
-        ("Take \(name) from \u{201C}\(thread)\u{201D}?", "Its run stops. The thread asks you again the next time it needs \(name).")
+        ("Stop \u{201C}\(thread)\u{201D} using \(name)?", "Its run stops. The thread asks you again the next time it needs \(name).")
     }
 
     public static func takeAll(_ name: String, threads: Int, schedules: Int) -> (ask: String, words: String) {
         let lose = threads == 1 ? "1 thread loses it and asks again." : "\(threads) threads lose it and ask again."
-        return ("Take \(name) from every thread?", schedules > 0 ? "\(lose) Schedules keep it." : lose)
+        return ("Stop every thread using \(name)?", schedules > 0 ? "\(lose) Schedules keep it." : lose)
     }
 
     private static func line(_ project: String, _ rest: String) -> String { project.isEmpty ? rest : "\(project), \(rest)" }
