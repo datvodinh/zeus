@@ -48,7 +48,8 @@ enum SideList {
 /// row of its own below, in line with the first icon of the strip.
 struct SideColumn<Rows: View, Buttons: View>: View {
     @Environment(\.deskTop) private var top
-    let title: String
+    /// None where the title stands still while the list comes and goes (`StandingTitle`).
+    let title: String?
     @ViewBuilder let rows: Rows
     @ViewBuilder let buttons: Buttons
 
@@ -72,7 +73,10 @@ struct SideColumn<Rows: View, Buttons: View>: View {
 
     private var head: some View {
         HStack(spacing: BarLine.gap) {
-            SideTitle(title: title).frame(maxWidth: .infinity, alignment: .leading)
+            ZStack(alignment: .leading) {
+                Color.clear
+                if let title { SideTitle(title: title) }
+            }
             buttons
         }
         .buttonStyle(BarIcon())
@@ -104,5 +108,19 @@ struct SideTitle: View {
             .padding(.leading, Kit.tileEdge + SideList.lead)
             .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier("side-title")
+    }
+}
+
+/// The name of a place whose list comes and goes. It stands over the list and does not move with it.
+struct StandingTitle: View {
+    @Environment(\.deskTop) private var top
+    let title: String
+
+    var body: some View {
+        SideTitle(title: title)
+            .frame(height: Kit.pointer ? SideList.head : BarLine.side)
+            .padding(.top, Kit.pointer ? 0 : top)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .allowsHitTesting(false)
     }
 }

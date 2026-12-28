@@ -46,8 +46,8 @@ struct UndoCapsule: View {
         .padding(.leading, project == nil ? Kit.pick(20, pad: 18, mac: 16) : Kit.pick(13, pad: 13, mac: 10))
         .padding(.trailing, acts ? Kit.pick(11, pad: 10, mac: 8) : Kit.pick(20, pad: 18, mac: 16))
         .frame(minHeight: acts ? Kit.pick(58, pad: 52, mac: 40) : Kit.pick(44, pad: 44, mac: 34))
-        .frame(maxWidth: acts ? 420 : nil)
         .floats(in: .capsule, touch: true)
         .region(toast.failed ? "action-failed" : "toast")
+        .frame(maxWidth: acts ? 420 : nil)
     }
 }

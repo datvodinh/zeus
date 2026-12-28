@@ -46,20 +46,21 @@ final class Answers {
     func stands(_ id: String?, in project: String) { if front[project] != id { front[project] = id } }
 
     func give(
-        _ q: QuestionVm, _ answers: [AnswerVm], from: AskPlace, model: AppModel, undone: (@MainActor () -> Void)? = nil
-    ) async -> Bool {
+        _ q: QuestionVm, _ answers: [AnswerVm], from: AskPlace, model: AppModel, undone: (@MainActor () -> Void)? = nil,
+        leaves: (@MainActor () -> Void)? = nil
+    ) async {
         let always = q.isMachineAsk && answers.contains { $0.chosen.first == Int32(AnswerRules.alwaysAllow) }
         if always, (model.authState?.passkeys ?? 0) > 0 {
-            do { try await Passkeys.stepUp(model: model) } catch { return false }
+            do { try await Passkeys.stepUp(model: model) } catch { return }
         }
         model.haptic(.success)
         given[q.id] = answers
         withTransaction(.page) {
+            leaves?()
             Later.shared.hold(Self.key(q.id), from == .inbox ? q.outcome(answers) : "", project: q.project, model: model, onUndo: undone) {
                 try await model.stepped(Self.request(q.id, answers, from: from))
             }
         }
-        return true
     }
 
     private static func request(_ id: String, _ answers: [AnswerVm], from: AskPlace) -> Params {

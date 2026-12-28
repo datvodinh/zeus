@@ -57,9 +57,10 @@ enum InboxItem: Identifiable, Equatable {
             thread: a.thread, fact: words.fact, machine: words.machine, kind: words.machine.isEmpty ? "" : "New machine")
     }
 
-    func isNamed(_ given: String) -> Bool {
-        if case .question(_, let step?) = self, step == given { return true }
-        return id == given
+    /// A question is also known by the step it stands for.
+    var names: [String] {
+        if case .question(let q, let step?) = self { return [q.id, step] }
+        return [id]
     }
 
     var refusal: Params {

@@ -13,7 +13,7 @@ struct InboxColumn: View {
     var body: some View {
         let queue = InboxQueue(client.inbox().items, model: model, nav: nav)
         TimelineView(.periodic(from: .now, by: 30)) { _ in
-            SideColumn(title: "Inbox") {
+            SideColumn(title: nil) {
                 if let queue { ForEach(queue.items) { item in row(item, queue).transition(.opacity) } }
             } buttons: {
             }

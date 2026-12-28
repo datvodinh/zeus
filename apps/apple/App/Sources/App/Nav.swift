@@ -49,7 +49,9 @@ final class Nav {
 
     var part = MachinesPart.machines
     var overviewTab = OverviewTab.threads
-    var inboxItem: String?
+    var inboxItem: String? { didSet { inboxNext = nil } }
+    /// What is open in the Inbox once `inboxItem` has left it.
+    var inboxNext: String?
     var archived = false
     var query = ""
     var searching = false

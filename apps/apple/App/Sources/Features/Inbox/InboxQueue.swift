@@ -14,24 +14,22 @@ struct InboxQueue {
 
     /// None when nothing waits.
     init?(_ items: [InboxItem], model: AppModel, nav: Nav) {
-        guard let shown = nav.inboxItem.flatMap({ id in items.first { $0.isNamed(id) } }) ?? items.first else { return nil }
-        (self.items, self.shown, self.model, self.nav) = (items, shown, model, nav)
+        guard let at = InboxTurn.shown(items.map(\.names), open: nav.inboxItem, next: nav.inboxNext) else { return nil }
+        (self.items, self.shown, self.model, self.nav) = (items, items[at], model, nav)
     }
 
     func remove(_ item: InboxItem) { hold(item, item.refusal, "Deleted") }
 
     func ask(_ item: InboxItem, _ head: AskHead) -> ItemAsk {
         ItemAsk(
-            item: item, head: head, undone: { [nav] in nav.inboxItem = item.id }, answered: { withAnimation(.settle) { pass(item) } },
+            item: item, head: head, undone: { [nav] in nav.inboxItem = item.id }, leaves: { pass(item) },
             decide: { a, allows, scope in decide(item, a, allows: allows, scope: scope) }, close: { remove(item) })
     }
 
-    private func after(_ item: InboxItem) -> InboxItem? {
-        guard let at = items.firstIndex(where: { $0.id == item.id }) else { return nil }
-        return items.indices.contains(at + 1) ? items[at + 1] : at > 0 ? items[at - 1] : nil
-    }
+    private func after(_ item: InboxItem) -> String? { InboxTurn.next(after: item.id, in: items.map(\.id)) }
 
-    private func pass(_ item: InboxItem) { if item.id == shown.id { nav.inboxItem = after(item)?.id } }
+    /// Opens the next one in the same step in which this one leaves the list.
+    private func pass(_ item: InboxItem) { if item.id == shown.id { nav.inboxItem = after(item) } }
 
     private func hold(_ item: InboxItem, _ params: Params, _ words: String) {
         withAnimation(.settle) {
@@ -49,10 +47,16 @@ struct InboxQueue {
             hold(item, params, allows ? words.allowed : words.denied)
             return
         }
+        // The machine can leave the list before the answer is back: what follows it is known by then.
+        let next = after(item)
+        if item.id == shown.id {
+            nav.inboxItem = item.id
+            nav.inboxNext = next
+        }
         Task {
             do {
                 try await model.stepped(params)
-                withAnimation(.settle) { pass(item) }
+                withAnimation(.settle) { if nav.inboxItem == item.id { nav.inboxItem = next } }
                 model.show(words.allowed)
             } catch {
                 if !(error is CancellationError) { model.show(error.localizedDescription) }

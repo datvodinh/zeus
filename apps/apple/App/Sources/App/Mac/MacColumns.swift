@@ -36,6 +36,7 @@
                     .layoutValue(key: ColumnPart.self, value: .page)
                 MacPane(widths: widths, window: window).layoutValue(key: ColumnPart.self, value: .pane).zIndex(nav.paneFloats ? 1 : 0)
                 MacSidebar(widths: widths, window: window).layoutValue(key: ColumnPart.self, value: .sheet)
+                if nav.tab == .inbox { StandingTitle(title: "Inbox").layoutValue(key: ColumnPart.self, value: .title) }
                 MacStrip().layoutValue(key: ColumnPart.self, value: .strip)
                 Seam(.horizontal).layoutValue(key: ColumnPart.self, value: .line)
                 DeskTools(widths: widths, window: window).layoutValue(key: ColumnPart.self, value: .bar).zIndex(2)
@@ -64,7 +65,7 @@
     private enum ColumnPart: LayoutValueKey {
         static let defaultValue = Self.page
 
-        case page, pane, sheet, strip, line, bar
+        case page, pane, sheet, title, strip, line, bar
     }
 
     /// Only this is gone through at each step of an edge that is dragged, never the columns themselves.
@@ -96,6 +97,7 @@
             case .page: CGRect(x: strip, y: 0, width: window.width - strip, height: high)
             case .pane: CGRect(x: window.width - CGFloat(places.under), y: 0, width: pane, height: high)
             case .sheet: CGRect(x: beside.listed ? 0 : -SideList.away(CGFloat(places.list)), y: 0, width: sheet, height: high)
+            case .title: CGRect(x: strip, y: BarLine.high + Seam.wide, width: window.width - strip, height: SideList.head)
             case .strip: CGRect(x: 0, y: 0, width: strip, height: high)
             case .line: CGRect(x: 0, y: BarLine.high, width: window.width, height: Seam.wide)
             case .bar: CGRect(x: 0, y: 0, width: window.width, height: BarLine.high)

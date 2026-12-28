@@ -18,7 +18,8 @@ struct Ask: View {
     var takesKeys = true
     var tuck: (() -> Void)?
     var undone: (@MainActor () -> Void)?
-    var done: (([AnswerVm]) -> Void)?
+    /// What else changes in the step in which the answered question goes away.
+    var leaves: (@MainActor () -> Void)?
     @State private var step = 0
     @State private var picked: [AnswerVm] = []
     @State private var words = ""
@@ -141,7 +142,7 @@ struct Ask: View {
             return
         }
         Task {
-            if await Answers.shared.give(q, answers, from: from, model: model, undone: undone) { done?(answers) }
+            await Answers.shared.give(q, answers, from: from, model: model, undone: undone, leaves: leaves)
             step = 0
             picked = q.blank
         }

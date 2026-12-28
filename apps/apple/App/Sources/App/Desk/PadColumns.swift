@@ -57,6 +57,7 @@
                     }
                     .offset(x: nav.sideShown ? strip : -list)
                     .accessibilityHidden(true, isEnabled: !nav.sideShown)
+                if nav.tab == .inbox { StandingTitle(title: "Inbox").offset(x: strip) }
                 if nav.sideFolds {
                     StandingSide().offset(x: strip + (nav.sideShown ? list - BarLine.listed - BarLine.side : BarLine.inset))
                 }
