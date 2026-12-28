@@ -36,7 +36,7 @@ flowchart LR
 | Thread | One unit of work with a title, goal, state, checklist, messages and outputs. Started by the coordinator, by you (a thread's menu, a project's Overview), by another thread or by a schedule ([agents/threads.md](agents/threads.md#threads-that-start-threads)) | `threads` table; stream `thread:<id>` |
 | Run | One agent process for a thread on one machine. A thread has at most one live run | `runs` table; the machine of the last one stands in the thread's bar |
 | Machine | A paired computer with a role: `computer` (can drive a desktop), `code` (terminal agents only), `capability` (answers typed commands) or `coordinator` (coordinator turns only) | `machines` table; stream `fleet` |
-| Agent | A harness and model config (which machines, how many in parallel). It runs on what each worker is signed in with | `settings`; Machines > Agents |
+| Agent | A harness and model config (which machines, how many in parallel). It runs on what each worker is signed in with | `settings`; Agents |
 | Credential | A secret for an outside system: a connection (a description and several values, each reaching a run as its own variable; the apps call these Keys and list the threads using each), or the GitHub token (Settings > You, Repository access). Optionally scoped to some computers. Never a model key or sign-in: those stay on the worker | `credentials` and `credential_values` tables, sealed by the vault |
 | Approval | A normalized permission request from any run, decided by policy or by you in the Inbox | `approvals` table; stream `inbox` |
 | Schedule | A trigger (cron, every, once) plus an agent goal or a script, with a grant | `schedules`, `schedule_runs`; stream `schedules:<project>` |

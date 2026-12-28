@@ -105,27 +105,29 @@ pages over with the page on top (`DeskPane` in `AppRules`).
 
 The desk is one window: a strip of icons at its edge, a list beside it, the page, and a pane, laid out in
 [the design system](design/design_system/03_layout_and_elements.md#the-desk). The Mac is the reference, and the web draws
-the same window in the browser. An iPad has the same parts at a finger's sizes, with an iPhone's glass at the top.
+the same window in the browser. An iPad has the same parts at a finger's sizes.
 
 | Part | Swift, `App/Sources/App/Desk` | Web, `apps/pwa/app/src/app/mac` |
 | --- | --- | --- |
 | The columns and their widths | `DeskRoot.swift`. How wide each may be and where it stands is `DeskColumns` and `DeskPlaces` (`AppRules`), what you dragged `DeskWidths.swift`. The app lays them out itself, the Mac's in `App/Mac/MacColumns.swift` and the iPad's in `PadColumns.swift`: macOS 27 ends an app whose split view has an inspector too, and iPadOS puts the bars of both into one. Each column draws its own bar (`DeskBar`), and on the Mac the buttons that belong to no page stand over them (`DeskTools`). Every edge you drag is a `ColumnEdge.swift` | `MacShell.tsx`, `side.ts`, `pane.ts`, `goals.ts`, `PaneEdge.tsx` |
 | The strip of icons | `DeskStrip.swift` | `MacStrip.tsx` |
-| The list beside it: the projects, or in the Inbox what waits | `DeskSidebar.swift`, `DeskProjects.swift`, `Features/Inbox/InboxColumn.swift` | `MacSidebar.tsx`, `features/inbox/InboxColumn.tsx` |
+| The list beside it: the projects, what waits in the Inbox, the agents or the keys | `DeskSidebar.swift`, `DeskProjects.swift`, `Features/Inbox/InboxColumn.swift`, `Features/Agents/AgentsDesk.swift`, `Features/Connections/KeysDesk.swift` | `MacSidebar.tsx`, `features/inbox/InboxColumn.tsx`, `features/agents/AgentsColumn.tsx`, `features/connections/ConnectionsColumn.tsx` |
 | The main column | `DeskMain.swift` | `routes.tsx` |
 | The pane | `Pane/PaneColumn.swift`, and `Pane/FloatingPane.swift` where it floats | `routes.tsx`, `paneMove.ts` |
 | Search, the last icon of the strip | `DeskPalette.swift` | `Palette.tsx` |
 | Keys | `App/Commands`, `DeskSidebarKeys.swift`, `Feed/Keyboard` | `keys.ts`, `lib/window/arrowKeys.ts` |
 
-- **The main column is a place**: the open project's chat, the Inbox, the Agenda, Machines, or the archived projects.
+- **The main column is a place**: the open project's chat, the Inbox, the Agenda, Machines, an agent, a key,
+  or the archived projects.
   An icon of the strip opens each, and Projects goes back to the project you were in.
 - **The projects stand beside the strip only in Projects**, and only there can you hide them (the button over the list,
-  Control-Command-S on the Mac). The Inbox has what waits there, and no list while nothing does. The Agenda and Machines
-  have the whole window (`DeskSide` in Swift, `sideOf` in `side.ts`).
+  Control-Command-S on the Mac). The Inbox has what waits there, Agents the agents and Keys the keys. The Inbox and
+  Keys have no list while nothing is in it. The Agenda and Machines have the whole window (`DeskSide` in Swift, `sideOf` in `side.ts`).
 - **The pane is that place's second page.** Beside a chat it is the project's [Overview](#threads-files-and-schedules)
   and whatever opens from it or from the chat: a thread, a file, a change. Beside the Agenda it is a schedule or a
-  run, beside Machines a machine, an agent or a key, and there it floats over the window as a card instead of standing
-  in it as a column. The Inbox has none, since its item stands in the main column. A button at the end of the bar shows
+  run, beside Machines a machine, and there it floats over the window as a card instead of standing
+  in it as a column. The Inbox, Agents and Keys have none, since what is open
+  of them stands in the main column. A button at the end of the bar shows
   and hides it ("Show Threads" in a chat, else "Show Details").
 - **Every place keeps its own pane**: whether it is open, and the pages in it. A thread, a file or a change opened
   from anywhere lands on its project's chat with that page in the pane.
@@ -490,8 +492,9 @@ run. Four things: the face, the name, the code and where it runs.
 
 ## Machines
 
-`features/machines`, `Features/Machines`. Machines and Agents share one page with a switch in its title; on the desk
-[Keys](#keys) is there too, on a phone it is a row under the agents.
+`features/machines`, `Features/Machines`. On the desk it has the machines alone: [Agents](#agents) and [Keys](#keys) are
+places of their own on the strip. On a phone Machines and Agents share one page with a switch in its title, and Keys is a row under the
+agents.
 
 - **A tile** is the machine's screen as it last looked, else the machine drawn in grays with Mochi on it, its name and
   one line: "Wants to join", "Offline since …", the thread at work there, "Runs 2 projects" for one that keeps projects and has no thread, "Nothing running". Over 12 machines
@@ -532,7 +535,8 @@ also stands in the Inbox until you decide.
 
 `features/agents`, `Features/Agents`: the agents that run on your machines
 ([infrastructure/harnesses.md](infrastructure/harnesses.md)). A phone lists those that run projects, then the others;
-the desk has a table with what is left of each plan this session and this week.
+the desk has them as the list beside the strip, each with how much of its plan this session and this week is used, and the
+open one fills the page (`AgentsDesk`).
 
 - **An agent's page**: its limits as meters with when they start again, its model, and its machines. Nothing else is on
   it.
@@ -557,7 +561,8 @@ the desk has a table with what is left of each plan this session and this week.
 with what it is for and its values ([infrastructure/secrets.md](infrastructure/secrets.md#secrets-the-vault-and-leases)). A key's page has
 what it is for, its variables with the last characters of each value (press one to put in a new one), the websites that
 get it, the threads using it, and the machines it may be used on. A thread asks you the first time it needs one and
-keeps it until it is done; the page stops one thread using it, or every thread. A new one needs a name, what it is for and a value
+keeps it until it is done; the page stops one thread using it, or every thread. On the desk the keys are the list beside
+the strip and the open one fills the page (`ConnectionsDesk`, `KeysDesk`). A new one needs a name, what it is for and a value
 (`credential.set`); its websites and machines are optional. No app is ever sent a value again.
 
 ## Schedules

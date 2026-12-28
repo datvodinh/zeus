@@ -46,7 +46,7 @@
   height: 36px;
   padding: 0 8px;
   left: calc(var(--strip) + 8px);
-  top: calc(var(--bar) + 6px);
+  top: calc(var(--bar) + 7px);
 }
 .ttl.listed .t-strong {
   font-size: 17px;

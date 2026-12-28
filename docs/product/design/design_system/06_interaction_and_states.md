@@ -162,7 +162,7 @@ A pointer gets each spring a quarter faster.
 - **What you read stands still.** When the pane or the sidebar comes, goes or is dragged, the words of a conversation take
   their new lines once and keep their place on the page. Only what they are drawn on gets its new size, in one movement
   with the column and the message box ([the rules](../../apps.md#the-chat)).
-- **The strip, the header and its line stand still** while a list or a pane comes and goes beside them.
+- **The strip and the header stand still** while a list or a pane comes and goes beside them.
 - **Every frame counts.** The iPhone app asks for 120 frames a second where the display has them. Pictures are decoded
   away from the main thread, and Mochi's movement is played by the system from pictures drawn once
   ([mascot.md](../mascot.md)).
