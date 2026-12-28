@@ -9,8 +9,8 @@ test("the project shows state not pushed yet", async ({ page: app, context, newB
   const broker = await newBroker({ args: ["-pull-poll", "1s"] });
   await broker.signIn(context);
   const p = await broker.project("Storefront");
-  await app.goto(`${broker.url}/p/${p}/coordinator`);
-  await expect(app.getByTestId("integration-branch")).toContainText("zeus/integration");
+  await app.goto(`${broker.url}/p/${p}/settings/machines`);
+  await expect(app.getByTestId("project-access")).toContainText("Runs this project");
   await expect(app.getByTestId("state-unpushed")).toHaveCount(0);
 
   await broker.githubAway(true);

@@ -145,8 +145,8 @@ func (h gatewayHost) SetMachineRole(ctx context.Context, who auth.Identity, id, 
 	return h.mirrored(ctx, h.s.machines.SetRole(ctx, who.UserID, id, role))
 }
 
-func (h gatewayHost) DescribeMachine(ctx context.Context, who auth.Identity, id string, description *string, labels *pb.MachineLabels) error {
-	return h.mirrored(ctx, h.s.machines.Describe(ctx, who.UserID, id, description, labels))
+func (h gatewayHost) DescribeMachine(ctx context.Context, who auth.Identity, id, description string) error {
+	return h.mirrored(ctx, h.s.machines.Describe(ctx, who.UserID, id, description))
 }
 
 func (h gatewayHost) RenameMachine(ctx context.Context, who auth.Identity, id, name string) error {

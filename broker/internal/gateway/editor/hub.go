@@ -139,7 +139,7 @@ func sameTrees(a, b []*pb.EditorTree) bool {
 func (h *Hub) Open(ctx context.Context, user string, t Target, req *pb.EditorOpen) (*pb.EditorSession, error) {
 	switch {
 	case !h.On():
-		return nil, wire.Errf("unavailable", "this broker has no address for editors (editor-url)")
+		return nil, wire.Errf("unavailable", "this server has no address for editors (editor-url)")
 	case !t.Offers:
 		return nil, wire.Errf("unavailable", "that machine offers no editor: none is turned on there")
 	case t.Link == nil:

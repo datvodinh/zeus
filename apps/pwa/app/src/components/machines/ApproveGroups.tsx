@@ -1,7 +1,6 @@
-import { Row, Toggle } from "@app/ui";
+import { Row } from "@app/ui";
 import type { ReactNode } from "react";
 import type { Approve } from "../../hooks/machines/useApprove.ts";
-import { systemName } from "../../lib/names.ts";
 import { ApproveAgents } from "./ApproveAgents.tsx";
 
 export function countWord(on: number, of: number): string {
@@ -22,20 +21,13 @@ export function ApproveGroups({ approve, children }: { approve: Approve; childre
         </div>
       )}
       <div className="rows">
-        <Row label="System" value={[systemName(m.os), m.arch].filter(Boolean).join(", ")} />
         <Row
-          label="Runs threads"
-          right={<Toggle on={approve.threads} label="Runs threads" onChange={approve.setThreads} />}
+          label="Agents"
+          value={<span className="num">{countWord(approve.on.length, approve.offered.length)}</span>}
+          go
+          onClick={() => approve.setAgents(true)}
+          testId="approve-agents"
         />
-        {approve.threads && (
-          <Row
-            label="Agents"
-            value={<span className="num">{countWord(approve.on.length, approve.offered.length)}</span>}
-            go
-            onClick={() => approve.setAgents(true)}
-            testId="approve-agents"
-          />
-        )}
         {children}
       </div>
     </div>

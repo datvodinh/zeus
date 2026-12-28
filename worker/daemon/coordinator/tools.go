@@ -7,12 +7,13 @@ import (
 // Tools are the coordinator's MCP tools. The coordinator holds no secrets and cannot approve anything.
 func Tools() []m.Tool {
 	needs := m.Obj(map[string]any{
-		"kind":    m.Str("computer | code | capability"),
-		"os":      m.Str("macos | linux | windows, empty for any"),
-		"apps":    m.Arr(m.Str("app"), "apps the computer must have"),
-		"repo":    m.Str("repository name"),
-		"secrets": m.Arr(m.Str("secret name"), "secrets the work needs"),
-		"prefer":  m.Arr(m.Str("machine name"), "preferred computers, e.g. from an @mention"),
+		"kind":        m.Str("computer | code | capability"),
+		"os":          m.Str("macos | linux | windows, empty for any"),
+		"apps":        m.Arr(m.Str("app"), "apps the computer must have"),
+		"real_screen": m.Bool("kind computer: work on the machine's own screen, for an app or a sign-in that is only there. Leave it out otherwise: the thread then gets a desktop of its own where the machine can give one"),
+		"repo":        m.Str("repository name"),
+		"secrets":     m.Arr(m.Str("secret name"), "secrets the work needs"),
+		"prefer":      m.Arr(m.Str("machine name"), "preferred computers, e.g. from an @mention"),
 	})
 	schedule := map[string]any{
 		"id":        m.Str("schedule id (update only)"),
@@ -32,7 +33,7 @@ func Tools() []m.Tool {
 		"catchup":   m.Str("none | latest:1h | all:6h (default latest:1h)"),
 		"retries":   m.Num("retries on infrastructure failure (default 2)"),
 		"timeout_s": m.Num("time limit in seconds (default 600)"),
-		"runtime":   m.Str("scripts: sandbox or host (default: a sandbox where the computer has one)"),
+		"runtime":   m.Str("scripts: sandbox to run only where the computer has one (default: a sandbox where it has one)"),
 		"notify":    m.Str("always | on_failure | never (default on_failure)"),
 	}
 	return []m.Tool{

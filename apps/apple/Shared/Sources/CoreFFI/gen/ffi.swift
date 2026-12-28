@@ -1364,7 +1364,7 @@ public func coreVersion() -> String  {
 })
 }
 /**
- * A new recovery phrase from sixteen random bytes (`SecRandomCopyBytes`).
+ * A new backup phrase from sixteen random bytes (`SecRandomCopyBytes`).
  */
 public func phraseNew(random: Data)throws  -> String  {
     return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
@@ -1375,7 +1375,7 @@ public func phraseNew(random: Data)throws  -> String  {
 })
 }
 /**
- * Whether the words are a whole recovery phrase.
+ * Whether the words are a whole backup phrase.
  */
 public func phraseOk(words: String) -> Bool  {
     return try!  FfiConverterBool.lift(try! rustCall() {
@@ -1437,10 +1437,10 @@ private let initializationResult: InitializationResult = {
     if (uniffi_ffi_checksum_func_core_version() != 13625) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_ffi_checksum_func_phrase_new() != 8041) {
+    if (uniffi_ffi_checksum_func_phrase_new() != 18057) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_ffi_checksum_func_phrase_ok() != 32063) {
+    if (uniffi_ffi_checksum_func_phrase_ok() != 21413) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_ffi_checksum_func_phrase_suggest() != 4013) {

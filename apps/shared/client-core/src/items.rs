@@ -214,16 +214,13 @@ fn host_line(h: &protocol::v1::HostChanged) -> String {
         other => other,
     };
     if h.reason == "no_login" {
-        format!(
-            "Coordinator on {who}: no machine is signed in for {}",
-            h.skipped_model
-        )
+        format!("On {who}: no machine is signed in for {}", h.skipped_model)
     } else if h.reason == "error" {
-        format!("Coordinator on {who} after an error")
+        format!("On {who} after an error")
     } else if h.until_ms > 0 {
-        format!("Coordinator on {who} until the limit resets")
+        format!("On {who} until the limit resets")
     } else {
-        format!("Coordinator back on {who}")
+        format!("Back on {who}")
     }
 }
 

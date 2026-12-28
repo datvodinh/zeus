@@ -173,7 +173,7 @@ export function ScreenPage({ machine, id, control }: { machine: string; id: stri
           onScroll={(dy) => input({ action: "scroll", ...at, dy })}
         />
       )}
-      {turnOn && m && <RealScreenSheet m={m} ask="screen" onClose={() => setTurnOn(false)} />}
+      {turnOn && m && <RealScreenSheet m={m} onClose={() => setTurnOn(false)} />}
     </Page>
   );
 }
@@ -198,7 +198,7 @@ function Act({
   if (mine)
     return (
       <Button main onClick={onBack} testId="hand-back">
-        Hand Back
+        End Control
       </Button>
     );
   if (d.kind !== "host")

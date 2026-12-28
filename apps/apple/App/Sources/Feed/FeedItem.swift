@@ -10,6 +10,7 @@ struct FeedItem: View, Equatable {
     var waits = false
     var live = FeedLive()
     var asking: Set<String> = []
+    @Environment(AppModel.self) private var model
     @Environment(\.feedPlace) private var place
 
     nonisolated static func == (a: Self, b: Self) -> Bool {
@@ -51,7 +52,7 @@ struct FeedItem: View, Equatable {
             }
             Outputs(outputs: outputs)
             if !files.isEmpty || !artifacts.isEmpty { Made(project: place.project, files: files, artifacts: artifacts) }
-        case .you(_, _, let text, _, _, _, _): Brief(text: text, by: "Coordinator")
+        case .you(_, _, let text, _, _, _, _): Brief(text: text, by: model.name(of: place.project))
         case .agent(let id, _, let text, let marks): Says(m: ref(id, text), marks: marks, plain: true, id: "agent-text")
         case .started(_, let ts, let by, let title, let from, _, let brief):
             QuietLine(StartLine.words(title, by: by, ms: ts)).accessibilityIdentifier("thread-start-line")
@@ -107,7 +108,7 @@ private struct Waits: View {
     let a: ApprovalVm
 
     var body: some View {
-        QuietLine(a.action == "peer_message" ? "A message waits for you in the Inbox" : "Waits for you in the Inbox") { nav.open(.inboxItem(a.id)) }
+        QuietLine(a.action == "peer_message" ? "A message needs you, in the Inbox" : "Needs you, in the Inbox") { nav.open(.inboxItem(a.id)) }
             .accessibilityIdentifier("waits-in-inbox")
     }
 }

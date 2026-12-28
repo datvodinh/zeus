@@ -1003,7 +1003,7 @@ paths:
     get:
       operationId: backupDownload
       tags: [files]
-      summary: A project's sealed backup, which opens only with its recovery phrase
+      summary: A project's sealed backup, which opens only with its backup phrase
       security:
         - session: []
       parameters:

@@ -20,11 +20,10 @@ struct PairStep: View {
     }
 
     @ViewBuilder private func going(_ p: SetupCodeVm, _ name: String) -> some View {
-        let system = Joining.system(p.os, p.arch)
         switch at.stage {
-        case .online: PairSays(mood: .done, title: "\(name) is ready", text: system).region("pair-online")
-        case .approved: PairSays(mood: .work, title: "Waiting for \(name) to connect", text: system).region("pair-approved")
-        default: PairSays(mood: .search, title: "\(name) is proving its key", text: system).region("pair-joining")
+        case .online: PairSays(mood: .done, title: "\(name) is ready").region("pair-online")
+        case .approved: PairSays(mood: .work, title: "Waiting for \(name) to connect").region("pair-approved")
+        default: PairSays(mood: .search, title: "\(name) is proving its key").region("pair-joining")
         }
     }
 }
@@ -53,7 +52,7 @@ struct PairStatus: View {
     let stage: PairStage
 
     var body: some View {
-        WaitLine(stage == .noContact ? "Nothing has reached the broker yet" : "Waiting for your machine")
+        WaitLine(stage == .noContact ? "Nothing has reached the server yet" : "Waiting for your machine")
             .accessibilityIdentifier("pair-waiting")
     }
 }

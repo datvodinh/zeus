@@ -74,7 +74,7 @@ final class DeskShotsTests: WorldCase {
             shot("signIn", after: 2)
             outside()
         }
-        go("machines-tab-connections")
+        go("machines-tab-keys")
         shot("connections")
         go("side-account")
         shot("settings", after: 2)
@@ -99,7 +99,7 @@ final class DeskShotsTests: WorldCase {
         try await billing("light")
         overview("files")
         shot("files-light", after: 2)
-        go("file-folder", "Outputs")
+        go("file-folder", "From agents")
         shot("folder-light")
         if go("file-row", "refund-plan") {
             shot("file-light", after: 3)
@@ -155,7 +155,7 @@ final class DeskShotsTests: WorldCase {
             go("side-machines")
             go("machines-tab-machines")
             sheet("add-machine", "addMachine")
-            go("machines-tab-connections")
+            go("machines-tab-keys")
             sheet("add-connection", "newConnection")
         }
     }

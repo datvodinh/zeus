@@ -18,7 +18,7 @@ func named(d *computers.Machine) string { return cmp.Or(d.Name(), "the project's
 func refusal(d *computers.Machine, r *pb.RelayReply) error {
 	e := &wire.Error{Code: r.ErrorCode, Message: r.ErrorMessage, Reason: r.ErrorReason, Counts: r.ErrorCounts}
 	if e.Code == "bad_request" && unknown(e.Message) && behind(d.Version, common.Version) {
-		e.Message = fmt.Sprintf("%s. %s runs daemon %s and this broker is %s: update the daemon and try again", strings.TrimSuffix(e.Message, "."), named(d), d.Version, common.Version)
+		e.Message = fmt.Sprintf("%s. %s runs version %s and this server is %s: update the machine and try again", strings.TrimSuffix(e.Message, "."), named(d), d.Version, common.Version)
 	}
 	return e
 }

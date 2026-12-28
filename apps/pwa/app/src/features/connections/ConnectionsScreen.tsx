@@ -31,9 +31,9 @@ export function ConnectionsScreen({ addPress = 0, on }: { addPress?: number; on?
         </div>
       )}
       {loaded && list.length === 0 && (
-        <Nothing words="No connections yet" size={wide ? undefined : 150} testId="connections-empty">
+        <Nothing words="No keys yet" size={wide ? undefined : 150} testId="connections-empty">
           <Button main onClick={() => setOpen(true)} testId="empty-add-connection">
-            Add a Connection
+            Add a Key
           </Button>
         </Nothing>
       )}
@@ -42,8 +42,8 @@ export function ConnectionsScreen({ addPress = 0, on }: { addPress?: number; on?
           <div className="table ktable" data-testid="connection-list">
             <div className="thead">
               <span className="grow">Name</span>
-              <span className="c3">Allowed in</span>
-              <span className="c3">Goes to</span>
+              <span className="c3">Threads using it</span>
+              <span className="c3">Websites that get it</span>
             </div>
             <div className="tbody">
               {shown.map((c) => (

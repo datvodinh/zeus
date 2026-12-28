@@ -9,9 +9,9 @@ struct NetworkRows: View {
     var body: some View {
         if let s = model.settings {
             VStack(alignment: .leading, spacing: 6) {
-                Rows("Blocked hosts") {
+                Rows("Blocked websites") {
                     WordRows(
-                        words: s.network.blocked, prompt: "Add a host", ids: (word: "blocked-host", add: "add-host"), add: add,
+                        words: s.network.blocked, prompt: "Add a website", ids: (word: "blocked-host", add: "add-host"), add: add,
                         remove: { host in model.changeSettings { $0.network.blocked.removeAll { $0 == host } } })
                 }
                 if !refused.isEmpty { Note(refused, danger: true).accessibilityIdentifier("add-host-error") }
@@ -19,7 +19,7 @@ struct NetworkRows: View {
             .region("blocked-hosts")
             Rows {
                 ToggleCell(
-                    "Only listed hosts", sub: "Models, code and packages",
+                    "Block every website", sub: "Except models, code and packages",
                     isOn: Binding(get: { s.network.onlyListedHosts }, set: { v in model.changeSettings { $0.network.onlyListedHosts = v } }),
                     id: "only-listed-hosts")
             }

@@ -40,7 +40,6 @@ describe("useMacRoute", () => {
     ["/p/p1/files/all/docs%2Fold", ["FolderScreen", { project: "p1", dir: "docs/old" }]],
     ["/p/p1/schedules/s1", ["SchedulesScreen", { project: "p1", id: "s1" }]],
     ["/p/p1/schedules/s1/runs/r2", ["SchedulesScreen", { project: "p1", id: "s1", run: "r2" }]],
-    ["/p/p1/coordinator", ["CoordinatorScreen", { project: "p1" }]],
     ["/p/p1/threads/new", ["NewThreadPage", { project: "p1" }]],
   ])("%s stands beside the project's chat", (path, pane) => {
     expect(route(path)).toEqual({

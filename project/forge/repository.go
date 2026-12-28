@@ -15,7 +15,7 @@ import (
 // reaches the repository and may push to it. With makeIt it first makes the repository, private, through the App.
 func (s *Service) Repository(ctx context.Context, repo string, makeIt bool) error {
 	if _, _, ok := s.gh.App(); !ok {
-		return wire.Errf("no_github_app", "this broker has no GitHub App: a project keeps its work and its state in a GitHub repository, so set one up first")
+		return wire.Errf("no_github_app", "this server has no GitHub App: a project keeps its work and its state in a GitHub repository, so set one up first")
 	}
 	if makeIt {
 		owner, name, _ := strings.Cut(repo, "/")

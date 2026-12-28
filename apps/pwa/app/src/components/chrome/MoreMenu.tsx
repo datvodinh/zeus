@@ -3,10 +3,11 @@ import { NavButton } from "./NavButton.tsx";
 
 export type MoreItem = Omit<MenuItem, "onSelect"> & { onClick: (from?: HTMLElement) => void };
 
-export function MoreMenu({ items, testId }: { items: MoreItem[]; testId?: string }) {
+export function MoreMenu({ items, testId, bare }: { items: MoreItem[]; testId?: string; bare?: boolean }) {
   return (
     <NavButton
       icon="more"
+      bare={bare}
       label="More"
       testId={testId}
       onClick={(e) => {

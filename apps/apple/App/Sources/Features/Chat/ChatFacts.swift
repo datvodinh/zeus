@@ -51,7 +51,7 @@ struct ChatLine: View {
         if let trouble = facts.trouble {
             Text(trouble.words).accessibilityIdentifier(trouble.id)
         } else if facts.busy > 0 {
-            Text("\(facts.busy) \(facts.busy == 1 ? "thread" : "threads") at work")
+            Text("\(facts.busy) \(facts.busy == 1 ? "thread" : "threads") working")
                 .contentTransition(.numericText(value: Double(facts.busy)))
                 .accessibilityIdentifier("chat-status")
         } else if !facts.place.isEmpty {

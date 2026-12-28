@@ -1,7 +1,9 @@
+import ClientKit
 import CoreFFI
 import SwiftUI
 
 struct Started: View {
+    @Environment(AppModel.self) private var model
     @Environment(\.feedPlace) private var place
     let from: [StartedFromVm]
     let brief: String
@@ -17,7 +19,7 @@ struct Started: View {
 
     private var who: String {
         switch by {
-        case "coordinator": "Coordinator"
+        case "coordinator": model.name(of: place.project)
         case "schedule": "Schedule"
         default: ""
         }

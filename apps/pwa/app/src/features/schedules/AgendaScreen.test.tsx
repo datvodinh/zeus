@@ -49,9 +49,9 @@ test("on a phone the day goes from what ran through now to what comes", async ()
   show([agent, broken, schedule({ id: "c", name: "Deploy", project: "p2", state: "pending_approval" })]);
   expect(await rows()).toEqual([
     "6:00LinksFailed, exit 2",
-    "11:55TriageRunning",
+    "11:55TriageWorking",
     "6:00LinksEvery day",
-    "DeployWaits for you in the Inbox",
+    "DeployNeeds you, in the Inbox",
   ]);
   expect(screen.getByTestId("agenda-now").textContent).toBe("12:00");
 });

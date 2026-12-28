@@ -62,7 +62,7 @@ flowchart LR
 ## The editor
 
 The web app can show VS Code running on one of your computers: the editor page opens the agents' own git trees as
-one workspace (Open in Editor on the Overview's Files, and Open VS Code in a thread's ··· menu, on that thread's
+one workspace (Open VS Code on the Overview's Files, and Open VS Code in a thread's ··· menu, on that thread's
 tree), and a worker's page opens its work folder. This is the review the feature started with (2026-12-06), with the
 trees, read-only turns and the editor's git added on 2026-12-15. An editor is two things the rest of the
 system keeps apart from you: **a terminal on the computer**, as the daemon's user, outside every sandbox, approval
@@ -189,7 +189,7 @@ through the same session as the socket: `upload`, `raw` and `thumb` under `/v1/f
 cookie (one owner a workspace). Downloads send the type from the extension with `X-Content-Type-Options: nosniff` and
 `Content-Security-Policy: sandbox`, so a page or SVG a thread wrote opens with no origin and no scripts, never as the
 app with your session. Uploads are yours, so they are not scanned, but they reach runs like any file: send a
-credential through Connections instead. Generated files (`memory/`, `README.md`) cannot be moved, deleted or written
+credential through Keys instead. Generated files (`memory/`, `README.md`) cannot be moved, deleted or written
 over.
 
 ## Pushes and widgets
@@ -248,7 +248,7 @@ broker learns nothing from it.
 A picture of someone's screen shows whatever is on it: mail, chats, passwords being typed into a page. It is the most
 sensitive thing the Machines page can hold, so it is built to be the smallest it can be ([desktops.md](desktops.md#pictures-of-a-computers-own-screen)).
 
-- **Off by default, behind step-up.** Turning it on needs the passkey or the session's device key, as the remote
+- **Off by default, behind step-up.** Turning it on ("Show Its Screen") needs the passkey or the session's device key, as the remote
   desktop does; turning it off does not. It never comes with another switch.
 - **Only while someone uses the screen.** The daemon takes a picture every 30 seconds with input in the last 2
   minutes, never while the screen is locked, and none when it cannot tell. It stops when told off and whenever its connection ends.

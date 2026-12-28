@@ -4,7 +4,7 @@ import DesignSystem
 import SwiftUI
 
 struct ApproveGroups<More: View>: View {
-    @Bindable var approve: Approve
+    let approve: Approve
     @ViewBuilder var more: More
 
     var body: some View {
@@ -16,14 +16,10 @@ struct ApproveGroups<More: View>: View {
                     SheetQuestion(m.fingerprint.isEmpty ? "Add \(m.name)?" : "Does it show this code?")
                     if !m.fingerprint.isEmpty { BigCode(code: m.fingerprint, roomy: true, id: "machine-fingerprint") }
                     Rows {
-                        if !m.system.isEmpty { Cell("System", value: m.system) }
-                        ToggleCell("Runs threads", isOn: $approve.threads, id: "approve-runs-threads")
-                        if approve.threads {
-                            Cell("Agents", value: Fmt.share(approve.on.count, of: approve.offered.count), chevron: true) {
-                                withAnimation(.settle) { approve.agents = true }
-                            }
-                            .accessibilityIdentifier("approve-agents")
+                        Cell("Agents", value: Fmt.share(approve.on.count, of: approve.offered.count), chevron: true) {
+                            withAnimation(.settle) { approve.agents = true }
                         }
+                        .accessibilityIdentifier("approve-agents")
                         more
                     }
                 }

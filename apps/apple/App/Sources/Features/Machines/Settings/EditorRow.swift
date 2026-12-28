@@ -40,13 +40,13 @@ struct EditorRow: View {
         let row = machine.standing(.editor, chosen: chosen, applied: applied)
         let now = chosen ?? applied
         if row.isYours, !s.editorAddress {
-            Cell("Editor", value: "Not set up on the server", chevron: true) { help = .server }.accessibilityIdentifier("setting-editor")
+            Cell("VS Code", value: "Not set up on the server", chevron: true) { help = .server }.accessibilityIdentifier("setting-editor")
         } else if row.isYours, s.editors.isEmpty, s.installs.isEmpty, now == "off" {
-            Cell("Editor", value: "Not installed", chevron: true) { help = .install }.accessibilityIdentifier("setting-editor")
+            Cell("VS Code", value: "Not installed", chevron: true) { help = .install }.accessibilityIdentifier("setting-editor")
         } else {
             let names = WorkerSetting.editorNames(found: s.editors, installs: s.installs, now: now)
             SettingPick(
-                label: "Editor", row: row, value: WorkerSetting.editorName(applied), now: now,
+                label: "VS Code", row: row, value: WorkerSetting.editorName(applied), now: now,
                 options: names.map { ($0, WorkerSetting.editorChoice($0, installs: s.installs, now: now)) }, id: "setting-editor",
                 off: Set(names.dropFirst()).subtracting(s.editors + s.installs)
             ) { name in
@@ -61,7 +61,7 @@ private struct InstallEditorSheet: View {
     let windows: Bool
 
     var body: some View {
-        SheetPage("Install an Editor", width: 460) {
+        SheetPage("Install VS Code", width: 460) {
             Lead("Run this on \(machine). It shows here within the hour.")
             CommandBox(text: windows ? "winget install Microsoft.VisualStudioCode" : "curl -fsSL https://code-server.dev/install.sh | sh", copies: true)
             Lead(windows ? "Then sign out of Windows and in again, so the machine finds it." : "VS Code and OpenVSCode Server work too.")
@@ -74,7 +74,7 @@ private struct ServerEditorSheet: View {
     @Environment(Client.self) private var client
 
     var body: some View {
-        SheetPage("Editors on the Server", width: 460) {
+        SheetPage("VS Code on the Server", width: 460) {
             Lead("Point a second host name at the server and name it in the server\u{2019}s .env.")
             CommandBox(text: "EDITOR_HOST=editor.\(client.base.host() ?? "")", copies: true)
             Lead("Then restart it.")

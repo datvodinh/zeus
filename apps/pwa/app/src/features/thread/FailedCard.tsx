@@ -5,7 +5,7 @@ import { useClient } from "../../hooks/useClient.ts";
 import { nice } from "../../lib/format.ts";
 import { stepWords } from "./plan.ts";
 
-export function FailedCard({ tv, onDetails }: { tv: ThreadView; onDetails: () => void }) {
+export function FailedCard({ tv }: { tv: ThreadView }) {
   const c = useClient();
   const wide = useDesk();
   const t = tv.thread;
@@ -18,12 +18,9 @@ export function FailedCard({ tv, onDetails }: { tv: ThreadView; onDetails: () =>
         {step && <span className="t-sub t2">At {step}</span>}
         {t.fix && <span className="t-sub t2">{nice(t.fix)}</span>}
       </div>
-      <div className={wide ? "arow" : "pair"}>
+      <div className={wide ? "arow" : undefined}>
         {wide && <span className="grow" />}
-        <Button onClick={onDetails} testId="failed-details">
-          Details
-        </Button>
-        <Button main onClick={() => void threadAct(c, t.id, "retry")} testId="retry">
+        <Button main wide={!wide} onClick={() => void threadAct(c, t.id, "retry")} testId="retry">
           Run Again
         </Button>
       </div>

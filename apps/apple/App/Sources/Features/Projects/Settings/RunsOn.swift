@@ -5,9 +5,15 @@ import DesignSystem
 import SwiftUI
 
 struct RunsOn: View {
+    private enum Pick: Hashable {
+        case runs
+        case access(MachineAccess)
+    }
+
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     let project: String
+    let edits: ProjectEdits
     @State private var asked = ""
     @State private var backups: Protocol_V1_Backups?
     @State private var restoreTo: MachineVm?
@@ -15,33 +21,24 @@ struct RunsOn: View {
     var body: some View {
         let at = place
         VStack(spacing: Kit.now.gap) {
-            if at.apart {
-                Rows { here(at) }
-                if !at.others.isEmpty, at.lost.isEmpty {
-                    Rows(at.restores ? "Restore to" : "Run it on") { rest(at) }
-                }
-            } else {
-                Rows {
-                    here(at)
-                    rest(at)
+            Rows {
+                if at.now == nil { here(at.gone, at) }
+                ForEach(own, id: \.id) { m in
+                    if m.id == at.now?.id { here(m.name, at) } else { other(m, at) }
                 }
             }
+            .region("project-access")
             Rows {
-                if at.now != nil, at.home == nil, !at.others.isEmpty {
+                if let now = at.now, at.home == nil, !at.others.isEmpty {
                     PickCell(
-                        "Takes over if it is off",
+                        "If \(now.name) is off",
                         selection: Binding(get: { at.standby }, set: { id in change { $0.coordinatorStandby = id.isEmpty ? "none" : id } }),
-                        options: [("", "No one")] + at.others.map { ($0.id, $0.name) }, id: "coordinator-standby")
+                        options: [("", "It waits")] + at.others.map { ($0.id, "Use \($0.name)") }, id: "coordinator-standby")
                 }
                 if at.unpushed > 0 {
                     Cell("Not pushed yet", value: Fmt.count(at.unpushed, "change"))
                         .accessibilityElement(children: .combine)
                         .accessibilityIdentifier("state-unpushed")
-                }
-                if at.backsUp {
-                    Cell("Backup", value: at.backedUpMs > 0 ? BackupWords.time(at.backedUpMs) : "Waiting")
-                        .accessibilityElement(children: .combine)
-                        .accessibilityIdentifier("coordinator-backup")
                 }
             }
         }
@@ -56,28 +53,36 @@ struct RunsOn: View {
         }
     }
 
-    private func here(_ at: RunsAt) -> some View {
-        Cell(at.now?.name ?? (at.lost.isEmpty ? "None" : at.lost), sub: at.state) {
-            Tick(on: at.now != nil && !at.restores)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(at.now?.name ?? at.lost)
-        .accessibilityValue(at.state)
-        .accessibilityIdentifier("coordinator-now")
+    private var own: [MachineVm] { client.fleet().machines.filter { $0.status == "approved" && $0.role != "capability" } }
+
+    private func here(_ name: String, _ at: RunsAt) -> some View {
+        Cell(name, sub: at.state, value: at.now == nil ? "" : "Runs this project")
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("coordinator-now")
     }
 
-    private func rest(_ at: RunsAt) -> some View {
-        ForEach(at.others, id: \.id) { m in
-            let off = at.isOff(m)
-            Cell(
-                m.name, sub: m.online ? [Fmt.system(m.os), m.arch].filter { !$0.isEmpty }.joined(separator: ", ") : "Offline",
-                value: at.going == m.id ? (at.restores ? "Restoring" : "Moving") : ""
-            ) {
-                if at.restores { restoreTo = m } else { move(m) }
-            }
-            .disabled(off)
-            .opacity(off && at.going != m.id ? 0.45 : 1)
-            .accessibilityIdentifier("coordinator-move")
+    @ViewBuilder private func other(_ m: MachineVm, _ at: RunsAt) -> some View {
+        let sub = m.online ? "" : "Offline"
+        if at.going == m.id {
+            Cell(m.name, sub: sub, value: at.restores ? "Restoring" : "Moving here")
+        } else if let p = model.project(project) {
+            let access = edits.access(p, m.id)
+            PickCell(
+                m.name, sub: sub, selection: Binding(get: { Pick.access(access) }, set: { choose($0, m, p, at) }), options: options(m, access, at),
+                id: "access-\(m.name)", off: at.isOff(m) ? [.runs, .access(.once)] : [.access(.once)])
+        }
+    }
+
+    private func options(_ m: MachineVm, _ access: MachineAccess, _ at: RunsAt) -> [(Pick, String)] {
+        let runs = at.lost.isEmpty && at.others.contains { $0.id == m.id }
+        return (runs ? [(.runs, at.restores ? "Restore this project here" : "Runs this project")] : [])
+            + MachineAccess.allCases.filter { $0 != .once || access == .once }.map { (.access($0), $0.words) }
+    }
+
+    private func choose(_ next: Pick, _ m: MachineVm, _ p: Project, _ at: RunsAt) {
+        switch next {
+        case .runs: if at.restores { restoreTo = m } else { move(m) }
+        case .access(let to): if to != .once { edits.allow(p, m.id, to, model: model) }
         }
     }
 
@@ -138,25 +143,26 @@ struct RunsAt {
     let now: MachineVm?
     let others: [MachineVm]
     let home: MachineVm?
+    let gone: String
     let lost: String
     let standby: String
     let unpushed: Int
     let going: String
     let restores: Bool
     let state: String
-    let backsUp: Bool
-    let backedUpMs: Int64
     let sealedKey: Data
     private let away: Bool
 
     init(_ p: Project?, machines: [MachineVm], asked: String, backups: Protocol_V1_Backups?) {
         func named(_ id: String?) -> MachineVm? { machines.first { $0.id == id } }
-        let now = named(p?.coordinatorMachine)
+        let host = named(p?.coordinatorMachine)
+        let now = host?.status == "approved" ? host : nil
         let home = named(p?.standbyFor)
         let restoring = p?.coordinatorState == "restoring" ? named(p?.restoringOn) : nil
         let moving = p?.coordinatorState == "moving" ? now : nil
         let backup = backups?.backups.first { $0.project == p?.id }
         self.now = now
+        gone = [p?.lostWith, host?.name].compactMap(\.self).first { !$0.isEmpty } ?? "None"
         self.home = home
         others = machines.filter { $0.status == "approved" && $0.canHost && $0.id != now?.id }
         lost = p?.lostWith ?? ""
@@ -165,22 +171,17 @@ struct RunsAt {
         away = !(p?.coordinatorMachine ?? "").isEmpty && !(now?.online ?? false)
         restores = away && (backup?.atMs ?? 0) > 0 && (p?.standbyFor ?? "").isEmpty
         going = asked.isEmpty ? restoring?.id ?? moving?.id ?? "" : asked
-        backsUp = !(backups?.publicKey ?? "").isEmpty
-        backedUpMs = backup?.atMs ?? 0
         sealedKey = backup?.sealedKey ?? Data()
-        state = Self.words(now, lost: lost, restoring: restoring, moving: moving, home: home)
+        state = now == nil && gone != "None" || !lost.isEmpty ? "Removed" : Self.words(now, restoring: restoring, moving: moving, home: home)
     }
-
-    var apart: Bool { restores || now == nil || !lost.isEmpty }
 
     func isOff(_ m: MachineVm) -> Bool { (away && !restores) || !m.online || (!going.isEmpty && going != m.id) }
 
-    private static func words(_ now: MachineVm?, lost: String, restoring: MachineVm?, moving: MachineVm?, home: MachineVm?) -> String {
-        if !lost.isEmpty { return "Removed" }
+    private static func words(_ now: MachineVm?, restoring: MachineVm?, moving: MachineVm?, home: MachineVm?) -> String {
         guard let now else { return "No machine yet" }
         if let restoring { return "Restoring on \(restoring.name)" }
         if let moving { return "Moving to \(moving.name)" }
         if !now.online { return "Offline" }
-        return home.map { "Until \($0.name) is back" } ?? "Online"
+        return home.map { "Until \($0.name) is back" } ?? ""
     }
 }

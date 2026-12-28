@@ -42,7 +42,7 @@ has the same name on both sides.
 
 - A row is words: the label, what it is worth at the right in `text-2`, a second line under the label if it needs one.
   On a phone it is at least 54 high, on the pointer desk 34.
-- A group on a page is one card, its hairlines starting at the text. A list of things (projects, threads, connections)
+- A group on a page is one card, its hairlines starting at the text. A list of things (projects, threads, keys)
   lies on the page without a card.
 - A row of settings that opens more ends in a chevron, one that opens a choice in a small up and down mark after its
   value. A row of a list (a project, a thread, a file) has neither.
@@ -61,7 +61,7 @@ has the same name on both sides.
 
 - A button is a capsule with words, 50 high on a phone, 44 on an iPad, 28 on the pointer desk; small ones are 36 and
   24. Pressed, it shrinks to 0.965. It has no icon.
-- A button says its action ("Run Now", "Hand Back"), and after it what it did ("Copied", "Allowed").
+- A button says its action ("Run Now", "End Control"), and after it what it did ("Copied", "Allowed").
 - **A round button** is an icon in a circle of 44, 40 on the pointer desk: glass over content, plain on a surface.
 
 ## Sheets, menus and popovers
@@ -104,7 +104,7 @@ One box in the chat, a thread and a new thread: glass, your words, the plus, the
 | You | A bubble in the accent at the right, at most 312 or 88% of a phone, 72% on the desk |
 | The coordinator, in the chat | One card in the page's card gray at the left, no name and no face. Messages of one turn join |
 | An agent, in its thread | Plain words on the page: a thread reads as a document |
-| What a thread is told | A `bubble` gray bubble at the right with a small "Coordinator" under it |
+| What a thread is told | A `bubble` gray bubble at the right with the project's name small under it |
 | How a thread started | A quiet line in the middle, your own message if you started it, then the brief |
 
 - **Markdown** is drawn in blocks: headings, lists, tasks, quotes, code with a head and Copy, tables that scroll
@@ -113,7 +113,7 @@ One box in the chat, a thread and a new thread: glass, your words, the plus, the
 - **Long words fold.** A brief or a note over six lines, and a relay, show their start with "More" under them, and
   open in place at their first line. "Less" folds them.
 - **Between the coordinator and a thread** the chat shows a quiet button, "Told Fix currency", under the answer; it opens
-  the words that were sent. In the thread it is "Told the coordinator".
+  the words that were sent. In the thread it is "Sent to the project".
 - **What a turn made** (a file, an artifact, a pull request, a change) stands under its message as a row with its icon,
   its name and what it is. A photo you sent stands as the photo.
 - **Threads a message started** are one card of thread rows under it.
@@ -137,7 +137,7 @@ without one, a sign-in in the Inbox. One press closes it, and the page closes th
 From the top: the title with how far the plan is ("2/5"), one line with how the thread is (the step in hand, "Needs
 you", "Ready for review"), and while it works on a screen the strip: the picture of it, the machine, and what it does
 there. The strip opens the screen. Then the conversation. What it needs from you is a card at the end of the
-conversation: a question, or why it failed with Details and Run Again. The message box stays under it.
+conversation: a question, or why it failed with Run Again. The message box stays under it.
 
 The page is the same on a phone and on the desk. On the desk the line stands in the title, under the name, and the strip
 is glass that floats over the conversation, at most 480 wide.
@@ -191,10 +191,10 @@ project's Mochi at it while the thread works, what is to come has an empty ring.
 | Row | What it says |
 | --- | --- |
 | Project | Face, name (bold while it asks), its last news or its repository, the time |
-| Thread | Name and what is happening or happened, the plan's count ("2/4") before the step while it works, "Waits for you" while it asks. In a project's Threads its Mochi stands in front while it works, else a plain bubble, and the time at the end. In a chat the Mochi stands at the end while it works, else the time. A failed thread's line is red |
+| Thread | Name and what is happening or happened, the plan's count ("2/4") before the step while it works, "Needs you" while it asks. In a project's Threads its Mochi stands in front while it works, else a plain bubble, and the time at the end. In a chat the Mochi stands at the end while it works, else the time. A failed thread's line is red |
 | Machine | A tile: the live picture or the machine drawn in grays with Mochi on it, the name, what it does |
 | Agent | Its own mark, name, what it is for ("Runs your projects", "On 2 machines"), and its limits as two lines on its page. The desk's table shows what is used, "No data yet" while nothing says |
-| Connection | Its mark or first letters, name, where it goes, in how many projects it is allowed |
+| Key | Its mark or first letters, name, the websites that get it, how many threads use it |
 | Schedule | Name, when it runs in words, how the last run went |
 | Agenda | Today by time with what ran, a line for now, what is due; then the days |
 

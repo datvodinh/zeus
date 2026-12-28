@@ -76,7 +76,7 @@ func TestTheSignInYouMakeIsTheCoordinatorsToo(t *testing.T) {
 	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: "hello"}})
 	kit.ChatSays(t, app, pr.Id, "From Claude.")
 	app.Wait(chat, 10*time.Second, "why Claude answers", func(ev *pb.StreamEvent) bool {
-		return ev.GetQuietLine().GetText() == "Coordinator on Claude for now: Codex is not signed in on "+c.Name
+		return ev.GetQuietLine().GetText() == "On Claude for now: Codex is not signed in on "+c.Name
 	})
 
 	app.Do(&pb.Request_SignInStart{SignInStart: &pb.SignInStart{Machine: machineID(t, app, c.Name), Harness: "codex"}})
@@ -124,6 +124,6 @@ func TestACoordinatorStopsAtTheDailyLimitOfItsKey(t *testing.T) {
 	app.Do(&pb.Request_ChatSend{ChatSend: &pb.ChatSend{Project: pr.Id, Text: "hello again"}})
 	kit.ChatSays(t, app, pr.Id, "From Codex.")
 	app.Wait("chat:"+pr.Id, 10*time.Second, "why Codex answers", func(ev *pb.StreamEvent) bool {
-		return ev.GetQuietLine().GetText() == "Coordinator on Codex for now: Claude's API key has reached its daily limit"
+		return ev.GetQuietLine().GetText() == "On Codex for now: Claude's API key has reached its daily limit"
 	})
 }

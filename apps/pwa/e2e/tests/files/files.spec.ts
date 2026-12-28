@@ -23,7 +23,7 @@ const viewer = (app: Page) => app.getByTestId("file-viewer");
 const folder = (app: Page, name: string) =>
   app.getByTestId("pane").getByTestId("file-folder").filter({ hasText: name });
 const uploads = async (app: Page) => {
-  await folder(app, "Uploads").click();
+  await folder(app, "From you").click();
   await app.getByTestId("pane").getByTestId("files-folder").getByTestId("file-folder").click();
 };
 const more = async (app: Page, item: string) => {
@@ -39,8 +39,8 @@ test("Files opens on the folders, a folder is live with the newest first; a file
   await app.goto(`${broker.url}/p/${p}/files`);
   const pane = app.getByTestId("pane");
   await expect(pane.getByTestId("files-root").getByTestId("file-folder")).toHaveText([
-    /Outputs/,
-    /Uploads/,
+    /From agents/,
+    /From you/,
     /invoices/,
     /Memory/,
   ]);
@@ -57,10 +57,10 @@ test("Files opens on the folders, a folder is live with the newest first; a file
   await expect(pane.getByTestId("file-recent").first()).toContainText("fresh-notes.md");
 
   // Markdown, a table, a picture and a PDF, each beside the chat.
-  await folder(app, "Outputs").click();
+  await folder(app, "From agents").click();
   await row(app, "currency-fix-plan.md").click();
   await expect(viewer(app).getByTestId("file-markdown")).toContainText("Currency fix plan");
-  await expect(viewer(app)).toContainText("v2, Coordinator");
+  await expect(viewer(app)).toContainText("v2, Billing web");
   await app.getByTestId("file-more").click();
   await expect(app.getByTestId("file-rename")).toBeVisible();
   await expect(app.getByTestId("file-versions")).toHaveCount(0);
@@ -145,7 +145,9 @@ test("search finds names and lines, a line opens the file there, and what you as
   const pane = app.getByTestId("pane");
   const field = pane.getByTestId("files-search");
   await field.fill("refunds");
-  await expect(pane.getByTestId("search-file").filter({ hasText: "refunds.csv" })).toContainText("Outputs");
+  await expect(pane.getByTestId("search-file").filter({ hasText: "refunds.csv" })).toContainText(
+    "From agents",
+  );
   await field.fill("acct");
   const line = pane.getByTestId("search-file-line").filter({ hasText: "currency-fix-plan.md" });
   await expect(line).toContainText("line 6");

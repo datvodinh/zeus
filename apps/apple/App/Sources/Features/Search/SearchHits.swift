@@ -72,7 +72,7 @@ enum SearchHits {
         let of = { (head: String) in groups.first { $0.head == head }?.hits ?? [] }
         let hits =
             of("Projects").map(\.bare) + places.filter { $0.title.lowercased().hasPrefix(words.lowercased()) }
-            + of("Threads").map { $0.mood == .work ? $0.marked("At work") : $0 } + of("Messages")
+            + of("Threads").map { $0.mood == .work ? $0.marked("Working") : $0 } + of("Messages")
             + of("Files").map { $0.mark.hasPrefix("Line ") ? $0 : $0.marked("File") }
         guard let into = open ?? model.projects.first?.id else { return hits }
         let new = Hit(
@@ -92,7 +92,7 @@ enum SearchHits {
         Hit(id: "g:agenda", kind: .place, title: "Agenda", icon: "tab-calendar", opens: .page(.agenda)),
         Hit(id: "g:machines", kind: .place, title: "Machines", icon: "tab-monitor", opens: .page(.machines)),
         Hit(id: "g:agents", kind: .place, title: "Agents", icon: "tab-monitor", opens: .page(.agents)),
-        Hit(id: "g:connections", kind: .place, title: "Connections", icon: "key", opens: .page(.credentials)),
+        Hit(id: "g:connections", kind: .place, title: "Keys", icon: "key", opens: .page(.credentials)),
         Hit(id: "g:settings", kind: .place, title: "Settings", icon: "gearshape", opens: .page(.settings))
     ]
 
@@ -139,8 +139,7 @@ extension Nav {
         case .page(let r): open(r)
         case .message(let project, let id): reveal(project, message: id)
         case .newThread(let project, let words):
-            threadWords = words
-            open(.newThread(project))
+            newThread(in: project, words: words)
         }
     }
 }

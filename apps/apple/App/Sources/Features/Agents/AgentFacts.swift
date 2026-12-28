@@ -3,8 +3,6 @@ import ClientKit
 import CoreFFI
 import SwiftUI
 
-typealias CoordinatorHost = Protocol_V1_CoordinatorHost
-
 struct AgentFacts: Identifiable {
     struct There: Identifiable {
         let id: String
@@ -29,7 +27,7 @@ struct AgentFacts: Identifiable {
 }
 
 extension AppModel {
-    var hosts: [CoordinatorHost] { settings?.coordinatorHosts ?? [] }
+    var hosts: [Protocol_V1_CoordinatorHost] { settings?.coordinatorHosts ?? [] }
 
     func agents(_ client: Client, now: Int64 = Fmt.nowMs()) -> [AgentFacts]? {
         let fleet = client.fleet()
@@ -46,46 +44,20 @@ extension AppModel {
             .sorted { ($0.element.place.rank, $0.offset) < ($1.element.place.rank, $1.offset) }
             .map(\.element)
     }
-
-    func save(_ record: Protocol_V1_Agent, _ change: (inout Protocol_V1_Agent) -> Void) {
-        guard let client else { return }
-        var next = record
-        change(&next)
-        let list = (Stores.agents.now ?? []).filter { $0.harness != next.harness } + [next]
-        let params = Params.agentSet(.with { $0.agent = next })
-        Task {
-            do { try await Stores.agents.change(client, to: list) { _ = try await client.send(params) } } catch { show(error.localizedDescription) }
-        }
-    }
-
-    func save(hosts: [CoordinatorHost]) { changeSettings { $0.coordinatorHosts = hosts } }
-}
-
-extension CoordinatorHost {
-    init(_ harness: String, model: String = "") {
-        self.init()
-        self.harness = harness
-        self.model = model
-    }
-
-    static var order: HostOrder<Self> { HostOrder(harness: \.harness, new: { Self($0) }) }
 }
 
 extension Protocol_V1_Agent {
     fileprivate static func fresh(_ harness: String, _ settings: AppSettings) -> Self {
-        let free = settings.agentMode != "ask_every"
-        return .with {
+        .with {
             $0.harness = harness
             $0.maxParallel = settings.maxParallelPerSubscription > 0 ? settings.maxParallelPerSubscription : 3
-            $0.autoTests = free
-            $0.autoEdits = free
         }
     }
 }
 
 extension AgentFacts {
     @MainActor fileprivate init(
-        _ harness: String, _ record: Protocol_V1_Agent, hosts: [CoordinatorHost], joined: [MachineVm], client: Client, usage: [UsageVm], now: Int64
+        _ harness: String, _ record: Protocol_V1_Agent, hosts: [Protocol_V1_CoordinatorHost], joined: [MachineVm], client: Client, usage: [UsageVm], now: Int64
     ) {
         let on = joined.filter { $0.harnesses.contains(harness) }.map { There(id: $0.id, name: $0.name, sign: client.info($0.id)?.signIn(harness)) }
         let off = joined.filter { $0.keptOff(client.info($0.id)).contains(harness) }

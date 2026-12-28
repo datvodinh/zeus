@@ -11,7 +11,7 @@ export function InstallEditorSheet({
   onClose: () => void;
 }) {
   return (
-    <Sheet title="Install an Editor" onClose={onClose} width={460} testId="editor-install">
+    <Sheet title="Install VS Code" onClose={onClose} width={460} testId="editor-install">
       <p className="lead t-sub t2">Run this on {name}. It shows here within the hour.</p>
       <Command
         text={
@@ -32,7 +32,7 @@ export function InstallEditorSheet({
 
 export function ServerEditorSheet({ onClose }: { onClose: () => void }) {
   return (
-    <Sheet title="Editors on the Server" onClose={onClose} width={460} testId="editor-server">
+    <Sheet title="VS Code on the Server" onClose={onClose} width={460} testId="editor-server">
       <p className="lead t-sub t2">
         Point a second host name at the server and name it in the server’s .env.
       </p>

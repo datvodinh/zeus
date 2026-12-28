@@ -20,8 +20,7 @@ test("the machine's page opens VS Code after the passkey, from the editor's own 
   await app.goto(`${broker.url}/machines/${id}`);
   // An editor is a terminal on the machine: the broker opens one only after the passkey.
   const stepped = app.waitForResponse((r) => r.url().endsWith("/v1/auth/stepup/finish") && r.ok());
-  await app.getByTestId("machine-more").click();
-  await app.getByTestId("hold-edit-machine").click();
+  await app.getByTestId("open-editor").click();
   await expect(app).toHaveURL(new RegExp(`/machines/${id}/editor$`));
   await stepped;
   const frame = app.getByTestId("editor-frame");
@@ -53,9 +52,8 @@ test("a machine without an editor offers none", async ({ app, broker }) => {
   await app.goto(`${broker.url}/p/${p}/files`);
   await expect(app.getByTestId("files-root")).toBeVisible();
   await app.goto(`${broker.url}/machines/${id}`);
-  await app.getByTestId("machine-more").click();
-  await expect(app.getByTestId("machine-details")).toBeVisible();
-  await expect(app.getByTestId("hold-edit-machine")).toHaveCount(0);
+  await expect(app.getByTestId("machine-settings")).toContainText("VS Code");
+  await expect(app.getByTestId("open-editor")).toHaveCount(0);
 });
 
 test("a thread opens its own tree in VS Code on its machine, naming the agent that edits there", async ({

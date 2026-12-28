@@ -22,7 +22,7 @@ struct MachineTile: View {
         } picture: {
             MachinePicture(m: m, threads: threads)
         } aside: {
-            if let busy { Face(model.look(busy.project), mood: busy.work.mood, size: Kit.pick(26, pad: 26, mac: 22), label: "At work") }
+            if let busy { Face(model.look(busy.project), mood: busy.work.mood, size: Kit.pick(26, pad: 26, mac: 22), label: "Working") }
         }
         .contextMenu {
             Button("Open") { nav.open(.machine(m.id)) }.accessibilityIdentifier("hold-open-machine")
@@ -32,7 +32,7 @@ struct MachineTile: View {
             PictureItem(m: m, state: client.info(m.id)?.snapshots?.state, model: model, asking: $asking)
         }
         .modifier(PictureAsk(m: m, asking: $asking))
-        .accessibilityValue(busy == nil ? "" : "At work")
+        .accessibilityValue(busy == nil ? "" : "Working")
         .accessibilityIdentifier("machine-card")
     }
 }

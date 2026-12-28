@@ -14,7 +14,6 @@ struct ProjectMain: View {
     var body: some View {
         let p = project
         let machines = client.fleet().machines
-        let own = machines.filter { $0.status == "approved" && $0.role != "capability" }
         VStack(spacing: Kit.pick(14, pad: 8, mac: 4)) {
             LookButton(look: edits.look(p), size: Kit.pick(104, pad: 84, mac: 72)) { open(.look) }.padding(.top, Kit.pick(0, pad: 10, mac: 10))
             SavedTitle(label: "Name", value: edits.name(p), role: Kit.pick(.title, pad: .name, mac: .name), id: "project-name") {
@@ -31,17 +30,10 @@ struct ProjectMain: View {
             } else {
                 Cell("Code", value: code).accessibilityElement(children: .combine).accessibilityIdentifier("project-code")
             }
-            Cell("Runs on", value: host(machines), chevron: true) { open(.runsOn) }
-                .accessibilityIdentifier("project-coordinator")
-            if !own.isEmpty {
-                Cell("Machines", value: Fmt.share(own.count { edits.access(p, $0.id) == .always }, of: own.count), chevron: true) {
-                    open(.machines)
-                }
-                .accessibilityIdentifier("project-machines")
-            }
+            Cell("Machines", value: host(machines), chevron: true) { open(.machines) }.accessibilityIdentifier("project-machines")
             PickCell(
                 "Threads can read", selection: Binding(get: { edits.sees(p) }, set: { edits.show(p, $0, model: model) }),
-                options: [("project", "The whole project"), ("tree", "Their own work")], id: "project-visibility")
+                options: [("project", "Every thread"), ("tree", "Only their own")], id: "project-visibility")
         }
         Rows {
             ToggleCell(
@@ -63,24 +55,5 @@ struct ProjectMain: View {
     private func host(_ machines: [MachineVm]) -> String {
         if let name = machines.first(where: { $0.id == project.coordinatorMachine })?.name { return name }
         return project.lostWith.isEmpty ? "None" : project.lostWith
-    }
-}
-
-struct ProjectAccess: View {
-    @Environment(AppModel.self) private var model
-    @Environment(Client.self) private var client
-    let project: Project
-    let edits: ProjectEdits
-
-    var body: some View {
-        Rows {
-            ForEach(client.fleet().machines.filter { $0.status == "approved" && $0.role != "capability" }, id: \.id) { m in
-                let host = m.id == project.coordinatorMachine
-                AccessCell(
-                    label: m.name, sub: host ? "Runs this project" : "", access: edits.access(project, m.id), fixed: host, id: "access-\(m.name)"
-                ) { edits.allow(project, m.id, $0, model: model) }
-            }
-        }
-        .region("project-access")
     }
 }

@@ -15,7 +15,7 @@ type Needs struct {
 	Repo    string
 	Secrets []string
 	Prefer  []string
-	// Runtime for scripts: sandbox | host | "" (either); Script marks a script run.
+	// Runtime for scripts: sandbox, else either; Script marks a script run.
 	Runtime string
 	Script  bool
 }
@@ -34,7 +34,7 @@ type Machine struct {
 	Approved  bool
 	Running   int
 	Capacity  int
-	// Sandbox: can sandbox scripts. HostScripts: allowed to run scripts on the host.
+	// Sandbox: can sandbox scripts, and always does. HostScripts: allowed to run them without one.
 	Sandbox     bool
 	HostScripts bool
 	// NoKey are the harnesses the computer has but cannot run: they run on a provider key only, and its daemon says
@@ -245,7 +245,7 @@ func paused(req Request, reasons map[string]int, noKey string) Decision {
 		d.Fix = "It starts when one has updated itself"
 	case reasons["spent"] > 0 && reasons["busy"] == 0:
 		d.Reason = "The API key has reached its daily limit"
-		d.Fix = "It goes on tomorrow, or when you raise the limit in the settings under Advanced"
+		d.Fix = "It goes on tomorrow, or when you raise the limit on the agent's page"
 	case reasons["offline"] > 0 && reasons["os"] == 0 && reasons["apps"] == 0:
 		d.Reason = "No " + what + " is online"
 		d.Fix = "Turn on a paired " + what + ", and the thread starts by itself"
@@ -258,22 +258,22 @@ func paused(req Request, reasons map[string]int, noKey string) Decision {
 			k = [2]string{"a key for " + noKey, "its provider's key"}
 		}
 		d.Reason = "No machine has " + k[0]
-		d.Fix = "Set " + k[1] + " where a machine's daemon runs"
+		d.Fix = "Set " + k[1] + " on a machine, where it starts"
 	case reasons["harness"] > 0 || reasons["nokey"] > 0:
 		d.Reason = "No agent login has room right now"
 		d.Fix = "It starts when a limit resets"
 	case reasons["apps"] > 0 || (len(n.Apps) > 0 && reasons["role"] > 0):
 		d.Reason = "No " + what + " has " + strings.Join(n.Apps, ", ")
 		d.Fix = "Pair a " + what + " with " + strings.Join(n.Apps, ", ")
-	case reasons["sandbox"] > 0 && n.Runtime == "host":
-		d.Reason = "No machine allows scripts outside a sandbox"
-		d.Fix = "Allow host scripts on a machine in Machines, or run it in a sandbox"
+	case reasons["sandbox"] > 0 && n.Runtime == "sandbox":
+		d.Reason = "No machine can run this script in a sandbox"
+		d.Fix = "Pair a Linux machine with bubblewrap"
 	case reasons["sandbox"] > 0:
 		d.Reason = "No machine can run this script in a sandbox"
-		d.Fix = "Pair a Linux machine with bubblewrap, or allow host scripts on a machine in Machines"
+		d.Fix = "Pair a Linux machine with bubblewrap, or let a machine run scripts without a sandbox on its page"
 	case reasons["secrets"] > 0:
 		d.Reason = "No machine holds the credentials it needs"
-		d.Fix = "Add " + strings.Join(n.Secrets, ", ") + " in Connections"
+		d.Fix = "Add " + strings.Join(n.Secrets, ", ") + " in Keys"
 	case n.Kind == "capability":
 		d.Reason = "No capability node fits"
 		d.Fix = "Pair a capability node"
@@ -284,13 +284,7 @@ func paused(req Request, reasons map[string]int, noKey string) Decision {
 	return d
 }
 
-// scriptFits: a sandboxed script needs a sandbox, a host script needs your permission, and either works otherwise.
+// scriptFits: a script runs in the machine's sandbox, or without one where there is none and you let it.
 func scriptFits(runtime string, m Machine) bool {
-	switch runtime {
-	case "sandbox":
-		return m.Sandbox
-	case "host":
-		return m.HostScripts
-	}
-	return m.Sandbox || m.HostScripts
+	return m.Sandbox || runtime != "sandbox" && m.HostScripts
 }

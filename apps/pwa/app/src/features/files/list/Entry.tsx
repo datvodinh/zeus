@@ -5,6 +5,7 @@ import { iconOf } from "../../../components/files/kind.ts";
 import { folder, isDir, madeAt, madeBy } from "../../../components/files/words.ts";
 import { useHold } from "../../../components/menu/useHold.ts";
 import { useClient } from "../../../hooks/useClient.ts";
+import { useProjectName } from "../../../hooks/useProjectName.ts";
 import { openFile } from "../../../lib/fileOpen.ts";
 import { count } from "../../../lib/format.ts";
 import { navigate } from "../../../lib/router.ts";
@@ -35,6 +36,7 @@ export function Entry({
   testId?: string;
 }) {
   const c = useClient();
+  const made = useProjectName(project);
   const dir = isDir(e);
   const open = () =>
     dir ? navigate(folderPath(project, e.path)) : openFile({ project, path: e.path, entry: e });
@@ -44,7 +46,7 @@ export function Entry({
       hold={hold}
       icon={e.path === trash ? "trash" : dir ? "folder" : iconOf(e.path, e.mime)}
       name={title ?? (dir ? folder(e.path) : e.name)}
-      line={line ?? (dir ? count(e.childCount, "file") : madeBy(e))}
+      line={line ?? (dir ? count(e.childCount, "file") : madeBy(e, made))}
       at={madeAt(e)}
       fresh={fresh}
       onClick={open}

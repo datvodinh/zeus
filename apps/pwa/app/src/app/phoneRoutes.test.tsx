@@ -41,7 +41,7 @@ test.each([
   ["/machines/connections", "machines-page"],
   ["/machines/m1/desktops/d1", "desktop-page"],
   ["/settings", "settings-phone"],
-  ["/settings/advanced", "settings-advanced"],
+  ["/settings/approvals", "settings-approvals"],
   ["/p/p1", "chat-drop"],
   ["/p/p1/threads", "overview"],
   ["/p/p1/threads/new", "new-thread-page"],
@@ -50,7 +50,7 @@ test.each([
   ["/p/p1/file/notes%2Fplan.md", "file-viewer"],
   ["/p/p1/artifacts/q4-plan", "artifact-viewer"],
   ["/p/p1/settings", "project-settings"],
-  ["/p/p1/coordinator", "coordinator"],
+  ["/p/p1/settings/machines", "project-machine-list"],
   ["/p/p1/pr/acme/site/7", "change"],
   ["/t/t1", "thread-page"],
 ])("%s is the page %s", async (path, testId) => {

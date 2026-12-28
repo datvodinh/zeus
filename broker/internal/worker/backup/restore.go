@@ -27,10 +27,9 @@ type Hooks struct {
 	Take func(ctx context.Context, p homes.Held, madeMs int64) error
 }
 
-// Restore has one of your computers run a project from its backup, when the computer that held it is away or gone.
-// key is the backup's data key sealed for that computer by the app that holds the recovery phrase: the broker
-// carries the sealed backup there and can open neither. The computer that held the project puts its rows aside if
-// it comes back, as after a standby took over.
+// Restore has one of your computers run a project from its backup, when the one that held it is away or gone.
+// key is the data key sealed for that computer by the app that holds the backup phrase: the broker can open neither.
+// The computer that held the project puts its rows aside if it comes back, as after a standby took over.
 func (s *Service) Restore(ctx context.Context, project, machine string, key []byte) (err error) {
 	if !projectID.MatchString(project) || machine == "" || len(key) == 0 {
 		return wire.Errf("bad_request", "a restore names a project, a machine and the sealed key")

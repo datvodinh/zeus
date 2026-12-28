@@ -183,7 +183,7 @@ func (b *blobReader) Close() error {
 }
 
 // Download sends a project's sealed backup as the broker keeps it: GET /v1/backups/{project}. The caller is signed
-// in; what it gets opens only with the recovery phrase.
+// in; what it gets opens only with the backup phrase.
 func (s *Service) Download(w http.ResponseWriter, r *http.Request) {
 	project := r.PathValue("project")
 	if !projectID.MatchString(project) {

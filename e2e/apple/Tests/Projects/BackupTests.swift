@@ -1,6 +1,6 @@
 import XCTest
 
-/// Settings > Backup: off shows one button; turning it on shows the recovery phrase once, with one way out, and the
+/// Settings > Backup: off shows one button; turning it on shows the backup phrase once, with one way out, and the
 /// broker then has the public half of its key and nothing else.
 final class BackupTests: AppCase {
     func testTurningBackupOnShowsThePhraseOnce() async throws {

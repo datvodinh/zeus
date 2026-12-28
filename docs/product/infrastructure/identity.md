@@ -256,7 +256,7 @@ For a project, which is always on its computer, the tunnel carries more, and who
   project asked for. The app gets the box key from the broker with the computer's certificate and signature
   (`BoxKey`); an app that does not check them against the broker's CA would seal for whatever key a broker
   that is taken over names ([gaps.md](../../engineering/gaps.md)).
-- **The recovery phrase never leaves the app and is stored nowhere.** It is twelve words made from sixteen bytes
+- **The backup phrase never leaves the app and is stored nowhere.** It is twelve words made from sixteen bytes
   of the device's secure random generator; the key pair is derived from them in the shared core
   (`apps/shared/client-core/src/backup.rs`), the same code in the browser and on Apple devices. The app shows the
   words once and keeps them in memory only while that sheet or the restore sheet is open: not in the keychain,

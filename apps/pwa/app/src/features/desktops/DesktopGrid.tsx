@@ -5,7 +5,6 @@ import { useView } from "../../hooks/useClient.ts";
 import { useThreadsOn } from "../../hooks/useThreadsOn.ts";
 import { navigate } from "../../lib/router.ts";
 import { desktopPath, doingOn, sortDesktops } from "../../lib/window/desktop.ts";
-import { RealScreenGroup } from "./RealScreenGroup.tsx";
 import { RemoteGroup } from "./remote/RemoteGroup.tsx";
 
 function Tile({ d }: { d: DesktopVm }) {
@@ -53,7 +52,6 @@ export function DesktopGrid({ m }: { m: MachineVm }) {
           </div>
         </section>
       )}
-      {m.host && <RealScreenGroup m={m} />}
     </>
   );
 }

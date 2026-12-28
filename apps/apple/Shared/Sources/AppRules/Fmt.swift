@@ -95,10 +95,6 @@ public enum Fmt {
 
     public static func nice(_ words: String) -> String { words.replacingOccurrences(of: "'", with: "\u{2019}") }
 
-    public static func system(_ os: String) -> String {
-        ["darwin": "macOS", "macos": "macOS", "linux": "Linux", "windows": "Windows"][os] ?? os
-    }
-
     public static func count(_ n: Int, _ one: String, _ many: String? = nil) -> String { "\(n) \(n == 1 ? one : many ?? one + "s")" }
 
     public static func share(_ on: Int, of all: Int) -> String { on == 0 ? "None" : on == all ? "All" : "\(on) of \(all)" }

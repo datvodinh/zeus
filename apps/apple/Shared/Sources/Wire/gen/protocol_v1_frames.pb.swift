@@ -867,7 +867,7 @@ public nonisolated struct Protocol_V1_Request: @unchecked Sendable {
     set {_uniqueStorage()._params = .hostFrame(newValue)}
   }
 
-  /// backups, sealed for your recovery phrase
+  /// backups, sealed for your backup phrase
   public var backupKeySet: Protocol_V1_BackupKeySet {
     get {
       if case .backupKeySet(let v)? = _storage._params {return v}
@@ -1187,7 +1187,7 @@ public nonisolated struct Protocol_V1_Request: @unchecked Sendable {
     case relayReply(Protocol_V1_RelayReply)
     /// a computer that holds projects' records speaks to the broker (see HostFrame)
     case hostFrame(Protocol_V1_HostFrame)
-    /// backups, sealed for your recovery phrase
+    /// backups, sealed for your backup phrase
     case backupKeySet(Protocol_V1_BackupKeySet)
     case backupList(Protocol_V1_BackupList)
     case backupBox(Protocol_V1_BackupBox)

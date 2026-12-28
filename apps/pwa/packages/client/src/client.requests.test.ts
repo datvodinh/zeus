@@ -71,7 +71,7 @@ describe("requests", () => {
     expect(r.settled).toBe(false);
     await pass(1);
     expect(r.error).toBeInstanceOf(RequestError);
-    expect(r.error).toMatchObject({ code: "unavailable", message: "The broker didn't answer in 30 seconds" });
+    expect(r.error).toMatchObject({ code: "unavailable", message: "The server didn't answer in 30 seconds" });
     ws.reply("q1");
     await settle();
     expect(r.value).toBeUndefined();

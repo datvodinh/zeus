@@ -36,7 +36,7 @@ export function ordered(list: FileEntry[]): FileEntry[] {
 
 export const memoryNames: Record<string, string> = {
   "memory/rules.md": "Rules",
-  "memory/commitments.md": "Commitments",
+  "memory/commitments.md": "Promises",
   "memory/knowledge.md": "Knowledge",
 };
 

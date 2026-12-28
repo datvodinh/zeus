@@ -41,7 +41,7 @@ public enum ThreadIs: String, Sendable, CaseIterable {
     public func line(_ t: Facts) -> String {
         switch self {
         case .failed: Self.first(t.reason, "Failed")
-        case .asks: t.signIn && !t.reason.isEmpty ? t.reason : "Waits for you"
+        case .asks: t.signIn && !t.reason.isEmpty ? t.reason : "Needs you"
         case .paused: Self.first(t.reason, Preview.words(t.latest), "Paused")
         case .done: Self.first(t.schedule, Preview.words(t.latest), t.state == "review_ready" ? "Ready for review" : "Done")
         case .waits: Self.first(t.reason, Preview.words(t.latest), "Starting")
@@ -63,7 +63,7 @@ public enum ThreadIs: String, Sendable, CaseIterable {
     public var said: String {
         switch self {
         case .asks: "Needs you"
-        case .busy: "At work"
+        case .busy: "Working"
         case .waits: "Waiting"
         case .paused: "Paused"
         case .failed: "Failed"

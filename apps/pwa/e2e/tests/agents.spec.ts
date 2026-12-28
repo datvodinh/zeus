@@ -1,5 +1,5 @@
 import { coordinator, worker } from "../support/scenarios.ts";
-import { expect, openDetails, startThread, test } from "../support/stack.ts";
+import { expect, runsOn, startThread, test } from "../support/stack.ts";
 
 test("an agent kept off one machine: its threads run on the others, and it asks nothing", async ({
   app,
@@ -14,20 +14,22 @@ test("an agent kept off one machine: its threads run on the others, and it asks 
   await app.getByTestId("agent-row").filter({ hasText: "Claude Code" }).click();
   const d = app.getByTestId("agent-detail");
   await expect(d.getByTestId("agent-machine")).toHaveText([/^coordinator/, /^linux-02/, /^linux-03/]);
-  await expect(d.getByTestId("agent-machines")).toHaveText("Runs onAll");
-  await d.getByTestId("agent-machines").click();
-  await app.getByRole("switch", { name: "coordinator" }).click();
-  await app.getByRole("switch", { name: "linux-02" }).click();
-  await app.getByTestId("sheet-close").click();
-  await expect(d.getByTestId("agent-machines")).toHaveText("Runs onlinux-03");
-  await expect(app.getByRole("switch", { name: "Edit files, open pull requests" })).toHaveAttribute(
-    "aria-checked",
-    "true",
-  );
+  for (const name of ["coordinator", "linux-02"]) {
+    const on = d.getByRole("switch", { name });
+    await expect(on).toHaveAttribute("aria-checked", "true");
+    await on.click();
+    await expect(on).toHaveAttribute("aria-checked", "false");
+  }
+  // One machine is always left on: an agent that may run nowhere would be off without saying so.
+  await expect(d.getByRole("switch", { name: "linux-03" })).toBeDisabled();
+  const kept = async () =>
+    (
+      await broker.do<{ agents: { agents?: { machines?: string[] }[] } }>({ agentList: {} })
+    ).agents.agents?.flatMap((a) => a.machines ?? []);
+  await expect.poll(kept).toEqual(["linux-03"]);
 
   await startThread(app, broker, p, "start: branch one");
-  await openDetails(app);
-  await expect(app.getByTestId("details")).toContainText("linux-03");
+  await runsOn(app, "linux-03");
   await expect(app.getByTestId("agent-text").last()).toHaveText("Pushed the branch.");
   await expect(app.getByTestId("question")).toHaveCount(0);
 });
@@ -40,42 +42,51 @@ test("the agent's model is the model of its new threads", async ({ app, broker }
   await app.getByTestId("agent-model").selectOption("opus");
   await expect(app.getByTestId("agent-model")).toHaveValue("opus");
   await startThread(app, broker, p, "start: push one");
-  await openDetails(app);
-  await expect(app.getByTestId("model")).toHaveValue("opus");
+  await expect(app.getByTestId("thread-page").getByTestId("model-capsule")).toHaveText("Opus");
   // The model probe's own CLI start is recorded first: wait for the run's.
   await expect
     .poll(async () => JSON.stringify(await broker.calls("linux-02")), { timeout: 30_000 })
     .toContain('"opus"');
 });
 
-test("who runs the projects: add a second agent, put it first, remove it, and it stays after a reload", async ({
+test("an agent picked in a project's message box runs the projects, and the one before it steps in", async ({
   app,
   broker,
 }) => {
-  await broker.project("Billing web");
-  await broker.machine("linux-02", worker);
-  await app.goto(`${broker.url}/machines/agents/claude-code`);
-  await expect(app.getByTestId("runs-projects")).toBeDisabled();
-  await expect(app.getByTestId("open-hosts")).toHaveText("If it is busyNo one");
-  await app.getByTestId("open-hosts").click();
-  const hosts = app.getByTestId("host");
-  await expect(hosts).toHaveCount(1);
-  await expect(hosts.first()).toContainText("Claude Code");
-  await app.getByTestId("add-host").click();
-  await app.getByTestId("add-codex").click();
-  await expect(hosts).toHaveCount(2);
-  await app.getByRole("button", { name: "Move Codex up" }).click();
-  await expect(hosts.first()).toContainText("Codex");
-  // The list shows the move before it is saved, and a page that is left at once can take the request with it.
-  const saved = () =>
-    broker.do<{ settings: { coordinatorHosts: { harness: string }[] } }>({ settingsGet: {} });
-  await expect.poll(async () => (await saved()).settings.coordinatorHosts[0]?.harness).toBe("codex");
-  await app.reload();
-  await app.getByTestId("open-hosts").click();
-  await expect(hosts.first()).toContainText("Codex");
-  await app.getByRole("button", { name: "Remove Codex" }).click();
-  await expect(hosts).toHaveCount(1);
-  await expect(hosts.first()).toContainText("Claude Code");
+  const p = await broker.project("Billing web");
+  await broker.machine("linux-02", worker, [], false, [], ["claude-code", "codex"]);
+  const hosts = async () => {
+    const r = await broker.do<{ settings: { coordinatorHosts: { harness: string }[] } }>({ settingsGet: {} });
+    return r.settings.coordinatorHosts.map((h) => h.harness);
+  };
+  const pick = async (agent: string) => {
+    await app.getByTestId("model-capsule").click();
+    const picks = app.getByTestId("model-popover");
+    await picks.getByTestId("model-agent").selectOption(agent);
+    await picks.getByTestId("model-option").first().click();
+    await expect(picks).toHaveCount(0);
+  };
+  const { settings } = await broker.do<{ settings: Record<string, unknown> }>({ settingsGet: {} });
+  await broker.do({ settingsSet: { ...settings, coordinatorAlone: false } });
+  await app.goto(`${broker.url}/p/${p}`);
+  await pick("codex");
+  await expect.poll(hosts).toEqual(["codex", "claude-code"]);
+  await app.goto(`${broker.url}/machines/agents`);
+  await expect(app.getByTestId("agent-row").filter({ hasText: /^Codex/ })).toContainText(
+    "Runs your projects",
+  );
+  await expect(app.getByTestId("agent-row").filter({ hasText: "Claude Code" })).toContainText(
+    "Steps in when Codex is busy",
+  );
+
+  // Somebody who had nobody to step in keeps nobody.
+  const now = await broker.do<{ settings: Record<string, unknown> }>({ settingsGet: {} });
+  await broker.do({
+    settingsSet: { ...now.settings, coordinatorHosts: [{ harness: "codex" }], coordinatorAlone: true },
+  });
+  await app.goto(`${broker.url}/p/${p}`);
+  await pick("claude-code");
+  await expect.poll(hosts).toEqual(["claude-code"]);
 });
 
 // The stand-in Codex on a test worker is signed in and its Grok Build is not; a key in the worker's own environment
@@ -121,7 +132,7 @@ test("an agent's page says where it is signed in, and signs it in where it is no
   await expect(app.getByTestId("sign-in-command")).toContainText("grok login");
 });
 
-test("an agent no machine is signed in to runs no projects; a key on a machine signs it in", async ({
+test("an agent no machine is signed in to has only its sign-in; a key on a machine signs it in", async ({
   app,
   broker,
 }) => {
@@ -129,19 +140,17 @@ test("an agent no machine is signed in to runs no projects; a key on a machine s
   await broker.machine("linux-02", worker, [], false, [], ["claude-code", "opencode"]);
   await app.goto(`${broker.url}/machines/agents/opencode`);
   await expect(app.getByTestId("agent-sign-in").filter({ hasText: "linux-02" })).toBeVisible();
-  await expect(app.getByTestId("runs-projects")).toHaveCount(0);
+  await expect(app.getByTestId("agent-model")).toHaveCount(0);
 
   // The owner sets a key in the daemon's own environment on a second machine.
   await broker.machine("linux-03", worker, [], false, ["OPENROUTER_API_KEY=x"], ["claude-code", "opencode"]);
   await app.reload();
   await expect(app.getByTestId("agent-machine")).toHaveText([/^linux-03/]);
-  await app.getByTestId("runs-projects").click();
-  await expect(app.getByTestId("runs-projects")).toHaveAttribute("aria-checked", "true");
-  await app.getByTestId("host-model").selectOption("anthropic/fake-claude");
-  await expect(app.getByTestId("open-hosts")).toHaveText("If it is busyClaude");
+  await app.getByTestId("agent-model").selectOption("anthropic/fake-claude");
+  await expect(app.getByTestId("agent-model")).toHaveValue("anthropic/fake-claude");
 });
 
-test("the coordinator asks in the Inbox for its own ChatGPT sign-in in OpenCode", async ({ app, broker }) => {
+test("a project asks in the Inbox for its own ChatGPT sign-in in OpenCode", async ({ app, broker }) => {
   const p = await broker.project("OpenCode web");
   await broker.coordinator(
     JSON.stringify({
@@ -166,12 +175,10 @@ test("the coordinator asks in the Inbox for its own ChatGPT sign-in in OpenCode"
   });
   await broker.do({ chatSend: { project: p, text: "hello" } });
   await app.goto(`${broker.url}/p/${p}`);
-  await expect(
-    app.getByText("Coordinator on Claude for now: OpenCode is not signed in on coordinator"),
-  ).toBeVisible();
+  await expect(app.getByText("On Claude for now: OpenCode is not signed in on coordinator")).toBeVisible();
   await app.goto(`${broker.url}/inbox`);
-  const row = app.getByTestId("inbox-row").filter({ hasText: "for the coordinator" });
-  await expect(row).toContainText("Sign in to ChatGPT in OpenCode for the coordinator");
+  const row = app.getByTestId("inbox-row").filter({ hasText: "for your projects" });
+  await expect(row).toContainText("Sign in to ChatGPT in OpenCode for your projects");
   await row.click();
   await expect(app.getByTestId("sign-in-page").getByTestId("open-login")).toBeVisible();
 });

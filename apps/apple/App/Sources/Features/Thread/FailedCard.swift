@@ -6,7 +6,6 @@ import SwiftUI
 
 struct FailedCard: View {
     @Environment(AppModel.self) private var model
-    @Environment(Nav.self) private var nav
     let id: String
     let tv: ThreadView
 
@@ -19,7 +18,6 @@ struct FailedCard: View {
             if !fix.isEmpty { Text(verbatim: Fmt.nice(fix)).words(.sub).foregroundStyle(Theme.text2).padding(.top, 6) }
             HStack(spacing: 8) {
                 if Kit.wide { Spacer(minLength: 0) }
-                Button("Details") { nav.threadDetails = id }.buttonStyle(.quiet.wide).accessibilityIdentifier("failed-details")
                 Button("Run Again") { Task { await model.act(id, "retry") } }.buttonStyle(.main.wide).accessibilityIdentifier("retry")
             }
             .environment(\.asksInRow, Kit.wide)

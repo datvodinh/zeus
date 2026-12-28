@@ -35,10 +35,10 @@ test("a project lost with its removed machine is read only, says so in the chat 
   await expect(app.getByTestId("coordinator-message").filter({ hasText: "Noted." })).toBeVisible();
 
   await app.getByTestId("project-name-capsule").click();
-  await app.getByTestId("project-coordinator").click();
+  await app.getByTestId("project-machines").click();
   await expect(app.getByTestId("coordinator-now")).toContainText("linux-02");
   await expect(app.getByTestId("coordinator-state")).toHaveText("Removed");
-  await expect(app.getByTestId("coordinator-move")).toHaveCount(0);
+  await expect(app.getByTestId("project-access").locator('option[value="runs"]')).toHaveCount(0);
 
   await app.goto(`${broker.url}/p/${p}`);
   await app.getByTestId("chat-lost-archive").click();

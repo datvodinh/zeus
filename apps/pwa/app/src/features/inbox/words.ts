@@ -14,13 +14,13 @@ interface StepWords {
 }
 
 const effects: Record<string, string> = {
-  push: "Publish outside the machine?",
+  push: "Send this outside the machine?",
   file_write: "Write this file?",
   file_read: "Read outside the project?",
-  network: "Reach this address?",
-  capability: "Use this on the machine?",
+  network: "Connect to this website?",
+  capability: "Run this command on the machine?",
   cu_action: "Do this on the screen?",
-  secret: "Hand this connection to the thread?",
+  secret: "Let this thread use this key?",
 };
 
 const allow = { yes: "Allow", no: "Don’t Allow", done: ["Allowed", "Not allowed"] as [string, string] };
@@ -50,8 +50,8 @@ export function stepWords(a: ApprovalVm): StepWords {
         says: "It was made outside the app. Nothing reads it until you decide.",
         cmd: a.detail,
         yes: "Keep It",
-        no: "Put It Back",
-        done: ["Kept", "Put back"],
+        no: "Undo It",
+        done: ["Kept", "Undone"],
       };
     default: {
       const q = nice(a.why) || effects[a.action] || "Allow this step?";
@@ -61,7 +61,7 @@ export function stepWords(a: ApprovalVm): StepWords {
 }
 
 export const loginWords = (l: LoginVm): string =>
-  `Sign in to ${loginName(l.harness)}${l.machine === "coordinator" ? " for the coordinator" : ` on ${l.machineName}`}`;
+  `Sign in to ${loginName(l.harness)}${l.machine === "coordinator" ? " for your projects" : ` on ${l.machineName}`}`;
 
 export function factLines(facts: string[]): { k: string; v: string }[] {
   return facts.map((f) => {

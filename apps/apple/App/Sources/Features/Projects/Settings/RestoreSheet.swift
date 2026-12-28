@@ -15,13 +15,13 @@ struct RestoreSheet: View {
     var body: some View {
         let typed = BackupWords.typed(text)
         let words = typed.joined(separator: " ")
-        SheetPage("Recovery Phrase", width: 460) {
+        SheetPage("Backup Phrase", width: 460) {
             Text("The 12 words you saved when you turned on backup.")
                 .words(.sub)
                 .foregroundStyle(Theme.text2)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 6)
-            TextField("Recovery phrase", text: $text, prompt: Text("Recovery phrase").foregroundStyle(Theme.text3), axis: .vertical)
+            TextField("Backup phrase", text: $text, prompt: Text("Backup phrase").foregroundStyle(Theme.text3), axis: .vertical)
                 .lineLimit(3...4)
                 .autocorrectionDisabled()
                 #if os(iOS)
@@ -30,7 +30,7 @@ struct RestoreSheet: View {
                 #endif
                 .field(lines: true)
                 .focused($typing)
-                .accessibilityLabel("Recovery phrase")
+                .accessibilityLabel("Backup phrase")
                 .accessibilityIdentifier("restore-words")
             offers(typed)
             HStack(spacing: 10) {

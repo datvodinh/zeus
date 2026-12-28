@@ -40,7 +40,7 @@ describe("what is in hand", () => {
   });
 
   test("a message on its way says where it goes", () => {
-    expect(to({})).toBe("To the coordinator");
+    expect(to({})).toBe("To the project");
     expect(to({ thread: "t2" })).toBe("To the thread");
     expect(to({ thread: "t2", threadTitle: "Fix currency" })).toBe("To Fix currency");
   });
@@ -100,7 +100,7 @@ describe("the last line of a thread", () => {
     [
       "waiting for a sign-in it does not explain",
       { state: "needs_you" as const, signIn: "l1" },
-      ["", "", "Waits for you to sign in"],
+      ["", "", "Needs you to sign in"],
     ],
     ["paused by you", { state: "paused" as const, reason: "Paused by you" }, ["", "", "Paused"]],
     ["paused by a limit", { state: "paused" as const, reason: "At its limit" }, ["", "", "At its limit"]],

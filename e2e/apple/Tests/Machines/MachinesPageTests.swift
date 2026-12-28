@@ -1,7 +1,7 @@
 import XCTest
 
 /// The Machines page on iPhone: every machine one tile, two across, with its name and one line; a tap opens the
-/// machine's page, and what is rarely needed sits in its ••• menu.
+/// machine's page, which has everything about it, and a held tile turns the picture of its screen on and off.
 final class MachinesPageTests: AppCase {
     private func snapshots(_ name: String) async throws -> JSON {
         let m = try await broker.machines().first { $0["name"] as? String == name }
@@ -15,9 +15,9 @@ final class MachinesPageTests: AppCase {
         try await broker.machine("air")
         try await launch()
         openMachines()
-        try await eventually("two tiles that are free") {
+        try await eventually("two tiles with nothing running") {
             let tiles = self.all("machine-card")
-            return tiles.count == 2 && tiles.allElementsBoundByIndex.allSatisfy { $0.label.contains("Free") }
+            return tiles.count == 2 && tiles.allElementsBoundByIndex.allSatisfy { $0.label.contains("Nothing running") }
         }
         let tiles = all("machine-card").allElementsBoundByIndex.sorted { $0.frame.minX < $1.frame.minX }
         XCTAssertTrue(tiles[0].label.contains("air"), "by name, not by state: \(tiles[0].label)")
@@ -26,7 +26,7 @@ final class MachinesPageTests: AppCase {
         XCTAssertLessThan(tiles[0].frame.width, app.frame.width * 0.6)
     }
 
-    func testTheMachinePageItsAgentsAndItsMenu() async throws {
+    func testAMachineIsOnePage() async throws {
         try XCTSkipIf(wide)
         try await broker.onboarded()
         try await broker.machine("linux-02")
@@ -34,44 +34,43 @@ final class MachinesPageTests: AppCase {
         openMachines()
         tap("machine-card")
         see(el("machine-detail"))
-        see(el("machine-hardware"), 60)
-        tap("machine-agents")
-        see(text("Claude Code"))
-        leave()
-        see(el("machine-detail"))
-        machineMenu("machine-details")
-        see(el("machine-about"))
-        see(el("machine-system"))
-        leave()
-        machineMenu("open-credentials")
-        see(el("add-connection"))
+        see(el("signin-claude-code"), 60)
+        let name = el("machine-name")
+        reach(name)
+        XCTAssertEqual(name.value as? String, "linux-02")
+        reach(el("machine-description"))
+        reach(el("remove"))
+        XCTAssertFalse(el("checkout-add").exists, "code folders are the desk's")
     }
 
     /// The offer to picture the machine's own screen. What this stack's daemon says about its screen decides which
-    /// shows; the test follows it: the menu's item when it offers, the reason when it cannot.
+    /// shows; the test follows it: the held tile's item when it offers, the page's reason when no screen opens either.
     func testTurnOnAndOffThePicturesOfTheMachinesOwnScreen() async throws {
         try XCTSkipIf(wide)
         try await broker.onboarded()
         try await broker.machine("linux-02")
         try await launch()
         openMachines()
-        tap("machine-card")
-        see(el("machine-detail"))
-        let why = el("screen-why")
-        if why.waitForExistence(timeout: 20) {
-            XCTAssertFalse(why.label.isEmpty, "it says why plainly")
-            tap("machine-more")
-            see(el("machine-details"))
-            XCTAssertFalse(el("machine-pictures").exists)
+        try await deviceKey()
+        let tile = el("machine-card")
+        see(tile)
+        tile.press(forDuration: 1)
+        see(el("hold-open-machine"))
+        guard el("machine-pictures").waitForExistence(timeout: 20) else {
+            tap("hold-open-machine")
+            see(el("machine-detail"))
+            if el("machine-screen").exists { return }
+            see(el("screen-why"))
+            XCTAssertFalse(el("screen-why").label.isEmpty, "it says why plainly")
             return
         }
-        try await deviceKey()
-        machineMenu("machine-pictures")
+        tap("machine-pictures")
         see(text("Only the newest picture is kept, and only on your iPhone."))
         tap("screen-turn-on")
         try await eventually("pictures are on") { try await self.snapshots("linux-02")["state"] as? String == "on" }
         gone(el("screen-ask"))
-        machineMenu("machine-pictures")
+        tile.press(forDuration: 1)
+        tap("machine-pictures")
         try await eventually("pictures are off again") { try await self.snapshots("linux-02")["state"] as? String == "off" }
     }
 }

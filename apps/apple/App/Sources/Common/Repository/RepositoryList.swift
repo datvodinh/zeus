@@ -160,8 +160,8 @@ struct Told: View {
 struct NoGithubApp: View {
     var body: some View {
         Told(
-            "This broker has no GitHub App",
-            "A project keeps its work in a GitHub repository. Whoever runs the broker adds the App on its server."
+            "This server has no GitHub App",
+            "A project keeps its work in a GitHub repository. Whoever runs the server adds the App there."
         )
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("no-github-app")

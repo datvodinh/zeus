@@ -4,7 +4,7 @@ E2E_SETTINGS=1 (Debug builds only), which opens the window at launch."""
 from app import App
 from tool import board
 
-PAGES = ("accounts", "appearance", "notifications", "approvals", "network", "backup", "advanced")
+PAGES = ("accounts", "appearance", "approvals", "backup")
 
 
 def settings(broker):

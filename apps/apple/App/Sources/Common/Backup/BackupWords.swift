@@ -8,7 +8,7 @@ import Foundation
     import AppKit
 #endif
 
-/// The recovery phrase on this device: made, shown once and typed in. Nothing here stores the words: no keychain,
+/// The backup phrase on this device: made, shown once and typed in. Nothing here stores the words: no keychain,
 /// no defaults, no logs. The key they make and what it opens is in the shared core.
 enum BackupWords {
     /// Random bytes of the system's secure generator.

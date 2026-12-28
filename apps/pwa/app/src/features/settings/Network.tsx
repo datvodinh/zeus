@@ -30,7 +30,7 @@ export function Network() {
   return (
     <>
       <Rows
-        head="Blocked hosts"
+        head="Blocked websites"
         note={
           wrong && (
             <span className="red" role="alert" data-testid="add-host-error">
@@ -42,7 +42,7 @@ export function Network() {
       >
         <WordRows
           words={blocked}
-          add="Add a host"
+          add="Add a website"
           onAdd={add}
           onRemove={(host) => quietly({ blocked: blocked.filter((x) => x !== host) })}
           testIds={{ word: "blocked-host", add: "add-host" }}
@@ -50,12 +50,12 @@ export function Network() {
       </Rows>
       <Rows>
         <Row
-          label="Only listed hosts"
-          sub="Models, code and packages"
+          label="Block every website"
+          sub="Except models, code and packages"
           right={
             <Toggle
               on={onlyListedHosts}
-              label="Only listed hosts"
+              label="Block every website"
               onChange={(v) => quietly({ onlyListedHosts: v })}
               testId="only-listed-hosts"
             />

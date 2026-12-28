@@ -109,5 +109,5 @@ test("the last row starts a thread in the open project with the words you typed"
   show();
   await userEvent.type(field(), "rebuild the menu{Enter}");
   expect(location.pathname).toBe("/p/p2/threads/new");
-  expect(takeSeed()).toBe("rebuild the menu");
+  expect(takeSeed().words).toBe("rebuild the menu");
 });

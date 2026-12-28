@@ -55,7 +55,7 @@ export function AddConnectionSheet({
     );
   return (
     <Sheet
-      title="New Connection"
+      title="New Key"
       onClose={onClose}
       width={460}
       testId="add-credential-sheet"
@@ -135,7 +135,7 @@ export function AddConnectionSheet({
       )}
       <div className="rows">
         <InputRow
-          label="Goes to"
+          label="Websites that get it"
           value={hosts}
           mono
           placeholder="api.stripe.com"

@@ -10,7 +10,7 @@ public enum Repeat: String, CaseIterable, Sendable {
         case .weekdays: "Weekdays"
         case .weekly: "Every week"
         case .every: "More often"
-        case .cron: "Cron"
+        case .cron: "Custom (cron)"
         case .once: "Once"
         }
     }

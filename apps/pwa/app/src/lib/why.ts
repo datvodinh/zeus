@@ -5,7 +5,7 @@ export function whyOf(e: unknown): string {
   const words = e instanceof Error ? e.message : typeof e === "string" ? e : "";
   // A browser says only this when no answer came at all, each in its own words.
   if (e instanceof TypeError && /fetch|network|load failed/i.test(words))
-    return "The broker can’t be reached";
+    return "The server can’t be reached";
   return nice(words.trim());
 }
 

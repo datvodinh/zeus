@@ -11,7 +11,7 @@ export function LookSheet({
   onClose: () => void;
 }) {
   return (
-    <Sheet title="Look" bare width={440} onClose={onClose} testId="look-sheet">
+    <Sheet title="Appearance" bare width={440} onClose={onClose} testId="look-sheet">
       <LookPicker look={look} onLook={onLook} />
     </Sheet>
   );

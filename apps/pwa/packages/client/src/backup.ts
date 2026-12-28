@@ -1,4 +1,4 @@
-// The recovery phrase (client-core `backup`): twelve words, the key they make, and the key a restore sends.
+// The backup phrase (client-core `backup`): twelve words, the key they make, and the key a restore sends.
 // Call after loadCore(). The words are never stored: the caller passes them in and lets them go.
 import {
   backupOpens,

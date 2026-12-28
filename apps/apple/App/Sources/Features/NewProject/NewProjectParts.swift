@@ -67,17 +67,17 @@ struct NewProjectRows: View {
             Cell("Code", value: draft.code, chevron: true, action: code).accessibilityIdentifier("project-code")
             if hosts.isEmpty {
                 Cell(
-                    "Runs on", sub: machines.contains { $0.status == "approved" } ? "None of your machines can run a project" : "",
+                    "Machine", sub: machines.contains { $0.status == "approved" } ? "None of your machines can run a project" : "",
                     value: "Add a Machine", action: add
                 )
                 .accessibilityIdentifier("coordinator-add")
             } else if hosts.count == 1 {
-                Cell("Runs on", value: hosts[0].name)
+                Cell("Machine", value: hosts[0].name)
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("coordinator-row")
             } else {
                 PickCell(
-                    "Runs on", selection: Binding(get: { host?.id ?? "" }, set: { draft.chosen = $0 }),
+                    "Machine", selection: Binding(get: { host?.id ?? "" }, set: { draft.chosen = $0 }),
                     options: hosts.map { ($0.id, $0.online ? $0.name : "\($0.name), offline") }, id: "project-coordinator",
                     off: Set(hosts.filter { !$0.online && $0.id != host?.id }.map(\.id)))
             }

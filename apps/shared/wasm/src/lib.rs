@@ -114,13 +114,13 @@ fn json<T: serde::Serialize>(v: &T) -> String {
     serde_json::to_string(v).unwrap_or_else(|_| "null".to_owned())
 }
 
-/// A new recovery phrase from sixteen random bytes (`crypto.getRandomValues`).
+/// A new backup phrase from sixteen random bytes (`crypto.getRandomValues`).
 #[wasm_bindgen(js_name = phraseNew)]
 pub fn phrase_new(random: &[u8]) -> Result<String, JsError> {
     client_core::backup::phrase_new(random).map_err(|e| JsError::new(&e.to_string()))
 }
 
-/// Whether the words are a whole recovery phrase.
+/// Whether the words are a whole backup phrase.
 #[wasm_bindgen(js_name = phraseOk)]
 pub fn phrase_ok(words: &str) -> bool {
     client_core::backup::phrase_ok(words)

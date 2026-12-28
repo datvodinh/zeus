@@ -35,10 +35,10 @@ enum InboxItem: Identifiable, Equatable {
         switch self {
         case .login(let l): About(ask: l.words, from: l.machineName)
         case .question(let q, _):
-            About(ask: Fmt.nice(q.items.first?.prompt ?? ""), from: q.projectName.isEmpty ? "Coordinator" : q.projectName, project: q.project, thread: q.thread)
+            About(ask: Fmt.nice(q.items.first?.prompt ?? ""), from: q.projectName.isEmpty ? "Your project" : q.projectName, project: q.project, thread: q.thread)
         case .step(let a):
             About(
-                ask: a.words.question, from: a.projectName.isEmpty ? a.action == "pair" ? "New machine" : "Coordinator" : a.projectName, project: a.project,
+                ask: a.words.question, from: a.projectName.isEmpty ? a.action == "pair" ? "New machine" : "Your project" : a.projectName, project: a.project,
                 thread: a.thread)
         }
     }
@@ -94,5 +94,5 @@ extension ApprovalVm {
 }
 
 extension LoginVm {
-    var words: String { "Sign in to \(Fmt.loginName(harness))\(machine == "coordinator" ? " for the coordinator" : " on \(machineName)")" }
+    var words: String { "Sign in to \(Fmt.loginName(harness))\(machine == "coordinator" ? " for your projects" : " on \(machineName)")" }
 }

@@ -18,14 +18,21 @@ export function NewThreadPage({ project }: { project: string }) {
   const c = useClient();
   const wide = useDesk();
   const look = useLook(project);
-  const [words, setWords] = useState(takeSeed);
+  const [seed] = useState(takeSeed);
+  const [words, setWords] = useState(seed.words);
   const [on, setOn] = useState("");
   const [pick, setPick] = useState({ harness: "", model: "" });
   const send = async (goal: string) => {
     try {
       const d = await c.call(
         "threadSpawn",
-        { project, goal, ...pick, ...(on && { needs: { prefer: [on] } }) },
+        {
+          project,
+          goal,
+          ...pick,
+          ...(seed.from && { fromThread: seed.from }),
+          ...(on && { needs: { prefer: [on] } }),
+        },
         "threadDetail",
       );
       navigate(`/t/${d.thread?.id ?? ""}`, true);
@@ -82,13 +89,13 @@ function MachinePill({ on, onPick }: { on: string; onPick: (name: string) => voi
   const computers = useComputers();
   return (
     <Pill
-      label={`Runs on: ${on || anyMachine}`}
+      label={`Machine: ${on || anyMachine}`}
       onClick={(e) => {
         const from = e.currentTarget;
         if (!toggles(from)) return;
         openMenu({
           from,
-          label: "Runs on",
+          label: "Machine",
           testId: "machine-menu",
           items: ["", ...computers].map((name) => ({
             label: name || anyMachine,

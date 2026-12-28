@@ -115,7 +115,7 @@ final class PhoneShotsTests: WorldCase {
         keyboardAway()
         go("thread-more")
         shot("threadMore")
-        if go("toggle-details") { shot("details") } else { outside() }
+        outside()
 
         thread("Update the docs")
         shot("threadDone")
@@ -152,7 +152,7 @@ final class PhoneShotsTests: WorldCase {
         comes("project-row", "", 30)
         threads()
         turn("overview-files", to: "files-root")
-        if go("file-folder", "Outputs") {
+        if go("file-folder", "From agents") {
             shot("filesFolder")
             if go("file-row", "refund-plan") {
                 shot("file", after: 2)
@@ -235,20 +235,6 @@ final class PhoneShotsTests: WorldCase {
             shot("machine", after: 3)
             app.swipeUp()
             shot("machineEnd")
-            if go("machine-agents") {
-                shot("machineAgents")
-                leave()
-            }
-            app.swipeDown()
-            go("machine-more")
-            shot("machineMore")
-            if go("machine-details") {
-                shot("machineDetails")
-                app.swipeUp()
-                shot("machineDetailsEnd")
-            } else {
-                outside()
-            }
         }
         home("Machines")
         if go("machine-card", "windows-pc") { shot("machineOff") }
@@ -285,7 +271,7 @@ final class PhoneShotsTests: WorldCase {
         comes("project-row", "", 30)
         go("open-settings")
         shot("account", after: 2)
-        for page in ["accounts", "notifications", "approvals", "network", "backup", "advanced"] where go("go-\(page)") {
+        for page in ["accounts", "approvals", "backup"] where go("go-\(page)") {
             shot("settings-\(page)")
             if page == "backup", go("backup-on") {
                 shot("phrase", after: 2)
@@ -307,10 +293,6 @@ final class PhoneShotsTests: WorldCase {
             }
             if go("project-machines") {
                 shot("projectMachines")
-                leave()
-            }
-            if go("project-coordinator") {
-                shot("runsOn")
                 leave()
             }
         }

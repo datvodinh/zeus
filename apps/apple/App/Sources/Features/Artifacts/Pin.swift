@@ -20,7 +20,7 @@ struct Pin: View {
                 Text("\(pin.count)").font(.system(size: 12, weight: .bold)).monospacedDigit()
             }
         }
-        .accessibilityLabel(ArtifactWords.pinLabel(count: Int(pin.count), done: pin.done && look == nil) + (look == nil ? "" : ", at work"))
+        .accessibilityLabel(ArtifactWords.pinLabel(count: Int(pin.count), done: pin.done && look == nil) + (look == nil ? "" : ", working"))
         .accessibilityIdentifier("comment-pin")
     }
 }

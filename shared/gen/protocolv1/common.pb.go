@@ -36,11 +36,14 @@ type Needs struct {
 	Secrets []string `protobuf:"bytes,6,rep,name=secrets,proto3" json:"secrets,omitempty"`
 	// Preferred machine names, from project settings or an @mention. A constraint, never a picker.
 	Prefer []string `protobuf:"bytes,7,rep,name=prefer,proto3" json:"prefer,omitempty"`
-	// Scripts: sandbox (needs a computer that can sandbox) | host (needs one that allows host scripts) | empty
-	// (a sandbox where the computer has one, else the host where you allowed it).
+	// Scripts: sandbox (needs a computer that can sandbox) | empty (a sandbox where the computer has one, else the host
+	// where you allowed it). host is read as empty since v1.107: nothing leaves a sandbox that is there.
 	Runtime string `protobuf:"bytes,8,opt,name=runtime,proto3" json:"runtime,omitempty"`
 	// Machine ids you allowed for this thread only (Allow Once). The list ends when the thread is resolved.
-	Granted       []string `protobuf:"bytes,9,rep,name=granted,proto3" json:"granted,omitempty"`
+	Granted []string `protobuf:"bytes,9,rep,name=granted,proto3" json:"granted,omitempty"`
+	// Computer work on the machine's own screen, for what is only there: an app or a sign-in. Without it the agent gets a
+	// desktop of its own wherever the machine can give one. One that names apps asks for it too.
+	RealScreen    bool `protobuf:"varint,10,opt,name=real_screen,json=realScreen,proto3" json:"real_screen,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -129,6 +132,13 @@ func (x *Needs) GetGranted() []string {
 		return x.Granted
 	}
 	return nil
+}
+
+func (x *Needs) GetRealScreen() bool {
+	if x != nil {
+		return x.RealScreen
+	}
+	return false
 }
 
 // Project is one goal with its own coordinator chat.
@@ -908,7 +918,9 @@ type Machine struct {
 	Load *MachineLoad `protobuf:"bytes,24,opt,name=load,proto3" json:"load,omitempty"`
 	// What you wrote about it. The coordinator reads it with the fleet.
 	Description string `protobuf:"bytes,25,opt,name=description,proto3" json:"description,omitempty"`
-	// Free "key=value" labels you gave it. Shown only: placement does not read them.
+	// Nothing fills it since v1.107, which put the labels into the description.
+	//
+	// Deprecated: Marked as deprecated in protocol/v1/common.proto.
 	Labels []string `protobuf:"bytes,26,rep,name=labels,proto3" json:"labels,omitempty"`
 	// It can run an editor (VS Code) for you: you chose one on its page, or its daemon was started with one. See EditorOpen.
 	Editor bool `protobuf:"varint,27,opt,name=editor,proto3" json:"editor,omitempty"`
@@ -1127,6 +1139,7 @@ func (x *Machine) GetDescription() string {
 	return ""
 }
 
+// Deprecated: Marked as deprecated in protocol/v1/common.proto.
 func (x *Machine) GetLabels() []string {
 	if x != nil {
 		return x.Labels
@@ -2787,8 +2800,7 @@ func (x *ChecklistStep) GetState() string {
 	return ""
 }
 
-// Agent is one configured worker harness: which model it uses, where it may run, and what it may do
-// without asking.
+// Agent is one configured worker harness: which model it uses and where it may run.
 type Agent struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -2796,11 +2808,16 @@ type Agent struct {
 	Harness string `protobuf:"bytes,2,opt,name=harness,proto3" json:"harness,omitempty"`
 	Model   string `protobuf:"bytes,3,opt,name=model,proto3" json:"model,omitempty"`
 	// Machine names; empty = any that has the harness.
-	Machines      []string `protobuf:"bytes,6,rep,name=machines,proto3" json:"machines,omitempty"`
-	MaxParallel   int32    `protobuf:"varint,7,opt,name=max_parallel,json=maxParallel,proto3" json:"max_parallel,omitempty"`
-	AutoTests     bool     `protobuf:"varint,8,opt,name=auto_tests,json=autoTests,proto3" json:"auto_tests,omitempty"`
-	AutoEdits     bool     `protobuf:"varint,9,opt,name=auto_edits,json=autoEdits,proto3" json:"auto_edits,omitempty"`
-	AutoPackages  bool     `protobuf:"varint,10,opt,name=auto_packages,json=autoPackages,proto3" json:"auto_packages,omitempty"`
+	Machines    []string `protobuf:"bytes,6,rep,name=machines,proto3" json:"machines,omitempty"`
+	MaxParallel int32    `protobuf:"varint,7,opt,name=max_parallel,json=maxParallel,proto3" json:"max_parallel,omitempty"`
+	// Nothing reads 8 to 10 since v1.107: the agent mode alone decides what it does without asking.
+	//
+	// Deprecated: Marked as deprecated in protocol/v1/common.proto.
+	AutoTests bool `protobuf:"varint,8,opt,name=auto_tests,json=autoTests,proto3" json:"auto_tests,omitempty"`
+	// Deprecated: Marked as deprecated in protocol/v1/common.proto.
+	AutoEdits bool `protobuf:"varint,9,opt,name=auto_edits,json=autoEdits,proto3" json:"auto_edits,omitempty"`
+	// Deprecated: Marked as deprecated in protocol/v1/common.proto.
+	AutoPackages  bool `protobuf:"varint,10,opt,name=auto_packages,json=autoPackages,proto3" json:"auto_packages,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2870,6 +2887,7 @@ func (x *Agent) GetMaxParallel() int32 {
 	return 0
 }
 
+// Deprecated: Marked as deprecated in protocol/v1/common.proto.
 func (x *Agent) GetAutoTests() bool {
 	if x != nil {
 		return x.AutoTests
@@ -2877,6 +2895,7 @@ func (x *Agent) GetAutoTests() bool {
 	return false
 }
 
+// Deprecated: Marked as deprecated in protocol/v1/common.proto.
 func (x *Agent) GetAutoEdits() bool {
 	if x != nil {
 		return x.AutoEdits
@@ -2884,6 +2903,7 @@ func (x *Agent) GetAutoEdits() bool {
 	return false
 }
 
+// Deprecated: Marked as deprecated in protocol/v1/common.proto.
 func (x *Agent) GetAutoPackages() bool {
 	if x != nil {
 		return x.AutoPackages
@@ -2998,7 +3018,7 @@ var File_protocol_v1_common_proto protoreflect.FileDescriptor
 
 const file_protocol_v1_common_proto_rawDesc = "" +
 	"\n" +
-	"\x18protocol/v1/common.proto\x12\vprotocol.v1\x1a\x1aprotocol/v1/desktops.proto\x1a\x17protocol/v1/files.proto\x1a\x15protocol/v1/git.proto\"\xc4\x01\n" +
+	"\x18protocol/v1/common.proto\x12\vprotocol.v1\x1a\x1aprotocol/v1/desktops.proto\x1a\x17protocol/v1/files.proto\x1a\x15protocol/v1/git.proto\"\xe5\x01\n" +
 	"\x05Needs\x12\x12\n" +
 	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x0e\n" +
 	"\x02os\x18\x02 \x01(\tR\x02os\x12\x12\n" +
@@ -3007,7 +3027,10 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\asecrets\x18\x06 \x03(\tR\asecrets\x12\x16\n" +
 	"\x06prefer\x18\a \x03(\tR\x06prefer\x12\x18\n" +
 	"\aruntime\x18\b \x01(\tR\aruntime\x12\x18\n" +
-	"\agranted\x18\t \x03(\tR\agrantedJ\x04\b\x04\x10\x05R\x03env\"\xee\a\n" +
+	"\agranted\x18\t \x03(\tR\agranted\x12\x1f\n" +
+	"\vreal_screen\x18\n" +
+	" \x01(\bR\n" +
+	"realScreenJ\x04\b\x04\x10\x05R\x03env\"\xee\a\n" +
 	"\aProject\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\"\n" +
@@ -3088,7 +3111,7 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x05model\x18\a \x01(\tR\x05model\x12\x1d\n" +
 	"\n" +
 	"started_ms\x18\b \x01(\x03R\tstartedMs\x12\x19\n" +
-	"\bended_ms\x18\t \x01(\x03R\aendedMs\"\xb5\b\n" +
+	"\bended_ms\x18\t \x01(\x03R\aendedMs\"\xb9\b\n" +
 	"\aMachine\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
@@ -3115,8 +3138,8 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x0fhosted_projects\x18\x16 \x03(\tR\x0ehostedProjects\x128\n" +
 	"\bhardware\x18\x17 \x01(\v2\x1c.protocol.v1.MachineHardwareR\bhardware\x12,\n" +
 	"\x04load\x18\x18 \x01(\v2\x18.protocol.v1.MachineLoadR\x04load\x12 \n" +
-	"\vdescription\x18\x19 \x01(\tR\vdescription\x12\x16\n" +
-	"\x06labels\x18\x1a \x03(\tR\x06labels\x12\x16\n" +
+	"\vdescription\x18\x19 \x01(\tR\vdescription\x12\x1a\n" +
+	"\x06labels\x18\x1a \x03(\tB\x02\x18\x01R\x06labels\x12\x16\n" +
 	"\x06editor\x18\x1b \x01(\bR\x06editor\x125\n" +
 	"\bsign_ins\x18\x1c \x03(\v2\x1a.protocol.v1.MachineSignInR\asignIns\x12 \n" +
 	"\vfingerprint\x18\x1d \x01(\tR\vfingerprint\x12,\n" +
@@ -3268,19 +3291,19 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x04file\x18\x06 \x01(\v2\x14.protocol.v1.FileRefR\x04file\"9\n" +
 	"\rChecklistStep\x12\x12\n" +
 	"\x04text\x18\x01 \x01(\tR\x04text\x12\x14\n" +
-	"\x05state\x18\x02 \x01(\tR\x05state\"\xf5\x01\n" +
+	"\x05state\x18\x02 \x01(\tR\x05state\"\x81\x02\n" +
 	"\x05Agent\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
 	"\aharness\x18\x02 \x01(\tR\aharness\x12\x14\n" +
 	"\x05model\x18\x03 \x01(\tR\x05model\x12\x1a\n" +
 	"\bmachines\x18\x06 \x03(\tR\bmachines\x12!\n" +
-	"\fmax_parallel\x18\a \x01(\x05R\vmaxParallel\x12\x1d\n" +
+	"\fmax_parallel\x18\a \x01(\x05R\vmaxParallel\x12!\n" +
 	"\n" +
-	"auto_tests\x18\b \x01(\bR\tautoTests\x12\x1d\n" +
+	"auto_tests\x18\b \x01(\bB\x02\x18\x01R\tautoTests\x12!\n" +
 	"\n" +
-	"auto_edits\x18\t \x01(\bR\tautoEdits\x12#\n" +
+	"auto_edits\x18\t \x01(\bB\x02\x18\x01R\tautoEdits\x12'\n" +
 	"\rauto_packages\x18\n" +
-	" \x01(\bR\fautoPackagesJ\x04\b\x04\x10\x05J\x04\b\x05\x10\x06\"\xe8\x01\n" +
+	" \x01(\bB\x02\x18\x01R\fautoPackagesJ\x04\b\x04\x10\x05J\x04\b\x05\x10\x06\"\xe8\x01\n" +
 	"\bRuleInfo\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x18\n" +
 	"\apattern\x18\x02 \x01(\tR\apattern\x12\x16\n" +

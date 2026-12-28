@@ -8,7 +8,7 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-// File is a project's policy as .zeus/policy.yaml holds it: the agent mode, Settings > Network and the saved
+// File is a project's policy as .zeus/policy.yaml holds it: the agent mode, the blocked hosts and the saved
 // "always allow" rules that apply to the project.
 type File struct {
 	Mode    string
@@ -81,7 +81,7 @@ func ParseFile(body []byte) (File, error) {
 	return f, nil
 }
 
-// ForFile is the rules a policy file decides with, before the agents' own allowances.
+// ForFile is the rules a policy file decides with.
 func ForFile(f File) []Rule {
 	return append(ForMode(f.Mode, f.Network), f.Rules...)
 }

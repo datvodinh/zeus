@@ -1,12 +1,13 @@
 import AppRules
 import ClientKit
+import CoreFFI
 
 typealias Schedule = Protocol_V1_Schedule
 typealias ScheduleRun = Protocol_V1_ScheduleRun
 
 extension ScheduleRun {
     private static let words = [
-        "queued": "Waiting for a machine", "running": "Running", "failed": "Failed", "missed": "Missed", "skipped": "Skipped", "canceled": "Stopped",
+        "queued": "Waiting for a machine", "running": "Working", "failed": "Failed", "missed": "Missed", "skipped": "Skipped", "canceled": "Stopped",
         "timed_out": "Took too long"
     ]
 
@@ -24,7 +25,7 @@ extension ScheduleRun {
     }
 
     var line: String {
-        if state == "running", !machineName.isEmpty { return "Running on \(machineName)" }
+        if state == "running", !machineName.isEmpty { return "Working on \(machineName)" }
         return state == "succeeded" && !took.isEmpty ? "Done in \(took)" : result
     }
 }
@@ -49,7 +50,7 @@ extension Schedule {
 
     func next(now: Int64 = Fmt.nowMs()) -> String {
         if isPaused { return "Paused" }
-        if waits { return "Waits for you" }
+        if waits { return "Needs you" }
         return nextRunMs > 0 ? Fmt.dayTime(nextRunMs, now: now) : "Never"
     }
 
@@ -64,5 +65,12 @@ extension Schedule {
             id: id, name: name, state: state,
             runs: recent.map { AgendaDays.Ran(id: $0.id, state: $0.state, at: $0.at, started: $0.startedMs) },
             times: Array(Set(upcomingMs + [nextRunMs])).filter { $0 > 0 }.sorted(), steady: [.every, .hourly].contains(Rhythm(times).repeats))
+    }
+}
+
+extension FleetView {
+    func choices(with chosen: String) -> [(String, String)] {
+        let names = machines.filter { $0.status == "approved" }.map(\.name)
+        return [("", "Any machine")] + (names + (chosen.isEmpty || names.contains(chosen) ? [] : [chosen])).map { ($0, $0) }
     }
 }

@@ -50,7 +50,7 @@ is one page of the interaction contract, a look at the web and at the iPhone, iP
 | Use gray blocks while a page loads | Let a row, a message or a bar move when data arrives |
 | Use the platform's navigation, sheets, menus and window chrome | Draw your own on Apple |
 | Write times as the device does | Fix a 24-hour or a 12-hour clock |
-| Name machines and agents in Details, Machines and Settings | Name one in a conversation or a list of threads |
+| Name the machine in a thread's bar, agents in the model picker, both in Machines | Name one in a conversation or a list of threads |
 
 ## Checklist before review
 

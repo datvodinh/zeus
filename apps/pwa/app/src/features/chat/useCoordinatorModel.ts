@@ -9,7 +9,8 @@ export function useCoordinatorModel(): ModelPick | undefined {
   if (!first) return undefined;
   const onPick = (harness: string, model: string) => {
     const host = { $typeName: "protocol.v1.CoordinatorHost" as const, harness, model, noLogin: false };
-    return put({ coordinatorHosts: [host, ...hosts.filter((h) => h.harness !== harness)] });
+    const others = s?.coordinatorAlone ? [] : hosts.filter((h) => h.harness !== harness);
+    return put({ coordinatorHosts: [host, ...others] });
   };
   return { harness: first.harness, model: first.model, agents: hostHarnesses, onPick };
 }

@@ -59,19 +59,4 @@ struct AgentPlaceTests {
         let later = now + 3 * 24 * 3_600_000
         #expect(Limit(used: 0.12, resetsMs: later, now: now).words(now: now) == "12%, resets \(Fmt.mark(later, now: now))")
     }
-
-    @Test func turningAnAgentOnPutsItFirstWithTheModelsItHad() {
-        let order = HostOrder<String>(harness: { String($0.prefix { $0 != ":" }) }, new: { "\($0):" })
-        let hosts = ["codex:gpt", "claude-code:opus", "claude-code:sonnet"]
-        #expect(order.turn(hosts, "claude-code", on: true) == ["claude-code:opus", "claude-code:sonnet", "codex:gpt"])
-        #expect(order.turn(hosts, "opencode", on: true).first == "opencode:")
-        #expect(order.turn(hosts, "claude-code", on: false) == ["codex:gpt"])
-        #expect(HostOrder.moved(hosts, from: 2, to: 0) == ["claude-code:sonnet", "codex:gpt", "claude-code:opus"])
-        #expect(HostOrder.moved(hosts, from: 0, to: 3) == hosts)
-    }
-
-    @Test func aRowKeepsItsNameWhenItMovesAndTwoOfOneAgentHaveTheirOwn() {
-        #expect(HostOrder<String>.keys(["codex", "claude-code", "claude-code"]) == ["codex 1", "claude-code 1", "claude-code 2"])
-        #expect(HostOrder<String>.keys(["claude-code", "codex", "claude-code"]) == ["claude-code 1", "codex 1", "claude-code 2"])
-    }
 }

@@ -386,14 +386,10 @@ func (s *Hub) MachineChanged(ctx context.Context, id string) {
 	s.host.Emit(ctx, eventlog.FleetStream, &pb.StreamEvent{Id: "machine:" + id, Kind: "computer.updated", Body: &pb.StreamEvent_Computer{Computer: &pb.ComputerChanged{Machine: v}}})
 }
 
-// ModelFor is the model a new thread on this harness uses: its agent's, else the default for new threads when this
-// harness's CLI lists it, else none (the CLI's own default).
+// ModelFor is the model a new thread on this harness uses: its agent's, else none (the CLI's own default).
 func (s *Hub) ModelFor(ctx context.Context, harness string) string {
 	if a := agents.For(s.Agents.List(ctx), harness); a != nil && a.Model != "" {
 		return a.Model
-	}
-	if m := s.host.Settings(ctx).DefaultWorkerModel; m != "" && s.Models.Lists(ctx, harness, m) {
-		return m
 	}
 	return ""
 }

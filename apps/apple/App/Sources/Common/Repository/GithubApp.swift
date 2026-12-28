@@ -27,7 +27,7 @@ struct GithubAppAccess: View {
                 .buttonStyle(.press)
                 .accessibilityIdentifier("repo-access")
             } else if asked {
-                Text("Missing one? The broker\u{2019}s owner gives the GitHub App access to it.")
+                Text("Missing one? The server\u{2019}s owner gives the GitHub App access to it.")
             } else {
                 Color.clear.frame(height: 1)
             }
@@ -62,7 +62,7 @@ struct GithubAppInstall: View {
                     .buttonStyle(.main.wide)
                     .accessibilityIdentifier("install-github-app")
             } else if asked {
-                Note("The broker\u{2019}s owner adds the App.")
+                Note("The server\u{2019}s owner adds the App.")
             }
         }
         .task {

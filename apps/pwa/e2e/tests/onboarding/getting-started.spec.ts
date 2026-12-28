@@ -41,7 +41,7 @@ test("Getting started lists the five items, ticks them as they happen, and stays
   await list.getByTestId("gs-project").click();
   await expect(page.getByTestId("sheet-primary")).toBeDisabled();
   await page.getByTestId("project-code").click();
-  await expect(page.getByTestId("no-github-app")).toContainText("This broker has no GitHub App");
+  await expect(page.getByTestId("no-github-app")).toContainText("This server has no GitHub App");
   await page.getByTestId("sheet-back").click();
   await page.getByTestId("sheet-close").click();
 

@@ -15,10 +15,10 @@ vi.mock("../../../lib/toast.ts", () => ({ toast: vi.fn() }));
 beforeEach(() => vi.mocked(toast).mockClear());
 
 type S = MessageInitShape<typeof MachineSettingsStateSchema>;
-type M = { os?: string; role?: string; version?: string; online?: boolean };
+type M = { os?: string; version?: string; online?: boolean };
 
 const off = { editor: "off", idleMinutes: 10 };
-const more = { ...off, desktops: false, checkouts: { checkouts: [] } };
+const more = { ...off, checkouts: { checkouts: [] } };
 const usual: S = { applied: off, editors: ["code-server"], editorAddress: true };
 
 function Box() {
@@ -63,19 +63,17 @@ const rows = async () => {
   );
 };
 
-const idle = "Close idle sessions | After 10 min ⌄";
-
 test.each<[string, S | undefined, M, string[]]>([
-  ["nothing chosen", usual, {}, ["Editor | Off ⌄", idle]],
+  ["nothing chosen", usual, {}, ["VS Code | Off ⌄"]],
   ["too old for settings", undefined, { version: "1.24.9" }, ["After its next update | 1.24.9"]],
   [
     "no address on the server",
     { ...usual, editorAddress: false },
     {},
-    ["Editor | Not set up on the server", idle],
+    ["VS Code | Not set up on the server"],
   ],
-  ["no editor there", { ...usual, editors: [] }, {}, ["Editor | Not installed", idle]],
-  ["one it installs itself", { ...usual, editors: [], installs: ["vscode"] }, {}, ["Editor | Off ⌄", idle]],
+  ["no editor there", { ...usual, editors: [] }, {}, ["VS Code | Not installed"]],
+  ["one it installs itself", { ...usual, editors: [], installs: ["vscode"] }, {}, ["VS Code | Off ⌄"]],
   [
     "an install that failed",
     {
@@ -86,99 +84,69 @@ test.each<[string, S | undefined, M, string[]]>([
       errors: { editor: "VS Code could not be installed: no network" },
     },
     {},
-    ["Editor | VS Code could not be installed: no network | VS Code ⌄", idle],
+    ["VS Code | VS Code could not be installed: no network | VS Code ⌄"],
   ],
-  ["Windows with VS Code", { ...usual, editors: ["vscode"] }, { os: "windows" }, ["Editor | Off ⌄", idle]],
-  ["Windows without", { ...usual, editors: [] }, { os: "windows" }, ["Editor | Not installed", idle]],
+  ["Windows with VS Code", { ...usual, editors: ["vscode"] }, { os: "windows" }, ["VS Code | Off ⌄"]],
+  ["Windows without", { ...usual, editors: [] }, { os: "windows" }, ["VS Code | Not installed"]],
   [
-    "flags hold both, one time off the list",
+    "flags hold it",
     {
       ...usual,
-      applied: { editor: "vscode", idleMinutes: 3 },
-      local: ["editor", "idle"],
+      applied: { editor: "vscode", idleMinutes: 10 },
+      local: ["editor"],
       editorAddress: false,
     },
     {},
-    [
-      "Editor | Set on the machine itself | VS Code",
-      "Close idle sessions | Set on the machine itself | After 3 min",
-    ],
+    ["VS Code | Set on the machine itself | VS Code"],
   ],
-  [
-    "locked",
-    { ...usual, locked: true },
-    {},
-    ["Editor | Off", "Close idle sessions | After 10 min", "Locked on the machine itself"],
-  ],
-  ["on its way", { ...usual, chosen: { editor: "code-server" } }, {}, ["Editor | code-server ⌄", idle]],
+  ["locked", { ...usual, locked: true }, {}, ["VS Code | Off", "Locked on the machine itself"]],
+  ["on its way", { ...usual, chosen: { editor: "code-server" } }, {}, ["VS Code | code-server ⌄"]],
   [
     "changed while it is away",
-    { ...usual, chosen: { editor: "code-server", idleMinutes: 60 } },
+    { ...usual, chosen: { editor: "code-server" } },
     { online: false },
-    [
-      "Editor | When it is back online | code-server ⌄",
-      "Close idle sessions | When it is back online | After 1 hour ⌄",
-    ],
+    ["VS Code | When it is back online | code-server ⌄"],
   ],
   [
     "the chosen one is gone",
     { ...usual, editors: [], chosen: { editor: "vscode" }, errors: { editor: "vscode was not found" } },
     {},
-    ["Editor | vscode was not found | VS Code ⌄", idle],
+    ["VS Code | vscode was not found | VS Code ⌄"],
   ],
+  ["no code folder", { ...usual, applied: more }, {}, ["VS Code | Off ⌄", "Add a Folder"]],
   [
-    "desktops are not installed, no checkout",
-    { ...usual, applied: more },
-    {},
-    ["Editor | Off ⌄", "Agent desktops | Not installed", idle, "Add a Checkout"],
-  ],
-  [
-    "desktops gone after they were chosen, checkouts in every state",
+    "code folders in every state",
     {
       ...usual,
       applied: { ...more, checkouts: { checkouts: [{ repo: "acme/web", path: "/srv/web" }] } },
       chosen: {
-        desktops: true,
         checkouts: { checkouts: [{ path: "/srv/web" }, { path: "/srv" }, { path: "/new" }] },
       },
-      errors: { desktops: "Docker is not running", "checkouts:/srv": "no git repository there" },
+      errors: { "checkouts:/srv": "no git repository there" },
     },
     {},
-    [
-      "Editor | Off ⌄",
-      "Agent desktops | Docker is not running",
-      idle,
-      "acme/web | /srv/web",
-      "/srv | no git repository there",
-      "/new",
-      "Add a Checkout",
-    ],
+    ["VS Code | Off ⌄", "acme/web | /srv/web", "/srv | no git repository there", "/new", "Add a Folder"],
   ],
   [
-    "flags hold desktops and checkouts",
+    "flags hold the code folders",
     {
       ...usual,
-      local: ["desktops", "checkouts"],
-      applied: { ...more, desktops: true, checkouts: { checkouts: [{ repo: "web", path: "/srv/web" }] } },
+      local: ["checkouts"],
+      applied: { ...more, checkouts: { checkouts: [{ repo: "web", path: "/srv/web" }] } },
     },
     {},
-    ["Editor | Off ⌄", "Agent desktops | Set on the machine itself | On", idle, "web | /srv/web"],
+    ["VS Code | Off ⌄", "web | /srv/web"],
   ],
 ])("%s", async (_, settings, over, want) => {
   await show(settings, over);
   expect(await rows()).toEqual(want);
 });
 
-test("a capability node has no settings", async () => {
-  await show(undefined, { role: "capability" });
-  expect(screen.queryByTestId("machine-settings")).toBeNull();
-});
-
 test("an editor turned on asks first, says what it accepts, and says when it is on its way", async () => {
   const { client, user, become } = await show({ ...usual, editors: ["code-server", "vscode"] });
   await user.selectOptions(await screen.findByTestId("setting-editor-pick"), "vscode");
   const asks = screen.getByRole("dialog", { name: "box" }).textContent;
-  expect(asks).toContain("Turn on the editor?");
+  expect(asks).toContain("Turn on VS Code?");
   expect(asks).toContain("Microsoft’s license");
   expect(client.sentOf("machineDecide")).toEqual([]);
   await user.click(screen.getByTestId("editor-on-continue"));
@@ -187,7 +155,7 @@ test("an editor turned on asks first, says what it accepts, and says when it is 
     { machine: "m1", decision: "update", settings: { editor: "vscode" } },
   ]);
   become({ ...usual, editors: ["code-server", "vscode"], chosen: { editor: "vscode" } });
-  const pick = await screen.findByRole("combobox", { name: "Editor, on its way" });
+  const pick = await screen.findByRole("combobox", { name: "VS Code, on its way" });
   expect(pick).toHaveProperty("value", "vscode");
   become({
     ...usual,
@@ -196,7 +164,7 @@ test("an editor turned on asks first, says what it accepts, and says when it is 
     editors: ["vscode"],
   });
   await waitFor(() =>
-    expect(screen.getByRole("combobox", { name: "Editor" })).toHaveProperty("value", "vscode"),
+    expect(screen.getByRole("combobox", { name: "VS Code" })).toHaveProperty("value", "vscode"),
   );
 });
 
@@ -215,7 +183,7 @@ test("an editor the machine installs itself says so, asks once, and is on its wa
   await user.click(screen.getByTestId("editor-on-continue"));
   expect(client.sentOf("machineDecide").map((d) => d.settings)).toEqual([{ editor: "vscode" }]);
   become({ ...usual, installs: ["vscode"], chosen: { editor: "vscode" } });
-  expect(await screen.findByRole("combobox", { name: "Editor, on its way" })).toHaveProperty(
+  expect(await screen.findByRole("combobox", { name: "VS Code, on its way" })).toHaveProperty(
     "value",
     "vscode",
   );
@@ -230,7 +198,7 @@ test("closing the question leaves the row as it was", async () => {
   expect(client.sentOf("machineDecide")).toEqual([]);
 });
 
-test("off and the idle time are sent at once, and a refusal is told in a toast", async () => {
+test("off is sent at once, and a refusal is told in a toast", async () => {
   const { client, user } = await show(
     { ...usual, applied: { editor: "code-server", idleMinutes: 10 } },
     {},
@@ -238,11 +206,7 @@ test("off and the idle time are sent at once, and a refusal is told in a toast",
   );
   await user.selectOptions(await screen.findByTestId("setting-editor-pick"), "off");
   await waitFor(() => expect(toast).toHaveBeenCalledWith("settings are locked on box"));
-  await user.selectOptions(screen.getByTestId("setting-idle-pick"), "30");
-  expect(client.sentOf("machineDecide").map((d) => d.settings)).toEqual([
-    { editor: "off" },
-    { idleMinutes: 30 },
-  ]);
+  expect(client.sentOf("machineDecide").map((d) => d.settings)).toEqual([{ editor: "off" }]);
 });
 
 test("Not installed and Not set up open what to do", async () => {
@@ -260,23 +224,7 @@ test("Not installed and Not set up open what to do", async () => {
   );
 });
 
-test("desktops turn on and off at once", async () => {
-  const { client, user, become } = await show({
-    ...usual,
-    desktopsFound: true,
-    applied: { ...more, desktops: true },
-  });
-  const toggle = await screen.findByRole("switch", { name: "Agent desktops" });
-  expect(toggle.getAttribute("aria-checked")).toBe("true");
-  await user.click(toggle);
-  expect(client.sentOf("machineDecide").map((d) => d.settings)).toEqual([{ desktops: false }]);
-  become({ ...usual, desktopsFound: true, chosen: { desktops: false }, applied: more });
-  await waitFor(() =>
-    expect(screen.getByRole("switch", { name: "Agent desktops" }).getAttribute("aria-checked")).toBe("false"),
-  );
-});
-
-test("a checkout is added beside the others with your passkey, and removed at once", async () => {
+test("a code folder is added beside the others with your passkey, and removed at once", async () => {
   const one: S = {
     ...usual,
     chosen: { checkouts: { checkouts: [{ path: "/srv/web" }] } },

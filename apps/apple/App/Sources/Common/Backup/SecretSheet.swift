@@ -51,7 +51,7 @@ struct PhraseSheet: View {
     let saved: () -> Void
 
     var body: some View {
-        SecretSheet(title: "Recovery Phrase", words: "Keep these 12 words. You see them only once.", secret: words, id: "phrase", saved: saved) {
+        SecretSheet(title: "Backup Phrase", words: "Keep these 12 words. You see them only once.", secret: words, id: "phrase", saved: saved) {
             Grid(alignment: .leading, horizontalSpacing: Kit.pick(18, pad: 14, mac: 10), verticalSpacing: Kit.pick(14, pad: 12, mac: 10)) {
                 ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                     GridRow {

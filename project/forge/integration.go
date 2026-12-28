@@ -99,7 +99,7 @@ func (s *Service) ProposeIntegration(ctx context.Context, id who.Identity, proje
 	}
 	op, err := r.Open(ctx, seam.NewPull{
 		Head: now.Branch, Base: now.Base, Title: "Integration into " + now.Base,
-		Body: fmt.Sprintf("The %d commits the coordinator merged into %s.", now.Ahead, now.Branch),
+		Body: fmt.Sprintf("The %d commits merged into %s.", now.Ahead, now.Branch),
 	})
 	if err != nil {
 		return nil, unavailable(err)

@@ -67,13 +67,13 @@ func judge(w *store.Wake, r *store.CoordinatorAgent, cs *store.CoordinatorState,
 	case e.outcome == "timed_out":
 		v := verdict{state: "failed"}
 		if w.Kind == "chat.message" {
-			v.shown = line("The coordinator ran out of time on this one. Ask again, or ask it to start a thread")
+			v.shown = line("This took too long. Ask again, or ask for a thread")
 		}
 		return v
 	case e.outcome == "error" && own && !e.last && w.Attempts < 2:
 		return verdict{state: "queued"}
 	case next == len(hosts):
-		return verdict{state: "failed", shown: line("The coordinator can't answer right now: " + noHostLeft(r, e))}
+		return verdict{state: "failed", shown: line("No agent can answer right now: " + noHostLeft(r, e))}
 	}
 	v := verdict{state: "queued", host: &store.UpsertCoordinatorStateParams{ProjectID: w.ProjectID, HostIndex: int32(next)}}
 	switch e.outcome {
@@ -87,7 +87,7 @@ func judge(w *store.Wake, r *store.CoordinatorAgent, cs *store.CoordinatorState,
 		v.host.SwitchedUntil = pgval.Tsz(now.Add(passedOver))
 	} // without a sign-in, or at its key's daily limit, it is until that is no more so (triesFirst)
 	if own {
-		v.shown = line("Coordinator on " + called(hosts[next].Harness) + " for now: " + why(r, e))
+		v.shown = line("On " + called(hosts[next].Harness) + " for now: " + why(r, e))
 	}
 	return v
 }
@@ -112,7 +112,7 @@ func noHostLeft(r *store.CoordinatorAgent, e *ending) string {
 	case "no_login":
 		return why(r, e)
 	case "spent":
-		return why(r, e) + ". Raise it in the settings under Advanced, or ask again tomorrow"
+		return why(r, e) + ". Raise it on the agent's page, or ask again tomorrow"
 	case "error":
 		return "its turn failed on every host. Ask again in a moment"
 	}

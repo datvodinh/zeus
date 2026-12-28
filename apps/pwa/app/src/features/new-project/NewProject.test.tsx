@@ -41,7 +41,7 @@ function show(w: World = {}) {
 const start = () => screen.getByTestId<HTMLButtonElement>("sheet-primary");
 const name = () => screen.getByTestId<HTMLInputElement>("project-name");
 const code = () => screen.getByTestId("project-code").textContent;
-const runs = () => screen.getByRole<HTMLSelectElement>("combobox", { name: "Runs on" });
+const runs = () => screen.getByRole<HTMLSelectElement>("combobox", { name: "Machine" });
 
 async function pick(repo: string) {
   await waitFor(() => expect(code()).not.toBe("CodeChoose"));
@@ -103,8 +103,8 @@ test("a machine that has the repository runs the project, unless you choose anot
 });
 
 test.each([
-  [[], "Runs onAdd a Machine"],
-  [[machineVm({ canHost: false })], "Runs onNone of your machines can run a projectAdd a Machine"],
+  [[], "MachineAdd a Machine"],
+  [[machineVm({ canHost: false })], "MachineNone of your machines can run a projectAdd a Machine"],
 ])("without a machine that can run it (%#) it offers to add one", async (machines, words) => {
   const { onAddMachine } = show({ machines });
   await userEvent.type(name(), "Site");

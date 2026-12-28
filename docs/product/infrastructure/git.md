@@ -45,7 +45,7 @@ under its last message, and both open one page (contract 21). Code: `project/for
   line end) and `pr.checks` the checks; neither is stored.
 - **Integration.** `integration.get` says how many commits the integration branch is ahead of the default branch and
   which pull request between them is open; `integration.propose` opens it ("Integration into main"), or answers the
-  open one. The apps show both under Runs on in the project's settings and open the pull request's page to merge it.
+  open one. The web shows both beside the code in the project's settings and opens the pull request's page to merge it.
 - **Merge.** `pr.merge {head_sha}` is an app request only, and the only way into the default branch. The broker asks GitHub first and refuses with a reason when
   the pull request is not open (`not_open`), a check failed or runs (`checks_failed`, `checks_running`), the head is not
   the one you looked at (`head_moved`), or GitHub says no (`blocked`). With checks `unknown` GitHub's own branch rules

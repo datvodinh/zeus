@@ -32,7 +32,7 @@ func (s *Service) standbyChoice(ctx context.Context, old store.Project, p *pb.Pr
 		}
 	}
 	if on == "" {
-		return "", bad("choose the coordinator's machine before its standby")
+		return "", bad("choose the machine that runs the project before the one that steps in")
 	}
 	if p.CoordinatorStandby == on {
 		return "", bad("the standby is another machine than the coordinator's")

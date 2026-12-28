@@ -31,7 +31,7 @@ rules, then allows**. Defaults (`policy.ForModes`):
 
 - Always blocked, even when approved, refused with a reason and no card: `rm -rf /`, `rm -rf /*`, `rm -rf ~*`,
   `git push --force`, `git push -f`, `mkfs`, `dd ... of=/dev/*`; and the hosts cloud metadata and link-local addresses
-  use (`169.254.*`, `fd00:ec2::254`, `metadata.google.internal`, `metadata.goog`) plus Settings > Network's block list.
+  use (`169.254.*`, `fd00:ec2::254`, `metadata.google.internal`, `metadata.goog`) plus the blocked websites of Settings > Approvals.
 - The short list confirms in every mode, even over an allow rule: capability writes, publishing (`npm`, `pnpm` or `yarn publish`, `cargo publish`, `twine upload`, `docker` or `podman push`,
   `gem push`, `uv`, `poetry` or `flit publish`, `dotnet nuget`, `gh release`, `gh pr merge`) and `git push` to the default branch of the project's repository, or to `main` or `master`, which
   always count. The broker asks the git host for the default branch only for a command that pushes, and keeps it
@@ -40,14 +40,14 @@ rules, then allows**. Defaults (`policy.ForModes`):
   the thread's own branch `thread/<id>` ([secrets.md](../infrastructure/secrets.md#the-push-gate)), so the card
   matters for a push that does not pass the gate: a remote over SSH, or a credential of the person's own on the
   computer.
-- The agents' mode (Settings > Approvals > Agents, `Settings.agent_mode`): `auto` (the default) adds nothing;
-  `ask_installs` also asks for installs (the package managers' install and add commands, and any `sudo`) and deploys (`*deploy*`, `kubectl apply`, `helm upgrade`, `terraform apply`,
-  `wrangler`, `fly` and the like); `ask_every` asks for every step except reads and connections.
-  A connection is never a card in any mode: a host is reached, or refused by Settings > Network. The retired `ask_risky` reads as `auto`.
+- The agents' mode (Settings > Approvals, `Settings.agent_mode`): `auto` (the default) adds nothing;
+  `ask_installs` ("Ask before installs and deploys") also asks for installs (the package managers' install and add commands, and any `sudo`) and deploys (`*deploy*`, `kubectl apply`, `helm upgrade`, `terraform apply`,
+  `wrangler`, `fly` and the like); `ask_every` ("Ask before every step") asks for every step except reads and connections.
+  A connection is never a card in any mode: a host is reached, or refused by Settings > Approvals. The retired `ask_risky` reads as `auto`.
 - Paying and messaging people as you cannot be detected reliably, so the worker brief tells agents to ask first.
 
 The project's policy file (`project/inbox/policyfile.go`): in a project with a repository the policy is
-`.zeus/policy.yaml` on its integration branch, with the agents' mode, Settings > Network and the saved always-allow
+`.zeus/policy.yaml` on its integration branch, with the agents' mode, the blocked websites and the saved always-allow
 rules that apply to the project (`policy.File`). Settings write it: the project side renders it from Settings every
 `-pull-poll` and commits it through the state writer when the render changed, so a change in Settings reaches every
 project's file and replaces one kept before. The policy check reads the version it trusts (`policy_files`): the one

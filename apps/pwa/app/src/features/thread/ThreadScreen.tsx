@@ -3,7 +3,7 @@ import { Button, useDesk } from "@app/ui";
 import { useCallback, useMemo, useState } from "react";
 import { OpenSignIn } from "../../components/agents/signin/OpenSignIn.tsx";
 import { Gone } from "../../components/chrome/Gone.tsx";
-import { type MoreItem, MoreMenu } from "../../components/chrome/MoreMenu.tsx";
+import { MoreMenu } from "../../components/chrome/MoreMenu.tsx";
 import { Page } from "../../components/chrome/Page.tsx";
 import { stateOf } from "../../components/thread/state.ts";
 import { threadAct } from "../../feed/actions/threadMenu.ts";
@@ -22,19 +22,18 @@ import { useLook } from "../../hooks/useLook.ts";
 import { useProjects } from "../../hooks/useProjects.ts";
 import { backTo, navigate } from "../../lib/router.ts";
 import { desktopPath } from "../../lib/window/desktop.ts";
-import { Details } from "./Details.tsx";
 import { FailedCard } from "./FailedCard.tsx";
 import { HeroPicture } from "./HeroPicture.tsx";
 import { LivePage } from "./LivePage.tsx";
-import { NewThreadSheet } from "./NewThreadSheet.tsx";
 import { machineOf, stepOf } from "./plan.ts";
 import { ThreadDock } from "./ThreadDock.tsx";
+import { OnMachine } from "./top/OnMachine.tsx";
 import { PlanPanel } from "./top/PlanPanel.tsx";
 import { ThreadStatus, ThreadTop } from "./top/ThreadTop.tsx";
 import { useFloat } from "./useFloat.ts";
-import { useThreadEditor } from "./useThreadEditor.ts";
+import { useThreadMenu } from "./useThreadMenu.ts";
 
-type Over = "plan" | "details" | "live" | "new" | null;
+type Over = "plan" | "live" | null;
 
 export function ThreadScreen({ id, inbox, fixed }: { id: string; inbox?: InInbox; fixed?: boolean }) {
   const c = useClient();
@@ -53,7 +52,7 @@ export function ThreadScreen({ id, inbox, fixed }: { id: string; inbox?: InInbox
   const asks = questions.length > 0;
   const [over, setOver] = useState<Over>(null);
   const close = useCallback(() => setOver(null), []);
-  const menu = useMenuOf(id, tv, setOver);
+  const menu = useThreadMenu(id, tv);
   useFloat(id, over === "live", tv);
   const feed = useStickToBottom(`${tv.items.length} ${tv.items.at(-1)?.tsMs ?? 0}`, tv.loaded);
   const scroll = useScrollDown(
@@ -70,7 +69,6 @@ export function ThreadScreen({ id, inbox, fixed }: { id: string; inbox?: InInbox
   const failed = !!t && stateOf(t) === "failed";
   const list = `/p/${project}/threads`;
   const step = stepOf(tv);
-  const sheet = over === "details" || over === "live";
   const on = machineOf(tv);
   return (
     <>
@@ -91,10 +89,14 @@ export function ThreadScreen({ id, inbox, fixed }: { id: string; inbox?: InInbox
         sub={
           inbox ? [name, on && `on ${on}`].filter(Boolean).join(", ") : <ThreadStatus tv={tv} asks={asks} />
         }
-        onTitle={() =>
-          inbox ? navigate(`/t/${id}`) : setOver(over === "plan" ? null : tv.plan.length ? "plan" : "details")
+        onTitle={
+          inbox
+            ? () => navigate(`/t/${id}`)
+            : tv.plan.length > 0
+              ? () => setOver(over === "plan" ? null : "plan")
+              : undefined
         }
-        titleOpen={!inbox && tv.plan.length ? over === "plan" : undefined}
+        titleOpen={!inbox && tv.plan.length > 0 ? over === "plan" : undefined}
         titleTestId="thread-capsule"
         fills={inFeed}
         below={inFeed && <ThreadTop tv={tv} asks={asks} covered={over === "plan"} onScreen={watch} />}
@@ -102,11 +104,16 @@ export function ThreadScreen({ id, inbox, fixed }: { id: string; inbox?: InInbox
           inbox ? (
             <MoreMenu testId="item-more" items={inbox.menu} />
           ) : (
-            t && <MoreMenu testId="thread-more" items={menu} />
+            t && (
+              <span className={wide ? "duo" : "duo glass"}>
+                <OnMachine tv={tv} />
+                <MoreMenu testId="thread-more" items={menu} bare={!wide} />
+              </span>
+            )
           )
         }
         scrollRef={feed}
-        inert={sheet && (wide || over === "live")}
+        inert={over === "live"}
         testId="thread-page"
         dock={
           inbox ? (
@@ -133,7 +140,7 @@ export function ThreadScreen({ id, inbox, fixed }: { id: string; inbox?: InInbox
               endId={inFeed ? (failed ? "failed" : ask?.id) : undefined}
               end={
                 inFeed ? (
-                  <InHand tv={tv} failed={failed} q={ask} onDetails={() => setOver("details")} />
+                  <InHand tv={tv} failed={failed} q={ask} />
                 ) : (
                   stateOf(t) !== "done" && <HeroPicture tv={tv} onOpen={watch} />
                 )
@@ -143,25 +150,13 @@ export function ThreadScreen({ id, inbox, fixed }: { id: string; inbox?: InInbox
           )}
         </div>
       </Page>
-      {over === "details" && <Details tv={tv} onClose={close} />}
       {over === "live" && <LivePage tv={tv} onClose={close} />}
-      {over === "new" && <NewThreadSheet from={id} onClose={close} />}
     </>
   );
 }
 
-function InHand({
-  tv,
-  failed,
-  q,
-  onDetails,
-}: {
-  tv: ThreadView;
-  failed: boolean;
-  q?: QuestionVm;
-  onDetails: () => void;
-}) {
-  if (failed) return <FailedCard tv={tv} onDetails={onDetails} />;
+function InHand({ tv, failed, q }: { tv: ThreadView; failed: boolean; q?: QuestionVm }) {
+  if (failed) return <FailedCard tv={tv} />;
   if (!q) return null;
   return (
     <div className="card askcard">
@@ -177,37 +172,8 @@ function Aside({ id, tv }: { id: string; tv: ThreadView }) {
   if (t?.state === "review_ready")
     return (
       <Button small onClick={() => void threadAct(c, id, "resolve")} testId="resolve-capsule">
-        Resolve
+        Mark as Done
       </Button>
     );
   return null;
-}
-
-function useMenuOf(id: string, tv: ThreadView, show: (over: Over) => void): MoreItem[] {
-  const c = useClient();
-  const editor = useThreadEditor(tv);
-  const t = tv.thread;
-  const act = (action: "pause" | "resume" | "resolve" | "reopen" | "stop") => () =>
-    void threadAct(c, id, action);
-  const runs = t?.state === "working" && t.active;
-  const items: MoreItem[] = [];
-  if (t?.state === "paused") items.push({ label: "Resume", onClick: act("resume"), testId: "resume" });
-  else if (runs) items.push({ label: "Pause", onClick: act("pause"), testId: "pause" });
-  items.push(
-    { label: "New Thread…", onClick: () => show("new"), testId: "new-thread" },
-    { label: "Details", onClick: () => show("details"), testId: "toggle-details" },
-  );
-  if (editor)
-    items.push({
-      label: "Open VS Code",
-      onClick: () => navigate(`/t/${id}/editor`),
-      testId: "thread-editor",
-    });
-  items.push(
-    t?.state === "done"
-      ? { label: "Reopen", onClick: act("reopen"), divider: true, testId: "reopen" }
-      : { label: "Resolve", onClick: act("resolve"), divider: true, testId: "resolve" },
-  );
-  if (runs) items.push({ label: "Stop", onClick: act("stop"), danger: true, testId: "stop" });
-  return items;
 }

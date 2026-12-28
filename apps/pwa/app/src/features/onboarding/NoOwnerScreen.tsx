@@ -7,7 +7,7 @@ export function NoOwnerScreen({ error }: { error: string }) {
       testId="no-owner"
       mood="hello"
       title="No owner yet"
-      words="Whoever runs this broker claims it with its setup link. On the server, this prints the link again."
+      words="Whoever runs this server sets it up with its setup link. Run there, this prints the link again."
       error={error}
       foot={<Command text="mise run setup-link" copy testId="setup-link-command" />}
     />

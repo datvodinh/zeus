@@ -12,9 +12,9 @@ test("what failed is said with why, and alone when nothing says why", () => {
 });
 
 test.each(["Failed to fetch", "Load failed", "NetworkError when attempting to fetch resource."])(
-  "no answer at all (%s) says the broker can't be reached",
+  "no answer at all (%s) says the server can't be reached",
   (words) => {
-    expect(whyOf(new TypeError(words))).toBe("The broker can’t be reached");
+    expect(whyOf(new TypeError(words))).toBe("The server can’t be reached");
   },
 );
 

@@ -4,8 +4,6 @@ import (
 	"context"
 	"slices"
 
-	"example.com/app/project/agents"
-	"example.com/app/project/policy"
 	"example.com/app/project/schedules"
 	"example.com/app/project/threads"
 	"example.com/app/shared/common/who"
@@ -28,10 +26,6 @@ func (h inboxHost) Audit(ctx context.Context, actor, action string, detail any) 
 }
 
 func (h inboxHost) Settings(ctx context.Context) *pb.Settings { return h.s.Settings(ctx) }
-
-func (h inboxHost) AgentRules(ctx context.Context) []policy.Rule {
-	return agents.Rules(h.s.Agents.List(ctx))
-}
 
 func (h inboxHost) Wake(ctx context.Context, project, kind, env string) {
 	h.s.wake(ctx, project, kind, env)

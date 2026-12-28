@@ -66,7 +66,7 @@ func (d *Doors) Ask(ctx context.Context, ap *pb.Approval) (bool, string) {
 	return d.c.Behind.Allow(ctx, ap)
 }
 
-// host says whether the program may reach host. Every host is open unless Settings > Network blocks it or the
+// host says whether the program may reach host. Every host is open unless Settings > Approvals blocks it or the
 // environment reaches only listed hosts. A connection is never a card, in any mode.
 func (d *Doors) host(ctx context.Context, host string) (bool, string) {
 	ctx, cancel := context.WithTimeout(ctx, hostWait)

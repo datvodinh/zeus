@@ -14,7 +14,7 @@ struct ConnectionPage: View {
                     .id(c.name)
                     .bar(BarName(name: c.name, plain: true)) { Text(c.hosts.first ?? ConnectionWords.firstLine(c.description_p)) }
             } else if list != nil {
-                Gone(what: .connection).bar(BarName(name: "Connection", plain: true))
+                Gone(what: .connection).bar(BarName(name: "Key", plain: true))
             } else {
                 Loading(ready: false) {
                     EmptyView()
@@ -50,7 +50,7 @@ private struct ConnectionBody: View {
                 Cell("Add a Value") { value = SheetKey(id: "") }.accessibilityIdentifier("conn-add-value")
             }
             .region("conn-keys")
-            Rows("Goes to") {
+            Rows("Websites that get it") {
                 WordRows(words: c.hosts, prompt: "api.example.com", ids: (word: "conn-host", add: "conn-hosts")) { word in
                     let new = ConnectionForm.hosts(word).filter { !c.hosts.contains($0) }
                     if !new.isEmpty { model.put(c) { $0.hosts += new } }

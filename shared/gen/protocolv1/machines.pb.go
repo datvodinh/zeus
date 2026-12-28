@@ -143,7 +143,9 @@ type MachineDecide struct {
 	Role string `protobuf:"bytes,8,opt,name=role,proto3" json:"role,omitempty"`
 	// update: what you wrote about it (at most 500 characters). Unset keeps it.
 	Description *string `protobuf:"bytes,9,opt,name=description,proto3,oneof" json:"description,omitempty"`
-	// update: its labels, replacing the ones it has. Unset keeps them.
+	// Nothing reads it since v1.107, which put the labels into the description.
+	//
+	// Deprecated: Marked as deprecated in protocol/v1/machines.proto.
 	Labels *MachineLabels `protobuf:"bytes,10,opt,name=labels,proto3" json:"labels,omitempty"`
 	// update: turn its remote desktop on (needs your passkey) or off (ends every watch and hands back). Unset keeps it.
 	RemoteDesktop *bool `protobuf:"varint,11,opt,name=remote_desktop,json=remoteDesktop,proto3,oneof" json:"remote_desktop,omitempty"`
@@ -244,6 +246,7 @@ func (x *MachineDecide) GetDescription() string {
 	return ""
 }
 
+// Deprecated: Marked as deprecated in protocol/v1/machines.proto.
 func (x *MachineDecide) GetLabels() *MachineLabels {
 	if x != nil {
 		return x.Labels
@@ -279,7 +282,9 @@ func (x *MachineDecide) GetSettings() *MachineSettings {
 	return nil
 }
 
-// MachineLabels is a computer's whole set of labels: "key=value", at most 20 of 64 characters each.
+// MachineLabels is what an app from before v1.107 may still send. Nothing reads it.
+//
+// Deprecated: Marked as deprecated in protocol/v1/machines.proto.
 type MachineLabels struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Labels        []string               `protobuf:"bytes,1,rep,name=labels,proto3" json:"labels,omitempty"`
@@ -2968,7 +2973,7 @@ const file_protocol_v1_machines_proto_rawDesc = "" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
 	"\x04role\x18\x02 \x01(\tR\x04role\x12 \n" +
 	"\vdescription\x18\x04 \x01(\tR\vdescriptionJ\x04\b\x03\x10\x04R\x03env\"\r\n" +
-	"\vMachineList\"\xfa\x04\n" +
+	"\vMachineList\"\xfe\x04\n" +
 	"\rMachineDecide\x12\x18\n" +
 	"\amachine\x18\x01 \x01(\tR\amachine\x12\x1a\n" +
 	"\bdecision\x18\x02 \x01(\tR\bdecision\x12\x1c\n" +
@@ -2978,9 +2983,9 @@ const file_protocol_v1_machines_proto_rawDesc = "" +
 	"hostScreen\x88\x01\x01\x12)\n" +
 	"\x0eagents_on_host\x18\a \x01(\bH\x02R\fagentsOnHost\x88\x01\x01\x12\x12\n" +
 	"\x04role\x18\b \x01(\tR\x04role\x12%\n" +
-	"\vdescription\x18\t \x01(\tH\x03R\vdescription\x88\x01\x01\x122\n" +
+	"\vdescription\x18\t \x01(\tH\x03R\vdescription\x88\x01\x01\x126\n" +
 	"\x06labels\x18\n" +
-	" \x01(\v2\x1a.protocol.v1.MachineLabelsR\x06labels\x12*\n" +
+	" \x01(\v2\x1a.protocol.v1.MachineLabelsB\x02\x18\x01R\x06labels\x12*\n" +
 	"\x0eremote_desktop\x18\v \x01(\bH\x04R\rremoteDesktop\x88\x01\x01\x12\x17\n" +
 	"\x04name\x18\f \x01(\tH\x05R\x04name\x88\x01\x01\x12.\n" +
 	"\x10screen_snapshots\x18\r \x01(\bH\x06R\x0fscreenSnapshots\x88\x01\x01\x128\n" +
@@ -2991,9 +2996,9 @@ const file_protocol_v1_machines_proto_rawDesc = "" +
 	"\f_descriptionB\x11\n" +
 	"\x0f_remote_desktopB\a\n" +
 	"\x05_nameB\x13\n" +
-	"\x11_screen_snapshotsJ\x04\b\x03\x10\x04R\x03env\"'\n" +
+	"\x11_screen_snapshotsJ\x04\b\x03\x10\x04R\x03env\"+\n" +
 	"\rMachineLabels\x12\x16\n" +
-	"\x06labels\x18\x01 \x03(\tR\x06labels\"!\n" +
+	"\x06labels\x18\x01 \x03(\tR\x06labels:\x02\x18\x01\"!\n" +
 	"\tChallenge\x12\x14\n" +
 	"\x05nonce\x18\x01 \x01(\tR\x05nonce\"i\n" +
 	"\bPairJoin\x12\x12\n" +

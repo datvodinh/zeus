@@ -3,7 +3,7 @@ import { planName } from "../../lib/names.ts";
 
 export function planOf(s: MachineSignIn | undefined): string {
   if (!s || s.state === "no") return "Not signed in";
-  if (s.state !== "yes") return "Known once it runs";
+  if (s.state !== "yes") return "";
   if (s.kind === "api_key") return "API key";
   return planName(s.plan) || s.account || "Signed in";
 }

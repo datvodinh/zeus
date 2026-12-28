@@ -47,7 +47,7 @@ compare the download before they make it executable or run it (`sha256sum` or `s
 a download that differs is removed with "The download does not match the signed release; nothing was installed".
 
 A folder with no signed release (a broker started with no release key counts as one) is refused: the pairing
-screen and both scripts say "This broker has no signed daemon release". With `-unsigned-downloads` the broker
+screen and both scripts say "This server has no signed release for machines". With `-unsigned-downloads` the broker
 serves the binaries anyway, the scripts check them against the SHA-256 the broker computed and print "Not signed:
 checked against this broker only", and no update is ever offered. That protects a download from a cache or proxy
 on the way, not from the folder: anyone who can write it can change what is installed.
@@ -203,7 +203,7 @@ What to know before turning it on:
   seal: a 32-byte key file that unseals OpenBao at every start with nobody present. It protects you only if it is
   kept away from OpenBao's data: on other storage and in another backup. Where a cloud KMS is at hand, use its
   seal instead (replace the `seal` stanza in `deploy/openbao/server.hcl`).
-- **Not in OpenBao:** the keys of sealed backups, which open with the owner's recovery phrase
+- **Not in OpenBao:** the keys of sealed backups, which open with the owner's backup phrase
   ([gaps.md](../../engineering/gaps.md)).
 
 ## S3

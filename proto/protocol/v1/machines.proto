@@ -43,8 +43,8 @@ message MachineDecide {
   string role = 8;
   // update: what you wrote about it (at most 500 characters). Unset keeps it.
   optional string description = 9;
-  // update: its labels, replacing the ones it has. Unset keeps them.
-  MachineLabels labels = 10;
+  // Nothing reads it since v1.107, which put the labels into the description.
+  MachineLabels labels = 10 [deprecated = true];
   // update: turn its remote desktop on (needs your passkey) or off (ends every watch and hands back). Unset keeps it.
   optional bool remote_desktop = 11;
   // update: its name, trimmed: one line of at most 64 characters, not empty. Unset keeps it.
@@ -56,8 +56,9 @@ message MachineDecide {
   MachineSettings settings = 14;
 }
 
-// MachineLabels is a computer's whole set of labels: "key=value", at most 20 of 64 characters each.
+// MachineLabels is what an app from before v1.107 may still send. Nothing reads it.
 message MachineLabels {
+  option deprecated = true;
   repeated string labels = 1;
 }
 

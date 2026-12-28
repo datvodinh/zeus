@@ -117,7 +117,7 @@ func (g *Gate) MakeRepository(ctx context.Context, owner, name string) error {
 		return errors.New("no GitHub App")
 	}
 	if !g.open {
-		return errors.New("only the broker's first workspace may make a repository through its GitHub App: make it on GitHub and name it")
+		return errors.New("only the server's first workspace may make a repository through its GitHub App: make it on GitHub and name it")
 	}
 	return g.app.MakeRepository(ctx, owner, name)
 }

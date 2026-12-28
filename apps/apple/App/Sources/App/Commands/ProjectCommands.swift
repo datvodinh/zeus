@@ -11,7 +11,7 @@ struct ProjectCommands: View {
         Group {
             Button(project?.pinned == true ? "Unpin" : "Pin") { flag { await model.setFlags($0.id, pinned: !$0.pinned) } }
             Button(project?.muted == true ? "Unmute" : "Mute") { flag { await model.setFlags($0.id, muted: !$0.muted) } }
-            Button("Look\u{2026}") { settings(.look) }
+            Button("Appearance\u{2026}") { settings(.look) }
             Divider()
             Button("Project Settings\u{2026}") { settings(.main) }.keyboardShortcut("i")
             Divider()
@@ -39,17 +39,15 @@ struct ThreadCommands: View {
         let state = tv?.thread?.state ?? ""
         let runs = state == "working" && tv?.thread?.active == true
         let plan = shown != nil && nav.threadPlan == shown
-        let details = shown != nil && nav.threadDetails == shown
         Button(plan ? "Hide Plan" : "Show Plan") { withAnimation(.travel) { nav.threadPlan = plan ? nil : shown } }.disabled(tv?.plan.isEmpty != false)
-        Button(details ? "Hide Details" : "Show Details") { withAnimation(.settle) { nav.threadDetails = details ? nil : shown } }.disabled(shown == nil)
         Divider()
         Button(state == "paused" ? "Resume" : "Pause") { act(state == "paused" ? "resume" : "pause") }.disabled(state != "paused" && !runs)
         Button("Stop") { act("stop") }.keyboardShortcut(".").disabled(!runs)
-        Button(state == "done" ? "Reopen" : "Resolve") { act(state == "done" ? "reopen" : "resolve") }
+        Button(state == "done" ? "Reopen" : "Mark as Done") { act(state == "done" ? "reopen" : "resolve") }
             .keyboardShortcut("r", modifiers: [.command, .shift])
             .disabled(shown == nil)
         Divider()
-        Button("New Thread from Here\u{2026}") { nav.newThreadFrom = shown }.disabled(shown == nil)
+        Button("New Thread from Here") { if let t = tv?.thread { nav.newThread(in: t.project, from: t.id) } }.disabled(tv?.thread == nil)
         Button("Open Screen in New Window") { if let run = tv?.screen?.run, let client = model.client { nav.open(.desktop(client.desktop(of: run))) } }
             .disabled(tv?.screen?.live != true)
     }

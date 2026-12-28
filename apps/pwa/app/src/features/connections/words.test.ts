@@ -10,7 +10,7 @@ const conn = (allowed: ReturnType<typeof used>[]) =>
   create(CredentialInfoSchema, { kind: "connection", name: "stripe", allowed });
 
 test("a row says where a connection is allowed, threads then schedules", () => {
-  expect(allowedLine(conn([]))).toBe("Nowhere yet");
+  expect(allowedLine(conn([]))).toBe("None yet");
   expect(allowedLine(conn([used({ thread: "t1" })]))).toBe("1 thread");
   expect(allowedLine(conn([used({ schedule: "s1" })]))).toBe("1 schedule");
   expect(allowedLine(conn([used({ thread: "t1" }), used({ thread: "t2" }), used({ schedule: "s1" })]))).toBe(

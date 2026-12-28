@@ -67,7 +67,7 @@ struct ScreenStrip: View {
     private var doing: String {
         guard let t = tv.thread else { return "" }
         switch phase {
-        case .asks: return "Waits for you"
+        case .asks: return "Needs you"
         case .failed: return tv.step.map { "Stopped at step \($0.at) of \($0.of)" } ?? "Stopped"
         default:
             let caption = tv.screen?.caption ?? ""

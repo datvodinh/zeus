@@ -50,8 +50,8 @@ export function EditorPage({
       kind="free"
       className="in-editor"
       testId="editor-page"
-      title={thread ? (trees.find((t) => t.thread === thread)?.title ?? "Editor") : "Editor"}
-      sub={machineName && `VS Code on ${machineName}`}
+      title={thread ? (trees.find((t) => t.thread === thread)?.title ?? "VS Code") : "VS Code"}
+      sub={machineName && (thread ? `VS Code on ${machineName}` : `On ${machineName}`)}
       capsule
       onTitle={several ? pickMachine : undefined}
       titleLabel={several ? "Machine" : undefined}
@@ -71,7 +71,7 @@ export function EditorPage({
             <>
               <NavButton
                 icon="flow"
-                label="Agents’ trees"
+                label="Agents’ folders"
                 on={panel === "trees"}
                 onClick={() => flip("trees")}
                 testId="toggle-trees"
@@ -102,8 +102,8 @@ export function EditorPage({
           )}
           {older && (
             <p className="edit-state t-sub t2" data-testid="editor-old-daemon">
-              {machineName} runs an older daemon, so it opened its folder and not the agents’ trees. Update it
-              to see them.
+              {machineName} runs an older {__PRODUCT__}, so it opened its own folder and not the agents’
+              folders. Update it to see them.
             </p>
           )}
           {machine && at.opens ? (
@@ -149,7 +149,7 @@ export function EditorPage({
 }
 
 function none(looking: boolean, thread: boolean): string {
-  if (looking) return "Looking for the agents’ trees";
-  if (thread) return "This thread’s work is on a machine that offers no editor, or is off.";
-  return "No machine that offers an editor holds a tree of this project yet.";
+  if (looking) return "Looking for the agents’ folders";
+  if (thread) return "This thread’s work is on a machine without VS Code, or one that is off.";
+  return "No machine with VS Code holds this project’s work yet.";
 }

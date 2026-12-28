@@ -12,7 +12,7 @@ export function createFailed(e: unknown, repository: string): string {
     if (e.code === "repository_taken") return `${repository} belongs to another project`;
     if (e.code === "repository_exists")
       return `${repository} already exists. Pick it under Code, or use another name.`;
-    if (e.code === "no_github_app") return "This broker has no GitHub App";
+    if (e.code === "no_github_app") return "This server has no GitHub App";
   }
   return because("Couldn’t start the project", e);
 }

@@ -155,9 +155,6 @@ final class FilmShotsTests: WorldCase {
             }
             go("machine-card", "mac-studio")
             rest(1.8)
-            go("machine-agents", "", 3)
-            rest(1.2)
-            edgeBack()
             edgeBack()
             home("Inbox")
             go("inbox-row")
@@ -166,7 +163,7 @@ final class FilmShotsTests: WorldCase {
             home("Projects")
             go("open-settings")
             rest(1.5)
-            go("go-advanced")
+            go("go-approvals")
             rest(1.2)
             leave()
             rest(1.2)

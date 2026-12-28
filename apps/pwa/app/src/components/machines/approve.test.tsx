@@ -17,8 +17,6 @@ function approve(over: Partial<Approve> = {}): Approve {
     toggle: vi.fn(),
     agents: false,
     setAgents: vi.fn(),
-    threads: true,
-    setThreads: vi.fn(),
     err: "",
     decide: vi.fn(),
     passkey: false,
@@ -47,11 +45,9 @@ test.each([
 });
 
 describe("ApproveGroups", () => {
-  test("the threads switch and the agents row report what was chosen", async () => {
+  test("the agents row opens the choice of agents", async () => {
     const a = approve();
     render(<ApproveGroups approve={a} />);
-    await userEvent.click(screen.getByRole("switch", { name: "Runs threads" }));
-    expect(a.setThreads).toHaveBeenCalledWith(false);
     await userEvent.click(screen.getByTestId("approve-agents"));
     expect(a.setAgents).toHaveBeenCalledWith(true);
   });
@@ -78,10 +74,9 @@ test("the question is the code where the machine showed one, else its name", () 
   expect(screen.getByText("Add Studio?")).toBeTruthy();
   expect(screen.queryByTestId("machine-fingerprint")).toBeNull();
   const machine = { ...approve().machine, fingerprint: "7F2C-91AB" } as Approve["machine"];
-  rerender(<ApproveGroups approve={approve({ machine, threads: false })} />);
+  rerender(<ApproveGroups approve={approve({ machine })} />);
   expect(screen.getByText("Does it show this code?")).toBeTruthy();
   expect(screen.getByTestId("machine-fingerprint").textContent).toBe("7F2C-91AB");
-  expect(screen.queryByTestId("approve-agents")).toBeNull();
 });
 
 test("No sends the machine away, Yes adds it", async () => {

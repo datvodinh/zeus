@@ -45,7 +45,7 @@ func (h projectsHost) CheckHost(ctx context.Context, machine string) error {
 		if why == "capability" {
 			return wire.Errf("bad_request", "%s only answers commands: it cannot run a coordinator", m.Name)
 		}
-		return wire.Errf("bad_request", "%s has none of the coordinator's agents installed", m.Name)
+		return wire.Errf("bad_request", "%s has none of the agents that run your projects", m.Name)
 	}
 	return nil
 }

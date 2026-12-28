@@ -83,6 +83,7 @@ func sessionTools() []m.Tool {
 	needs := m.Obj(map[string]any{
 		"kind": m.Str("computer | code"), "os": m.Str("macos | linux | windows"),
 		"repo": m.Str("owner/name"), "apps": m.Arr(m.Str("app"), "apps the computer needs"),
+		"real_screen": m.Bool("kind computer: work on the machine's own screen, for an app or a sign-in that is only there"),
 	})
 	return []m.Tool{
 		{

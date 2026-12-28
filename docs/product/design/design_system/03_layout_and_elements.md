@@ -9,13 +9,14 @@
 | Web, 700 px and wider | The Mac's window |
 | Web under 700 px | The iPhone's pages, with the tab bar and the search button drawn by the web |
 
-- Machines holds Machines and Agents as a segment in its title, on the desk Connections too. On a phone Connections is
-  a row on top of Agents. A project holds Threads, Files and Schedules as a segment right under its bar, on a phone and
+- Machines holds Machines and Agents as a segment in its title, on the desk Keys too. On a phone Keys is
+  a row under the agents. A project holds Threads, Files and Schedules as a segment right under its bar, on a phone and
   in the pane alike. Settings on an iPad and the web is a row of tabs. Nowhere else has a page tabs.
 - What waits for you is decided in the Inbox and in the chat or the thread that asked. A project's row shows its last
   news and a thread's row its state, never the question.
-- Machine and agent names stay out of the conversation. A thread's page names its machine in the strip with its screen
-  and when it failed there; both stand in its Details, in Machines and in Settings.
+- Machine and agent names stay out of the conversation. A thread's bar says which machine it runs
+  on, in one place: a small screen icon with a dot on a phone, white while it is connected and red while it is not, the
+  name with the dot on the desk. The title gets the room that is left.
 
 ## The phone's page
 
@@ -68,7 +69,7 @@ sizes ([the iPad](#the-ipad)).
 ### Toolbar
 
 - 56 high with no fill of its own. A chat's title is a glass capsule 40 high: the project's face (30), its name and one
-  line under it: the repository, how many threads are at work, or what is wrong. It stands in the middle of the chat's
+  line under it: the repository, how many threads are working, or what is wrong. It stands in the middle of the chat's
   column and stays there while the pane comes, goes or is dragged. It gives way only to the buttons beside it. Pressing it
   opens the project's settings as a popover under it. The title of any other page stands at the left, without glass.
 - **Every button in a bar is a round of glass**, `text` on it: 28 on the Mac, 44 on an iPad. The first and the last stand
@@ -113,9 +114,10 @@ sizes ([the iPad](#the-ipad)).
 
 ### Settings
 
-- On the Mac the system's Settings window, 632 wide, one tab for each page, set as a form: the label in a column at
+- On the Mac the system's Settings window, 632 wide, four tabs (You, General, Approvals, Backup), set as a form: the label in a column at
   the left, its control right after it. On the web a box over the dimmed window with the same tabs. On an iPad a sheet
-  with the tabs in a row. On a phone a page with a row for each.
+  with the tabs in a row. On a phone a page: the look and Quiet
+  hours on it, Accounts, Approvals and Backup behind a row each.
 
 ### Dialogs
 
@@ -191,5 +193,5 @@ the bar ([Screen states](06_interaction_and_states.md#screen-states)).
 ## Cards or lists
 
 - **Cards** for what you know by sight: machines and live screens.
-- **Lists** for everything else: projects, threads, files, artifacts, the Inbox, agents, connections, schedules, settings.
+- **Lists** for everything else: projects, threads, files, artifacts, the Inbox, agents, keys, schedules, settings.
   A list on a page has no box around it; a group of settings is one card of rows.

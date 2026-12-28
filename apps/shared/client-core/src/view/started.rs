@@ -72,7 +72,7 @@ impl Item {
             brief.clear();
         }
         let (title, brief_label) = match by {
-            "coordinator" => ("Started from the project chat", "Coordinator's brief"),
+            "coordinator" => ("Started from the project chat", "The project's brief"),
             "you" => ("Started by you", ""),
             "schedule" if label.is_empty() => ("Scheduled", "The schedule's task"),
             "schedule" => (label, "The schedule's task"),

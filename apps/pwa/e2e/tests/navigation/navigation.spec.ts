@@ -26,7 +26,7 @@ test("sidebar as on the Mac: Machines has its three tabs, Settings opens from th
   await expect(app.getByTestId("pair-command")).toBeVisible();
   await app.keyboard.press("Escape");
 
-  await app.getByTestId("machines-tab-connections").click();
+  await app.getByTestId("machines-tab-keys").click();
   await expect(app).toHaveURL(/\/machines\/connections$/);
   await app.getByTestId("machines-tab-agents").click();
   await expect(app).toHaveURL(/\/machines\/agents$/);
@@ -34,9 +34,9 @@ test("sidebar as on the Mac: Machines has its three tabs, Settings opens from th
   // Settings opens over the page from the account's row.
   await side.getByTestId("side-account").click();
   await expect(app.getByTestId("settings")).toBeVisible();
-  await app.getByTestId("go-advanced").click();
-  await expect(app).toHaveURL(/\/settings\/advanced$/);
-  await expect(app.getByRole("combobox", { name: "Threads at once" })).toBeVisible();
+  await app.getByTestId("go-appearance").click();
+  await expect(app).toHaveURL(/\/settings\/appearance$/);
+  await expect(app.getByRole("combobox", { name: "Quiet hours" })).toBeVisible();
   await app.keyboard.press("Escape");
   await expect(app.getByTestId("settings")).toHaveCount(0);
   await expect(app).toHaveURL(/\/machines\/agents$/);
@@ -73,7 +73,7 @@ test("a project's Files stand beside its chat, and its old Outputs and Library a
   await expect(pane.getByTestId("thread-card")).toContainText("start: fix the button");
   await app.getByTestId("overview-files").click();
   await expect(app).toHaveURL(new RegExp(`/p/${p}/files$`));
-  await expect(pane.getByTestId("files-root").getByTestId("file-folder").first()).toContainText("Uploads");
+  await expect(pane.getByTestId("files-root").getByTestId("file-folder").first()).toContainText("From you");
   await expect(app.getByTestId("chat-feed")).toBeVisible();
 
   for (const old of ["outputs", "library", "artifacts"]) {

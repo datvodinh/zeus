@@ -33,7 +33,7 @@ struct TrashList: View {
     }
 
     private func row(_ e: Protocol_V1_FileEntry) -> some View {
-        FileRow(icon: e.icon, name: e.name, line: FileWords.line([FileWords.who(e.by), left(e)])) {
+        FileRow(icon: e.icon, name: e.name, line: FileWords.line([FileWords.who(e.by, in: model.name(of: project)), left(e)])) {
             nav.open(.file(FileSpot(project: project, path: e.path)))
         }
         .accessibilityIdentifier("file-row")

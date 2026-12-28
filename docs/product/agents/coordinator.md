@@ -155,7 +155,7 @@ sequenceDiagram
   OpenCode and Gemini CLI also have their file, shell and fetch tools turned off in config.
 - A wake has a time limit: 3 minutes for `chat.message`, 5 minutes for
   every other kind (`turnLimit`). When it runs out, the coordinator is told to drop it, its calls are refused and the wake is not retried, and
-  for your message the chat says "The coordinator ran out of time on this one. Ask again, or ask it to start a thread".
+  for your message the chat says "This took too long. Ask again, or ask for a thread".
   The clock stands still while the machine has no connection to the broker.
 
 ### When something ends during a turn
@@ -193,7 +193,7 @@ The project side holds every host to the brief (`budget` in `project/chat/`), wh
   Other wakes count their reads but have no budget.
 - **Notes only.** `files_write` takes up to 4 KB; longer text is refused with "start a thread to write a document".
 - **Turn stats.** When a wake ends `ok`, the project side appends a `turn_end` to the project chat (id `turn:<wake>`,
-  `turn` the wake id) with `duration_ms` and `reads`, for Details. The apps draw nothing for it in the chat.
+  `turn` the wake id) with `duration_ms` and `reads`. The apps draw nothing for it in the chat.
 
 ### Live output in the project chat
 

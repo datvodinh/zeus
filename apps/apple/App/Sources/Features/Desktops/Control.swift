@@ -53,7 +53,7 @@ final class Control {
                 Task { await take(model) }
             } else {
                 leave()
-                model.show("Handed back after 2 min away")
+                model.show("Control ended after 2 min away")
             }
         }
     }

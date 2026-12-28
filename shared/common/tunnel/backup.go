@@ -1,7 +1,7 @@
 package tunnel
 
 // A project's backup is a snapshot as a standby's copy is, sealed on the computer that holds the project
-// for the key your recovery phrase makes. The broker asks for it, carries the pieces and keeps them; it cannot open
+// for the key your backup phrase makes. The broker asks for it, carries the pieces and keeps them; it cannot open
 // one.
 const (
 	// KindBackupOutBegin opens a snapshot of a project to give sealed: body is a BackupBegin as JSON. The answer is

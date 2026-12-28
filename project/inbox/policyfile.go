@@ -96,19 +96,19 @@ func (s *Service) policyPass(ctx context.Context, project string) error {
 
 // projectRules is what decides for a project: its trusted file when a person kept a change to it since Settings
 // wrote it, else Settings as they are now (which the file follows).
-func (s *Service) projectRules(ctx context.Context, project string) ([]policy.Rule, string, bool) {
+func (s *Service) projectRules(ctx context.Context, project string) ([]policy.Rule, bool) {
 	if project == "" {
-		return nil, "", false
+		return nil, false
 	}
 	pr, err := s.q.GetPolicyFile(ctx, project)
 	if err != nil || pr.Sha == "" || pr.Sha == pr.WrittenFrom {
-		return nil, "", false
+		return nil, false
 	}
 	f, err := policy.ParseFile([]byte(pr.Body))
 	if err != nil {
-		return nil, "", false
+		return nil, false
 	}
-	return policy.ForFile(f), f.Mode, true
+	return policy.ForFile(f), true
 }
 
 // settingsRules is the policy Settings say: the mode, Network and every saved "always allow" rule.

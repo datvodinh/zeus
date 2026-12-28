@@ -34,7 +34,7 @@ only when it matters. Each row below is one thing a user notices, and where it s
 | **One place for what needs them** | Every question from every project lands in one Inbox and in the chat it came from; answering it in one place answers it everywhere | Yes, on the broker and the apps |
 | **Any harness they already pay for** | Claude Code, Codex, OpenCode, Gemini CLI, Grok Build and a computer-use agent, each signed in once on its worker | Yes ([infrastructure/harnesses.md](infrastructure/harnesses.md#sign-ins-and-limits)) |
 | **Real computers, always on** | Agents run around the clock on the team's servers and desktops, and use their real apps, sign-ins and hardware. They can watch a computer-use run live without disturbing it, and drive a computer's real screen; a full remote desktop of a worker is coming | Yes ([apps.md](apps.md#live-screens)) |
-| **Their machines, their data** | Conversations, history and sign-ins stay on their own computers. A standby computer takes a project over when its own is off; a recovery phrase only they hold opens the backups | Yes ([infrastructure/README.md](infrastructure/README.md)) |
+| **Their machines, their data** | Conversations, history and sign-ins stay on their own computers. A standby computer takes a project over when its own is off; a backup phrase only they hold opens the backups | Yes ([infrastructure/README.md](infrastructure/README.md)) |
 | **Work that lands as pull requests** | Results show in the chat as a pull request number with its checks. The coordinator merges into the integration branch; they alone merge into the default branch, from any app | Yes ([infrastructure/git.md](infrastructure/git.md#pull-requests-and-changes)) |
 | **Work at night and on a timer** | Schedules run an agent or a script by cron, every N or once, and open a thread with what they did | Yes ([agents/schedules.md](agents/schedules.md#schedules)) |
 | **A project that remembers** | An agent ends with its thread, and what it learned stays: the coordinator keeps the project's progress and memory and hands them to the next one, on whatever computer and harness that runs | Yes ([agents/coordinator.md](agents/coordinator.md#project-memory)) |
@@ -42,8 +42,8 @@ only when it matters. Each row below is one thing a user notices, and where it s
 | **A project shared by a team** | One chat a project for everyone; anyone asks for work; members who approve make rules | Designed ([team-workspaces](../projects/team-workspaces/README.md)) |
 | **Usage they can see, never capped** | Each account's windows and time to reset, cost by project and agent, a warning at 80%, a backup account at a provider's limit; stop everything at once | Designed ([usage](../projects/usage/README.md)). Today a $20 daily cap stops API-key runs ([infrastructure/harnesses.md](infrastructure/harnesses.md#usage-meters)) |
 
-What they should not notice: which machine or harness ran a thread. Those names stay in thread Details, Settings and
-the model picker, never in the chat.
+What they should not notice: which machine or harness ran a thread. The machine stands in the thread's bar for who looks,
+the agent in the model picker, neither in the chat.
 
 ## How they use it
 
@@ -123,7 +123,7 @@ flowchart LR
 - **Steer a thread.** Send it a message, pause it, resume it, or move it to another computer.
 - **Hand over what repeats.** Ask the coordinator for a schedule, or make one in the app.
 - **Look after the project's computer.** Move the coordinator to another computer, choose a standby, turn on backup,
-  restore a project onto a new computer from the recovery phrase.
+  restore a project onto a new computer from the backup phrase.
 
 ## What it is used for
 

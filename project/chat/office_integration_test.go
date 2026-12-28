@@ -329,7 +329,7 @@ func told(evs []*pb.StreamEvent) []string {
 	for _, ev := range evs {
 		if h := ev.GetHostChanged(); h != nil {
 			out = append(out, h.Harness+": "+h.Reason)
-		} else if text := ev.GetQuietLine().GetText(); strings.HasPrefix(text, "Coordinator on ") {
+		} else if text := ev.GetQuietLine().GetText(); strings.HasPrefix(text, "On ") {
 			out = append(out, text)
 		}
 	}

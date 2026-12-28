@@ -26,15 +26,6 @@ public enum TestLaunch {
         Window.allCases.filter { env[$0.rawValue] == "1" }
     }
 
-    /// `E2E_THREAD_DETAILS` "1" opens a thread's Details with the thread, since the picture run may open no menu.
-    public static func threadDetails(_ env: [String: String]) -> Bool {
-        env["E2E_THREAD_DETAILS"] == "1"
-    }
-
-    public static func machineDetails(_ env: [String: String]) -> Bool {
-        env["E2E_MACHINE_DETAILS"] == "1"
-    }
-
     public static func window(_ env: [String: String]) -> (width: Double, height: Double)? {
         let sides = (env["E2E_WINDOW"] ?? "").split(separator: "x").compactMap { Double($0) }
         return sides.count == 2 ? (sides[0], sides[1]) : nil

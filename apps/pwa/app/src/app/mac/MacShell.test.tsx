@@ -194,14 +194,14 @@ describe("the inspector", () => {
 });
 
 describe("the Machines page", () => {
-  test("its tabs are Machines, Agents and Connections, each at its own address", async () => {
+  test("its tabs are Machines, Agents and Keys, each at its own address", async () => {
     show("/machines");
     expect(at("add-machine")).toBeTruthy();
     await userEvent.click(at("machines-tab-agents"));
     expect(location.pathname).toBe("/machines/agents");
     expect(screen.queryByTestId("add-machine")).toBeNull();
     expect(screen.queryByTestId("add-connection")).toBeNull();
-    await userEvent.click(at("machines-tab-connections"));
+    await userEvent.click(at("machines-tab-keys"));
     expect(location.pathname).toBe("/machines/connections");
     expect(at("add-connection")).toBeTruthy();
   });
@@ -234,7 +234,7 @@ describe("the sidebar", () => {
     const rows = screen.getAllByTestId("project-row");
     expect(rows.map((r) => r.textContent)).toEqual(["Site", "Billing", "Docs"]);
     expect(rows.map((r) => r.getAttribute("aria-label"))).toEqual([
-      "Site, at work",
+      "Site, working",
       "Billing, needs you",
       "Docs, muted",
     ]);

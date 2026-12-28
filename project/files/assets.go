@@ -66,7 +66,7 @@ func (s *Service) dropAsset(ctx context.Context, project, p, message string) {
 
 func (s *Service) assetBytes(ctx context.Context, f store.ProjectFile) ([]byte, error) {
 	if s.assets == nil {
-		return nil, wire.Errf("unavailable", "this broker has no bucket for %s", f.Path)
+		return nil, wire.Errf("unavailable", "this server has no bucket for %s", f.Path)
 	}
 	rc, _, err := s.assets.Get(ctx, f.ProjectID, f.Path)
 	if err == assets.ErrNotFound { //nolint:errorlint // the store returns the value itself
@@ -151,7 +151,7 @@ func (s *Service) assetSum(ctx context.Context, project, p string) (string, int6
 // AssetList lists the objects of a project's bucket folder under prefix.
 func (s *Service) AssetList(ctx context.Context, req *pb.AssetList) (*pb.Assets, error) {
 	if s.assets == nil || !s.hasRepository(ctx, req.Project) {
-		return nil, wire.Errf("unavailable", "this project keeps no bucket folder: it needs a repository and the broker a bucket")
+		return nil, wire.Errf("unavailable", "this project keeps no bucket folder: it needs a repository and the server a bucket")
 	}
 	objs, err := s.assets.List(ctx, req.Project, strings.TrimPrefix(req.Prefix, "/"))
 	if err != nil {

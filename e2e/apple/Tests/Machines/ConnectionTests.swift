@@ -1,6 +1,6 @@
 import XCTest
 
-/// A new connection and its page on iPhone: a name, what it is for, values as variable and value, and the hosts they are
+/// A new key and its page on iPhone: a name, what it is for, values as variable and value, and the hosts they are
 /// used with. On its page each part saves by itself, and a value keeps the one stored until you type another. What the
 /// broker refuses saves nothing. One test a step: on a hosted Mac the typing alone takes minutes, and a test has four.
 final class ConnectionTests: AppCase {
@@ -15,7 +15,7 @@ final class ConnectionTests: AppCase {
     private func newConnection() async throws {
         try await broker.onboarded()
         try await launch()
-        openMachines("connections")
+        openMachines("keys")
         tap("add-connection")
         see(el("add-credential-sheet"))
     }
@@ -29,7 +29,7 @@ final class ConnectionTests: AppCase {
             ]
         ])
         try await launch()
-        openMachines("connections")
+        openMachines("keys")
         tap("connection-row")
         see(el("connection-detail"))
         see(el("conn-about"))

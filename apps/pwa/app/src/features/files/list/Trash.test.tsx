@@ -22,10 +22,7 @@ test("the newest is first, each says who and for how long, and Restore puts one 
   const c = client();
   renderScreen(<Trash project="p1" />, { client: c });
   const rows = await screen.findAllByTestId("file-row");
-  expect(rows.map((r) => r.textContent)).toEqual([
-    "new.mdCoordinator, 30 days left",
-    "old.mdYou, 1 day left",
-  ]);
+  expect(rows.map((r) => r.textContent)).toEqual(["new.mdSite, 30 days left", "old.mdYou, 1 day left"]);
   await userEvent.click(screen.getAllByTestId("file-restore")[0] as HTMLElement);
   await waitFor(() => expect(c.sentOf("fileRestore")).toEqual([{ project: "p1", path: ".trash/new.md" }]));
 });

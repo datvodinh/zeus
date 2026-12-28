@@ -119,7 +119,7 @@ the same columns at a finger's sizes, and the web draws the same window in the b
 - **The main column is a place**: the open project's chat, the Inbox, the Agenda, Machines, or the archived projects.
 - **The pane is that place's second page.** Beside a chat it is the project's [Overview](#threads-files-and-schedules)
   and whatever opens from it or from the chat: a thread, a file, a change. Beside the Agenda it is a schedule or a
-  run, beside Machines a machine, an agent or a connection. The Inbox has none, since its item stands in the main
+  run, beside Machines a machine, an agent or a key. The Inbox has none, since its item stands in the main
   column. A button at the end of the bar shows and hides it ("Show Threads" in a chat, else "Show Details").
 - **Every place keeps its own pane**: whether it is open, and the pages in it. A thread, a file or a change opened
   from anywhere lands on its project's chat with that page in the pane.
@@ -144,7 +144,7 @@ What only the Mac has is in `App/Sources/App/Mac`:
   page.
 - **The menu bar** (`MacMenuBar.swift`): Mochi's head, which opens a panel with the newest question and its answers,
   the threads at work, and Open. The head changes while something needs you, and the Dock's badge carries the Inbox's
-  count. "Show in menu bar" in Settings > Notifications hides it.
+  count. "Show in menu bar" in Settings > General hides it.
 - **Menus** (`App/Commands`): everything the window does has a menu item, and the common ones a key
   ([the desk's keys](design/design_system/06_interaction_and_states.md#the-desks-keys)). Help > Keyboard Shortcuts
   lists them (`KeysSheet.swift`).
@@ -234,7 +234,7 @@ in [Chat and thread parts](design/design_system/04_components_and_assets.md#chat
 
 - **The title** is the project's face and name, and pressing it opens the [project's settings](#projects). Its second
   line says what matters most: "Its machine was removed", "Restoring on X", "Moving to X" or "X is offline"; else how
-  many threads are at work; else "On X until Y is back" while the standby runs the project; else the repository.
+  many threads are working; else "On X until Y is back" while the standby runs the project; else the repository.
 - **Under your last message** stands what holds it: "Sends when X is back", or "Sends after the restore".
 - **The coordinator's work** is one quiet line that unfolds ("Read 2 files, ran 1 command"), without what the chat shows
   itself: a thread it started, a question, a message it passed on. While its turn runs, the last line is Mochi with what
@@ -256,8 +256,8 @@ in [Chat and thread parts](design/design_system/04_components_and_assets.md#chat
   go up says so and can be tried again.
 - **The plus** on an iPhone and an iPad opens a sheet (`AttachSheet`): your latest photos, once you let the app see
   them (`RecentPhotos`), Camera, Photos, Files, Project Files, and New Schedule. On the Mac and the web it is a menu.
-- **The model** in the box is the coordinator's first choice: a pick puts that agent at the head of its order, with
-  the others behind it as fallbacks. In a thread it is the thread's own (`thread.set_model`), in a new thread it goes
+- **The model** in the box is what runs the project: a pick puts that agent first, and the one before it steps in while
+  the new one is at its limit or not signed in. Somebody with nobody to step in keeps nobody (`coordinator_alone`). In a thread it is the thread's own (`thread.set_model`), in a new thread it goes
   with the first message. A script and a resolved thread have none. The list is `models.list`, by agent, with the
   names the agent gives them.
 
@@ -333,28 +333,30 @@ open them (`ThreadMade`).
 `features/thread`, `Features/Thread`. A page in the pane on the desk, a pushed page on a phone.
 
 - **The title** has how far the plan is ("2/5"). Pressing it opens the plan over the page (`PlanPanel`, on a phone
-  `PlanCard`), or the details when there is no plan. Under it one line says how the thread is: the step in hand, what it
+  `PlanCard`). Under it one line says how the thread is: the step in hand, what it
   waits for, or how it ended (`ThreadStatus`, `ThreadIs` in `AppRules`).
+- **The machine it runs on** stands beside the "…" menu (`OnMachine`): on a phone a small screen icon with a dot, white
+  while the machine is connected and red while it is not, and one tap gives its name; on the iPad, the Mac and the web
+  the name with the dot, which opens the machine. Where the pane is too narrow for both names it is the icon there too,
+  so the thread's name keeps the room.
 - **The screen it works on** stands in a strip under that line and opens the [live page](#live-screens) (`ScreenStrip`).
 - **What it needs from you** is a card at the end of the conversation, with the box under it: the question, or why it
-  failed with Details and Run Again (`FailedCard`).
+  failed with Run Again (`FailedCard`).
 - **The conversation** starts with who started the thread, your own words if you did, and the brief. What the agent
   does between its words is one line that unfolds in place into its steps, and a step into its command, output, lines
   or picture (`feed/calls`, `Feed/Calls`; the words are `CallWords` in `AppRules`). A computer thread's step shows the
   screen as it was (`Client.steps`, contract 15).
-- **At the end** stands what waits: "Sign In" while the agent has no sign-in where it runs, "Resolve" when the work is
-  ready for review.
+- **At the end** stands what waits: "Sign In" while the agent has no sign-in where it runs, "Mark as Done" when the
+  work is ready for review.
 - **The picture of its screen** can float over the app (`pip.ts`, `PipScreen`, on the Mac `MacPip`): from the live page's
   menu, on the web also by itself when you leave the thread. A press opens the thread, a drag puts it in a corner.
-- **The "…" menu**: Pause or Resume, New Thread, Details, Resolve or Reopen, and Stop while a turn runs, which ends
-  that turn only. The web adds Open VS Code, the iPhone Follow on Lock Screen, the Mac and the iPad Open Screen in New
-  Window. The chat has no Stop.
-- **Details**: the machine (and "Moved from A to B" when a run was taken over), the agent, the model, the branch, when
-  it started, how messages from other threads are taken, and its runs when there was more than one. A page of the pane
-  on the desk, a sheet on a phone.
+- **The "…" menu**: Pause or Resume, New Thread, Mark as Done or Reopen. The web adds Open VS Code on a desk, the iPhone
+  and the iPad Follow on Lock Screen, the Mac Open Screen in New Window. A thread that was given its own answer to who may
+  message it keeps it, and its menu has "Threads can message" to change it or go back to "As in Settings". Stopping a turn
+  is the message box's button; pausing is the menu's.
 - **A new thread** (`NewThreadPage`) is an empty page with "What should it do?", the machine and the model; the first
-  message sends `thread.spawn`. From a thread's menu it is a sheet with the words, a title made from their first
-  sentence, and where it runs. A thread takes no files.
+  message sends `thread.spawn`. Every plus and every New Thread opens it; from a thread's menu it carries that thread
+  along (`from_thread`). A thread takes no files.
 
 ### Messages
 
@@ -421,15 +423,17 @@ project's row and a thread's row say only that something waits.
 **A project's settings** open under the title as a popover on the desk (Command I) and as a page on a phone
 (`features/projects/settings`, `Features/Projects/Settings`). Every field saves when you leave it (`project.update`).
 
-- Its face opens the look: a hat, a color, an item to keep (`components/look`, `Common/Look`).
+- Its face opens Appearance: a hat, a color, an item to keep (`components/look`, `Common/Look`).
 - Its name, and "How should I work here?", what the coordinator reads before everything else.
-- Code (the repository), Runs on, Machines ("3 of 5"), what threads can read (the whole project or their own work), Mute,
-  Archive.
-- **Machines** has a row for each machine that runs threads: Always, This thread or Ask. Always asks for your passkey.
-- **Runs on** has the machine that holds the project with how it is, the others to move it to (`project.update` with
-  `coordinator_machine`), and "Takes over if it is off", its standby. While that machine is away and there is a
-  backup, the others read "Restore to" and ask for the recovery phrase. Under them, when there is something to say:
-  what is not pushed yet, the newest backup, and the integration branch with "Propose a merge into main".
+- Code (the repository) with, on the web, how far its integration branch is ahead ("3 commits not in main yet") and "Open
+  a pull request into main", or the pull request that is open.
+- Machines, what threads can read ("Every thread" or "Only their own"), Mute, Archive.
+- **Machines** is one page: a row for each of your machines. One of them says "Runs this project"; the others say what
+  threads may do there, "Allowed" or "Ask me first", and the same menu moves the project there (`project.update` with
+  `coordinator_machine`). Allowed asks for your passkey. A machine you allowed for one thread says "This thread".
+  "If mac-studio is off" is its standby: "It waits", or "Use" another machine. While that machine is away and there is a
+  backup, the menus have "Restore this project here", which asks for the backup phrase. What is not pushed yet stands under
+  them. When the last backup was is in [Settings](#backup).
 
 ## New Project
 
@@ -440,9 +444,9 @@ run. Four things: the face, the name, the code and where it runs.
   owner and name in any order or by a GitHub address, those your machines have checked out first with the machine's
   name. One that belongs to another project is last and can't be picked. Or it is a new one, named after the project.
   Picking one fills an empty name and moves the project to a machine that has it.
-- **Runs on** is the first machine that can hold a project; with several it is a menu, with none it is Add a Machine.
+- **Machine** is the first machine that can hold a project; with several it is a menu, with none it is Add a Machine.
 - **Start Project** sends `project.create` and opens the new chat. A refusal stays on the page in words: "R belongs to
-  another project", "R already exists. Pick it under Code, or use another name.", "This broker has no GitHub App". Any other
+  another project", "R already exists. Pick it under Code, or use another name.", "This server has no GitHub App". Any other
   one says why in the broker’s words: "Couldn’t start the project: the GitHub App cannot push to R".
 - With no GitHub App the page says so and shows whoever runs the broker the command
   (`mise run configure --github-app`); on the web the owner also has Create the GitHub App. An App that is not on an
@@ -451,39 +455,41 @@ run. Four things: the face, the name, the code and where it runs.
 ## Machines
 
 `features/machines`, `Features/Machines`. Machines and Agents share one page with a switch in its title; on the desk
-[Connections](#connections) is there too, on a phone it is a row over the agents.
+[Keys](#keys) is there too, on a phone it is a row under the agents.
 
 - **A tile** is the machine's screen as it last looked, else the machine drawn in grays with Mochi on it, its name and
-  one line: "Wants to join", "Offline since …", the thread at work there, "Runs 2 projects" for one that keeps projects and has no thread, "Free". Over 12 machines
+  one line: "Wants to join", "Offline since …", the thread at work there, "Runs 2 projects" for one that keeps projects and has no thread, "Nothing running". Over 12 machines
   there is a search.
-- **The machine's page** ([infrastructure/workers.md](infrastructure/workers.md)): its system, what is left to
-  [set up](#finish-setup), the threads there, how many agents and projects may use it, "Runs threads" (off, it only
-  holds projects), its [screens](#live-screens), and how busy its processor, memory and disk are, asked again every 15
-  seconds. The foot opens its screen, or takes control of it.
-- **Details** has what you say about it (a name, what it does for you, labels), what it says about itself, its
-  settings below, scripts (in a sandbox, or outside it after your passkey), and which connections are in use there.
-- **Its settings** are kept on the broker and applied by its daemon
-  ([infrastructure/workers.md](infrastructure/workers.md#settings)): Editor, Agent desktops, Close idle sessions, and
-  Checkouts, the folders threads work in. The editor and a new checkout ask for your passkey, and VS Code says whose
-  license you accept. On the web Remote desktop (`RemoteRow.tsx`) stands with them, on with your passkey; a machine
-  without the capture helper has no such row. A row shows what holds on the machine: dimmed while a change is on its way, "When it is back
-  online", "Set on the machine itself" where a flag holds it, or the machine's own words in red. Editor offers
-  Install VS Code where the machine can install it itself, with the same passkey. Where it cannot, Editor says "Not
-  installed", and without an address "Not set up on the server", and opens what to run there. A machine
-  that takes no settings says "Locked on the machine itself", a daemon too old for them "After its next update".
-- **Agents there** and **Projects there** are its two lists: each agent with its plan or Sign In and whether it is
-  allowed on this machine; each project with Always, This thread or Ask, saved at once.
-- **Screen picture**: a machine keeps the newest picture of its own screen for you while "Turn On Screen Picture" is
-  on (`machine.decide` with `screen_snapshots`). The iPhone keeps only the newest of each machine, in a folder with
+- **The machine's page** ([infrastructure/workers.md](infrastructure/workers.md)) is one page, and everything about the
+  machine is on it: its picture, what is left to [set up](#finish-setup), the threads there, its agents, its other
+  [screens](#live-screens), and at the end its name, "What it does for you" and Remove. The foot opens its screen, or
+  takes control of it. Its version and its system show nowhere while all is well.
+- **Its agents** are the ones it uses, each with its plan or Sign In; the others it has are behind "Add an Agent". Which
+  machines an agent uses is on the [agent's page](#agents), which projects a machine may work for is in each project's
+  Machines.
+- **"Run scripts without a sandbox"** stands only on a machine that has none, off until your passkey says otherwise.
+- **On a desk** (the Mac, and the web on a computer) it also has VS Code and Code folders, the folders threads work in.
+  They are kept on the broker and applied by its daemon ([infrastructure/workers.md](infrastructure/workers.md#settings)).
+  VS Code and a new folder ask for your passkey, and VS Code says whose license you accept. A row shows what holds on the
+  machine: dimmed while a change is on its way, "When it is back online", "Set on the machine itself" where a flag holds it,
+  or the machine's own words in red. VS Code offers to install itself where the machine can do that, with the same
+  passkey. Where it cannot, it says "Not installed", and without an address "Not set up on the server", and opens what to
+  run there. A machine that takes no settings says "Locked on the machine itself", a daemon too old for them "After its
+  next update". A phone and an iPad have neither row.
+- **On the web** Remote desktop (`RemoteRow.tsx`) stands on the page too, on with your passkey; a machine without the
+  capture helper has no such row.
+- **Screen picture**: a machine keeps the newest picture of its own screen for you once you choose
+  "Show Its Screen" in its tile's menu, until "Hide Its Screen" (`machine.decide` with `screen_snapshots`). The iPhone keeps only the newest of each machine, in a folder with
   complete file protection that is left out of backups (`ScreenPictureStore`), and deletes it when pictures go off,
   the machine is removed or you sign out.
-- **A capability node** has its own page: the commands it offers (reads or writes), its latest calls, and the projects
-  that may use it.
+- **A capability node** has its own page: the commands it offers ("Can change things" or "Only reads"), what it was
+  last used by, and the projects that may use it.
 - **Remove** asks once, then can be taken back for five seconds.
 
 **Add a Machine** (`AddMachineSheet`, `Pairing.swift`) shows one command for Mac, Linux or Windows. When a machine
 runs it, the same sheet becomes the machine: its name, its code to compare with what it printed, the agents it has,
-each on until you switch it off, and "Runs threads". Yes, Add It asks for your passkey (`machine.decide`); the machine
+each on until you switch it off. Everything else is allowed: it runs threads, gives an agent a screen of its own where it can,
+and lends its real screen when the task needs it. Yes, Add It asks for your passkey (`machine.decide`); the machine
 also stands in the Inbox until you decide.
 
 ## Agents
@@ -492,11 +498,14 @@ also stands in the Inbox until you decide.
 ([infrastructure/harnesses.md](infrastructure/harnesses.md)). A phone lists those that run projects, then the others;
 the desk has a table with what is left of each plan this session and this week.
 
-- **An agent's page**: whether it runs your projects, its model, "If it is busy", how many threads at once, on which
-  machines, its limits as meters with when they start again, what an API key spent today, what it may do without
-  asking, and where it is signed in.
-- **"If it is busy"** is the order of the agents that run your projects. The first runs them, the next steps in while
-  it is at its limit, and the first comes back after.
+- **An agent's page**: its limits as meters with when they start again, its model, and its machines. Nothing else is on
+  it.
+- **Its machines** are all that have it, each a switch; one where it is not signed in has Sign In in the switch's place.
+  The last one that is on cannot be switched off.
+- **"API key today"** stands with the limits only when the agent uses a key, with "Most a day" ("No limit" until you set
+  one).
+- **Which agent runs a project** is picked in the project's message box. The one you had before steps in while the new one
+  is at its limit, unless nobody was to step in, which stays so (`coordinator_alone`).
 - **Sign in** happens on the machine. For Codex, OpenCode's ChatGPT and Grok Build the sheet starts it there
   (`sign.in_start`) and shows the code, the page to confirm it on and that it is done, in one sheet that keeps its size
   (`components/agents/signin`, `Common/Agents`; which step shows is `SignInStep` in `AppRules` and `step.ts`). It asks
@@ -505,16 +514,15 @@ the desk has a table with what is left of each plan this session and this week.
   command to run there. The broker keeps nothing of the sign-in, and what changed on the machine itself shows here within
   a minute.
 - **An agent installed on no machine** says how to get it: "Install X on a machine and it shows here within a minute."
-  One that is there but not allowed on its machine says so, with Allow.
 
-## Connections
+## Keys
 
-`features/connections`, `Features/Connections`: the outside systems your agents use, each with what it is for and its
-values ([infrastructure/secrets.md](infrastructure/secrets.md#secrets-the-vault-and-leases)). A connection's page has
-what it is for, its variables with the last characters of each value (press one to put in a new one), the hosts it
-goes to, where it is allowed, and the machines it may be used on. A thread asks you the first time it needs one and
-keeps it until it is done; the page takes it back. A new one needs a name, what it is for and a value
-(`credential.set`); its hosts and machines are optional. No app is ever sent a value again.
+`features/connections`, `Features/Connections`, and "connection" in the code: the outside systems your agents use, each
+with what it is for and its values ([infrastructure/secrets.md](infrastructure/secrets.md#secrets-the-vault-and-leases)). A key's page has
+what it is for, its variables with the last characters of each value (press one to put in a new one), the websites that
+get it, the threads using it, and the machines it may be used on. A thread asks you the first time it needs one and
+keeps it until it is done; the page stops one thread using it, or every thread. A new one needs a name, what it is for and a value
+(`credential.set`); its websites and machines are optional. No app is ever sent a value again.
 
 ## Schedules
 
@@ -524,14 +532,15 @@ keeps it until it is done; the page takes it back. A new one needs a name, what 
   what is due within 48 hours): what ran today, a line for now, what is due, then the days after. A schedule that
   waits for you says "Not started". On the desk it is a table of days.
 - **A schedule's page**: how its runs went, when it runs (every hour, every day, weekdays, every week, more often, or
-  a cron line), when it tells you, its words or its script, what it may use, and its runs with their logs. Run Now, or
+  a cron line), when it notifies you, its words or its command, which you change where they stand, its name, machine and
+  time limit as rows, what it may use, and its runs with their logs. It has no other place to edit it. Run Now, or
   Resume while it is paused, or Open Inbox while it waits.
-- **New Schedule** asks what it should do and when; More has its name, what runs it, where, and when to stop it.
+- **New Schedule** asks what it should do and when; More has its name, who does it, its machine, and its time limit.
 
 ## Files
 
 `features/files`, `Features/Files`. The tab in the Overview is the project's folder. It starts with Recent, the four
-newest files of the whole project, then come its folders, the [artifacts](#artifacts), five at first, the files that are
+newest files of the whole project, then come its folders ("From agents", "From you", "Memory"), the [artifacts](#artifacts), five at first, the files that are
 in no folder, the pull requests and the links the threads reported, and what was deleted (`FileOrder` in `AppRules`,
 `components/files/order.ts`). Over eight things it has a search of its own on top. Each is a row with an icon for its
 kind, its name, who made it and when (`FileKind` in `AppRules`, `components/files/kind.ts`); no list shows what is in a
@@ -556,7 +565,7 @@ and `Features/Artifacts`, the words and icons `components/artifacts/words.ts` an
   Files.
 - **Its page** shows it at once: a doc in the app's own Markdown, a chart, a table, a deck, or a page that runs in a
   frame at a signed address the app asks for (`/open`). The title lists its versions; the "…" menu has the thread that
-  made it, Edit, and What It Can Reach.
+  made it, Edit, and What This Page Can Access.
 - **Comments** sit on the part they are about, and "Tell the agent" sends one to its thread.
 - Which versions you opened is kept on the device, so what marks a new one is per device.
 
@@ -565,7 +574,7 @@ and `Features/Artifacts`, the words and icons `components/artifacts/words.ts` an
 `features/git`, `Features/Git` ([infrastructure/git.md](infrastructure/git.md#pull-requests-and-changes)). One page
 shows a pull request or what a thread changed: its title, where it goes and how it stands, its checks, then each file
 with its lines. Dragging down the line numbers, or holding a line on a phone, quotes them in the thread's box. On the
-desk the page is in the pane; alone in its own window or tab it has the files beside the lines and Unified or Split.
+desk the page is in the pane; alone in its own window or tab it has the files beside the lines and One Column or Side by Side.
 Merge is one button at the foot that is off for a draft and while a check runs or failed
 ([Git](design/design_system/04_components_and_assets.md#git)). The app never leaves the pull request to do any of it.
 
@@ -576,27 +585,29 @@ only then. When one does not come, what is wrong stands there with Try Again, an
 
 ## Settings
 
-`features/settings`, `Features/Settings`. Seven pages, the same in every app: You (Accounts), Appearance,
-Notifications, Approvals, Network, Backup and Advanced. On a phone they are rows under your own Mochi, each with what
-it is set to.
+`features/settings`, `Features/Settings`. The few things that hold for all of it. On a phone the first page is your own
+Mochi with the look, Quiet hours and, on the iPhone and the iPad, Notification Settings, then Accounts, Approvals and
+Backup as rows. On the desk it is a window with four tabs: You, General, Approvals and Backup.
 
 | Page | What it holds |
 | --- | --- |
-| You | Your email, GitHub and Apple; Repository access, the GitHub token of a broker without an App, with Remove; your passkeys; the broker this app talks to; Sign Out |
-| Appearance | Light, dark or the system's; the accent; the text size ([Appearance](design/design_system/02_colors_and_typography.md#appearance)). On this device only |
-| Notifications | Quiet hours; on the iPhone the system's own settings, on the Mac "Show in menu bar" |
-| Approvals | What agents ask before ([agents/approvals.md](agents/approvals.md)); whether this phone may answer; messages between threads; what you always allowed, each to take back |
-| Network | Hosts that are always blocked, and "Only listed hosts". A host is saved as you add it, and one that is not a host is refused with the line under it. Cloud metadata and link-local addresses are always blocked |
-| Backup | "A sealed copy of every project" and the recovery phrase ([Backup](#backup)) |
-| Advanced | Threads at once, the daily API key limit ("None" is no limit), the model of new threads, the time zone. Until you pick one it is your device's: the app that first loads the settings writes it (`HomeZone` in `AppRules`, `lib/settings/zone.ts`), and quiet hours, the times a coordinator goes by and new schedules follow it |
+| You (Accounts) | Your email, GitHub and Apple; Repository access, the GitHub token of a broker without an App, with Remove; your passkeys; the server this app talks to; Sign Out |
+| General (a phone's first page) | Light, dark or the system's; the accent; the text size ([Appearance](design/design_system/02_colors_and_typography.md#appearance)), on this device only. Quiet hours; on the iPhone the system's own settings, on the Mac "Show in menu bar" |
+| Approvals | What agents ask before ([agents/approvals.md](agents/approvals.md)); whether this phone may answer; whether threads can message each other; what is allowed without asking, each to take back, while there is any; the websites that are always blocked, and "Block every website" but models, code and packages. A website is saved as you add it, and one that is not a host is refused with the line under it. Cloud metadata and link-local addresses are always blocked |
+| Backup | "An encrypted copy of every project" and the backup phrase ([Backup](#backup)) |
+
+What has no row keeps what it was: how many threads run at once, and after how long an idle session closes. The time zone
+follows your device: the app that loads the settings writes it, and writes it again only when the device moves to another
+one (`HomeZone` in `AppRules`, `lib/settings/zone.ts`). Quiet hours, the times a project goes by and new schedules follow it.
 
 ### Backup
 
-The recovery phrase and the keys it makes are in the shared core (`apps/shared/client-core/src/backup.rs`: twelve
+The backup phrase and the keys it makes are in the shared core (`apps/shared/client-core/src/backup.rs`: twelve
 words, the public key, the restore key), reached as `phrase` from `@app/client` and as `phraseNew`, `backupPublicKey`
 and `backupRestoreKey` from `CoreFFI`; the shell supplies the random bytes. The words are shown once, when the backup
 is turned on or a new phrase is made, and no screen keeps them; copied on an Apple device they stay on that device and
-leave the clipboard after 2 minutes. A restore asks for them (`components/backup`, `RestoreSheet.swift`).
+leave the clipboard after 2 minutes. A restore asks for them (`components/backup`, `RestoreSheet.swift`). The page also says when each project's
+last backup was.
 
 ## First run
 
@@ -616,7 +627,7 @@ signing in. Every page is Mochi, one line and at most one main button.
    [New Project](#new-project). Not Now on the first page ends the first run with no project (`onboarded`).
 
 **Getting started** (`features/getting-started`, `Features/GettingStarted`) lists five things until they are done:
-Claim the broker, Add a passkey, Add a machine, Add the GitHub App, Start a project. It stands over the projects on a
+Set up your server, Add a passkey, Add a machine, Add the GitHub App, Start a project. It stands over the projects on a
 phone and under "Start your first project" on the desk. Each opens its one step. It goes when you close it, or on the
 visit after the one that saw all five done; the device remembers that, not the account
 ([gaps.md](../engineering/gaps.md)).
@@ -641,12 +652,12 @@ pages share in `components`, `feed`, `hooks` and `lib`, and the two shells in `a
   shows before it is sent). What only this browser knows and several parts share, like the open menu, the toast or a
   quote waiting to be sent, is a `store` of its own (`lib/store.ts`). What you delete, answer or merge waits its five
   seconds in one place, `lib/later.ts`, which also sends what still waits when the page goes away.
-- **Text size** (Settings > Appearance, `lib/window/textSize.ts`) is one of five steps of the iPhone's Dynamic Type,
+- **Text size** (Settings > General, `lib/window/textSize.ts`) is one of five steps of the iPhone's Dynamic Type,
   set as `zoom` on `<html>`, so the whole app follows at once. It is kept in this browser, and `index.html` applies it
   before the first paint. The pointer's position comes on the screen's scale while a fixed element's place is zoomed,
   so menus, the box and the floating picture divide by it (`rootZoom`).
 - **The editor** (`features/editor/EditorPage.tsx`, `/p/<id>/editor` and `/t/<id>/editor`) is VS Code on a machine, on
-  the agents' own git trees, with the sidebar tucked away. Open in Editor in Files opens every unfinished tree of the
+  the agents' own git trees, with the sidebar tucked away. Open VS Code in Files opens every unfinished folder of the
   project on one machine; Open VS Code in a thread's menu opens that thread's tree (`editor.trees_get`, then
   `editor.open` with `threads`). A line says whether the tree's agent works, when it is read-only, or is idle. Beside
   it stands the list of trees or the thread itself, on a phone neither. The trees that were opened stay as they were,
@@ -796,7 +807,7 @@ when the machine comes back. What the items are: [onboarding.md](infrastructure/
    `/machines/<id>/desktops/<d>`) is one page for watching and for driving. Its title is the machine, with what is
    done there under it, and "You have control" while you drive. It has one button at a time: Open Thread on an agent's
    desktop; on the real screen Turn On while it is locked (your passkey), Open while it is off, then Take Control, and
-   Hand Back while you drive. Its "…" menu holds Full Screen, Picture in Picture, Open Thread, Pause Thread while you
+   End Control while you drive. Its "…" menu holds Full Screen, Picture in Picture, Open Thread, Pause Thread while you
    drive a screen lent to one, and on a phone Right Click and Paste. Leaving the page hands the screen back. A machine
    that went away says "X went offline", with Try Again.
 6. **Driving on a phone:** the picture stands larger around the pointer and the whole page is a trackpad: one finger
@@ -807,7 +818,7 @@ when the machine comes back. What the items are: [onboarding.md](infrastructure/
 7. **Driving on a desk:** the pointer and the keys go straight to the picture. On an iPad a touch lands where it is
    and the toolbar has Keyboard.
 8. **In the background** the app sends `ScreenControl { background: true }`: the broker hands back after 2 minutes
-   unless the app takes the screen again, and the app then says "Handed back after 2 min away".
+   unless the app takes the screen again, and the app then says "Control ended after 2 min away".
 9. The app keeps one watch per desktop on the broker: full frames when any view wants them (thumbnail tiles are fed
    from those too), otherwise thumbnails (`Client.desktopFrames` and `Client.screenFrames` in Swift,
    `packages/client/src/screens.ts` on the web, which steps down a second after the last full view leaves).
@@ -824,12 +835,12 @@ settings or logs); it deletes it when pictures go off, when the machine is remov
 A machine's own screen as video, with its sound, mouse and keyboard
 ([infrastructure/desktops.md](infrastructure/desktops.md#the-remote-desktop)). Only the web app has it so far.
 
-- **On the machine's page** (`features/desktops/remote/RemoteGroup.tsx`): once Remote desktop is on in Details, a tile
+- **On the machine's page** (`features/desktops/remote/RemoteGroup.tsx`): once Remote desktop is on, a tile
   shows the newest still and its age, and who has it ("Ready", "Open in 1 app", "You have control", "Offline"). It
   opens the page. Until the first still it says what the machine waits for: on a Mac, the two permissions to allow.
 - **The page** (`/machines/<id>/remote`, `RemotePage.tsx`) is the live screen's page with video in it, and opens
   watching. On a desk the line under the name has the frames a second and the codec. Take Control asks for your
-  passkey; Hand Back, or leaving, gives it back. The "…" menu has the sound, and Paste while you drive (typed on the
+  passkey; End Control, or leaving, gives it back. The "…" menu has the sound, and Paste while you drive (typed on the
   machine). It also has the codec when the machine offers both and the browser decodes both: H.264 until you pick
   HEVC. Picking one opens the video again in it, watching, and is kept for that machine on this device
   (`remote/codec.ts`). The video is in HEVC only while every app that watches has it picked, and HEVC that gives no

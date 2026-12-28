@@ -22,7 +22,7 @@ struct ThreadIsTests {
         (Facts(state: "failed", reason: "The disk was full"), "The disk was full"),
         (Facts(state: "failed"), "Failed"),
         (Facts(state: "needs_you", reason: "Sign in to Codex", latest: "Ready to push", signIn: true), "Sign in to Codex"),
-        (Facts(state: "needs_you", reason: "Needs approval", latest: "Ask you"), "Waits for you"),
+        (Facts(state: "needs_you", reason: "Needs approval", latest: "Ask you"), "Needs you"),
         (Facts(state: "paused", reason: "Paused by you", latest: "Reading"), "Paused by you"),
         (Facts(state: "done", latest: "All 212 match", schedule: "Every day"), "Every day"),
         (Facts(state: "done", latest: "**All 212** match, see [the notes](thread:t1)\n\n- one"), "All 212 match, see the notes one"),

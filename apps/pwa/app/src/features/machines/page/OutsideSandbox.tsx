@@ -5,7 +5,7 @@ import { PasskeySheet } from "../../../components/form/PasskeySheet.tsx";
 import { useClient } from "../../../hooks/useClient.ts";
 import { toast } from "../../../lib/toast.ts";
 
-const label = "Run outside the sandbox";
+const label = "Run scripts without a sandbox";
 
 export function OutsideSandbox({ m }: { m: MachineVm }) {
   const c = useClient();
@@ -22,7 +22,7 @@ export function OutsideSandbox({ m }: { m: MachineVm }) {
       {asking && (
         <PasskeySheet
           title={m.name}
-          question="Let scripts run outside the sandbox?"
+          question="Let scripts run without a sandbox?"
           testId="outside"
           send={() => send(true)}
           onClose={() => setAsking(false)}

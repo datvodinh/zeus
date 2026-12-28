@@ -26,7 +26,7 @@ final class ThreadsListTests: AppCase {
         let push = threadRow("start: push")
         let fix = threadRow("start: fix")
         see(push, 60)
-        try await stands(push, "Needs you", "Waits for you")
+        try await stands(push, "Needs you", "Needs you")
         try await stands(fix, "Done")
         settled(fix)
         fix.tap()

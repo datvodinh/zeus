@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-// BlockedHost reads one entry of Settings > Network's block list as the policy matches it: a host name, an IP
+// BlockedHost reads one entry of the block list in Settings > Approvals as the policy matches it: a host name, an IP
 // address or a "*." pattern, lowercased, without a port or brackets. ok is false for anything else, such as a URL.
 // Parsed by hand: the package stays pure, without net.
 func BlockedHost(entry string) (string, bool) {

@@ -15,7 +15,7 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
-// Settings > Network as the apps save it: the whole Settings message with the block list changed. A `*.` pattern
+// Blocked websites as the apps save them: the whole Settings message with the block list changed. A `*.` pattern
 // blocks every host under it, an entry that is not a host is refused with reason host and nothing is saved, and
 // "only listed hosts" refuses a host the block list does not name.
 func TestNetworkFromSettings(t *testing.T) {

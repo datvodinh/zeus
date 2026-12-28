@@ -111,8 +111,8 @@ export function FeedItem({ r, at, continued = false, post }: FeedItemProps) {
           data-testid="waits-in-inbox"
         >
           {r.approval.action === "peer_message"
-            ? "A message waits for you in the Inbox"
-            : "Waits for you in the Inbox"}
+            ? "A message needs you, in the Inbox"
+            : "Needs you, in the Inbox"}
         </button>
       );
     case "question":

@@ -15,7 +15,7 @@ struct StartItem: Identifiable, Equatable {
 
     static func all(passkeys: Int, machines: Int, app: Bool, projects: Int) -> [Self] {
         [
-            Self(key: .claim, label: "Claim the broker", done: true),
+            Self(key: .claim, label: "Set up your server", done: true),
             Self(key: .passkey, label: "Add a passkey", done: passkeys > 0),
             Self(key: .computer, label: "Add a machine", done: machines > 0),
             Self(key: .github, label: "Add the GitHub App", done: app),
@@ -144,7 +144,7 @@ struct GithubAppSheet: View {
                 if app {
                     GithubAppInstall()
                 } else {
-                    Text("Whoever runs the broker adds it on its server:").words(.sub).foregroundStyle(Theme.text2)
+                    Text("Whoever runs the server adds it there:").words(.sub).foregroundStyle(Theme.text2)
                     CommandBox(text: GithubApp.configure, copies: true, id: "github-app-command")
                 }
             }

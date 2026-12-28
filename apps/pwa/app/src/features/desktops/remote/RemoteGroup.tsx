@@ -7,7 +7,7 @@ import { useNow } from "../../../hooks/useNow.ts";
 import { navigate } from "../../../lib/router.ts";
 import { allowSteps, allowTitle, remoteLine, remotePath, stillLine } from "./words.ts";
 
-/** A computer's remote desktop on its page, while it is on. Its switch is in the machine's Details. */
+/** A computer's remote desktop on its page, while it is on. Its switch is on the same page. */
 export function RemoteGroup({ id }: { id: string }) {
   const m = useMachines().machines.find((x) => x.id === id);
   const r = m?.screen?.remote;

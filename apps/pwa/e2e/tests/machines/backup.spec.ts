@@ -23,7 +23,7 @@ test("backup: turn it on and keep the phrase, then restore a project whose machi
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto(broker.url);
   const first = await broker.machine("linux-01", host);
-  await broker.machine("mac-studio", host);
+  const second = await broker.machine("mac-studio", host);
   const p = await broker.project("Billing web", { coordinatorMachine: first });
   await page.goto(`${broker.url}/p/${p}`);
   const box = page.getByRole("textbox", { name: "Message" });
@@ -33,7 +33,7 @@ test("backup: turn it on and keep the phrase, then restore a project whose machi
 
   // Off: Glass and one button. On: the words once, with one way out.
   await page.goto(`${broker.url}/settings/backup`);
-  await expect(page.getByTestId("backup-off")).toContainText("A sealed copy");
+  await expect(page.getByTestId("backup-off")).toContainText("An encrypted copy");
   await page.getByTestId("backup-on").click();
   const sheet = page.getByTestId("phrase-sheet");
   await expect(sheet).toContainText("You see them only once");
@@ -69,19 +69,18 @@ test("backup: turn it on and keep the phrase, then restore a project whose machi
   await expect(page.getByTestId("backup-row")).toContainText(/\d:\d\d/);
   await page.goto(`${broker.url}/p/${p}`);
   await page.getByTestId("project-name-capsule").click();
-  await page.getByTestId("project-coordinator").click();
-  await expect(page.getByTestId("coordinator-backup")).toContainText(/\d:\d\d/);
-  await expect(page.getByTestId("coordinator-move")).not.toContainText("Restore to");
+  await page.getByTestId("project-machines").click();
+  const runs = page.getByTestId(`access-${second}`).getByRole("combobox");
+  await expect(runs.locator('option[value="runs"]')).toHaveText("Runs this project");
   // The backup that will be restored has the exchange: one made after the answer.
   await page.waitForTimeout(4000);
 
   // Its machine is gone: the other machine restores it, with the phrase.
   await broker.power("linux-01", "off");
-  await expect(page.getByTestId("coordinator-move")).toContainText("Restore to", { timeout: 60_000 });
-  await page
-    .getByTestId("coordinator-move")
-    .getByRole("button", { name: /mac-studio/ })
-    .click();
+  await expect(runs.locator('option[value="runs"]')).toHaveText("Restore this project here", {
+    timeout: 60_000,
+  });
+  await runs.selectOption("runs");
   const restore = page.getByTestId("restore-sheet");
   const field = restore.getByTestId("restore-words");
   await expect(restore.getByTestId("restore-go")).toBeDisabled();
@@ -98,7 +97,7 @@ test("backup: turn it on and keep the phrase, then restore a project whose machi
   await restore.getByTestId("restore-go").click();
   await expect(restore).toHaveCount(0, { timeout: 60_000 });
   await expect(page.getByTestId("coordinator-now")).toContainText("mac-studio", { timeout: 60_000 });
-  await expect(page.getByTestId("coordinator-state")).toHaveText("Online");
+  await expect(page.getByTestId("coordinator-state")).toHaveCount(0);
 
   // The chat is there with what was said, and it answers from where it was restored.
   await page.goto(`${broker.url}/p/${p}`);

@@ -1,7 +1,7 @@
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { closeProjectSettings } from "../../../lib/projectSettings.ts";
+import { closeProjectSettings, openProjectSettings } from "../../../lib/projectSettings.ts";
 import { hideToast, takeToastAction, useToast } from "../../../lib/toast.ts";
 import { FakeClient } from "../../../test/fakeClient.ts";
 import { project, renderScreen, type Shell } from "../../../test/render.tsx";
@@ -62,11 +62,10 @@ function show(shell: Shell = {}) {
 
 const row = (id: string) => screen.getByTestId(id).textContent;
 
-test("the page tells the code, where it runs, and how many machines it may always use", () => {
+test("the page tells the code and the machine it runs on", () => {
   show();
   expect(row("project-code")).toBe("Codeacme/site");
-  expect(row("project-coordinator")).toBe("Runs onStudio");
-  expect(row("project-machines")).toBe("Machines2 of 3");
+  expect(row("project-machines")).toBe("MachinesStudio");
 });
 
 test("a project without a repository chooses it here, also once the card in its chat is closed", async () => {
@@ -121,18 +120,15 @@ test("trying looks on sends only the last one, and at once when you leave", asyn
   expect(client.sentOf("projectUpdate")[0]).toMatchObject({ avatar: "crown.rose.duck", name: "Site" });
 });
 
-test("each machine that runs threads has its access; the one that runs the project keeps it", async () => {
+test("the Machines page lists only machines that can work, the one that runs the project among them", () => {
   history.replaceState(null, "", "/p/p1/settings/machines");
-  const { client } = show();
-  expect(screen.getByTestId("project-access").querySelectorAll("[data-testid^=access-]")).toHaveLength(3);
-  expect(row("access-m1")).toBe("StudioRuns this projectAlways");
-  await userEvent.selectOptions(screen.getByRole("combobox", { name: "Linux access" }), "always");
-  await userEvent.selectOptions(screen.getByRole("combobox", { name: "Mini access" }), "ask");
-  const sent = client.sentOf("projectUpdate").map((u) => [u.allowMachines, u.revokeMachines]);
-  expect(sent).toEqual([
-    [["m3"], []],
-    [[], ["m2"]],
-  ]);
+  show();
+  expect(
+    [...screen.getByTestId("project-access").querySelectorAll("[data-testid^=access-]")].map(
+      (r) => (r as HTMLElement).dataset.testid,
+    ),
+  ).toEqual(["access-m2", "access-m3"]);
+  expect(row("coordinator-now")).toBe("StudioRuns this project");
 });
 
 test("in a wide window the address opens the settings under the chat's name, and Back returns to them", async () => {
@@ -145,6 +141,33 @@ test("in a wide window the address opens the settings under the chat's name, and
   expect(screen.getByTestId("project-name")).toBeTruthy();
   await userEvent.keyboard("{Escape}");
   expect(screen.queryByTestId("project-settings")).toBeNull();
+});
+
+test("the address of its Machines opens there in a wide window, and the next opening starts at the front", async () => {
+  history.replaceState(null, "", "/p/p1/settings/machines");
+  show({ wide: true });
+  expect(await screen.findByTestId("project-access")).toBeTruthy();
+  act(closeProjectSettings);
+  act(() => openProjectSettings("p1"));
+  expect(screen.getByTestId("project-name")).toBeTruthy();
+});
+
+test("a pull request into main closes the settings over it", async () => {
+  const client = new FakeClient().on("integrationGet", () => ({
+    case: "integration",
+    value: {
+      project: "p1",
+      repository: "acme/site",
+      base: "main",
+      branch: "zeus/integration",
+      ahead: 2,
+      pullRequest: { number: 12 },
+    },
+  }));
+  show({ wide: true, client });
+  await userEvent.click(await screen.findByTestId("integration-pull"));
+  expect(screen.queryByTestId("project-settings")).toBeNull();
+  expect(location.pathname).toBe("/p/p1/pr/acme/site/12");
 });
 
 test("Archive closes the settings at once and can be undone", async () => {

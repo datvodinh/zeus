@@ -63,13 +63,6 @@ for (const mode of ["dark", "light"] as const) {
       ["chat", async () => {}],
       ["thread", () => chip("double submit").click()],
       [
-        "thread-details",
-        async () => {
-          await app.getByTestId("thread-more").click();
-          await app.getByTestId("toggle-details").click();
-        },
-      ],
-      [
         "screen",
         async () => {
           await to(`/p/${p}`)();
@@ -82,7 +75,7 @@ for (const mode of ["dark", "light"] as const) {
       ["files", to(`/p/${p}/files`)],
       ["schedules", to(`/p/${p}/schedules`)],
       ["new-schedule", () => app.getByTestId("new-schedule").click()],
-      ["runs-on", to(`/p/${p}/coordinator`)],
+      ["project-machines", to(`/p/${p}/settings/machines`)],
       ["empty-chat", to(`/p/${q}`)],
       [
         "project-settings",
@@ -108,9 +101,10 @@ for (const mode of ["dark", "light"] as const) {
           await app.getByTestId("search").getByRole("textbox").fill("s");
         },
       ],
-      ...["accounts", "appearance", "notifications", "approvals", "network", "backup", "advanced"].map(
-        (tab): Steps[number] => [`settings-${tab}`, to(`/settings/${tab}`)],
-      ),
+      ...["accounts", "appearance", "approvals", "backup"].map((tab): Steps[number] => [
+        `settings-${tab}`,
+        to(`/settings/${tab}`),
+      ]),
       [
         "new-project",
         async () => {

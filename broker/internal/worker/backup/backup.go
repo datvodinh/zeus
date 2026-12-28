@@ -1,5 +1,5 @@
 // Package backup keeps a sealed backup of each project in the broker. A backup is made on the computer that holds
-// the project and sealed there for the key your recovery phrase makes; the broker keeps the sealed bytes in its blob
+// the project and sealed there for the key your backup phrase makes; the broker keeps the sealed bytes in its blob
 // store and can open none of them. Only the public half of that key is ever here.
 package backup
 

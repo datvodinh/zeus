@@ -28,7 +28,8 @@ struct PageBar<Line: View, Buttons: View>: ViewModifier {
             if place.draws(host) {
                 content.modifier(OverPane(feeds: title.feeds)).modifier(
                     DeskBar(
-                        name: title.name, back: back, hasButtons: hasButtons, beside: title.beside, choice: title.choice, middle: middle, feeds: title.feeds, title: words,
+                        name: title.name, back: back, hasButtons: hasButtons, beside: title.beside, choice: title.choice, middle: middle, feeds: title.feeds,
+                        aside: title.aside, title: words,
                         buttons: buttons))
             } else {
                 content

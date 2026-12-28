@@ -25,8 +25,7 @@ const tiles = () => screen.queryAllByTestId("desktop-tile-status").map((t) => t.
 
 test("a machine shows its own screens only, and a tile opens its page", async () => {
   show();
-  expect(tiles()).toEqual(["Fix login", "Free"]);
-  expect(screen.getByTestId("real-screen")).toBeTruthy();
+  expect(tiles()).toEqual(["Fix login", "Nothing running"]);
   await userEvent.click(screen.getByTestId("desktop-t1"));
   expect(location.pathname).toBe("/machines/m1/desktops/run%3Ar1");
 });
@@ -36,5 +35,5 @@ test("a thread the machine's page already lists is not shown a second time", () 
   client.chats.set("p1", chatView({ project: "p1", threads: [threadVm({ active: true })] }));
   client.threads.set("t1", threadView({ runs: [{ id: "r1", machine: "m1" }] as never }));
   show(client);
-  expect(tiles()).toEqual(["Free"]);
+  expect(tiles()).toEqual(["Nothing running"]);
 });

@@ -1,8 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { at, machine } from "../../test/controlKit.ts";
-import { settings } from "../../test/settingsKit.ts";
 import { machineVm, usageVm } from "../../test/vm.ts";
-import { agentsOf, hostOf, type Known, limitsOf, runBy } from "./agents.ts";
+import { agentsOf, hostOf, type Known, limitsOf, spendCaps } from "./agents.ts";
 
 const now = at(2026, 3, 10, 12);
 
@@ -31,11 +30,6 @@ function known(over: Partial<Known> = {}): Known {
 }
 
 const lines = (k: Known) => agentsOf(k).map((a) => `${a.name}: ${a.line}`);
-
-const free = (agentMode: string) => {
-  const [a] = agentsOf(known({ settings: settings({ agentMode }) }));
-  return [a?.record.autoTests, a?.record.autoEdits, a?.record.autoPackages];
-};
 
 describe("the list", () => {
   test("who runs your projects comes first, then the signed in, the signed out and the absent", () => {
@@ -93,11 +87,6 @@ describe("the list", () => {
     });
   });
 
-  test("one without a record may test and edit without asking, but nothing when every step asks", () => {
-    expect(free("auto")).toEqual([true, true, false]);
-    expect(free("ask_every")).toEqual([false, false, false]);
-  });
-
   test("Computer Use is listed only once a machine or a record has it", () => {
     expect(lines(known()).join()).not.toContain("Computer Use");
     const fleet = [machineVm({ harnesses: ["computer-use"] })];
@@ -134,14 +123,7 @@ describe("the limits", () => {
   });
 });
 
-test("turning an agent on puts it first with the models it had; turning it off takes it out", () => {
-  const hosts = [hostOf("codex", "gpt"), hostOf("claude-code", "opus"), hostOf("claude-code", "sonnet")];
-  const words = (list: typeof hosts) => list.map((h) => `${h.harness}:${h.model}`);
-  expect(words(runBy(hosts, "claude-code", true))).toEqual([
-    "claude-code:opus",
-    "claude-code:sonnet",
-    "codex:gpt",
-  ]);
-  expect(words(runBy(hosts, "opencode", true))[0]).toBe("opencode:");
-  expect(words(runBy(hosts, "claude-code", false))).toEqual(["codex:gpt"]);
+test("a limit set from elsewhere stands among the usual ones, in order", () => {
+  expect(spendCaps(35).map((o) => o.label)).toEqual(["No limit", "$5", "$10", "$20", "$35", "$50", "$100"]);
+  expect(spendCaps(20)).toHaveLength(6);
 });

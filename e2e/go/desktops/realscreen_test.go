@@ -16,6 +16,12 @@ import (
 	pb "example.com/app/shared/gen/protocolv1"
 )
 
+// startHost starts a computer thread as asked: with a desktop of its own, or on the real screen.
+const startHost = `{"rules":[
+ {"match":["chat.message","start: screen"],"steps":[
+   {"mcp":"start_thread","args":{"title":"{{env.text}}","goal":"{{env.text}}","needs":{"kind":"computer","real_screen":true}}}]}
+]}`
+
 const workerHost = `{"rules":[
  {"match":["start: screen"],"steps":[
    {"mcp":"computer_screenshot","args":{}},
@@ -71,25 +77,30 @@ func refusedFor(t *testing.T, err error, reason, what string) {
 	}
 }
 
-// A computer's real screen: listed but off until you turn it on with your passkey; then you watch and control it
-// (control takes the passkey too). With agents allowed on it, a computer thread drives the real screen instead of a
-// sandbox, waits while you drive, and gives it back when its run ends. Turning the screen off closes it.
+// A computer's real screen is yours and the agents' from the moment you add it. Turned off it stays off, and turning it on
+// takes your passkey. A computer thread whose task needs it drives it instead of a desktop of its own, waits while you
+// drive, and gives it back when its run ends.
 func TestRealScreen(t *testing.T) {
 	display := xvfb(t)
 	b := stack.StartBroker(t, stack.Options{Args: []string{"-hand-back", "2s"}})
 	br, app := b.Owner()
 	pr := kit.NewProject(t, app, "Desk")
-	b.StartCoordinator(kit.CoordStart)
+	b.StartCoordinator(startHost)
 	m := b.Pair(app, stack.MachineOpts{
 		Name: "desk", Role: "computer", Scenario: workerHost, Idle: 2 * time.Second,
 		HostScreen: "uv run --quiet --project " + filepath.Join(stack.Root, "worker", "sandbox") + " python -m sandbox host --display " + display,
 	})
 
-	// Approving the computer stepped this session up; turning its screen on must ask afresh.
-	b.SQL(`UPDATE web_sessions SET stepup_at = NULL`)
 	machine, sc := machineScreen(t, app)
-	if !sc.Sandbox || !sc.Host || sc.HostOn || sc.AgentsOnHost {
-		t.Fatalf("screen %+v", sc)
+	if !sc.Sandbox || !sc.Host || !sc.HostOn || !sc.AgentsOnHost {
+		t.Fatalf("screen %+v, want all of it allowed", sc)
+	}
+	// Approving the computer stepped this session up; off needs no passkey, on again must ask afresh.
+	b.SQL(`UPDATE web_sessions SET stepup_at = NULL`)
+	on, off := true, false
+	app.Do(&pb.Request_MachineDecide{MachineDecide: &pb.MachineDecide{Machine: machine, Decision: "update", HostScreen: &off}})
+	if _, sc = machineScreen(t, app); sc.HostOn || sc.AgentsOnHost {
+		t.Fatalf("after turning off %+v", sc)
 	}
 	host := "host:" + machine
 	var listed *pb.Desktop
@@ -105,7 +116,6 @@ func TestRealScreen(t *testing.T) {
 	refusedFor(t, err, "host_off", "opened while off")
 
 	// Turning it on takes the passkey; agents need the screen on first.
-	on, off := true, false
 	_, err = app.Try(&pb.Request_MachineDecide{MachineDecide: &pb.MachineDecide{Machine: machine, Decision: "update", HostScreen: &on}})
 	refusedFor(t, err, "passkey", "turned on without the passkey")
 	kit.StepUp(t, br)
@@ -126,7 +136,7 @@ func TestRealScreen(t *testing.T) {
 		return c.Desktop.Id == host && c.Desktop.State == "ready" && c.Desktop.Width == 1024 && c.Desktop.Height == 700
 	})
 
-	// A computer thread gets the real screen, not a sandbox of its own.
+	// A computer thread whose task needs it gets the real screen, not a sandbox of its own.
 	th := kit.StartThread(t, app, pr.Id, "start: screen")
 	desktopEvent(app, "lent to the thread", func(c *pb.DesktopChanged) bool {
 		return c.Desktop.Id == host && c.Desktop.Thread == th.Id && c.Desktop.Driver == "agent"
@@ -186,12 +196,9 @@ func TestRealScreen(t *testing.T) {
 		t.Fatal("input accepted after the hand-back")
 	}
 
-	// Turning the screen off closes it and turns agents off with it; turning off needs no passkey.
+	// Turning the screen off closes it.
 	app.Do(&pb.Request_MachineDecide{MachineDecide: &pb.MachineDecide{Machine: machine, Decision: "update", HostScreen: &off}})
 	desktopEvent(app, "real screen closed", func(c *pb.DesktopChanged) bool {
 		return c.Desktop.Id == host && c.Desktop.State == "off"
 	})
-	if _, sc = machineScreen(t, app); sc.HostOn || sc.AgentsOnHost {
-		t.Fatalf("after turning off %+v", sc)
-	}
 }

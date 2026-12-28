@@ -1,3 +1,4 @@
+import { cx } from "@app/ui";
 import { useState } from "react";
 import { InputRow } from "./InputRow.tsx";
 
@@ -82,6 +83,7 @@ export function SavedWords({
   needed,
   max,
   placeholder = label,
+  mono,
   testId,
 }: {
   label: string;
@@ -90,12 +92,13 @@ export function SavedWords({
   needed?: boolean;
   max?: number;
   placeholder?: string;
+  mono?: boolean;
   testId?: string;
 }) {
   const { text, setText, save } = useSaved(value, onSave, needed);
   return (
     <textarea
-      className="field grows"
+      className={cx("field grows", mono && "mono")}
       rows={3}
       aria-label={label}
       placeholder={placeholder}

@@ -10,7 +10,6 @@ struct MainPage: View {
     @Environment(Nav.self) private var nav
     let m: MachineVm
     @State private var removing = false
-    @State private var asking = false
 
     var body: some View {
         let info = client.info(m.id)
@@ -29,19 +28,14 @@ struct MainPage: View {
                 }
                 .region("machine-threads")
             }
-            Rows {
-                Cell("Agents", value: "\(m.agents.count)", chevron: true) { nav.open(.machineAgents(m.id)) }
-                    .monospacedDigit()
-                    .accessibilityIdentifier("machine-agents")
-                Cell("Projects", value: reach, chevron: true) { nav.open(.machineProjects(m.id)) }.accessibilityIdentifier("machine-reach")
-                ToggleCell("Runs threads", isOn: Binding(get: { m.role != "coordinator" }, set: runs), id: "runs-threads")
-            }
+            AgentsHere(m: m)
             OtherScreens(m: m, listed: Set(threads.map(\.id)))
-            Rows {
-                if !Kit.wide { Cell("System", value: m.system(info)) }
-                ForEach(info?.loads ?? [], id: \.label) { Cell($0.label, value: $0.value).monospacedDigit() }
-            }
-            .region("machine-hardware")
+            if !m.sandbox { OutsideSandbox(m: m) }
+            #if os(macOS)
+                if let info { WorkerSettings(machine: info) }
+            #endif
+            About(m: m)
+            Rows { Cell("Remove", danger: true) { removing = true }.accessibilityIdentifier("remove") }
         }
         .foot(screen != nil) {
             Button(controls ? "Take Control" : "Open Screen") { if let screen { open(screen, controls: controls) } }
@@ -49,17 +43,8 @@ struct MainPage: View {
                 .accessibilityIdentifier("machine-screen")
         }
         .bar(BarName(name: m.name)) {
-            Text(m.online ? m.system(info) : m.line())
-        } buttons: {
-            MoreMenu(id: "machine-more") {
-                Button("Details") { nav.open(.machineDetails(m.id)) }.accessibilityIdentifier("machine-details")
-                Button("Connections") { nav.open(.credentials) }.accessibilityIdentifier("open-credentials")
-                PictureItem(m: m, state: info?.snapshots?.state, model: model, asking: $asking)
-                Divider()
-                Button("Remove\u{2026}", role: .destructive) { removing = true }.accessibilityIdentifier("remove")
-            }
+            if !m.online { Text(m.line()) }
         }
-        .modifier(PictureAsk(m: m, asking: $asking))
         .modifier(Removal(m: m, asking: $removing))
         .region("machine-detail")
     }
@@ -68,30 +53,14 @@ struct MainPage: View {
         MachinePicture(m: m, threads: threads, radius: Kit.now.radius.card, open: screen.map { d in { open(d, controls: false) } })
         if !m.online {
             Lead(m.line(), leading: false).accessibilityIdentifier("machine-line")
-        } else if case .why(let words, let hint) = m.screenCard(info) {
+        } else if case .why(let words, let hint) = m.screenCard(info), screen == nil || !hint.isEmpty {
             Lead([words, hint].filter { !$0.isEmpty }.joined(separator: ". "), leading: false).accessibilityIdentifier("screen-why")
         }
-    }
-
-    private var reach: String {
-        let always = model.projects.filter { $0.access(m.id) == .always }.count
-        return always == 0 ? "Ask" : Fmt.share(always, of: model.projects.count)
     }
 
     private func open(_ screen: DesktopVm, controls: Bool) {
         if controls { nav.control = screen.id }
         nav.open(.desktop(screen.id))
-    }
-
-    private func runs(_ on: Bool) {
-        let role = on ? (m.desktops ? "computer" : "code") : "coordinator"
-        let params = Params.machineDecide(
-            .with {
-                $0.machine = m.id
-                $0.decision = "update"
-                $0.role = role
-            })
-        Task { await model.run(params) }
     }
 }
 

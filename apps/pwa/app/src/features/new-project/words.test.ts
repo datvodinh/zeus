@@ -8,7 +8,7 @@ const repo = "acme/site";
 test.each([
   ["repository_taken", "acme/site belongs to another project"],
   ["repository_exists", "acme/site already exists. Pick it under Code, or use another name."],
-  ["no_github_app", "This broker has no GitHub App"],
+  ["no_github_app", "This server has no GitHub App"],
 ])("a refusal with the code %s is said by its code, whatever its message says", (code, want) => {
   expect(createFailed(new RequestError(code, "repository_taken: no"), repo)).toBe(want);
 });

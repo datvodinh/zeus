@@ -7,6 +7,7 @@ import { hideToast, takeToastAction, useToast } from "../../lib/toast.ts";
 import { at, schedule, scheduleRun } from "../../test/controlKit.ts";
 import { FakeClient } from "../../test/fakeClient.ts";
 import { renderScreen } from "../../test/render.tsx";
+import { fleetView, machineVm } from "../../test/vm.ts";
 import { SchedulesScreen } from "./SchedulesScreen.tsx";
 
 beforeEach(() => {
@@ -69,8 +70,35 @@ test("a new time is saved once, when you leave it; the next run follows from it"
   await userEvent.keyboard("{Enter}");
   await waitFor(() => expect(c.sentOf("scheduleSet")).toHaveLength(1));
   expect(c.sentOf("scheduleSet")[0].schedule).toMatchObject({ id: "s1", cron: "30 7 * * *", every: "" });
-  await userEvent.selectOptions(screen.getByRole("combobox", { name: "Tell me" }), "always");
+  await userEvent.selectOptions(screen.getByRole("combobox", { name: "Notify me" }), "always");
   expect(c.sentOf("scheduleSet")[1].schedule).toMatchObject({ notify: "always" });
+});
+
+test("its words, its name, its machine and its limit are changed where they stand", async () => {
+  const client = new FakeClient();
+  client.fleet = fleetView({
+    machines: [machineVm(), machineVm({ id: "m2", name: "New", status: "pending" })],
+  });
+  const c = show("/s1", { client });
+  const words = await screen.findByRole("textbox", { name: "The command" });
+  await userEvent.clear(words);
+  await userEvent.tab();
+  expect(c.sentOf("scheduleSet")).toEqual([]);
+  await userEvent.type(words, " all");
+  await userEvent.tab();
+  await userEvent.type(screen.getByTestId("schedule-name"), " build{Enter}");
+  const on = screen.getByRole<HTMLSelectElement>("combobox", { name: "Machine" });
+  expect([...on.options].map((o) => o.text)).toEqual(["Any machine", "Studio"]);
+  await userEvent.selectOptions(on, "Studio");
+  await userEvent.selectOptions(screen.getByRole("combobox", { name: "Time limit" }), "1800");
+  await waitFor(() => expect(c.sentOf("scheduleSet")).toHaveLength(4));
+  const sent = c.sentOf("scheduleSet").map((x) => x.schedule);
+  expect(sent).toMatchObject([
+    { run: "make build all" },
+    { name: "Nightly build" },
+    { machine: "Studio" },
+    { timeoutS: 1800 },
+  ]);
 });
 
 test("Run Now asks for a run and reads the history again; a paused one resumes instead", async () => {

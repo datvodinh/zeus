@@ -77,7 +77,14 @@ test("a refused start says why and keeps what was written", async () => {
 });
 
 test("words handed over from elsewhere are in the box, once", () => {
-  act(() => seedThread("Look at the checks"));
+  act(() => seedThread({ words: "Look at the checks" }));
   show();
   expect(box().value).toBe("Look at the checks");
+});
+
+test("opened from a thread, it begins with what that thread did", async () => {
+  act(() => seedThread({ from: "t1" }));
+  const client = show();
+  await userEvent.type(box(), "Go{Enter}");
+  await waitFor(() => expect(client.sentOf("threadSpawn")).toMatchObject([{ goal: "Go", fromThread: "t1" }]));
 });

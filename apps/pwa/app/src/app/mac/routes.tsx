@@ -6,7 +6,7 @@ import { FilePage, FolderScreen } from "../../features/files/index.ts";
 import { ChangePage } from "../../features/git/index.ts";
 import { type Place as InboxPlace, InboxScreen } from "../../features/inbox/index.ts";
 import { MachineEditorScreen } from "../../features/machines/index.ts";
-import { ArchivedScreen, CoordinatorScreen } from "../../features/projects/index.ts";
+import { ArchivedScreen } from "../../features/projects/index.ts";
 import { AgendaScreen, SchedulesScreen } from "../../features/schedules/index.ts";
 import { SettingsScreen } from "../../features/settings/index.ts";
 import { NewThreadPage, ThreadScreen } from "../../features/thread/index.ts";
@@ -111,7 +111,6 @@ function projectPage(path: string, id: string): MacPlace | undefined {
     return chat(id, <SchedulesScreen key={m.id} project={id} id={m.id} />);
   if ((m = match("/p/:project/schedules/:id/runs/:run", path)))
     return chat(id, <SchedulesScreen key={m.run} project={id} id={m.id} run={m.run} />);
-  if (match("/p/:project/coordinator", path)) return chat(id, <CoordinatorScreen project={id} />);
   return undefined;
 }
 

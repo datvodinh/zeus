@@ -55,7 +55,7 @@ func (ws *webStack) codeHostRoutes(mux *http.ServeMux) {
 			h = wb.b.GitHub
 		}
 		if h == nil {
-			reply(w, nil, errors.New("this broker has no GitHub App"))
+			reply(w, nil, errors.New("this server has no GitHub App"))
 			return
 		}
 		reply(w, map[string]string{"repository": h.NewRepo(in.Name)}, nil)
@@ -76,7 +76,7 @@ func (ws *webStack) codeHostRoutes(mux *http.ServeMux) {
 		}
 		h := wb.b.GitHub
 		if h == nil {
-			reply(w, nil, errors.New("this broker has no GitHub App"))
+			reply(w, nil, errors.New("this server has no GitHub App"))
 			return
 		}
 		h.Git = true
@@ -91,7 +91,7 @@ func (ws *webStack) codeHostRoutes(mux *http.ServeMux) {
 			err = json.NewDecoder(r.Body).Decode(&in)
 		}
 		if err == nil && wb.b.GitHub == nil {
-			err = errors.New("this broker has no GitHub App")
+			err = errors.New("this server has no GitHub App")
 		}
 		if err == nil {
 			wb.b.GitHub.Away.Store(in.Away)
@@ -102,7 +102,7 @@ func (ws *webStack) codeHostRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /broker/{id}/file", func(w http.ResponseWriter, r *http.Request) {
 		wb, err := ws.get(r.PathValue("id"))
 		if err == nil && wb.b.GitHub == nil {
-			err = errors.New("this broker has no GitHub App")
+			err = errors.New("this server has no GitHub App")
 		}
 		if err != nil {
 			reply(w, nil, err)

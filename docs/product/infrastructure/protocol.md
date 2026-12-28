@@ -39,7 +39,7 @@ From an app, about a project and its work:
 | `project.read`, `project.flags` | Move your read mark forward; pin, mute or archive a project, or close a card in its chat for good (`Project.closed`) |
 | `project.delete` | Delete an archived project and everything it keeps but its repository, after a passkey step-up (the device key on Apple); refused `not_archived`, `restoring` or `update_computer` (its computer's daemon is too old) and then nothing is deleted. `project.removed` follows on `projects` |
 | `chat.send` | Your message in a project chat; the coordinator wakes on it |
-| `thread.list`, `thread.get`, `thread.steps` | A project's threads; one thread with its runs (Details); a thread's steps, oldest first, 200 a page (at most 500) |
+| `thread.list`, `thread.get`, `thread.steps` | A project's threads; one thread with its runs; a thread's steps, oldest first, 200 a page (at most 500) |
 | `thread.send`, `thread.spawn` | Talk to a thread directly; start a thread from a thread's menu or the Overview, with the first thread's goal and summary as context |
 | `thread.act`, `thread.set_model`, `thread.set_inbound` | Pause or resume a thread; change its model (from its next run); set whether it takes messages from other threads |
 | `thread.diff` | A thread's work against its base, from the computer that has it or its last saved turn |
@@ -69,7 +69,7 @@ From an app, about your computers, secrets and settings:
 | `screen.watch`, `screen.control`, `screen.input` | Watch a screen; take it over or hand it back; your mouse and keys while you drive ([desktops](desktops.md)) |
 | `remote.watch`, `remote.answer` | Open or leave a computer's remote desktop (answered with `ScreenLive`: the media process's offer, TURN servers, the session); the app's SDP answer. One media session a computer, a TURN username and password a watch; `screen.control {desktop: remote:<machine>}` drives it, and `machine.decide {remote_desktop}` turns it on and off ([desktops](desktops.md#the-remote-desktop)) |
 | `machine.decide {screen_snapshots}` | Turn the pictures of a computer's own screen on (step-up, else `forbidden`, reason `passkey`; `unavailable` with a reason when it cannot) or off; `screen.watch {desktop: snapshot:<machine>}` reads the newest and each one after ([desktops](desktops.md#pictures-of-a-computers-own-screen)) |
-| `machine.decide {settings}` | Set a computer's editor (on needs step-up) and idle time; refused with reason `local`, `locked`, `missing` or `version` where it cannot hold ([workers](workers.md#settings)) |
+| `machine.decide {settings}` | Set what a computer does: its editor and checkouts (on needs step-up), desktops, idle time; refused with reason `local`, `locked`, `missing` or `version` where it cannot hold ([workers](workers.md#settings)) |
 | `editor.open`, `editor.close`, `editor.trees_get` | VS Code on a computer that offers it (step-up): the agents' git trees it holds, one folder per thread named by its title, or the computer's folder; end it; a project's trees with the computer holding each |
 | `node.calls` | The recent calls a capability node answered |
 | `credential.set`, `credential.list`, `credential.revoke`, `credential.disallow` | Store a secret for an outside system (write only); names only, and where each connection is allowed; end every live lease of one, and remove it when asked; take a connection from one thread or every thread, which asks again ([secrets](secrets.md)) |

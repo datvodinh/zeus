@@ -12,9 +12,8 @@ test("control on a phone: a finger moves the pointer and clicks, the key bar hol
   await broker.project("Desk");
   const id = await broker.screenMachine("desk");
   const desk = `host:${id}`;
-  // The real screen is the only one a person drives: turned on behind a step-up, which also covers taking control.
+  // Its real screen is yours to open and drive from the moment it is added; taking it is behind a step-up.
   await broker.stepUp();
-  await broker.do({ machineDecide: { machine: id, decision: "update", harnesses: [], hostScreen: true } });
   await broker.do({ desktopOpen: { machine: id, kind: "host" } });
   const reqs: Req[] = [];
   app.on("websocket", (ws) =>

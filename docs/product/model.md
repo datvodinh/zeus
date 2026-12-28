@@ -177,5 +177,5 @@ API-key runs, and a thread at a limit waits for the reset ([infrastructure/harne
 | Harness | The CLI and model a run uses | An agent |
 | Coordinator | The project's agent that talks with you | A server: it runs on one of your workers |
 | Thread | A request with a deliverable | A conversation that never ends |
-| Run | A thread's agent on one worker | Shown outside Details |
+| Run | A thread's agent on one worker | Shown in an app |
 | Worker | A paired server or desktop that stays on | Part of a project, a laptop |

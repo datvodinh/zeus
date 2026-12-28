@@ -20,7 +20,7 @@ import (
 )
 
 // The broker stores a sealed backup of each project that it cannot read: no chat in the bytes, opened only by the
-// recovery phrase's private half (contract section 20, Backup), never with another key or as another project's
+// backup phrase's private half (contract section 20, Backup), never with another key or as another project's
 // backup, and to nobody who has not signed in.
 func TestTheBrokerKeepsASealedBackup(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{Args: []string{"-backup-every=1s"}})

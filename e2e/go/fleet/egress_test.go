@@ -16,7 +16,7 @@ import (
 )
 
 // Every connection a run makes goes through its egress proxy, and agents reach any host without a card: the first
-// contact is a quiet Details line. Settings > Network blocks hosts (and cloud metadata is always blocked) with a 403
+// contact is a quiet Details line. Settings > Approvals blocks hosts (and cloud metadata is always blocked) with a 403
 // from the proxy; "only listed hosts" brings back the allowlist, where a schedule's grant still adds its hosts.
 func TestEgressThroughTheProxy(t *testing.T) {
 	site := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

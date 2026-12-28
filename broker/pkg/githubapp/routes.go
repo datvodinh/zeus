@@ -119,7 +119,7 @@ func (s *Service) callback(w http.ResponseWriter, r *http.Request) {
 // usable answers the refusal when the state is not the waiting link's; with a code, it uses the link up.
 func (s *Service) usable(w http.ResponseWriter, state, code string) (link, bool) {
 	if s.cfg.Configured {
-		http.Error(w, "this broker has a GitHub App already", http.StatusConflict)
+		http.Error(w, "this server has a GitHub App already", http.StatusConflict)
 		return link{}, false
 	}
 	if state == "" {

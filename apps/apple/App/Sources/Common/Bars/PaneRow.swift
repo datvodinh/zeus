@@ -21,6 +21,7 @@ extension EnvironmentValues {
 struct PaneRow<Title: View, Buttons: View>: View {
     let room: PaneRoom?
     let end: CGFloat
+    let tail: CGFloat
     let back: (() -> Void)?
     let hasButtons: Bool
     let title: Title
@@ -44,6 +45,6 @@ struct PaneRow<Title: View, Buttons: View>: View {
         }
         .menuStyle(.button)
         .buttonStyle(BarIcon())
-        .padding(.trailing, end)
+        .padding(.trailing, tail)
     }
 }

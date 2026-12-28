@@ -33,7 +33,6 @@ type fakeHost struct {
 	events   []emitted
 	calls    []call
 	settings *pb.Settings
-	rules    []policy.Rule
 	egress   []string
 	saved    [][]byte
 	run      store.Run
@@ -121,8 +120,6 @@ func (h *fakeHost) Settings(context.Context) *pb.Settings {
 	defer h.mu.Unlock()
 	return h.settings
 }
-
-func (h *fakeHost) AgentRules(context.Context) []policy.Rule { return h.rules }
 
 func (h *fakeHost) Wake(_ context.Context, project, kind, env string) {
 	h.record("wake", project, kind, env)

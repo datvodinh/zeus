@@ -57,7 +57,7 @@ struct PictureItem: View {
 
     var body: some View {
         if state == "on" || state == "off" {
-            Button(state == "on" ? "Turn Off Screen Picture" : "Turn On Screen Picture") {
+            Button(state == "on" ? "Hide Its Screen" : "Show Its Screen") {
                 if state == "off", !Kit.pointer { asking = true } else { Task { await Snapshots.set(m.id, on: state == "off", model) } }
             }
             .accessibilityIdentifier("machine-pictures")

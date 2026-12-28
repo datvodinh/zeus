@@ -11,7 +11,7 @@ extension AppModel {
                 }))
         guard done != nil, undo, action == "resolve" || action == "reopen" else { return }
         let back = action == "resolve" ? "reopen" : "resolve"
-        show(action == "resolve" ? "Resolved" : "Reopened", action: "Undo") { [weak self] in
+        show(action == "resolve" ? "Marked as done" : "Reopened", action: "Undo") { [weak self] in
             Task { await self?.act(thread, back, undo: false) }
         }
     }
@@ -30,7 +30,7 @@ struct ThreadMenu: View {
         if state == "done" {
             Button("Reopen") { Task { await model.act(id, "reopen") } }.accessibilityIdentifier("hold-reopen-thread")
         } else {
-            Button("Resolve") { Task { await model.act(id, "resolve") } }.accessibilityIdentifier("hold-resolve-thread")
+            Button("Mark as Done") { Task { await model.act(id, "resolve") } }.accessibilityIdentifier("hold-resolve-thread")
         }
         if Self.runs(state) {
             Divider()

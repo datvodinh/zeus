@@ -46,6 +46,6 @@ final class ChatLinesTests: AppCase {
         XCTAssertEqual(from.label, "Fix currency", "the report says which thread it is from")
         from.tap()
         see(el("thread-feed"), 30)
-        see(all("relay-sent").matching(NSPredicate(format: "label BEGINSWITH %@", "Told the coordinator")).firstMatch, 30)
+        see(all("relay-sent").matching(NSPredicate(format: "label BEGINSWITH %@", "Sent to the project")).firstMatch, 30)
     }
 }

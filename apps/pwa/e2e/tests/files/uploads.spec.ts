@@ -22,7 +22,7 @@ test("Add a File puts files straight into the project", async ({ app, broker }) 
   const chooser = app.waitForEvent("filechooser");
   await pane.getByTestId("add-file").click();
   await (await chooser).setFiles([text("brief.txt"), text("notes.txt")]);
-  await expect(folders).toHaveText([/^Uploads.*2 files$/, /^Memory/]);
+  await expect(folders).toHaveText([/^From you.*2 files$/, /^Memory/]);
   await expect(pane.getByTestId("file-recent")).toHaveCount(2);
   await folders.first().click();
   await pane.getByTestId("files-folder").getByTestId("file-folder").click();
@@ -66,7 +66,7 @@ test("the message box's plus uploads at once; the message waits, then goes with 
   await app.getByTestId("composer-plus").click();
   await app.getByTestId("attach-project-files").click();
   const picks = app.getByTestId("pick-sheet");
-  await picks.getByTestId("file-folder").filter({ hasText: "Uploads" }).click();
+  await picks.getByTestId("file-folder").filter({ hasText: "From you" }).click();
   await picks.getByTestId("file-folder").first().click();
   await picks.getByTestId("file-row").filter({ hasText: "brief.txt" }).click();
   await expect(picks).toHaveCount(0);

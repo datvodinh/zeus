@@ -60,8 +60,8 @@ function AppSheet({ app, onClose }: { app: boolean; onClose: () => void }) {
           ? "The App is made. Install it where your projects live."
           : "Projects keep their work in GitHub repositories, through an App you own."}
       </p>
-      <GithubAppAction app={app} others={<p className="lead t-sub t2">The broker’s owner adds the App.</p>} />
-      <p className="lead t-sub t2">Or whoever runs the broker adds it on its server:</p>
+      <GithubAppAction app={app} others={<p className="lead t-sub t2">The server’s owner adds the App.</p>} />
+      <p className="lead t-sub t2">Or whoever runs the server adds it there:</p>
       <Command text={GITHUB_APP_COMMAND} copy testId="github-app-command" />
     </Sheet>
   );

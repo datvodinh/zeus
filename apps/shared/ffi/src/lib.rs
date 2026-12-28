@@ -179,13 +179,13 @@ fn backup_error(e: client_core::backup::BackupError) -> CoreError {
     }
 }
 
-/// A new recovery phrase from sixteen random bytes (`SecRandomCopyBytes`).
+/// A new backup phrase from sixteen random bytes (`SecRandomCopyBytes`).
 #[uniffi::export]
 pub fn phrase_new(random: Vec<u8>) -> Result<String, CoreError> {
     client_core::backup::phrase_new(&random).map_err(backup_error)
 }
 
-/// Whether the words are a whole recovery phrase.
+/// Whether the words are a whole backup phrase.
 #[uniffi::export]
 pub fn phrase_ok(words: String) -> bool {
     client_core::backup::phrase_ok(&words)

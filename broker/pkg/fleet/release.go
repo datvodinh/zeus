@@ -21,7 +21,7 @@ import (
 )
 
 // NoSignedRelease is what the pairing screen and both install scripts say when the downloads cannot be served.
-const NoSignedRelease = "This broker has no signed daemon release"
+const NoSignedRelease = "This server has no signed release for machines"
 
 // checked is the daemon release in the downloads folder as this broker checked it.
 type checked struct {

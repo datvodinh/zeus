@@ -8,9 +8,9 @@ public enum MachineAccess: String, Sendable, CaseIterable {
 
     public var words: String {
         switch self {
-        case .always: "Always"
+        case .always: "Allowed"
         case .once: "This thread"
-        case .ask: "Ask"
+        case .ask: "Ask me first"
         }
     }
 

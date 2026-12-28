@@ -9,7 +9,7 @@ sleeps or travels is not the computer to pair ([workers.md](workers.md#which-com
 
 You never pick a machine. The coordinator says what a piece of work needs and which workers it prefers, and a pure
 function picks a worker that has it. A preference only ranks, schedules' included. Machine and harness names stay out of
-the chat and thread bodies; they show in thread Details, Settings and the model picker.
+the chat and thread bodies; the machine stands in a thread's bar, the agent in the model picker.
 
 ## Placement
 
@@ -47,9 +47,9 @@ again with the paused ones.
 whenever a place may have opened: a machine joins or changes scope, a turn ends, a run ends or is lost, a thread is
 paused or resolved, a computer's sign-in rows change, a limit resets (also one that the project's machine was
 restarted before), or a key has room again: on the next day, or when you raise the daily limit. Reasons and fixes
-include "No machine has a Gemini key" ("Set GEMINI_API_KEY where a machine's daemon runs"), "No agent login has room
+include "No machine has a Gemini key" ("Set GEMINI_API_KEY on a machine, where it starts"), "No agent login has room
 right now" ("It starts when a limit resets"), "The API key has reached its daily limit" ("It goes on tomorrow, or when
-you raise the limit in the settings under Advanced") and, for a missing secret, "Add \<names\> in Connections".
+you raise the limit on the agent's page") and, for a missing secret, "Add \<names\> in Keys".
 
 ```mermaid
 flowchart LR
@@ -60,8 +60,8 @@ flowchart LR
   paused -->|"a machine joins, a run ends, a limit resets"| filter
 ```
 
-Every placement is a `run.placed` event in thread Details ("Running on mac-mini · idle"). Machine and harness names
-stay out of the chat and the thread body.
+Every placement is a `run.placed` event ("Running on mac-mini · idle"); the thread's bar names the machine it is on.
+Machine and harness names stay out of the chat and the thread body.
 
 ## Moves and checkpoints
 
@@ -134,7 +134,7 @@ once more, with the lines that the project has.
 
 How runs follow each other is model-checked in [`formal/Runs.tla`](../../engineering/formal/README.md), and that an agent
 reads everything once whatever ends is tested with made-up stories ([property-tests.md](../../engineering/property-tests.md)).
-Details shows "Moved from linux-02 to mac-mini" (`run.moved`) and the chat gets one plain note.
+A move is a `run.moved` event, the thread's bar names the new machine, and the chat gets one plain note.
 
 **Checkpoints** carry the work (`worker/daemon/checkpoint`, `project/threads/checkpoints.go`):
 

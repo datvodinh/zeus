@@ -257,7 +257,7 @@ func machinePB(m store.Machine, online bool, running int, lastRun pgtype.Timesta
 		Repos: f.Repos, Status: m.Status, Online: online, Activity: activity, LastSeenMs: pgval.Ms(m.LastSeen), Version: m.Version,
 		Sandbox: f.Sandbox, HostScripts: f.HostScripts, Commands: f.Commands, LastActiveMs: pgval.Ms(lastRun),
 		Screen:   &pb.MachineScreen{Sandbox: f.Desktops, Host: f.HostScreen, HostOn: f.HostShown(), AgentsOnHost: f.AgentsOnScreen()},
-		Hardware: f.Hardware, Description: f.Description, Labels: f.Labels, Editor: f.Editor, SignIns: f.SignIns,
+		Hardware: f.Hardware, Description: f.Description, Editor: f.Editor, SignIns: f.SignIns,
 		Fingerprint: common.MachineFingerprint(m.PublicKey),
 	}
 }

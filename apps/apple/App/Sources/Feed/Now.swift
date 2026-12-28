@@ -24,7 +24,7 @@ struct Now: Equatable {
 
     static func inHand(_ items: [Item]) -> Self {
         switch items.last {
-        case .relay(_, _, let thread, let title, _): return doing(.send, "To \(thread.isEmpty ? "the coordinator" : title.isEmpty ? "the thread" : title)")
+        case .relay(_, _, let thread, let title, _): return doing(.send, "To \(thread.isEmpty ? "the project" : title.isEmpty ? "the thread" : title)")
         case .agent, .message(_, _, "coordinator", _, _, _, _, _, _, _, _, _, _): return doing(.write)
         default: break
         }
@@ -45,7 +45,7 @@ struct Now: Equatable {
     static func thread(_ view: ThreadView, _ t: ThreadVm, asks: Bool, beside: Bool) -> Self {
         if beside { return Self(words: t.latest) }
         switch t.phase(asked: asks) {
-        case .asks: return Self(words: t.signIn.isEmpty ? "" : t.reason.isEmpty ? "Waits for you to sign in" : t.reason)
+        case .asks: return Self(words: t.signIn.isEmpty ? "" : t.reason.isEmpty ? "Needs you to sign in" : t.reason)
         case .busy: return inHand(view.items)
         case .waits: return Self(words: view.runs.isEmpty ? "Waiting for a machine" : "Starting")
         case .paused: return Self(words: t.reason.isEmpty || t.reason == "Paused by you" ? "Paused" : t.reason)

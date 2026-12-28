@@ -70,7 +70,7 @@ func user(machine string) string { return "worker-" + machine }
 // that lost its keys asks again and the keys it had stop working.
 func (s *Service) Access(ctx context.Context, machine string) (*pb.BucketAccess, error) {
 	if s.cfg.Endpoint == "" || s.cfg.Bucket == "" {
-		return nil, wire.Errf("unavailable", "this broker keeps no bucket: start it with -s3 and -s3-bucket")
+		return nil, wire.Errf("unavailable", "this server keeps no bucket: start it with -s3 and -s3-bucket")
 	}
 	key := s.cfg.WorkerKey
 	if key.AccessKey == "" {

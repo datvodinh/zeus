@@ -482,10 +482,9 @@ export async function startThread(app: Page, broker: Broker, project: string, te
   await expect(app.getByTestId("thread-page").getByTestId("title")).toHaveText(text);
 }
 
-/** The thread's Details: its ··· menu, then Details. */
-export async function openDetails(app: Page) {
-  await threadMenu(app, "toggle-details");
-  await expect(app.getByTestId("details")).toBeVisible();
+/** The thread's bar names the machine it runs on. */
+export async function runsOn(app: Page, machine: string) {
+  await expect(app.getByTestId("thread-machine")).toHaveAccessibleName(`${machine}, Connected`);
 }
 
 /** Opens the thread's ··· menu and picks an item. */

@@ -238,8 +238,8 @@ func (s *Hub) assign(ctx context.Context, run store.Run, t store.Thread) {
 		return
 	}
 	ra.Run = RunPB(run, d.Name())
-	if run.Harness != "script" && NeedsFromJSON(t.Needs).GetKind() == "computer" {
-		ra.Desktop = s.Desktops.LendHost(ctx, pgval.Text(run.MachineID), run.ID)
+	if n := NeedsFromJSON(t.Needs); run.Harness != "script" && n.GetKind() == "computer" {
+		ra.Desktop = s.Desktops.LendHost(ctx, pgval.Text(run.MachineID), run.ID, n.RealScreen || len(n.Apps) > 0)
 	}
 	s.unheard.Lost(run.ID, false) // the heartbeats before this could not name it
 	ev := &pb.Event{Kind: &pb.Event_RunAssigned{RunAssigned: ra}}
@@ -277,7 +277,8 @@ func (s *Hub) assignment(ctx context.Context, run store.Run, t store.Thread) (*p
 	return ra, err
 }
 
-// script is how long a script may take, and whether it is kept in the sandbox. It is, unless the machine lets it out.
+// script is how long a script may take, and whether it is kept in the sandbox. It is, unless the machine has none and lets
+// it run without.
 func (s *Hub) script(ctx context.Context, run store.Run) (timeout int32, sandbox bool, err error) {
 	sc, err := s.Schedules.OfThread(ctx, run.ThreadID)
 	if err != nil {
@@ -285,7 +286,7 @@ func (s *Hub) script(ctx context.Context, run store.Run) (timeout int32, sandbox
 	}
 	m, err := s.q.GetMachine(ctx, pgval.Text(run.MachineID))
 	f := computers.FactsOf(m)
-	return sc.TimeoutS, sc.Runtime == "sandbox" || sc.Runtime == "" && f.Sandbox || !f.HostScripts, err
+	return sc.TimeoutS, sc.Runtime == "sandbox" || f.Sandbox || !f.HostScripts, err
 }
 
 // session is the one that knows all that was done in a thread before its agent had a journal. Only the same agent on the

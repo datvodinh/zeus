@@ -25,7 +25,7 @@ func (s *Service) Intake(next http.Handler) http.Handler {
 		}
 		known, err := s.values(r.Context())
 		if err != nil {
-			http.Error(w, "the broker could not check the artifact for secrets now: publish it again in a minute", http.StatusServiceUnavailable)
+			http.Error(w, "the server could not check the artifact for secrets now: publish it again in a minute", http.StatusServiceUnavailable)
 			return
 		}
 		if sec := artifact.FindSecret(files, known); sec != nil {

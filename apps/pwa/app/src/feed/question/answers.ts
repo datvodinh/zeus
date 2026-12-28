@@ -18,10 +18,6 @@ export const questionLine = (q?: QuestionVm) => firstLine(nice(q?.items[0]?.prom
 
 export const askingOf = (open: QuestionVm[]): ReadonlySet<string> => new Set(open.map((q) => q.thread));
 
-export function systemName(os: string): string {
-  return { macos: "macOS", darwin: "macOS", linux: "Linux", windows: "Windows" }[os.toLowerCase()] ?? os;
-}
-
 export const mainOf = (q: QuestionVm, it: QuestionItemVm): number =>
   isMachineAsk(q) ? ALLOW_ONCE : it.recommended;
 

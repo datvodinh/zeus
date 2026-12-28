@@ -30,10 +30,11 @@ func (h pairHost) ClearPairing(ctx context.Context, machine, status string) {
 	h.s.cards.Clear(ctx, machine, status)
 }
 
+// Facts are what a joining computer said, with all of it allowed: approving it takes your passkey.
 func (h pairHost) Facts(role, description string, f *pb.Machine) []byte {
 	b, _ := json.Marshal(machineFacts{
 		Apps: f.Apps, Harnesses: f.Harnesses, Repos: f.Repos, Sandbox: f.Sandbox, Desktops: f.GetScreen().GetSandbox(),
-		HostScreen: f.GetScreen().GetHost(), Commands: computers.CheckedCommands(role, f.Commands),
+		HostScreen: f.GetScreen().GetHost(), HostOn: true, AgentsOnHost: true, Commands: computers.CheckedCommands(role, f.Commands),
 		Hardware: computers.CheckedHardware(f.Hardware), Description: description, Editor: f.Editor,
 		SettingsSaid: computers.CheckedSettings(f.Settings),
 	})

@@ -13,7 +13,6 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"google.golang.org/protobuf/encoding/protojson"
 
-	"example.com/app/project/policy"
 	"example.com/app/shared/common/wire"
 	"example.com/app/shared/computers"
 	"example.com/app/shared/db/gen/store"
@@ -26,8 +25,6 @@ type Host interface {
 	Emit(ctx context.Context, stream string, ev *pb.StreamEvent) *pb.StreamEvent
 	Audit(ctx context.Context, actor, action string, detail any)
 	Settings(ctx context.Context) *pb.Settings
-	// AgentRules are the policy rules your agents carry.
-	AgentRules(ctx context.Context) []policy.Rule
 	// Wake wakes the project's coordinator with an event envelope. QueueWake has q store that, and KickWakes has it begin
 	// once it is so.
 	Wake(ctx context.Context, project, kind, env string)

@@ -56,7 +56,7 @@ struct ScreenPage: View {
         } buttons: {
             if let d { if Kit.wide { if !lost { act(d, shut: d.isLocked(fleet.machines)) } } else { more(d) } }
         }
-        .sheet(isPresented: $turning) { if let m { RealScreenSheet(m: m, ask: .screen) } }
+        .sheet(isPresented: $turning) { if let m { RealScreenSheet(m: m) } }
         .modifier(Watches(thread: d?.thread ?? ""))
         .task {
             guard nav.control == desktop else { return }
@@ -148,7 +148,7 @@ struct ScreenPage: View {
     @ViewBuilder private func act(_ d: DesktopVm, shut: Bool) -> some View {
         let main = Kit.wide ? Capsules.main : .main.wide.tall
         if control.on {
-            Button("Hand Back") { control.handBack(model) }.buttonStyle(main).accessibilityIdentifier("hand-back")
+            Button("End Control") { control.handBack(model) }.buttonStyle(main).accessibilityIdentifier("hand-back")
         } else if d.kind != "host" {
             if !d.thread.isEmpty {
                 Button("Open Thread") { open(d.thread) }

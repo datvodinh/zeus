@@ -5,7 +5,7 @@ import { useToast } from "../../lib/toast.ts";
 import { at } from "../../test/controlKit.ts";
 import type { FakeClient } from "../../test/fakeClient.ts";
 import { renderScreen } from "../../test/render.tsx";
-import { settings, settingsClient } from "../../test/settingsKit.ts";
+import { settingsClient } from "../../test/settingsKit.ts";
 import { SettingsScreen } from "./SettingsScreen.tsx";
 
 beforeEach(() => {
@@ -42,46 +42,41 @@ describe("on a phone", () => {
       client: settingsClient({
         quietHours: "22:00-07:00",
         agentMode: "ask_every",
-        network: settings({ network: { onlyListedHosts: true } }).network,
       }),
     });
-    await screen.findByText("Ask every step");
+    await screen.findByText("Ask before every step");
     await screen.findByText("Mar 2");
     const page = within(screen.getByTestId("settings-phone"));
-    const rows = page.getAllByTestId(/^go-/).map((r) => r.textContent);
-    expect(rows).toEqual([
+    expect(page.getAllByTestId(/^go-/).map((r) => r.textContent)).toEqual([
       "Accounts",
-      "NotificationsQuiet 22:00 to 7:00",
-      "ApprovalsAsk every step",
-      "NetworkListed hosts",
+      "ApprovalsAsk before every step",
       "BackupMar 2",
-      "Advanced",
     ]);
+    expect(page.getByLabelText<HTMLSelectElement>("Quiet hours").value).toBe("22:00-07:00");
   });
 
-  test.each(["accounts", "notifications", "approvals", "network", "backup", "advanced"])(
-    "the %s row opens its page",
-    async (tab) => {
-      show();
-      await userEvent.click(await screen.findByTestId(`go-${tab}`));
-      expect(location.pathname).toBe(`/settings/${tab}`);
-    },
-  );
+  test.each(["accounts", "approvals", "backup"])("the %s row opens its page", async (tab) => {
+    show();
+    await userEvent.click(await screen.findByTestId(`go-${tab}`));
+    expect(location.pathname).toBe(`/settings/${tab}`);
+  });
 
   test.each([
     ["accounts", "settings-accounts", "Accounts"],
-    ["general", "settings-advanced", "Advanced"],
-    ["usage", "settings-advanced", "Advanced"],
+    ["network", "settings-approvals", "Approvals"],
   ])("the address %s is the page %s", async (tab, page, title) => {
     show(tab);
     expect(await screen.findByTestId(page)).toBeTruthy();
     expect(screen.getByTestId("title").textContent).toBe(title);
   });
 
-  test.each(["appearance", "nope"])("the address %s is the first page", (tab) => {
-    show(tab);
-    expect(screen.getByTestId("settings-phone")).toBeTruthy();
-  });
+  test.each(["appearance", "general", "notifications", "advanced", "usage", "nope"])(
+    "the address %s is the first page",
+    (tab) => {
+      show(tab);
+      expect(screen.getByTestId("settings-phone")).toBeTruthy();
+    },
+  );
 });
 
 describe("the window", () => {
@@ -90,23 +85,20 @@ describe("the window", () => {
     const steps = history.length;
     expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual([
       "You",
-      "Appearance",
-      "Notifications",
+      "General",
       "Approvals",
-      "Network",
       "Backup",
-      "Advanced",
     ]);
-    await userEvent.click(screen.getByRole("tab", { name: "Notifications" }));
-    expect(location.pathname).toBe("/settings/notifications");
+    await userEvent.click(screen.getByRole("tab", { name: "Approvals" }));
+    expect(location.pathname).toBe("/settings/approvals");
     expect(history.length).toBe(steps);
   });
 
   test("opens where you left it when the address names no page", () => {
-    show("network", { wide: true });
+    show("backup", { wide: true });
     cleanup();
     show(undefined, { wide: true });
-    expect(screen.getByRole("tab", { name: "Network" }).getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByRole("tab", { name: "Backup" }).getAttribute("aria-selected")).toBe("true");
   });
 
   test("Close goes to the last project, or to the start when there is none", async () => {
@@ -134,8 +126,8 @@ describe("the window", () => {
 });
 
 describe("what a page saves", () => {
-  test("Notifications offers the usual hours and the one set from elsewhere", async () => {
-    const client = show("notifications", { client: settingsClient({ quietHours: "20:00-06:00" }) });
+  test("quiet hours offers the usual hours and the one set from elsewhere", async () => {
+    const client = show(undefined, { client: settingsClient({ quietHours: "20:00-06:00" }) });
     const quiet = await screen.findByLabelText<HTMLSelectElement>("Quiet hours");
     expect([...quiet.options].map((o) => o.text)).toEqual([
       "Off",
@@ -149,7 +141,7 @@ describe("what a page saves", () => {
   });
 
   test("a refused change is said and taken back", async () => {
-    show("notifications", {
+    show(undefined, {
       client: settingsClient().fail("settingsSet", "denied", "Only the owner changes settings"),
     });
     const quiet = await screen.findByLabelText<HTMLSelectElement>("Quiet hours");
@@ -159,34 +151,11 @@ describe("what a page saves", () => {
     );
     expect(quiet.value).toBe("");
   });
-
-  test("Advanced sends one change at a time and keeps the rest", async () => {
-    const client = show("advanced");
-    const page = within(await screen.findByTestId("settings-advanced"));
-    await userEvent.selectOptions(await page.findByLabelText("Daily API key limit"), "None");
-    await userEvent.selectOptions(page.getByLabelText("Threads at once"), "5");
-    await userEvent.selectOptions(page.getByLabelText("Time zone"), "Asia/Tokyo");
-    const model = await page.findByLabelText<HTMLSelectElement>("New threads use");
-    expect([...model.options].map((o) => o.text)).toEqual(["Default", "Opus", "Sonnet"]);
-    await userEvent.selectOptions(model, "sonnet");
-    await waitFor(() => expect(client.sentOf("settingsSet")).toHaveLength(4));
-    expect(client.sentOf("settingsSet")[0]).toMatchObject({
-      dailySpendCapUsd: 0,
-      maxParallelPerSubscription: 2,
-      timeZone: "Europe/Paris",
-    });
-    expect(client.sentOf("settingsSet")[3]).toMatchObject({
-      dailySpendCapUsd: 0,
-      maxParallelPerSubscription: 5,
-      timeZone: "Asia/Tokyo",
-      defaultWorkerModel: "sonnet",
-    });
-  });
 });
 
-describe("Network", () => {
+describe("blocked websites", () => {
   test("a host that is refused stays in the field with the reason, and is not sent again on leaving", async () => {
-    const client = show("network", {
+    const client = show("approvals", {
       client: settingsClient().fail("settingsSet", "invalid", "Use a host name like ads.example.com"),
     });
     const field = await screen.findByTestId<HTMLInputElement>("add-host");
@@ -201,7 +170,7 @@ describe("Network", () => {
   });
 
   test("a host already in the list is not added twice", async () => {
-    const client = show("network", {
+    const client = show("approvals", {
       client: settingsClient({ network: { blocked: ["ads.example.com"] } }),
     });
     const field = await screen.findByTestId<HTMLInputElement>("add-host");

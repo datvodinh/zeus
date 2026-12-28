@@ -35,7 +35,8 @@ message Settings {
   int32 max_parallel_per_subscription = 2;
   double daily_spend_cap_usd = 3;
   string time_zone = 4;
-  string default_worker_model = 5;
+  // Nothing reads it since v1.107: each agent has its own model.
+  string default_worker_model = 5 [deprecated = true];
   // 6 and 7: failover switches that decided nothing (removed in v1.67): the next host always takes over on a limit,
   // and the first comes back after its reset.
   reserved 6, 7;
@@ -52,16 +53,19 @@ message Settings {
   string quiet_hours = 12;
   // Set once onboarding is finished.
   bool onboarded = 14;
-  // Settings > Network.
+  // The websites agents may not reach, in Settings > Approvals.
   NetworkSettings network = 16;
   // auto (agents work on their own, the default) | ask_installs | ask_every.
   string agent_mode = 17;
   // Messages from other threads: accept | ask | refuse (accept by default).
   string inbound = 18;
+  // Nobody steps in for the agent that runs your projects: picking another one replaces it (v1.107). Set by the
+  // update for an account whose coordinator_hosts held one agent.
+  bool coordinator_alone = 19;
 }
 
 // BackupKeySet sets the key your projects' backups are sealed for: the public half of an X25519 key pair
-// the app makes from your recovery phrase, base64. The broker keeps each backup and cannot open one; only the phrase
+// the app makes from your backup phrase, base64. The broker keeps each backup and cannot open one; only the phrase
 // can. Empty turns backups off and deletes the ones kept. Answers Backups.
 message BackupKeySet {
   string public_key = 1;

@@ -216,9 +216,9 @@ describe("several questions in one", () => {
 });
 
 describe("a project asks to use a machine", () => {
-  test("it names the machine, its system and whether it is online, and takes no other words", () => {
+  test("it names the machine and whether it is online, and takes no other words", () => {
     show(machines("box"));
-    expect(screen.getByTestId("question-machine").textContent).toBe("box, Linux, online");
+    expect(screen.getByTestId("question-machine").textContent).toBe("box, online");
     expect(options().map((o) => o.querySelector(".t-strong")?.textContent)).toEqual([
       "Allow Once",
       "Always Allow",
@@ -258,7 +258,7 @@ describe("a project asks to use a machine", () => {
   test("several machines are answered one at a time", async () => {
     const { client } = show(machines("box", "mac"));
     await press(options()[0]);
-    expect(screen.getByTestId("question-machine").textContent).toBe("mac, Linux, offline");
+    expect(screen.getByTestId("question-machine").textContent).toBe("mac, offline");
     await press(options()[2]);
     expect(said()).toEqual(["Allow Once", "Don’t Allow"]);
     await wait(5000);

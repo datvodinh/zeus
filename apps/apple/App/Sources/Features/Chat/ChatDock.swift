@@ -57,7 +57,8 @@ struct ChatDock: View {
             host.model = chosen
             host.noLogin = false
             var next = settings
-            next.coordinatorHosts = [host] + settings.coordinatorHosts.filter { $0.harness != harness }
+            let others = settings.coordinatorAlone ? [] : settings.coordinatorHosts.filter { $0.harness != harness }
+            next.coordinatorHosts = [host] + others
             Task { await model.saveSettings(next) }
         }
     }

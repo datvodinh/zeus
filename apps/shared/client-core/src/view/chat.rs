@@ -185,7 +185,7 @@ pub enum Item {
         title: String,
         /// Your own words, oldest first: the messages it was started for, or what you typed to start it.
         from: Vec<StartedFromVm>,
-        /// What names the brief ("Coordinator's brief"), and the brief; both empty when your words are all of it.
+        /// What names the brief ("The project's brief"), and the brief; both empty when your words are all of it.
         brief_label: String,
         brief: String,
     },

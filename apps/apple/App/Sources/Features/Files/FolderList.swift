@@ -17,7 +17,7 @@ struct FolderList: View {
     private static let many = 8
     private static let shown = 5
     private static let names = [
-        ("memory/rules.md", "Rules"), ("memory/commitments.md", "Commitments"), ("memory/knowledge.md", "Knowledge")
+        ("memory/rules.md", "Rules"), ("memory/commitments.md", "Promises"), ("memory/knowledge.md", "Knowledge")
     ]
 
     private var query: FileQuery { FileQuery(project: project, prefix: folder) }

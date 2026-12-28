@@ -81,7 +81,7 @@ export const startedItem = (over: Partial<Of<"started">> = {}): Of<"started"> =>
   by: "coordinator",
   title: "Started from the project chat",
   from: [],
-  briefLabel: "Coordinator's brief",
+  briefLabel: "The project's brief",
   brief: "",
   ...over,
 });

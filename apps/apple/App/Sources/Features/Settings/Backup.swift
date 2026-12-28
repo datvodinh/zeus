@@ -27,7 +27,7 @@ struct Backup: View {
     }
 
     private var off: some View {
-        Nothing("A sealed copy of every project", mood: .sleep, size: Kit.pick(170, pad: 170, mac: 120)) {
+        Nothing("An encrypted copy of every project", mood: .sleep, size: Kit.pick(170, pad: 170, mac: 120)) {
             Button("Turn On Backup", action: make).buttonStyle(.main).accessibilityIdentifier("backup-on")
         }
         .screen()
@@ -44,7 +44,7 @@ struct Backup: View {
         }
         .region("backup-list")
         Rows {
-            Cell(asks == .new ? "Replace the Phrase" : "New Recovery Phrase") { if asks == .new { make() } else { asks = .new } }
+            Cell(asks == .new ? "Replace the Phrase" : "New Backup Phrase") { if asks == .new { make() } else { asks = .new } }
                 .accessibilityIdentifier("backup-new-phrase")
         }
         Rows {

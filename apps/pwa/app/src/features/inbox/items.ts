@@ -42,14 +42,14 @@ export function aboutOf(it: Item): About {
     case "question":
       return {
         ask: nice(it.q.items[0]?.prompt ?? ""),
-        from: it.q.projectName || "Coordinator",
+        from: it.q.projectName || "Your project",
         project: it.q.project,
         thread: it.q.thread,
       };
     case "step":
       return {
         ask: stepWords(it.a).q,
-        from: it.a.projectName || (it.a.action === "pair" ? "New machine" : "Coordinator"),
+        from: it.a.projectName || (it.a.action === "pair" ? "New machine" : "Your project"),
         project: it.a.project,
         thread: it.a.thread,
       };

@@ -4,7 +4,7 @@ import { nextWords, result, resultLine } from "./words.ts";
 
 test.each([
   [{ state: "succeeded" }, "Done"],
-  [{ state: "running" }, "Running"],
+  [{ state: "running" }, "Working"],
   [{ state: "missed" }, "Missed"],
   [{ state: "canceled" }, "Stopped"],
   [{ state: "timed_out" }, "Took too long"],
@@ -20,7 +20,7 @@ test.each([
 });
 
 test("a run's own page says where it runs and how long it took", () => {
-  expect(resultLine(scheduleRun({ state: "running", machineName: "Studio" }))).toBe("Running on Studio");
+  expect(resultLine(scheduleRun({ state: "running", machineName: "Studio" }))).toBe("Working on Studio");
   expect(resultLine(scheduleRun({ startedMs: 1000n, endedMs: 43_000n }))).toBe("Done in 42 s");
   expect(resultLine(scheduleRun({ state: "failed", exitCode: 1 }))).toBe("Failed, exit 1");
 });
@@ -31,5 +31,5 @@ test("the next run: its time, or why there is none", () => {
   expect(nextWords(schedule({ nextRunMs: next }), now)).toBe("Tomorrow 8:00");
   expect(nextWords(schedule({ nextRunMs: 0n }), now)).toBe("Never");
   expect(nextWords(schedule({ nextRunMs: next, state: "paused" }), now)).toBe("Paused");
-  expect(nextWords(schedule({ nextRunMs: next, state: "pending_approval" }), now)).toBe("Waits for you");
+  expect(nextWords(schedule({ nextRunMs: next, state: "pending_approval" }), now)).toBe("Needs you");
 });

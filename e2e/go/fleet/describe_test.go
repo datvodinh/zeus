@@ -1,7 +1,6 @@
 package fleet
 
 import (
-	"slices"
 	"testing"
 	"time"
 
@@ -10,8 +9,7 @@ import (
 )
 
 // A computer says what it has (processor, memory, disk) when it joins and how busy it is with each heartbeat; you say
-// what it is for, when you add it and later on its page, and give it labels. What you wrote stays when the daemon
-// starts again, and a label that is not key=value is refused.
+// what it is for, when you add it and later on its page. What you wrote stays when the daemon starts again.
 func TestAComputerSaysWhatItHasAndYouSayWhatItIsFor(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
@@ -50,14 +48,14 @@ func TestAComputerSaysWhatItHasAndYouSayWhatItIsFor(t *testing.T) {
 
 	desc := "  Renders video; has the big disk  "
 	app.Do(&pb.Request_MachineDecide{MachineDecide: &pb.MachineDecide{
-		Machine: v.Id, Decision: "update", Description: &desc, Labels: &pb.MachineLabels{Labels: []string{"room=studio", " gpu=yes ", "room=studio", ""}},
+		Machine: v.Id, Decision: "update", Description: &desc,
 	}})
-	want := []string{"room=studio", "gpu=yes"}
+	const want = "Renders video; has the big disk"
 	check := func(when string) {
 		t.Helper()
 		v := view()
-		if v.Description != "Renders video; has the big disk" || !slices.Equal(v.Labels, want) {
-			t.Fatalf("%s: description %q, labels %v", when, v.Description, v.Labels)
+		if v.Description != want {
+			t.Fatalf("%s: description %q", when, v.Description)
 		}
 		if v.Hardware.GetCores() < 1 {
 			t.Fatalf("%s: hardware %v", when, v.Hardware)
@@ -66,22 +64,14 @@ func TestAComputerSaysWhatItHasAndYouSayWhatItIsFor(t *testing.T) {
 	check("after the update")
 	app.Wait("fleet", 10*time.Second, "the update on the fleet stream", func(ev *pb.StreamEvent) bool {
 		c := ev.GetComputer()
-		return c != nil && c.Machine.GetName() == "render-box" && slices.Equal(c.Machine.Labels, want)
+		return c != nil && c.Machine.GetName() == "render-box" && c.Machine.Description == want
 	})
 
-	// Labels alone leave the description, and the other way round.
-	app.Do(&pb.Request_MachineDecide{MachineDecide: &pb.MachineDecide{Machine: v.Id, Decision: "update", Labels: &pb.MachineLabels{Labels: want}}})
-	check("after labels alone")
-	for _, bad := range [][]string{{"no-equals"}, {"=value"}, {"k=" + string(make([]byte, 80))}} {
-		if _, err := app.Try(&pb.Request_MachineDecide{MachineDecide: &pb.MachineDecide{Machine: v.Id, Decision: "update", Labels: &pb.MachineLabels{Labels: bad}}}); err == nil {
-			t.Fatalf("labels %q were taken", bad)
-		}
-	}
 	long := string(make([]rune, 501))
 	if _, err := app.Try(&pb.Request_MachineDecide{MachineDecide: &pb.MachineDecide{Machine: v.Id, Decision: "update", Description: &long}}); err == nil {
 		t.Fatal("a description of 501 characters was taken")
 	}
-	check("after the refused updates")
+	check("after the refused update")
 
 	// The daemon's next hello rewrites what it reports and keeps what you wrote.
 	m.Proc.Stop()

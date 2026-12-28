@@ -146,7 +146,7 @@ message Request {
     RelayReply relay_reply = 151;
     // a computer that holds projects' records speaks to the broker (see HostFrame)
     HostFrame host_frame = 153;
-    // backups, sealed for your recovery phrase
+    // backups, sealed for your backup phrase
     BackupKeySet backup_key_set = 154;
     BackupList backup_list = 155;
     BackupBox backup_box = 156;

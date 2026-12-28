@@ -26807,6 +26807,9 @@ impl serde::Serialize for Needs {
         if !self.granted.is_empty() {
             len += 1;
         }
+        if self.real_screen {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.Needs", len)?;
         if !self.kind.is_empty() {
             struct_ser.serialize_field("kind", &self.kind)?;
@@ -26832,6 +26835,9 @@ impl serde::Serialize for Needs {
         if !self.granted.is_empty() {
             struct_ser.serialize_field("granted", &self.granted)?;
         }
+        if self.real_screen {
+            struct_ser.serialize_field("realScreen", &self.real_screen)?;
+        }
         struct_ser.end()
     }
 }
@@ -26850,6 +26856,8 @@ impl<'de> serde::Deserialize<'de> for Needs {
             "prefer",
             "runtime",
             "granted",
+            "real_screen",
+            "realScreen",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -26862,6 +26870,7 @@ impl<'de> serde::Deserialize<'de> for Needs {
             Prefer,
             Runtime,
             Granted,
+            RealScreen,
             __SkipField__,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
@@ -26892,6 +26901,7 @@ impl<'de> serde::Deserialize<'de> for Needs {
                             "prefer" => Ok(GeneratedField::Prefer),
                             "runtime" => Ok(GeneratedField::Runtime),
                             "granted" => Ok(GeneratedField::Granted),
+                            "realScreen" | "real_screen" => Ok(GeneratedField::RealScreen),
                             _ => Ok(GeneratedField::__SkipField__),
                         }
                     }
@@ -26919,6 +26929,7 @@ impl<'de> serde::Deserialize<'de> for Needs {
                 let mut prefer__ = None;
                 let mut runtime__ = None;
                 let mut granted__ = None;
+                let mut real_screen__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Kind => {
@@ -26969,6 +26980,12 @@ impl<'de> serde::Deserialize<'de> for Needs {
                             }
                             granted__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::RealScreen => {
+                            if real_screen__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("realScreen"));
+                            }
+                            real_screen__ = Some(map_.next_value()?);
+                        }
                         GeneratedField::__SkipField__ => {
                             let _ = map_.next_value::<serde::de::IgnoredAny>()?;
                         }
@@ -26983,6 +27000,7 @@ impl<'de> serde::Deserialize<'de> for Needs {
                     prefer: prefer__.unwrap_or_default(),
                     runtime: runtime__.unwrap_or_default(),
                     granted: granted__.unwrap_or_default(),
+                    real_screen: real_screen__.unwrap_or_default(),
                 })
             }
         }
@@ -44735,6 +44753,9 @@ impl serde::Serialize for Settings {
         if !self.inbound.is_empty() {
             len += 1;
         }
+        if self.coordinator_alone {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.Settings", len)?;
         if !self.coordinator_hosts.is_empty() {
             struct_ser.serialize_field("coordinatorHosts", &self.coordinator_hosts)?;
@@ -44775,6 +44796,9 @@ impl serde::Serialize for Settings {
         if !self.inbound.is_empty() {
             struct_ser.serialize_field("inbound", &self.inbound)?;
         }
+        if self.coordinator_alone {
+            struct_ser.serialize_field("coordinatorAlone", &self.coordinator_alone)?;
+        }
         struct_ser.end()
     }
 }
@@ -44808,6 +44832,8 @@ impl<'de> serde::Deserialize<'de> for Settings {
             "agent_mode",
             "agentMode",
             "inbound",
+            "coordinator_alone",
+            "coordinatorAlone",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -44825,6 +44851,7 @@ impl<'de> serde::Deserialize<'de> for Settings {
             Network,
             AgentMode,
             Inbound,
+            CoordinatorAlone,
             __SkipField__,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
@@ -44860,6 +44887,7 @@ impl<'de> serde::Deserialize<'de> for Settings {
                             "network" => Ok(GeneratedField::Network),
                             "agentMode" | "agent_mode" => Ok(GeneratedField::AgentMode),
                             "inbound" => Ok(GeneratedField::Inbound),
+                            "coordinatorAlone" | "coordinator_alone" => Ok(GeneratedField::CoordinatorAlone),
                             _ => Ok(GeneratedField::__SkipField__),
                         }
                     }
@@ -44892,6 +44920,7 @@ impl<'de> serde::Deserialize<'de> for Settings {
                 let mut network__ = None;
                 let mut agent_mode__ = None;
                 let mut inbound__ = None;
+                let mut coordinator_alone__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::CoordinatorHosts => {
@@ -44976,6 +45005,12 @@ impl<'de> serde::Deserialize<'de> for Settings {
                             }
                             inbound__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::CoordinatorAlone => {
+                            if coordinator_alone__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("coordinatorAlone"));
+                            }
+                            coordinator_alone__ = Some(map_.next_value()?);
+                        }
                         GeneratedField::__SkipField__ => {
                             let _ = map_.next_value::<serde::de::IgnoredAny>()?;
                         }
@@ -44995,6 +45030,7 @@ impl<'de> serde::Deserialize<'de> for Settings {
                     network: network__,
                     agent_mode: agent_mode__.unwrap_or_default(),
                     inbound: inbound__.unwrap_or_default(),
+                    coordinator_alone: coordinator_alone__.unwrap_or_default(),
                 })
             }
         }

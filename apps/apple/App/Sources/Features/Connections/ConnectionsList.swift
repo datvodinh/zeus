@@ -8,14 +8,14 @@ struct ConnectionsPage: View {
 
     var body: some View {
         ConnectionsList()
-            .bar(BarName(name: "Connections", plain: true)) {
+            .bar(BarName(name: "Keys", plain: true)) {
             } buttons: {
                 Button {
                     nav.addConnection = true
                 } label: {
                     Image(systemName: "plus")
                 }
-                .accessibilityLabel("Add a Connection")
+                .accessibilityLabel("Add a Key")
                 .accessibilityIdentifier("add-connection")
             }
     }
@@ -31,7 +31,7 @@ struct ConnectionsList: View {
 
     var body: some View {
         let list = Stores.credentials.connections
-        Loading(ready: list != nil, failed: client.loadFailure("your connections", loaded: list != nil, model: model)) {
+        Loading(ready: list != nil, failed: client.loadFailure("your keys", loaded: list != nil, model: model)) {
             if let list, !list.isEmpty { page(list) } else { empty }
         } skeleton: {
             RowBones(groups: [3])
@@ -43,8 +43,8 @@ struct ConnectionsList: View {
     }
 
     private var empty: some View {
-        Nothing("No connections yet", size: Kit.wide ? nil : 150, place: Kit.wide ? .middle : .high) {
-            Button("Add a Connection") { nav.addConnection = true }.buttonStyle(.main).accessibilityIdentifier("empty-add-connection")
+        Nothing("No keys yet", size: Kit.wide ? nil : 150, place: Kit.wide ? .middle : .high) {
+            Button("Add a Key") { nav.addConnection = true }.buttonStyle(.main).accessibilityIdentifier("empty-add-connection")
         }
         .screen()
     }
@@ -86,8 +86,8 @@ private struct ConnectionTable: View {
                 }
                 columns {
                     Text("Name")
-                    Text("Allowed in")
-                    if !narrow { Text("Goes to") }
+                    Text("Threads using it")
+                    if !narrow { Text("Websites that get it") }
                 }
                 .words(.small, .semibold)
                 .foregroundStyle(Theme.text3)

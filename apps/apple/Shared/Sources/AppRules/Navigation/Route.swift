@@ -3,7 +3,6 @@ public enum Route: Hashable, Codable, Sendable {
     case overview(String)
     case project(String)
     case projectMachines(String)
-    case runsOn(String)
     case archived
     case thread(String)
     case newThread(String)
@@ -18,9 +17,6 @@ public enum Route: Hashable, Codable, Sendable {
     case agenda
     case machines
     case machine(String)
-    case machineAgents(String)
-    case machineProjects(String)
-    case machineDetails(String)
     case desktop(String)
     case agents
     case harness(String)
@@ -33,7 +29,7 @@ public enum Route: Hashable, Codable, Sendable {
 extension Route {
     public func project(of thread: (String) -> String?) -> String? {
         switch self {
-        case .chat(let p), .overview(let p), .project(let p), .projectMachines(let p), .runsOn(let p), .newThread(let p), .files(let p, _),
+        case .chat(let p), .overview(let p), .project(let p), .projectMachines(let p), .newThread(let p), .files(let p, _),
             .artifact(let p, _), .schedule(let p, _), .scheduleRun(let p, _, _), .change(.pull(let p, _, _, _)):
             p
         case .file(let spot): spot.project
@@ -44,7 +40,7 @@ extension Route {
 
     public var part: MachinesPart? {
         switch self {
-        case .machines, .machine, .machineAgents, .machineProjects, .machineDetails: .machines
+        case .machines, .machine: .machines
         case .agents, .harness: .agents
         case .credentials, .credential: .connections
         default: nil
@@ -90,5 +86,5 @@ public enum OverviewTab: String, CaseIterable, Sendable {
 public enum MachinesPart: String, CaseIterable, Sendable {
     case machines = "Machines"
     case agents = "Agents"
-    case connections = "Connections"
+    case connections = "Keys"
 }

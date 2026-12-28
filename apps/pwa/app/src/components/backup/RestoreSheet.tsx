@@ -46,7 +46,7 @@ export function RestoreSheet({
   };
   return (
     <Sheet
-      title="Recovery Phrase"
+      title="Backup Phrase"
       onClose={onClose}
       width={460}
       testId="restore-sheet"
@@ -59,7 +59,7 @@ export function RestoreSheet({
       <p className="q">The 12 words you saved when you turned on backup.</p>
       <textarea
         className="field k-words"
-        aria-label="Recovery phrase"
+        aria-label="Backup phrase"
         value={text}
         onChange={(e) => edit(e.target.value)}
         rows={3}

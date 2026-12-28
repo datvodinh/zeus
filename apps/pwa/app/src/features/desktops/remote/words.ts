@@ -28,9 +28,12 @@ export function cannot(m: Machine, reason: string, message: string): { title: st
   if (reason === "away" || !m.online)
     return { title: `${m.name} is offline`, text: "Open it again when it is back." };
   if (reason === "off" || r?.state === "off")
-    return { title: "Remote Desktop is off", text: `Turn it on in the Details of ${m.name}.` };
+    return { title: "Remote Desktop is off", text: `Turn it on on the page of ${m.name}.` };
   if (reason === "helper" || !r)
-    return { title: `${m.name} can’t share its screen`, text: "Its daemon runs without a capture helper." };
+    return {
+      title: `${m.name} can’t share its screen`,
+      text: `${__PRODUCT__} runs there without its screen helper.`,
+    };
   if (reason === "media")
     return {
       title: "The server has no remote desktop",

@@ -25,7 +25,7 @@ test("the sheet shows each stage: the machine asks, you approve, it is ready, Do
   await expect(app.getByTestId("pair-online")).toContainText(`${host} is ready`);
   await app.getByTestId("pair-done").click();
   await expect(app.getByTestId("add-machine-sheet")).toHaveCount(0);
-  await expect(app.getByTestId("machine-card").filter({ hasText: host })).toContainText("Free");
+  await expect(app.getByTestId("machine-card").filter({ hasText: host })).toContainText("Nothing running");
 });
 
 test("a machine you refuse: the sheet says so, and New Command gives a new code", async ({ app, broker }) => {
@@ -62,7 +62,7 @@ test("a minute with nothing from the machine shows what to check, and the machin
   await expect(hint).toContainText("An error in the terminal says what went wrong.");
   await expect(hint).toContainText(`curl -I ${new URL(broker.url).origin}`);
   await expect(hint).toContainText("~/.local/state/daemon.log");
-  await expect(app.getByTestId("pair-waiting")).toHaveText("Nothing has reached the broker yet");
+  await expect(app.getByTestId("pair-waiting")).toHaveText("Nothing has reached the server yet");
   const cmd = (await app.getByTestId("command").innerText()).trim();
   await broker.pair(cmd, "late-box");
   await expect(app.getByTestId("approve-machine")).toBeVisible();

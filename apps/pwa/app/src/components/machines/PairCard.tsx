@@ -1,6 +1,5 @@
 import type { SetupCodeVm } from "@app/client";
 import type { PairCode } from "../../hooks/machines/usePairCode.ts";
-import { systemName } from "../../lib/names.ts";
 import { Face, type Mood } from "../glass/index.ts";
 import { PairCommand } from "./PairCommand.tsx";
 import { failureCopy, type PairStage } from "./pairStage.ts";
@@ -18,7 +17,7 @@ export function PairWaiting({ pair, stage }: { pair: PairCode; stage: PairStage 
             there.
           </li>
           <li>
-            The daemon writes to <code>~/.local/state/daemon.log</code>
+            {__PRODUCT__} on that machine writes to <code>~/.local/state/daemon.log</code>
           </li>
         </ul>
       )}
@@ -42,7 +41,6 @@ export function PairProgress({ p, stage }: { p: SetupCodeVm; stage: Going }) {
     <div className="told-by" data-testid={`pair-${stage}`}>
       <Face mood={mood} size={128} large />
       <b className="t-name">{words(p.machineName || "Your machine")}</b>
-      <span className="t-sub t2">{[systemName(p.os), p.arch].filter(Boolean).join(", ")}</span>
     </div>
   );
 }

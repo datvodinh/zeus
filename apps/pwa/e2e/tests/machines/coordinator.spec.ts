@@ -24,14 +24,18 @@ type Row = {
 };
 type Projects = { projects: { projects: Row[] } };
 type Machines = {
-  machines: { machines?: { id: string; name: string; role: string; hostedProjects?: string[] }[] };
+  machines: { machines?: { id: string; name: string }[] };
 };
 
-/** The project's settings, at where it runs. */
-async function openRunsOn(app: Page) {
+/** The project's settings, at its machines. */
+async function openMachines(app: Page) {
   await app.getByTestId("project-name-capsule").click();
-  await app.getByTestId("project-coordinator").click();
+  await app.getByTestId("project-machines").click();
 }
+
+/** What you choose for a machine of the project: it runs it, or its threads may use it. */
+const choice = (app: Page, machine: string) => app.getByTestId(`access-${machine}`).getByRole("combobox");
+const runs = (app: Page, machine: string) => choice(app, machine).locator('option[value="runs"]');
 
 test("New Project: with no machine you add one, one is taken, and with two you choose where it runs", async ({
   app,
@@ -121,13 +125,11 @@ test("the project's machine: move it, and the chat waits while that machine is o
   const second = await broker.machine("linux-02", host);
   const p = await broker.project("Billing web", { coordinatorMachine: first });
   await app.goto(`${broker.url}/p/${p}`);
-  await openRunsOn(app);
-  await expect(app.getByTestId("coordinator-now")).toContainText("linux-01");
-  await expect(app.getByTestId("coordinator-state")).toHaveText("Online");
-  const moveTo = app.getByTestId("coordinator-move");
-  await moveTo.getByRole("button", { name: /linux-02/ }).click();
+  await openMachines(app);
+  await expect(app.getByTestId("coordinator-now")).toHaveText("linux-01Runs this project");
+  await choice(app, second).selectOption("runs");
   await expect(app.getByTestId("coordinator-now")).toContainText("linux-02");
-  await expect(moveTo.getByRole("button", { name: /linux-01/ })).toBeEnabled();
+  await expect(runs(app, first)).toBeEnabled();
   const moved = await broker.do<Projects>({ projectList: {} });
   expect(moved.projects.projects.find((x) => x.id === p)?.coordinatorMachine).toBe(second);
 
@@ -147,12 +149,12 @@ test("the project's machine: move it, and the chat waits while that machine is o
   await box.press("Enter");
   await expect(app.getByTestId("chat-waits")).toHaveText("Sends when linux-02 is back");
   // While it is off the project can't move: its history is on that machine.
-  await openRunsOn(app);
+  await openMachines(app);
   await expect(app.getByTestId("coordinator-state")).toHaveText("Offline");
-  await expect(moveTo.getByRole("button", { name: /linux-01/ })).toBeDisabled();
+  await expect(runs(app, first)).toBeDisabled();
 
   await broker.power("linux-02", "on");
-  await expect(app.getByTestId("coordinator-state")).toHaveText("Online", { timeout: 40_000 });
+  await expect(app.getByTestId("coordinator-state")).toHaveCount(0, { timeout: 40_000 });
   await app.goto(`${broker.url}/p/${p}`);
   await expect(app.getByTestId("coordinator-message").filter({ hasText: "Back." })).toBeVisible({
     timeout: 40_000,
@@ -172,11 +174,10 @@ test("a project on its way to another machine reads Moving to in the chat and in
   const p = await broker.project("Billing web", { coordinatorMachine: first });
   await broker.hold("mac-studio", "on");
   await app.goto(`${broker.url}/p/${p}`);
-  await openRunsOn(app);
-  const moveTo = app.getByTestId("coordinator-move");
-  await moveTo.getByRole("button", { name: /mac-studio/ }).click();
+  await openMachines(app);
+  await choice(app, studio).selectOption("runs");
   await expect(app.getByTestId("coordinator-state")).toHaveText("Moving to mac-studio");
-  await expect(moveTo.getByRole("button", { name: /linux-01/ })).toBeDisabled();
+  await expect(runs(app, first)).toBeDisabled();
   await app.goto(`${broker.url}/p/${p}`);
   await expect(app.getByTestId("coordinator-moving")).toHaveText("Moving to mac-studio");
 
@@ -191,34 +192,6 @@ test("a project on its way to another machine reads Moving to in the chat and in
       return `${row?.coordinatorMachine} ${row?.coordinatorState}`;
     })
     .toBe(`${studio} ready`);
-});
-
-test("Runs threads off keeps a machine for the projects it runs, and its tile counts them", async ({
-  app,
-  broker,
-}) => {
-  await broker.project("Billing web");
-  const id = await broker.machine("mini", host);
-  await app.goto(`${broker.url}/machines/${id}`);
-  const runs = app.getByRole("switch", { name: "Runs threads" });
-  await expect(runs).toHaveAttribute("aria-checked", "true");
-  await runs.click();
-  await expect(runs).toHaveAttribute("aria-checked", "false");
-  const line = app.getByTestId("machine-card").filter({ hasText: "mini" }).getByTestId("machine-line");
-  await expect(line).toHaveText("Runs 0 projects");
-
-  // A new project takes it still, and its tile says so.
-  const p = await broker.project("Website", { coordinatorMachine: id });
-  await expect(line).toHaveText("Runs 1 project");
-  await app.getByTestId("machine-reach").click();
-  await expect(app.getByTestId(`access-${p}`)).toContainText("Runs here");
-  // On again it takes threads, and still runs the project.
-  await app.getByTestId("machine-projects").getByTestId("back").click();
-  await runs.click();
-  await expect(line).toHaveText("Runs 1 project");
-  const now = (await broker.do<Machines>({ machineList: {} })).machines.machines?.find((x) => x.id === id);
-  expect(now?.role).not.toBe("coordinator");
-  expect(now?.hostedProjects ?? []).toEqual([p]);
 });
 
 test("a standby: you choose who takes over, it takes the project and gives it back", async ({
@@ -238,13 +211,13 @@ test("a standby: you choose who takes over, it takes the project and gives it ba
   await box.press("Enter");
   await expect(page.getByTestId("coordinator-message").filter({ hasText: "Noted." })).toBeVisible();
 
-  // No one by default; the menu has your other machines that can run it.
-  await openRunsOn(page);
+  // It waits by default; the menu has your other machines that can run it.
+  await openMachines(page);
   const standby = page.getByTestId("coordinator-standby");
   await expect(standby).toHaveValue("");
-  await expect(page.getByTestId("coordinator-standby-row")).toContainText("No one");
+  await expect(standby.locator("option")).toHaveText(["It waits", "Use mac-studio"]);
   await standby.selectOption(second);
-  await expect(page.getByTestId("coordinator-standby-row")).toContainText("mac-studio");
+  await expect(standby).toHaveValue(second);
   const row = async () =>
     (await broker.do<Projects>({ projectList: {} })).projects.projects.find((x) => x.id === p);
   await expect.poll(async () => (await row())?.coordinatorStandby).toBe(second);
@@ -264,14 +237,14 @@ test("a standby: you choose who takes over, it takes the project and gives it ba
     timeout: 40_000,
   });
   expect(JSON.stringify(await broker.calls("mac-studio"))).toContain("are you there");
-  await openRunsOn(page);
+  await openMachines(page);
   await expect(page.getByTestId("coordinator-now")).toContainText("mac-studio");
   await expect(page.getByTestId("coordinator-state")).toHaveText("Until linux-01 is back");
-  await expect(page.getByTestId("coordinator-standby-row")).toHaveCount(0);
+  await expect(standby).toHaveCount(0);
 
   await broker.power("linux-01", "on");
   await expect(page.getByTestId("coordinator-now")).toContainText("linux-01", { timeout: 60_000 });
-  await expect(page.getByTestId("coordinator-state")).toHaveText("Online");
+  await expect(page.getByTestId("coordinator-state")).toHaveCount(0);
   await expect(standby).toHaveValue(second);
   await page.goto(`${broker.url}/p/${p}`);
   await expect(page.getByTestId("coordinator-standby-line")).toHaveCount(0);

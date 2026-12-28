@@ -52,7 +52,7 @@ func TestSetAddsChangesAndDeleteRemovesAnAgent(t *testing.T) {
 	if got := s.List(ctx); len(got) != 0 {
 		t.Fatalf("a new workspace has agents: %v", got)
 	}
-	a, err := s.Set(ctx, you, &pb.Agent{Harness: "codex", Model: "gpt", AutoTests: true})
+	a, err := s.Set(ctx, you, &pb.Agent{Harness: "codex", Model: "gpt"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -66,14 +66,14 @@ func TestSetAddsChangesAndDeleteRemovesAnAgent(t *testing.T) {
 	}
 	h.waitReplaced(t)
 
-	a.Model, a.AutoTests = "gpt-next", false
+	a.Model = "gpt-next"
 	if _, err := s.Set(ctx, you, a); err != nil {
 		t.Fatal(err)
 	}
 	h.waitReplaced(t)
 	// A second service reads what the first stored: the list is in the database, not in memory.
 	list := New(pool, q, h).List(ctx)
-	if len(list) != 2 || list[0].Id != a.Id || list[0].Model != "gpt-next" || list[0].AutoTests || list[1].Id != b.Id ||
+	if len(list) != 2 || list[0].Id != a.Id || list[0].Model != "gpt-next" || list[1].Id != b.Id ||
 		list[1].MaxParallel != 5 || !slices.Equal(list[1].Machines, []string{"mac"}) {
 		t.Fatalf("List = %v", list)
 	}

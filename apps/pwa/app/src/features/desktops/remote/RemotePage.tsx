@@ -100,7 +100,7 @@ export function RemotePage({ machine }: { machine: string }) {
       onClick={driving ? r.handBack : r.take}
       testId={driving ? "remote-hand-back" : "remote-take"}
     >
-      {driving ? "Hand Back" : "Take Control"}
+      {driving ? "End Control" : "Take Control"}
     </Button>
   );
   const rate = `${r.state.fps} fps · ${codecName[r.state.codec] ?? r.state.codec}`;

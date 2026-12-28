@@ -259,8 +259,7 @@ struct MachineLine: View {
 
     var body: some View {
         let online = client.fleet().machines.first { $0.id == machine.id }?.online ?? false
-        let rest = [Fmt.system(machine.os), online ? "online" : "offline"].filter { !$0.isEmpty }.joined(separator: ", ")
-        Text("\(Text(verbatim: machine.name).bold().foregroundStyle(Theme.text)), \(rest)")
+        Text("\(Text(verbatim: machine.name).bold().foregroundStyle(Theme.text)), \(online ? "online" : "offline")")
             .words(.sub)
             .foregroundStyle(Theme.text2)
             .accessibilityIdentifier("question-machine")

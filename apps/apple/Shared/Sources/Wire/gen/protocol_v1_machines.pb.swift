@@ -116,7 +116,9 @@ public nonisolated struct Protocol_V1_MachineDecide: Sendable {
   /// Clears the value of `description_p`. Subsequent reads from it will return its default value.
   public mutating func clearDescription_p() {self._description_p = nil}
 
-  /// update: its labels, replacing the ones it has. Unset keeps them.
+  /// Nothing reads it since v1.107, which put the labels into the description.
+  ///
+  /// NOTE: This field was marked as deprecated in the .proto file.
   public var labels: Protocol_V1_MachineLabels {
     get {_labels ?? Protocol_V1_MachineLabels()}
     set {_labels = newValue}
@@ -182,7 +184,9 @@ public nonisolated struct Protocol_V1_MachineDecide: Sendable {
   fileprivate var _settings: Protocol_V1_MachineSettings? = nil
 }
 
-/// MachineLabels is a computer's whole set of labels: "key=value", at most 20 of 64 characters each.
+/// MachineLabels is what an app from before v1.107 may still send. Nothing reads it.
+///
+/// NOTE: This message was marked as deprecated in the .proto file.
 public nonisolated struct Protocol_V1_MachineLabels: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for

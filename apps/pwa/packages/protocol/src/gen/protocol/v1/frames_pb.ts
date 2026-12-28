@@ -693,7 +693,7 @@ export type Request = Message<"protocol.v1.Request"> & {
     case: "hostFrame";
   } | {
     /**
-     * backups, sealed for your recovery phrase
+     * backups, sealed for your backup phrase
      *
      * @generated from field: protocol.v1.BackupKeySet backup_key_set = 154;
      */

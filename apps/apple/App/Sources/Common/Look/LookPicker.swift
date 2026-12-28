@@ -19,7 +19,7 @@ struct LookPicker: View {
                 .padding(.top, Kit.pick(-8, pad: 6, mac: 6))
                 .padding(.bottom, Kit.pick(20, pad: 18, mac: 18))
             tints.padding(.bottom, Kit.pick(22, pad: 18, mac: 18))
-            Segments("rack", place: .sheet, options: [(value: .hat, label: "Hat"), (value: .item, label: "Item")], selection: $rack)
+            Segments("rack", place: .sheet, options: [(value: .hat, label: "Hat"), (value: .item, label: "Holding")], selection: $rack)
             racks
         }
         .accessibilityElement(children: .contain)
@@ -66,7 +66,7 @@ struct LookPicker: View {
                 }
             }
             grid(on: rack == .item, side: 1) {
-                cell("none", "No item", on: look.item.isEmpty) {
+                cell("none", "Nothing", on: look.item.isEmpty) {
                     look.item = ""
                 } inside: {
                     Face(Look(hat: look.hat, color: look.color), size: cellSize)

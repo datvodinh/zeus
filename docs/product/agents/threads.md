@@ -51,7 +51,7 @@ stateDiagram-v2
 - `ThreadAct stop` interrupts the running turn and keeps the session (turn end reason `interrupted`); refused between
   turns.
 
-Run states (Details only): `queued`, `starting`, `running`, `handing_off`, `finished`, `failed`. A thread has at most
+Run states (no app shows them): `queued`, `starting`, `running`, `handing_off`, `finished`, `failed`. A thread has at most
 one live run. `handing_off` is how `run.moved` shows the run that a thread leaves; its record has ended by then.
 
 The "2/5" in a thread's title is `Thread.plan_now` and `Thread.plan_total`, kept from the latest checklist (an agent's

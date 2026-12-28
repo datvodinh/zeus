@@ -72,7 +72,7 @@ test("a tree on another computer opens the editor there", async () => {
 });
 
 const oldHost =
-  "The computer that holds this project runs an older daemon, so it cannot list the agents' trees. Update its daemon to see them.";
+  "The machine that runs this project is on an older version, so it cannot list the agents' folders. Update it to see them.";
 
 test("when the project's computer cannot list the trees, it says so and offers the project's folder", async () => {
   const c = client().fail("editorTreesGet", "unavailable", oldHost, "old_daemon");

@@ -1,9 +1,16 @@
-export const utc = "Etc/UTC";
-
 const unset = new Set(["", "UTC"]);
-const none = new Set(["", "UTC", "GMT", utc, "Etc/GMT"]);
+const none = new Set(["", "UTC", "GMT", "Etc/UTC", "Etc/GMT"]);
+const last = "timeZoneTaken";
 
-export const shownZone = (account: string) => (unset.has(account) ? utc : account);
+const deviceZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-export const zoneToTake = (account: string, here = Intl.DateTimeFormat().resolvedOptions().timeZone) =>
-  unset.has(account) && !none.has(here) ? here : undefined;
+export function zoneToTake(
+  account: string,
+  taken: string | null = localStorage.getItem(last),
+  here = deviceZone(),
+) {
+  if (none.has(here) || here === account) return undefined;
+  return unset.has(account) || here !== taken ? here : undefined;
+}
+
+export const keepZone = (zone = deviceZone()) => localStorage.setItem(last, zone);

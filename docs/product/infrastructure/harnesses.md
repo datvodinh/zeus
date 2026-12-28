@@ -185,8 +185,8 @@ uses the rows in four places:
   `unknown` for its harness; a computer with no row counts as possible, and OpenCode's free models are never flagged.
   The apps show "No machine is signed in" at that agent. Saving the hosts refuses none.
 - **Model lists.** The probe runs on a connected computer with the CLI, preferring one whose row says `yes`.
-- **The apps.** A machine's Agents list has each agent there with its plan or Sign In, and an agent's page says where
-  it is signed in. Sign In shows the code in place where the row says it can be started, else the command to run on
+- **The apps.** A machine's page has each agent it uses with its plan or Sign In, and an agent's page has a switch for each
+  machine, or Sign In where it is not signed in. Sign In shows the code in place where the row says it can be started, else the command to run on
   the machine ([apps.md](../apps.md#agents)).
 
 ### Usage meters
@@ -204,7 +204,7 @@ coordinator had the turn. The day ends at midnight in the owner's time zone (`En
 (`daily_spend_cap_usd`, default 20, 0 for none) that agent is not placed on computers whose row says `api_key`. One that
 is at work there ends its turn and leaves (`Hub.keyHolds`), and its thread is placed like a new one when something waits
 for it: on a computer where the same agent is on a plan, else it is paused with "The API key has reached its daily
-limit", fix "It goes on tomorrow, or when you raise the limit in the settings under Advanced". A thread that waits for
+limit", fix "It goes on tomorrow, or when you raise the limit on the agent's page". A thread that waits for
 that goes on the next day, or as soon as you raise the cap, which the apps then show too (`Hub.SettingsChanged`). A
 coordinator's next message goes to the next host ([hosts.md](hosts.md#hosts-and-failover)).
 Claude Code's own number is what all turns of its program have cost so far, so the adapter takes the earlier ones off.
@@ -234,8 +234,7 @@ design is a backup at a limit, another account or harness with room and back aft
 at a limit can be placed at once on another worker that runs the same agent on its own key, because that worker's
 meter is `<harness>:api_key` and has room ([gaps.md](../../engineering/gaps.md)).
 
-**You change the model or the agent.** `thread.set_model {thread, model, harness}` (the model in the message box, a
-thread's Details; the coordinator's `set_thread_model` changes the model only):
+**You change the model or the agent.** `thread.set_model {thread, model, harness}` (the model in the message box; the coordinator's `set_thread_model` changes the model only):
 
 - **A model on the same agent** must be one its CLI lists (on OpenCode also within the thread's provider). It goes to
   the live run and applies from its next turn. An empty model is the CLI's default, from the thread's next run.
@@ -299,7 +298,7 @@ answer is `error: "offline"` and the web picker asks again when the fleet change
 **Defaults.** An empty model is the CLI's own default (no `--model`). A new thread takes its agent's model, else the
 workspace's "Model for new threads" when its harness lists it, else the CLI's default. The coordinator's first host
 has no model set. A thread whose model its CLI stopped listing keeps it, but its next run starts on the default, with
-"\<model\> is no longer listed; running on the default" in Details.
+"\<model\> is no longer listed; running on the default" on the thread's stream.
 
 ## Adding a harness
 

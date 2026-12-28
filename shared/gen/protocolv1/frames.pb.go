@@ -1800,7 +1800,7 @@ type Request_HostFrame struct {
 }
 
 type Request_BackupKeySet struct {
-	// backups, sealed for your recovery phrase
+	// backups, sealed for your backup phrase
 	BackupKeySet *BackupKeySet `protobuf:"bytes,154,opt,name=backup_key_set,json=backupKeySet,proto3,oneof"`
 }
 

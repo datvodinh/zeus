@@ -21,7 +21,6 @@ struct ProjectSettingsPage: View {
                     case .look: dressing = true
                     case .code: choosing = true
                     case .machines: nav.open(.projectMachines(project))
-                    case .runsOn: nav.open(.runsOn(project))
                     }
                 } leave: {
                     nav.projectsPath = []
@@ -49,23 +48,10 @@ struct ProjectMachinesPage: View {
 
     var body: some View {
         if let p = model.project(project) {
-            Page { ProjectAccess(project: p, edits: edits) }
+            Page { RunsOn(project: p.id, edits: edits) }
                 .titled("Machines")
                 .region("project-machine-list")
                 .task(id: "fleet") { await client.watching([Streams.fleet]) }
-        } else {
-            Gone(what: .project)
-        }
-    }
-}
-
-struct RunsOnPage: View {
-    @Environment(AppModel.self) private var model
-    let project: String
-
-    var body: some View {
-        if model.project(project) != nil {
-            Page { RunsOn(project: project) }.titled("Runs on").region("coordinator-page")
         } else {
             Gone(what: .project)
         }
@@ -98,8 +84,7 @@ struct ProjectSettingsPopover: View {
                     case .look:
                         LookPicker(look: Binding(get: { edits.look(p) }, set: { edits.wear(p, $0, model: model) }), place: .popover)
                     case .code: RepositoryChoices(project: p, choice: choice)
-                    case .machines: ProjectAccess(project: p, edits: edits)
-                    case .runsOn: RunsOn(project: project)
+                    case .machines: RunsOn(project: project, edits: edits)
                     }
                 }
                 .id(part)
@@ -143,10 +128,9 @@ struct ProjectSettingsPopover: View {
     private var title: String {
         switch part {
         case .main: ""
-        case .look: "Look"
+        case .look: "Appearance"
         case .code: "Choose a Repository"
         case .machines: "Machines"
-        case .runsOn: "Runs on"
         }
     }
 

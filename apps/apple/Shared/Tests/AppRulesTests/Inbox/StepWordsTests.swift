@@ -25,13 +25,13 @@ struct StepWordsTests {
 
     @Test func aChangeMadeOutsideTheAppIsKeptOrPutBack() {
         let words = StepWords(action: "repository_change", detail: "+ port 9000")
-        #expect([words.yes, words.no, words.allowed, words.denied] == ["Keep It", "Put It Back", "Kept", "Put back"])
+        #expect([words.yes, words.no, words.allowed, words.denied] == ["Keep It", "Undo It", "Kept", "Undone"])
     }
 
     @Test(arguments: [
         ("shell", "Don't run this twice", "rm -rf build", "Don\u{2019}t run this twice", "rm -rf build"),
         ("shell", "Clean the build", "Clean the build", "Clean the build", ""),
-        ("push", "", "main", "Publish outside the machine?", "main"),
+        ("push", "", "main", "Send this outside the machine?", "main"),
         ("something_new", "", "x", "Allow this step?", "x")
     ])
     func aStepAsksWhyAndShowsWhatItRunsButNeverTheSameWordsTwice(action: String, why: String, detail: String, question: String, command: String) {

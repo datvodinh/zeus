@@ -8,7 +8,6 @@ import { InboxScreen } from "../features/inbox/index.ts";
 import { MachineEditorScreen } from "../features/machines/index.ts";
 import {
   ArchivedScreen,
-  CoordinatorScreen,
   ProjectSearch,
   ProjectSettingsPage,
   ProjectsScreen,
@@ -38,8 +37,6 @@ export function phoneRoute(path: string, onNewProject: () => void) {
     return <FilePage key={m.path} project={m.project as string} path={m.path as string} />;
   if ((m = match("/p/:project/settings", path) ?? match("/p/:project/settings/:part", path)))
     return <ProjectSettingsPage key={m.part ?? ""} project={m.project as string} part={m.part} />;
-  if ((m = match("/p/:project/coordinator", path)))
-    return <CoordinatorScreen project={m.project as string} />;
   if ((m = match("/p/:project/artifacts/:name", path) ?? match("/p/:project/artifacts/:name/full", path)))
     return (
       <ArtifactScreen key={`${m.project}/${m.name}`} project={m.project as string} name={m.name as string} />

@@ -369,7 +369,7 @@ public final class Client {
     public func send(_ params: Params) async throws -> Response {
         if failActions {
             switch params {
-            case .chatSend, .approvalResolve, .questionAnswer, .projectCreate: throw BrokerError("The broker didn't answer", code: "unavailable")
+            case .chatSend, .approvalResolve, .questionAnswer, .projectCreate: throw BrokerError("The server didn't answer", code: "unavailable")
             default: break
             }
         }
@@ -383,7 +383,7 @@ public final class Client {
         let id = req.id
         if dropAnswers, case .chatSend = params, let ws = socket, connection == .open {
             ws.send(.string(text)) { _ in }
-            throw BrokerError("The broker didn't answer", code: "unavailable")
+            throw BrokerError("The server didn't answer", code: "unavailable")
         }
         return try await withCheckedThrowingContinuation { c in
             pending[id] = c
@@ -395,7 +395,7 @@ public final class Client {
             Task { [weak self] in
                 try? await Task.sleep(for: .seconds(30))
                 guard let self, let c = pending.removeValue(forKey: id) else { return }
-                let why = connection == .open ? "The broker didn't answer in 30 seconds" : "Not connected to the broker"
+                let why = connection == .open ? "The server didn't answer in 30 seconds" : "Not connected to the server"
                 c.resume(throwing: BrokerError(why, code: "unavailable"))
             }
         }
@@ -405,7 +405,7 @@ public final class Client {
     public func call<T>(_ params: Params, _ pick: (Result) -> T?) async throws -> T {
         let r = try await send(params)
         guard let res = r.result, let v = pick(res) else {
-            throw BrokerError("Unexpected answer from the broker")
+            throw BrokerError("Unexpected answer from the server")
         }
         return v
     }

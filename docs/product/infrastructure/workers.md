@@ -13,16 +13,17 @@ The daemon on it keeps one connection to the broker and runs everything the work
 | `coordinator` | Only coordinator turns; placement gives it no agent runs | The coordinator's host harness CLI on `PATH` |
 
 A `code` or `computer` machine can run coordinators too: any approved machine but a capability node can be a project's
-coordinator machine ([hosts.md](hosts.md#the-coordinator-machine)). In the apps the `coordinator` role is the "Runs
-threads" switch turned off, in Add a Machine and on the machine's page.
+coordinator machine ([hosts.md](hosts.md#the-coordinator-machine)). The apps give every
+machine you add its whole role, so it runs threads; one that had "Runs threads" off keeps the `coordinator` role until
+you remove it and add it again.
 
 The role and name come from the setup code you created (no name there: the computer's hostname). You can change its
 name, which agents may run there and the role later (Machines > the machine, `machine.decide update`). A name is one
-line of at most 64 characters, trimmed, never empty, and two computers may share one. An agent's "Runs on" list and a
+line of at most 64 characters, trimmed, never empty, and two computers may share one. An agent's list of machines and a
 connection's computers name computers by name, so a rename rewrites them in the same transaction; while another
 computer still has the old name they keep it and add the new one. A daemon that is connected takes the new name at
 once (on the broker and on the computers that hold projects), so the runs it starts from then on carry it; its next
-hello keeps the name, as it keeps the description and labels. `machine.decide` takes `role` (`computer`, `code` or
+hello keeps the name, as it keeps the description. `machine.decide` takes `role` (`computer`, `code` or
 `coordinator`) on approve and update; a capability node's role never changes. A machine that stops running threads
 keeps the coordinators it hosts and its runs move to your other machines; turned on again it takes threads at the next
 placement. Its tile on Machines says how many projects it runs.
@@ -166,7 +167,7 @@ runs on (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `XAI_API_KEY`,
 Claude Code may keep its sign-in in the system's keychain, where only it looks: without a token, a file or a key it
 is `unknown`, and a run finds out. The broker stores that list and nothing of a sign-in: no token and no key. It
 writes the list into the computer's facts as a merge of that one key (`MergeMachineFacts`), as it writes your
-description and labels, so an edit of one at the same moment never undoes the other.
+description, so an edit of one at the same moment never undoes the other.
 
 It also says what the computer has (`Machine.hardware`, read once when the daemon starts): the processor's name and
 core count, memory and the size of the disk its home folder is on, and the graphics card where it can tell quickly
@@ -175,19 +176,19 @@ it and takes a second or more of a daemon's start). Each heartbeat carries how b
 every 10 seconds apart from the heartbeats, so a slow reading never makes one late): the
 1-minute load average as a share of the cores, the share of memory in use and the free bytes on that disk. A reading
 it cannot take is 0, empty, or below 0 for a share (the processor load on Windows). The daemon runs a few system
-commands for this (`worker/daemon/utils/hardware`) and adds no dependency. Placement reads none of it.
+commands for this (`worker/daemon/utils/hardware`) and adds no dependency. Placement reads none of it, and no
+app shows it: the coordinator's `fleet` tool does.
 
 The broker adds what it sees: online or not, `activity` (`work` while a run is active on it, `idle`, `off`),
 `last_seen_ms` (its last heartbeat) and `last_active_ms` (when its latest agent run or scheduled script started or
-ended), which the iPhone shows as "Idle · 2h". The latest load is kept in memory with the connection, not in the database:
-`machine.list` returns it while the computer is online, and no event is sent when it changes, so a page that shows it
-asks again (the web asks every 15 seconds).
+ended). The latest load is kept in memory with the connection, not in the database:
+`machine.list` returns it while the computer is online, and no event is sent when it changes, so who wants
+it asks again.
 
-Its name is yours (above), and two more things about a computer are yours, not the daemon's: a **description** of what it is for (at most 500 characters;
-`SetupCodeCreate.description` sets it when the computer joins) and **labels**, free `key=value` text (at most 20, of
-64 characters each). `machine.decide` with `update` sets either and leaves the one it does not carry; a daemon's next
-hello keeps both. They are shown on the computer's page and given to the coordinator by its `fleet` tool, with the
-hardware. Placement does not read them.
+Its name is yours (above), and so is its **description**, "What it does for you" (at most 500 characters;
+`SetupCodeCreate.description` sets it when the computer joins, `machine.decide` with `update` changes it, and a daemon's
+next hello keeps it). It is shown on the computer's page and given to the coordinator by its `fleet` tool, with the
+hardware. Placement does not read it. The labels computers had before contract v1.107 are at the end of it.
 
 ### Settings
 
@@ -196,11 +197,12 @@ You set some of what a computer does from the apps, with no flag and no restart 
 | Setting | Values | Flag that wins over it |
 | --- | --- | --- |
 | Editor | `off`, or one the daemon found: `code-server`, `openvscode-server`, `vscode`; or `vscode` where it can install it. On needs your passkey | `-editor` |
-| Agent desktops | On or off; on where the daemon finds what they need, until you say otherwise | `-sidecar` |
-| Close idle sessions | After 5, 10, 30 or 60 minutes | `-idle` |
+| Agent desktops (no row in the apps) | On or off; on where the daemon finds what they need, until you say otherwise | `-sidecar` |
+| Close idle sessions (no row in the apps) | After 5, 10, 30 or 60 minutes | `-idle` |
 | Checkouts | Folders on that computer. Adding one needs your passkey | `-repo` |
 
-Every app shows them on the machine's page, under Details ([apps.md](../apps.md#machines)).
+The Mac, and the web on a desk, have the editor as "VS Code" and the checkouts as "Code folders" on the machine's page
+([apps.md](../apps.md#machines)). The other two have no row: what was chosen before holds.
 
 - **A name, never a command.** The daemon looks for the editors it knows on its `PATH` at start and every hour and
   reports their names; the command behind each name is written in the daemon (`worker/daemon/settings`). A name it did

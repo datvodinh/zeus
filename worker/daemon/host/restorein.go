@@ -17,7 +17,7 @@ import (
 )
 
 // backupIn starts a restore: the sealed backup arrives with its data key resealed for this computer by the app that
-// holds the recovery phrase, and is opened and kept as a standby's copy for copy.take to run. A backup that does not
+// holds the backup phrase, and is opened and kept as a standby's copy for copy.take to run. A backup that does not
 // open whole, or is another project's, is not kept. The caller holds copies.mu.
 func (s *Service) backupIn(body []byte) error {
 	var b tunnel.BackupIn

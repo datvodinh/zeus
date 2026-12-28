@@ -105,7 +105,7 @@ final class ProjectDraft {
         return switch e.code {
         case "repository_taken": "\(repository) belongs to another project"
         case "repository_exists": "\(repository) already exists. Pick it under Code, or use another name."
-        case "no_github_app": "This broker has no GitHub App"
+        case "no_github_app": "This server has no GitHub App"
         default: whole
         }
     }

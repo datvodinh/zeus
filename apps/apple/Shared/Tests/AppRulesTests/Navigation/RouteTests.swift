@@ -5,7 +5,7 @@ struct RouteTests {
     @Test func aPageKnowsItsProject() {
         let of: (String) -> String? = { $0 == "t" ? "p" : nil }
         let inside: [Route] = [
-            .chat("p"), .overview("p"), .project("p"), .projectMachines("p"), .runsOn("p"), .newThread("p"), .files("p", "/"),
+            .chat("p"), .overview("p"), .project("p"), .projectMachines("p"), .newThread("p"), .files("p", "/"),
             .file(FileSpot(project: "p", path: "/a.md")), .artifact("p", "a"), .schedule("p", "s"), .scheduleRun("p", "s", "r"), .thread("t"),
             .change(.work(thread: "t")), .change(.pull(project: "p", repo: "a/b", number: 1, stream: "s"))
         ]

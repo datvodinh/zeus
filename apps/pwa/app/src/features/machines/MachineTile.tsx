@@ -62,5 +62,5 @@ export function MachineTile({
 }
 
 function Busy({ t }: { t: ThreadVm }) {
-  return <Face look={useLook(t.project)} mood={work[workOf(t)].mood} label="At work" />;
+  return <Face look={useLook(t.project)} mood={work[workOf(t)].mood} label="Working" />;
 }

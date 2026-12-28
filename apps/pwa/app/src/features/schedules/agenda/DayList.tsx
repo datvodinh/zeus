@@ -58,7 +58,7 @@ function DaySlot({ x, after }: { x: Slot; after: () => void }) {
         <Face look={lookOf(s.project, p?.avatar ?? "")} mood={live ? "work" : undefined} />
       </span>
       <span className={cx("w2 t-sub one", bad ? "red" : "t2")}>
-        {run ? resultLine(run) : waits ? "Waits for you in the Inbox" : repeatWords(s)}
+        {run ? resultLine(run) : waits ? "Needs you, in the Inbox" : repeatWords(s)}
       </span>
     </HeldSlot>
   );

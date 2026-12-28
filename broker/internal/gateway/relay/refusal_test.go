@@ -26,7 +26,7 @@ func TestARequestAnOlderDaemonCallsBadNamesBothVersions(t *testing.T) {
 	d := computers.NewMachine("m_1", "Mini", nil)
 	d.Version = "1.14.1"
 	got := refusal(d, &pb.RelayReply{ErrorCode: "bad_request", ErrorMessage: "unknown project avatar cap.green"}).Error()
-	want := "bad_request: unknown project avatar cap.green. Mini runs daemon 1.14.1 and this broker is " + common.Version + ": update the daemon and try again"
+	want := "bad_request: unknown project avatar cap.green. Mini runs version 1.14.1 and this server is " + common.Version + ": update the machine and try again"
 	if got != want {
 		t.Errorf("err = %q, want %q", got, want)
 	}
@@ -46,7 +46,7 @@ func TestOnlyWhatADaemonDoesNotKnowIsBlamedOnItsVersion(t *testing.T) {
 		d := computers.NewMachine("m_1", "Mini", nil)
 		d.Version = "1.14.1"
 		got := refusal(d, &pb.RelayReply{ErrorCode: "bad_request", ErrorMessage: said}).Error()
-		if strings.Contains(got, "update the daemon") != want || !strings.HasPrefix(got, "bad_request: "+said) {
+		if strings.Contains(got, "update the machine") != want || !strings.HasPrefix(got, "bad_request: "+said) {
 			t.Errorf("%q became %q", said, got)
 		}
 	}

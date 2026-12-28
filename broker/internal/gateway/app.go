@@ -85,7 +85,7 @@ type Host interface {
 	// EditorOpen opens an editor on one of your computers. trees are the project's (nil when it names none).
 	EditorOpen(ctx context.Context, who auth.Identity, req *pb.EditorOpen, trees []*pb.EditorTree) (*pb.EditorSession, error)
 	// DescribeMachine sets what you wrote about a computer: nil leaves the description, or the labels, as they are.
-	DescribeMachine(ctx context.Context, who auth.Identity, id string, description *string, labels *pb.MachineLabels) error
+	DescribeMachine(ctx context.Context, who auth.Identity, id, description string) error
 	RenameMachine(ctx context.Context, who auth.Identity, id, name string) error
 	RepoList(ctx context.Context) (*pb.Repos, error)
 	RegisterDevice(ctx context.Context, who auth.Identity, d *pb.DeviceRegister) error

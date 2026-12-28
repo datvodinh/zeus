@@ -19,7 +19,7 @@ function show(on: boolean, client = new FakeClient()) {
 test("on asks first, and Cancel sends nothing", async () => {
   const { client, user, toggle } = show(false);
   await user.click(toggle);
-  expect(screen.getByRole("dialog").textContent).toContain("Let scripts run outside the sandbox?");
+  expect(screen.getByRole("dialog").textContent).toContain("Let scripts run without a sandbox?");
   await user.click(screen.getByTestId("sheet-close"));
   expect(screen.queryByTestId("outside-sheet")).toBeNull();
   expect(client.sentOf("machineDecide")).toEqual([]);

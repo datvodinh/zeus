@@ -40,7 +40,7 @@ func reply(w http.ResponseWriter, v any) {
 func (s *Service) owner(w http.ResponseWriter, r *http.Request) (stepped, ok bool) {
 	owner, stepped := s.cfg.Who(r)
 	if !owner {
-		http.Error(w, "only the broker's owner sets up its GitHub App", http.StatusForbidden)
+		http.Error(w, "only the server's owner sets up its GitHub App", http.StatusForbidden)
 		return false, false
 	}
 	return stepped, true
@@ -79,7 +79,7 @@ func (s *Service) begin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if s.cfg.Configured {
-		http.Error(w, "this broker has a GitHub App already", http.StatusConflict)
+		http.Error(w, "this server has a GitHub App already", http.StatusConflict)
 		return
 	}
 	var in struct {
@@ -103,11 +103,11 @@ func (s *Service) begin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if s.cfg.CanKeep == nil || s.cfg.Keep == nil {
-		http.Error(w, "this broker cannot keep an App's key; run mise run configure --github-app on the server", http.StatusServiceUnavailable)
+		http.Error(w, "this server cannot keep an App's key; run mise run configure --github-app on the server", http.StatusServiceUnavailable)
 		return
 	}
 	if err := s.cfg.CanKeep(r.Context()); err != nil {
-		http.Error(w, "this broker may not keep an App's key in OpenBao; run mise run configure --github-app on the server", http.StatusServiceUnavailable)
+		http.Error(w, "this server may not keep an App's key in OpenBao; run mise run configure --github-app on the server", http.StatusServiceUnavailable)
 		return
 	}
 	s.mu.Lock()
@@ -148,7 +148,7 @@ func (s *Service) finish(w http.ResponseWriter, r *http.Request, org string) {
 	}
 	settings := map[string]string{EnvID: strconv.FormatInt(app.ID, 10), EnvKey: base64.StdEncoding.EncodeToString(app.PEM)}
 	if err := s.cfg.Keep(ctx, settings); err != nil {
-		fail(http.StatusBadGateway, "The broker could not keep the App's key.", deleteLink(s.cfg.WebURL, org, app.Slug))
+		fail(http.StatusBadGateway, "The server could not keep the App's key.", deleteLink(s.cfg.WebURL, org, app.Slug))
 		return
 	}
 	if s.cfg.Restart != nil {

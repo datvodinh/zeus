@@ -41,18 +41,18 @@ test("a rule says whose it is and how long it has left", async () => {
   const rows = await screen.findAllByTestId("rule");
   expect(rows.map((r) => r.textContent)).toEqual([
     "npm testCodex, 3 days left",
-    "git statusNo end",
+    "git status",
     "lsmine, 0 days left",
     "pwd1 day left",
   ]);
 });
 
-test("a deleted rule goes at once and is told to the broker only when Undo is gone", async () => {
+test("a deleted rule goes at once and is told to the server only when Undo is gone", async () => {
   localStorage.setItem("e2eUndoSeconds", "60");
   const client = show([{ id: "r1", pattern: "npm test" }]);
   await userEvent.click(await screen.findByRole("button", { name: "Delete npm test" }));
   expect(screen.queryByTestId("rule")).toBeNull();
-  expect(screen.getByText("Nothing yet")).toBeTruthy();
+  expect(screen.queryByTestId("rules")).toBeNull();
   takeToastAction();
   expect((await screen.findByTestId("rule")).textContent).toContain("npm test");
   expect(client.sentOf("ruleDelete")).toEqual([]);

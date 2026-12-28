@@ -4,20 +4,19 @@ import { useState } from "react";
 import { Popup } from "../../../components/form/Popup.tsx";
 import { SavedTitle, SavedWords } from "../../../components/form/SavedField.tsx";
 import { Face } from "../../../components/glass/index.ts";
-import { countWord } from "../../../components/machines/ApproveGroups.tsx";
-import { accessOf } from "../../../components/machines/machineAccess.ts";
 import { flagProject } from "../../../components/menu/rows.ts";
 import { RepositorySheet } from "../../../components/repository/RepositorySheet.tsx";
 import { useClient, useView } from "../../../hooks/useClient.ts";
 import { useProjects } from "../../../hooks/useProjects.ts";
 import { navigate } from "../../../lib/router.ts";
+import { Integration } from "./Integration.tsx";
 import type { ProjectEdit } from "./useProjectEdit.ts";
 
-export type Part = "look" | "machines" | "host";
+export type Part = "look" | "machines";
 
 const seen = [
-  { value: "project", label: "The whole project" },
-  { value: "tree", label: "Their own work" },
+  { value: "project", label: "Every thread" },
+  { value: "tree", label: "Only their own" },
 ];
 
 export function Main({
@@ -35,8 +34,6 @@ export function Main({
   const { reload } = useProjects();
   const [choosing, setChoosing] = useState(false);
   const { machines } = useView(["fleet"], (x) => x.core.fleet());
-  const computers = machines.filter((m) => m.status === "approved" && m.role !== "capability");
-  const open = computers.filter((m) => accessOf(p, m.id) === "always").length;
   const host = machines.find((m) => m.id === p.coordinatorMachine)?.name || p.lostWith || "None";
   const code =
     p.repository ||
@@ -48,7 +45,7 @@ export function Main({
         <button
           type="button"
           className="press"
-          aria-label="Look"
+          aria-label="Appearance"
           onClick={() => onOpen("look")}
           data-testid="project-look"
         >
@@ -67,24 +64,21 @@ export function Main({
         onSave={(instructions) => edit.save({ instructions })}
         testId="project-instructions"
       />
-      <Rows>
-        <Row
-          label="Code"
-          value={code}
-          go={asks}
-          onClick={asks ? () => setChoosing(true) : undefined}
-          testId="project-code"
-        />
-        <Row label="Runs on" value={host} go onClick={() => onOpen("host")} testId="project-coordinator" />
-        {computers.length > 0 && (
+      {p.repository ? (
+        <Integration project={p.id} repository={p.repository} />
+      ) : (
+        <Rows>
           <Row
-            label="Machines"
-            value={<span className="num">{countWord(open, computers.length)}</span>}
-            go
-            onClick={() => onOpen("machines")}
-            testId="project-machines"
+            label="Code"
+            value={code}
+            go={asks}
+            onClick={asks ? () => setChoosing(true) : undefined}
+            testId="project-code"
           />
-        )}
+        </Rows>
+      )}
+      <Rows>
+        <Row label="Machines" value={host} go onClick={() => onOpen("machines")} testId="project-machines" />
         <Row
           label="Threads can read"
           right={

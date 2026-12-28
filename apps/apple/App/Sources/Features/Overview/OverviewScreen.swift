@@ -86,7 +86,7 @@ private struct OverviewBar: ViewModifier {
         switch tab {
         case .threads:
             Button {
-                nav.open(.newThread(project.id))
+                nav.newThread(in: project.id)
             } label: {
                 Image(systemName: "plus")
             }

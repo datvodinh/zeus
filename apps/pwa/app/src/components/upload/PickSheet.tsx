@@ -1,6 +1,7 @@
 import type { FileEntry } from "@app/protocol";
 import { Sheet } from "@app/ui";
 import { useState } from "react";
+import { useProjectName } from "../../hooks/useProjectName.ts";
 import { count } from "../../lib/format.ts";
 import { FileGroup } from "../files/FileGroup.tsx";
 import { FileRow } from "../files/FileRow.tsx";
@@ -18,6 +19,7 @@ export function PickSheet({
   onPick: (e: FileEntry) => void;
   onClose: () => void;
 }) {
+  const name = useProjectName(project);
   const [prefix, setPrefix] = useState("");
   const list = useLiveFiles(project, { prefix });
   const newer = useLiveFiles(project, prefix ? undefined : newest);
@@ -28,7 +30,7 @@ export function PickSheet({
       key={e.path}
       icon={isDir(e) ? "folder" : iconOf(e.path, e.mime)}
       name={isDir(e) ? folder(e.path) : e.name}
-      line={isDir(e) ? count(e.childCount, "file") : madeBy(e)}
+      line={isDir(e) ? count(e.childCount, "file") : madeBy(e, name)}
       at={madeAt(e)}
       onClick={() => (isDir(e) ? setPrefix(e.path) : onPick(e))}
       testId={isDir(e) ? "file-folder" : testId}

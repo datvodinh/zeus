@@ -88,7 +88,7 @@ struct NewProjectDialog: View {
     @State private var adding = false
 
     var body: some View {
-        SheetPage(part == .code ? "Code" : part == .look ? "Look" : "New Project", back: back, done: later ? "Not Now" : nil) {
+        SheetPage(part == .code ? "Code" : part == .look ? "Appearance" : "New Project", back: back, done: later ? "Not Now" : nil) {
             Group {
                 switch part {
                 case .code:

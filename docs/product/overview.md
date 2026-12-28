@@ -34,20 +34,20 @@ flowchart LR
 | Project | A goal with instructions, memory, one GitHub repository, and allowed machines. `project.create` makes one and needs the repository: one the broker's GitHub App reaches and may push to, or a new private one the App makes (`make_repository`); no two projects have the same one, in any workspace of the broker. `project.update` rewrites its settings (name, instructions, machines, environment, thread visibility, icon, color) with the same checks, and gives a project made before this rule its repository once | `projects` table; chat stream `chat:<project>` |
 | Coordinator chat | You and the coordinator. Where work starts by default | `chat:<project>` |
 | Thread | One unit of work with a title, goal, state, checklist, messages and outputs. Started by the coordinator, by you (a thread's menu, a project's Overview), by another thread or by a schedule ([agents/threads.md](agents/threads.md#threads-that-start-threads)) | `threads` table; stream `thread:<id>` |
-| Run | One agent process for a thread on one machine. A thread has at most one live run | `runs` table; shown only in thread Details |
+| Run | One agent process for a thread on one machine. A thread has at most one live run | `runs` table; the machine of the last one stands in the thread's bar |
 | Machine | A paired computer with a role: `computer` (can drive a desktop), `code` (terminal agents only), `capability` (answers typed commands) or `coordinator` (coordinator turns only) | `machines` table; stream `fleet` |
 | Agent | A harness and model config (which machines, how many in parallel). It runs on what each worker is signed in with | `settings`; Machines > Agents |
-| Credential | A secret for an outside system: a connection (a description and several values, each reaching a run as its own variable; the apps call these Connections and list where each is allowed), or the GitHub token (Settings > You, Repository access). Optionally scoped to some computers. Never a model key or sign-in: those stay on the worker | `credentials` and `credential_values` tables, sealed by the vault |
+| Credential | A secret for an outside system: a connection (a description and several values, each reaching a run as its own variable; the apps call these Keys and list the threads using each), or the GitHub token (Settings > You, Repository access). Optionally scoped to some computers. Never a model key or sign-in: those stay on the worker | `credentials` and `credential_values` tables, sealed by the vault |
 | Approval | A normalized permission request from any run, decided by policy or by you in the Inbox | `approvals` table; stream `inbox` |
 | Schedule | A trigger (cron, every, once) plus an agent goal or a script, with a grant | `schedules`, `schedule_runs`; stream `schedules:<project>` |
 | Output | A file, pull request, screenshot or link a thread produced | Events; the project's Files |
 | Artifact | A doc or a page a worker thread published for people to read, in versions that never change ([artifacts.md](artifacts.md)) | `artifacts` and `artifact_versions` in the project's records, the files as sealed blobs and in `.zeus/artifacts/`; `artifact.changed` on `chat:<project>` |
 
 Thread states are one enum everywhere: `working`, `needs_you`, `review_ready`, `done`, `failed`, `paused`. Run states
-(Details only): `queued`, `starting`, `running`, `handing_off`, `finished`, `failed`. See [agents/threads.md](agents/threads.md).
+(never shown): `queued`, `starting`, `running`, `handing_off`, `finished`, `failed`. See [agents/threads.md](agents/threads.md).
 
-Machine and harness names never appear on cards, in chat or in the thread body; they show only in thread Details,
-Settings and the model picker you open from the input bar (contract section 7).
+Machine and harness names never appear on cards, in chat or in the thread body; the machine
+stands in a thread's bar and the agent in the model picker you open from the message box (contract section 7).
 
 ## Where state lives
 

@@ -125,7 +125,7 @@ func (a *Auth) githubCallback(w http.ResponseWriter, r *http.Request) {
 		}
 	} else {
 		if a.ownerCount(ctx) == 0 {
-			a.back(w, r, "error:open the setup link the broker printed to claim this workspace")
+			a.back(w, r, "error:open the setup link the server printed to set it up")
 			return
 		}
 		a.back(w, r, "error:this GitHub account isn't linked to the workspace owner")
