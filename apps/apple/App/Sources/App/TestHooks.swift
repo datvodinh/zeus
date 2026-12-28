@@ -33,7 +33,7 @@ enum TestHooks {
                 #if os(iOS)
                     ScreenPictureStore.wipeFiles()
                 #endif
-                for key in ["gettingStarted", "lastProject", "settingsTab", "sideHidden", "sideWidth", "paneWidth", "paneWideWidth"] {
+                for key in ["gettingStarted", "lastProject", "settingsTab", "sideHidden", "listWidth", "paneWidth", "paneWideWidth"] {
                     UserDefaults.standard.removeObject(forKey: key)
                 }
             }

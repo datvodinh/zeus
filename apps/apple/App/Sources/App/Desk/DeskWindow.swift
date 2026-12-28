@@ -28,7 +28,7 @@ struct DeskWindow: ViewModifier {
                     openWindow(id: MacScenes.page, value: page)
                 }
                 .onExitCommand { nav.escape() }
-                .onAppear { nav.fronts = { [openWindow] in MacScenes.front(openWindow) } }
+                .onAppear { if !staysBehind { nav.fronts = { [openWindow] in MacScenes.front(openWindow) } } }
                 .task { openAsked() }
         #else
             @Bindable var nav = nav
@@ -47,6 +47,14 @@ struct DeskWindow: ViewModifier {
     }
 
     #if os(macOS)
+        private var staysBehind: Bool {
+            #if DEBUG
+                TestLaunch.staysBehind(ProcessInfo.processInfo.environment)
+            #else
+                false
+            #endif
+        }
+
         private func openAsked() {
             #if DEBUG
                 for window in TestLaunch.windows(ProcessInfo.processInfo.environment) {

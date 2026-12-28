@@ -42,4 +42,10 @@ public enum TestLaunch {
     public static func asksNotifications(_ env: [String: String]) -> Bool {
         env["E2E_NO_NOTIFICATIONS"] != "1"
     }
+
+    /// `E2E_BEHIND` "1" leaves the Mac app behind the other windows whatever opens in it. Its buttons can be pressed from
+    /// outside then while somebody works on that Mac.
+    public static func staysBehind(_ env: [String: String]) -> Bool {
+        env["E2E_BEHIND"] == "1"
+    }
 }

@@ -43,6 +43,11 @@ struct TestLaunchTests {
         #expect(!TestLaunch.asksNotifications(["E2E_NO_NOTIFICATIONS": "1"]))
     }
 
+    @Test func onlyAOneLeavesTheMacAppBehindOtherWindows() {
+        #expect(!TestLaunch.staysBehind([:]) && !TestLaunch.staysBehind(["E2E_BEHIND": "true"]))
+        #expect(TestLaunch.staysBehind(["E2E_BEHIND": "1"]))
+    }
+
     @Test func everyLookNamesAnAppearanceMode() {
         // AppearanceMode is in Tokens, out of this target's reach: the raw values are the link.
         #expect(TestLaunch.Look.allCases.map(\.rawValue) == ["system", "dark", "light"])

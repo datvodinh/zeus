@@ -93,7 +93,7 @@
             return switch part {
             case .page: CGRect(x: strip, y: 0, width: window.width - strip, height: high)
             case .pane: CGRect(x: window.width - CGFloat(places.under), y: 0, width: pane, height: high)
-            case .sheet: CGRect(x: beside.listed ? 0 : -sheet, y: 0, width: sheet, height: high)
+            case .sheet: CGRect(x: beside.listed ? 0 : -SideList.away(CGFloat(places.list)), y: 0, width: sheet, height: high)
             case .strip: CGRect(x: 0, y: 0, width: strip, height: high)
             case .line: CGRect(x: 0, y: BarLine.high, width: window.width, height: Seam.wide)
             case .bar: CGRect(x: 0, y: 0, width: window.width, height: BarLine.high)
@@ -112,7 +112,7 @@
                 .steady()
                 .padding(.leading, CGFloat(DeskColumns.mac.strip))
                 .background { Theme.panel }
-                .overlay(alignment: .trailing) { Seam(.vertical) }
+                .overlay(alignment: .trailing) { Seam(.vertical).offset(x: Seam.wide) }
                 .overlay(alignment: .trailing) {
                     ColumnEdge(side: .trailing, width: { places.list }, dragged: $widths.listDragged, fits: fits) { widths.keeps(list: $0) }
                         .allowsHitTesting(nav.sideBeside)
@@ -132,7 +132,7 @@
         var body: some View {
             DeskStrip()
                 .background { Theme.panel.mask { Rectangle().padding(.top, BarLine.high) } }
-                .overlay(alignment: .trailing) { Seam(.vertical).padding(.top, BarLine.high) }
+                .overlay(alignment: .trailing) { Seam(.vertical).offset(x: Seam.wide).padding(.top, BarLine.high) }
         }
     }
 
@@ -154,6 +154,7 @@
                                 widths.keeps(pane: $0, wide: nav.paneWide)
                             }
                         }
+                        .transition(.move(edge: .trailing))
                 }
             }
             .steady()

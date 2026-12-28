@@ -36,6 +36,9 @@ enum SideList {
     static var face: CGFloat { Kit.pick(46, pad: 46, mac: 38) }
     static var gap: CGFloat { Kit.pick(10, pad: 10, mac: 9) }
     static var radius: CGFloat { Kit.now.radius.row + 2 }
+
+    /// How far a list this wide goes to leave a Mac's window, with the line behind it.
+    static func away(_ list: CGFloat) -> CGFloat { CGFloat(DeskColumns.mac.strip) + list + Seam.wide }
 }
 
 /// A list beside the strip under its title, which stands on the line of all bars. On an iPad the rows go on under it.
@@ -48,7 +51,7 @@ struct SideColumn<Rows: View, Buttons: View>: View {
     var body: some View {
         #if os(macOS)
             VStack(spacing: 0) {
-                head.frame(height: BarLine.high).background { MovesTheWindow() }.padding(.bottom, Seam.wide)
+                head.modifier(PassesTheLights()).frame(height: BarLine.high).background { MovesTheWindow() }.padding(.bottom, Seam.wide)
                 list
             }
         #else
@@ -90,3 +93,28 @@ struct SideColumn<Rows: View, Buttons: View>: View {
         .modifier(TopFade())
     }
 }
+
+#if os(macOS)
+    /// As the list goes away, what stands in its bar ends at the window's own buttons and never shows between them.
+    private struct PassesTheLights: ViewModifier {
+        @Environment(Nav.self) private var nav
+
+        func body(content: Content) -> some View { content.clipShape(BehindTheLights(away: nav.sideBeside ? 0 : 1)) }
+    }
+
+    private struct BehindTheLights: Shape {
+        private static let lights: CGFloat = 84
+        /// How much of its way the list has gone.
+        var away: CGFloat
+
+        var animatableData: CGFloat {
+            get { away }
+            set { away = newValue }
+        }
+
+        func path(in rect: CGRect) -> Path {
+            let from = Self.lights - CGFloat(DeskColumns.mac.strip) + away * SideList.away(rect.width)
+            return Path(CGRect(x: rect.minX + from, y: rect.minY, width: max(0, rect.width - from), height: rect.height))
+        }
+    }
+#endif

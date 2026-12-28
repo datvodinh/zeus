@@ -9,8 +9,8 @@ struct Listed<Content: View>: View {
     var low: CGFloat = 40
     @ViewBuilder let content: Content
 
-    /// A row brings some of this room itself, a head does not.
-    static var top: CGFloat { Kit.wide ? Kit.paneTop - RowSpace.high : 2 }
+    /// A row brings some of this room itself, a head does not. On a Mac the line under the bar is a part of it.
+    static var top: CGFloat { Kit.wide ? Kit.paneTop - RowSpace.high - (Kit.pointer ? Seam.wide : 0) : 2 }
 
     var body: some View {
         ScrollView {

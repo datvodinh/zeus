@@ -72,6 +72,8 @@ automated UI test or a run that takes pictures. Neither the merge nor the releas
 
 - Walk the flow you changed from its start to its end, then what stands next to it on the same screen. Try what goes
   wrong too: no connection, an empty list, a second press.
+- The release app comes to the front when a page in it opens. To press its buttons from outside while somebody works on that
+  Mac, start a Debug build with `E2E_BEHIND=1` (`TestLaunch.staysBehind`): it stays behind the other windows.
 - Say in the pull request what you tried, on what, and what you saw. When nobody has tried it yet, say that instead.
 - Never on the broker, projects or data that people work with, unless its owner asked for that.
 - Docs, tests and tools have nothing to try.

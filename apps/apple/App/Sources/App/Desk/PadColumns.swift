@@ -47,7 +47,7 @@
                 DeskSidebar()
                     .frame(width: list)
                     .background { Theme.panel.ignoresSafeArea() }
-                    .overlay(alignment: .trailing) { Seam(.vertical).ignoresSafeArea() }
+                    .overlay(alignment: .trailing) { Seam(.vertical).offset(x: Seam.wide).ignoresSafeArea() }
                     .overlay(alignment: .trailing) {
                         ColumnEdge(
                             side: .trailing, width: { places.list }, dragged: $widths.listDragged,
@@ -59,7 +59,7 @@
                 DeskStrip()
                     .frame(width: strip)
                     .background { Theme.panel.ignoresSafeArea() }
-                    .overlay(alignment: .trailing) { Seam(.vertical).ignoresSafeArea() }
+                    .overlay(alignment: .trailing) { Seam(.vertical).offset(x: Seam.wide).ignoresSafeArea() }
             }
             .modifier(FromTheTop())
             .animation(.travel.inStep, value: nav.sideShown)

@@ -31,8 +31,9 @@ public enum Role: Sendable {
     public var line: CGFloat { (letters.line * TextScale.shared.factor).rounded() }
 
     public var leading: CGFloat {
-        let natural = self == .code ? 1.32 : 1.1934
-        return max(0, line - size * natural)
+        let natural = size * (self == .code ? 1.32 : 1.1934)
+        // A Mac makes every line as high as the next whole point.
+        return max(0, line - (Kit.pointer ? natural.rounded(.up) : natural))
     }
 }
 

@@ -67,16 +67,19 @@ struct StandsStill: ViewModifier {
     @Environment(\.feedLines) private var lines
     var wide: CGFloat?
     var cuts = false
+    /// A bubble is as wide as its words. It has its new size at once too, at your side of the feed, and nothing is cut.
+    var bubble = false
 
     func body(content: Content) -> some View {
         if Kit.wide {
+            let side: CGFloat = bubble ? 1 : 0
             let part = stand.flatMap { stand in lines.map { stand.breaks.part(of: row, lines: $0, in: stand) } } ?? 0
             let still =
                 content
-                .modifier(Shifts(part: -part))
+                .modifier(Shifts(side: -side, part: -part))
                 .frame(width: wide, alignment: .leading)
                 .transaction { if $0.breaks { $0.animation = nil } }
-                .modifier(Shifts(part: part))
+                .modifier(Shifts(side: side, part: part))
             if cuts { still.clippedHigh() } else { still }
         } else {
             content
@@ -84,17 +87,13 @@ struct StandsStill: ViewModifier {
     }
 }
 
-/// Cuts words that have no room yet on a bubble that is about to get wider. A card does so by itself.
-struct CutsWords: ViewModifier {
-    func body(content: Content) -> some View { if Kit.wide { content.clipped() } else { content } }
-}
-
-/// Down by a part of how high the content is. With an animation this hears its height in each picture, and without one the
-/// height it will have: one around the other they move it by what is still missing, and at rest by nothing.
+/// Along by a part of how wide and how high the content is. With an animation this hears its size in each picture, and
+/// without one the size it will have: one around the other they move it by what is still missing, and at rest by nothing.
 private struct Shifts: GeometryEffect {
+    let side: CGFloat
     let part: CGFloat
 
     nonisolated func effectValue(size: CGSize) -> ProjectionTransform {
-        ProjectionTransform(CGAffineTransform(translationX: 0, y: part * size.height))
+        ProjectionTransform(CGAffineTransform(translationX: side * size.width, y: part * size.height))
     }
 }

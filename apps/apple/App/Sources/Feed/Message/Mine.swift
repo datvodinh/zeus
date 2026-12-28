@@ -38,12 +38,11 @@ struct MineBubble<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) { content }
-            .modifier(StandsStill())
             .foregroundStyle(Theme.onAccent)
             .environment(\.ink, Theme.onAccent)
             .padding(.horizontal, Kit.pick(16, pad: 16, mac: 14))
             .padding(.vertical, Kit.pick(9.5, pad: 9.5, mac: 8))
-            .modifier(CutsWords())
             .background(Theme.accent, in: Theme.rounded(Kit.now.radius.card))
+            .modifier(StandsStill(bubble: true))
     }
 }

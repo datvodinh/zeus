@@ -93,10 +93,10 @@ private struct MachineGrid: View {
     }
 }
 
-/// The free room around the tiles. On a Mac they begin in line with the tabs above them.
+/// The free room around the tiles. On a Mac they begin in line with the tabs above them, and the line between is a part of it.
 private enum MachineSpace {
     static var side: CGFloat { Kit.pick(16, pad: 16, mac: 20) }
-    static var top: CGFloat { Kit.pick(0, pad: 13, mac: 20) }
+    static var top: CGFloat { Kit.pick(0, pad: 13, mac: 20 - Seam.wide) }
 }
 
 struct MachineTiles<Tiles: View>: View {

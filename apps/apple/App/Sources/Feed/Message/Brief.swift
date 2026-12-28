@@ -26,7 +26,6 @@ struct Brief: View {
                         whole = $0
                     }
                     .frame(height: cut ? cap : long && whole > 0 && !Kit.wide ? whole : nil, alignment: .top)
-                    .modifier(StandsStill())
                     .clippedHigh()
                     .mask { fade(cut).padding(.horizontal, -Kit.now.gap) }
                 if long { more }
@@ -36,8 +35,8 @@ struct Brief: View {
             .environment(\.ink, mine ? Theme.onAccent : Theme.text)
             .padding(.horizontal, Kit.pick(16, pad: 16, mac: 14))
             .padding(.vertical, Kit.pick(9.5, pad: 9.5, mac: 8))
-            .modifier(CutsWords())
             .background(mine ? Theme.accent : Theme.bubble, in: Theme.rounded(Kit.now.radius.card))
+            .modifier(StandsStill(bubble: true))
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(id)
