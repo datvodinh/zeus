@@ -81,10 +81,11 @@ and a screen is built from the parts below.
   with the keyboard, `ChatGestureTests` how long one stood away from its end as it opened, `StepsTests` and
   `QuestionTests` how one makes room for steps you open and for a question's card, and `ThreadOpenTests` how many are
   in memory.
-- **The desk** (`DeskRoot`): a strip of icons (`DeskStrip`), a list beside it (`DeskSidebar`: in Projects the projects, in
-  the Inbox what waits, in Agents and Keys all of them, elsewhere none), a main column and a pane (`PaneColumn`: a
-  column beside a project, a card over the window, `FloatingPane`, in the Agenda and in Machines). `DeskSide` (`AppRules`) says which place has a list and whether
-  it shows: only the projects can be hidden, and in a narrow window they give way for the pane instead of squeezing the
+- **The desk** (`DeskRoot`): a strip of icons (`DeskStrip`; Search is in the File menu and
+  Command-K, not here), a list beside it (`DeskSidebar`: in Projects the projects, in the Inbox what waits, in Agents and Keys all
+  of them, elsewhere none), a main column and a pane (`PaneColumn`: a column beside a project, a card over the window,
+  `FloatingPane`, in the Agenda and in Machines). `DeskSide` (`AppRules`) says which place has a list and whether it
+  shows: only the projects can be hidden, and in a narrow window they give way for the pane instead of squeezing the
   page. Asking for them there brings them over the page on an iPad and closes the pane on the Mac. An iPad that changes
   width keeps its place (`Nav.lay`). The pane keeps its last three pages alive (`PanePages`), so going back shows a page as
   you left it.
@@ -120,6 +121,8 @@ and a screen is built from the parts below.
     own: each button and each title is a piece of glass over the page (`floats`). On the card that floats the title is
     one line of plain words in line with the rows, and what scrolls ends under it (`SoftBand`). The pictures and trees of
     `flows/bars.py` say where everything stands.
+  - **All glass of a bar has one height**, titles, tabs and buttons alike (`BarLine.side`): 44 on an iPad, 16 from the
+    top and the side, and 40 on the Mac, 10 from both, with the window's own buttons on its middle line at 30.
   - **One distance below every bar** (`Kit.paneTop`), to the first card or to the top of the first letters (`Role.above`),
     and one width for what is read on a page: 720, a chat's (`FeedStand.words`). Only the Agenda and Machines are as wide
     as the window, and the page of a change is 1080.

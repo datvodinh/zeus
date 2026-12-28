@@ -26,7 +26,7 @@ struct BarName {
     var width: CGFloat?
     var aside: CGFloat = 0
 
-    static var face: CGFloat { Kit.pick(32, pad: 34, mac: 26) }
+    static var face: CGFloat { Kit.pick(32, pad: 34, mac: 30) }
     var said: String { label.isEmpty ? name : label }
     var tells: String { [extra, says].filter { !$0.isEmpty }.joined(separator: ", ") }
 }

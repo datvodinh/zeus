@@ -56,15 +56,15 @@ public struct Segments<Value: Hashable>: View {
 
     private var font: Role { place == .tabs ? .body : Kit.pick(.sub, pad: .body, mac: .body) }
 
-    private var inset: CGFloat { Kit.pick(4, pad: 4, mac: 3) }
+    private var inset: CGFloat { Kit.pick(4, pad: 4, mac: place == .tabs ? 4 : 3) }
 
-    private var high: CGFloat { Kit.pick(44, pad: 44, mac: place == .tabs ? 28 : 32) }
+    private var high: CGFloat { Kit.pick(44, pad: 44, mac: place == .tabs ? 40 : 32) }
 
     private var side: CGFloat {
         switch place {
         case .top, .sheet: 4
         case .bar: 18
-        case .tabs: tight ? 7 : Kit.pick(14, pad: 14, mac: 12)
+        case .tabs: tight ? 7 : 14
         }
     }
 }

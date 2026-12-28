@@ -4,7 +4,8 @@ opens over them. A popover's own window takes no press, so each one ends its ses
 import time
 
 from app import App, boards
-from tool import board, look, note
+from flows.films import key
+from tool import HOSTED, board, look, note
 
 
 def billing(app):
@@ -169,7 +170,10 @@ def new_thread(app):
 
 
 def palette(app):
-    app.click("side-search")
+    if not HOSTED:
+        note("nothing presses a key on a Mac that belongs to someone")
+        return
+    key(40, 1 << 20)
     app.see("palette-field")
     app.shot("palette", 2)
     app.write("palette-field", "refund")

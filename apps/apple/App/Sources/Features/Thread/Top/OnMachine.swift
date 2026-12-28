@@ -13,7 +13,7 @@ struct OnMachine: View {
 
     private static let most: CGFloat = 180
     private static let dot: CGFloat = 7
-    private static var side: CGFloat { Kit.pick(14, pad: 14, mac: 11) }
+    private static let side: CGFloat = 14
 
     var body: some View {
         if let run = tv.runs.last {
@@ -53,7 +53,7 @@ struct OnMachine: View {
                         .accessibilityIdentifier("open-thread-machine")
                     } label: {
                         Image(systemName: "desktopcomputer")
-                            .font(.system(size: Kit.pick(14, pad: 16, mac: 13), weight: .semibold))
+                            .font(.system(size: Kit.pick(14, pad: 16, mac: 15), weight: .semibold))
                             .accessibilityHidden(true)
                             .overlay(alignment: .topTrailing) { dot(online).offset(x: 4, y: -4) }
                     }
@@ -70,7 +70,7 @@ struct OnMachine: View {
     /// Both names whole, with all that stands in the pane's bar beside them (`PaneRow`, `BarTitle`).
     private var fits: Bool {
         guard place == .pane, let widths else { return true }
-        let titleSide: CGFloat = Kit.pick(18, pad: 17, mac: 14)
+        let titleSide: CGFloat = Kit.pick(18, pad: 17, mac: 16)
         let icons: CGFloat = nav.paneGoesBack ? 2 : 1
         let bar = BarLine.inset + icons * (BarLine.side + BarLine.gap) + BarLine.gap + BarLine.ends
         return words + 2 * titleSide + 2 * Self.dot + 2 * Self.side + bar <= widths.bar

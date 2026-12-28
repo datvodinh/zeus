@@ -12,9 +12,9 @@ extension EnvironmentValues {
 /// The line every top bar of the desk stands on. Each button and each title is a piece of glass over the page. On a Mac the
 /// window's own three buttons stand on it too.
 enum BarLine {
-    static var side: CGFloat { Kit.pick(44, pad: 44, mac: 28) }
-    /// From the edge of a column to its last button.
-    static var inset: CGFloat { Kit.pick(12, pad: 16, mac: 12) }
+    static var side: CGFloat { Kit.pick(44, pad: 44, mac: 40) }
+    /// From the edge of a column to its last button, as far as the glass is from the top of the window.
+    static var inset: CGFloat { Kit.pick(12, pad: 16, mac: 10) }
     static let gap: CGFloat = 8
     /// What the button of the pane takes at the end of its bar.
     static var ends: CGFloat { inset + side + gap }
@@ -84,7 +84,7 @@ struct BarIcon: ButtonStyle {
 
         var body: some View {
             configuration.label
-                .font(.system(size: Kit.pick(17, pad: 17, mac: 13), weight: .semibold))
+                .font(.system(size: Kit.pick(17, pad: 17, mac: 15), weight: .semibold))
                 .foregroundStyle(Theme.text)
                 .frame(width: BarLine.side, height: BarLine.side)
                 .background(over ? Theme.hover : .clear, in: .circle)

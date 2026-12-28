@@ -14,8 +14,8 @@ struct BarTitle<Line: View>: View {
     /// On the card that floats a title is plain words, in line with the rows below.
     private var plain: Bool { ground == .float }
     private var glass: Bool { !plain && (!title.name.isEmpty || title.look != nil || title.field != nil) }
-    private var high: CGFloat { Kit.pick(44, pad: 44, mac: 36) }
-    private var side: CGFloat { Kit.pick(18, pad: 17, mac: 14) }
+    private var high: CGFloat { Kit.pick(44, pad: 44, mac: 40) }
+    private var side: CGFloat { Kit.pick(18, pad: 17, mac: 16) }
 
     var body: some View {
         if let field = title.field {
@@ -51,7 +51,7 @@ struct BarTitle<Line: View>: View {
         HStack(spacing: 9) {
             if let look = title.look {
                 // Each project has a face of its own. One for all would change its clothes on the way to the next.
-                Face(look, mood: title.mood, size: place == .page ? BarName.face : Kit.pick(32, pad: 32, mac: 28)).id(title.project)
+                Face(look, mood: title.mood, size: place == .page ? BarName.face : Kit.pick(32, pad: 32, mac: 30)).id(title.project)
             }
             if plain {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {

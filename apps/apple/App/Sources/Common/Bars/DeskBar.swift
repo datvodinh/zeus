@@ -71,7 +71,7 @@ struct DeskBar<Title: View, Buttons: View>: ViewModifier {
     private var start: CGFloat {
         let away = host == .column && nav.sideFolds && !nav.sideBeside
         guard Kit.pointer, !nav.sideBeside else { return BarLine.inset + (away ? BarLine.side + BarLine.gap : 0) }
-        return away ? 74 : 43
+        return away ? 86 : 43
     }
 
     private var end: CGFloat { BarLine.inset + (host == .column && nav.hasPane && !nav.paneShown ? BarLine.side + BarLine.gap : 0) }

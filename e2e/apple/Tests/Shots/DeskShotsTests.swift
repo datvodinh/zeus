@@ -47,7 +47,8 @@ final class DeskShotsTests: WorldCase {
         go("project-name-capsule")
         shot("projectSettings", after: 2)
         outside()
-        turn("side-search", to: "palette-field")
+        app.typeKey("k", modifierFlags: .command)
+        see(el("palette-field"))
         shot("palette")
         if one("palette-field").exists {
             app.typeText("refund")
