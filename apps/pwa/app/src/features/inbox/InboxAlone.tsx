@@ -24,7 +24,7 @@ export function InboxAlone({
       sub={kind}
       right={<MoreMenu testId="item-more" items={menu} />}
     >
-      <div className="alone">
+      <div className="only-ask">
         <Face mood="ready" size={84} whole />
         <div className="card askcard">{children}</div>
       </div>

@@ -32,7 +32,10 @@ has the same name on both sides.
 | The message box, the model in it | `MessageBox` in `Dock`, `ModelPill` | `Composer` in `Dock`, `ModelPopup` |
 | Your message | `Mine`, `MineBubble` | `Mine`, `YouMessage` |
 | What an agent says, a long one folded | `Says`, `SaysCard`, `FoldLine` | `Says`, `Folded` |
-| A file, a folder or an artifact | `FileRow`, small as `FileChip` | `FileRow`, small as `FileChip` |
+| A file, a folder or an artifact in a list, and small under the thread that made it | `FileRow`, `FileChip` | `FileRow`, `FileChip` |
+| What a message brings along: a file, an artifact, a pull request, a link | `FileBox` in `FileBoxes` | `FileBox` in `.fboxes` |
+| What something is, drawn in two grays | `KindMark` | `KindIcon` |
+| A line on a curve, and the name of a thread on it | `Curved` over `Curve`, `ThreadName` | `.curved` over `Curve`, `ThreadName` |
 | A question, and the box that becomes it | `Ask`, `AskOr` | `Ask`, `AskOr` |
 | The button in a card's corner that puts it away | `Corner` | `Corner` |
 | A card that leaves when it is closed | `FadesOut` | `Unfold` with `still` |
@@ -107,7 +110,8 @@ One box in the chat, a thread and a new thread: glass, your words, the plus, the
 | Who | Look |
 | --- | --- |
 | You | A bubble in the accent at the right, at most 312 or 88% of a phone, 72% on the desk |
-| The coordinator, in the chat | One card in the page's card gray, no name and no face, across the whole conversation on every device: its edges are the message box's, however few its words are. Messages of one turn join |
+| The coordinator, in the chat | A card in the page's card gray, no name and no face. One whose words fit in one row is as wide as they are and as high as a message of yours. Any other goes across the whole conversation on every device, its edges the message box's |
+| A thread, in the chat | The same card, with the thread's name on a curve above it |
 | An agent, in its thread | Plain words on the page: a thread reads as a document |
 | What a thread is told | A `bubble` gray bubble at the right with the project's name small under it |
 | How a thread started | A quiet line in the middle, your own message if you started it, then the brief |
@@ -117,12 +121,23 @@ One box in the chat, a thread and a new thread: glass, your words, the plus, the
   sentence are links in the words, not boxes.
 - **Long words fold.** A brief or a note over six lines, and a relay, show their start with "More" under them, and
   open in place at their first line. "Less" folds them.
-- **Between the coordinator and a thread** the chat shows a quiet button, "Told Fix currency", under the answer; it opens
-  the words that were sent. In the thread it is "Sent to the project".
-- **What a turn made** (a file, an artifact, a pull request, a change) stands under its message as a row with its icon,
-  its name and what it is. A photo you sent stands as the photo.
-- **Threads a message started** are one card of thread rows under it. Every card under a message is as wide as the
-  message.
+- **A thread in the chat is its name on a curve**, a thin line in `text-3`. Above what a thread says or asks the curve goes
+  up to its name, 8 over the card. Under the words of the coordinator it goes down to each thread they started, 9 under
+  them and 7 apart, and one line leads from curve to curve. The coordinator starts a thread first and writes about it
+  after: until the words come the name stands alone at the left, and the words come over it. One that a schedule started
+  stays alone. A tap opens the thread, a hold has its menu, and on the desk the name of the thread that is open beside the
+  chat is in the color of text. How it goes and the picture of its screen are in the project's Threads, not here.
+- **What the coordinator told a thread** is "Told Fix currency" on such a curve. It opens in place to the words that were
+  sent, in `text-2`, with Open Thread under them. On the thread's own page what it sent is a quiet button, "Sent to the
+  project".
+- **That a thread failed** never stands in the chat. The coordinator says in its own words what it means for you; the reason
+  and Run Again are on the thread's page, and the thread stands under Needs you in Threads.
+- **What a message brings along** (a file, an artifact, a pull request, a link, a run of a schedule) stands 8 under its words,
+  each in a box as wide as its own words: what it is as an icon, its name, and one line under it ("Table, 140 B",
+  "Slides", "#128, open, +41 −3"). A box is 50 high on a phone, 48 on an iPad and 40 on the pointer desk, its corners 0.32
+  of that, and at most 280 wide, `raised` with a hairline around it. On a phone files and artifacts are one row that
+  scrolls to the edges of the screen; pull requests and links there, and everything on the desk, go on in the next line.
+- **A file you send** is the same box at your side, above your words. A photo you send stands as the photo.
 - **Under a message**: "Not sent" with Retry, "Edited", who it was forwarded to, the reactions.
 - **Actions on a message** are Reply, Copy, Edit (yours), Forward and Delete under five reactions
   ([holding](06_interaction_and_states.md#holding-swiping-and-scrolling)).
@@ -200,7 +215,7 @@ project's Mochi at it while the thread works, what is to come has an empty ring.
 | Row | What it says |
 | --- | --- |
 | Project | Face, name, the time, and under them the last words in it or its repository, brighter while it asks or has something new |
-| Thread | Name and what is happening or happened, the plan's count ("2/4") before the step while it works, "Needs you" while it asks. In a project's Threads on a phone its Mochi stands in front while it works, else a plain bubble, and the time at the end. On the desk nothing stands in front: the live picture of its screen or its Mochi stands at the end while it works, else the time. In a chat it is the same at the end. A failed thread's line is red |
+| Thread | Name and what is happening or happened, the plan's count ("2/4") before the step while it works, "Needs you" while it asks. In a project's Threads on a phone its Mochi stands in front while it works, else a plain bubble, and the time at the end. On the desk nothing stands in front: the live picture of its screen or its Mochi stands at the end while it works, else the time. A failed thread's line is red |
 | Machine | A tile: the live picture or the machine drawn in grays with Mochi on it, the name, what it does |
 | Agent | Its own mark, name, what it is for ("Runs your projects", "On 2 machines"), and its limits as two lines on its page. The desk's table shows what is used, "No data yet" while nothing says |
 | Key | Its mark or first letters, name, the websites that get it, how many threads use it |
@@ -210,23 +225,25 @@ project's Mochi at it while the thread works, what is to come has an empty ring.
 **A project's threads** stand in three groups, each with its number: Needs you (those that ask or failed), Working, and
 Done, of which five show until you ask for the others. A thread has two lines of words. What it made is right under it,
 small: its artifacts and its files, as many as fit and then "+3". On a phone the live picture of its screen is the
-first of them, and a thin line leads from its mark to them. On the desk each stands in a small box of its own, 26 high (34
-on an iPad), `raised` with a hairline around it.
+first of them, and a thin line leads from its mark to them. Each stands in a small box of its own, 36 high on a phone, 34
+on an iPad and 26 on the pointer desk, `raised` with a hairline around it.
 
 ## Files and artifacts
 
 - A file, a folder and an artifact are plain rows: an icon for the kind, the name, who made it or how much is in it, and
   when. There is no picture of what is inside, anywhere in the app: you see that when you open it.
-- The icon is a line drawing in `text-2` with no tile behind it: a folder, a sheet of paper, a table, a picture, a
-  chart, code, and so on (`FileKind` in `AppRules`, `components/files/kind.ts`).
+- The icon is drawn in two grays, its main part in `chart-2` and the rest in `chart-4`, with no tile behind it: a folder, a
+  sheet of paper, a table, a picture, a chart, code, an archive, and so on. It is 24 on a phone, 23 on an iPad and 19 on
+  the pointer desk. The drawings are in `design/kinds.json`, one for every app; which file has which, and the word for it
+  ("Table", "TypeScript", "Archive"), say `FileKind` in `AppRules` and `components/files/kind.ts`.
 - A project's Files starts with Recent, the four newest files wherever they are, then its folders, its artifacts and the
   files that are in no folder. A folder is a page of the same rows.
 - A comment on an artifact sits on the part it is about. On a phone it opens a sheet, on the desk a popover at the part.
 
 ## Git
 
-Git has no color of its own. A pull request is a row with its title and a line of words: its number, "open", "merged",
-"a check failed", and its counts "+41 −3"; a side without lines is left out. A changed line stands on a pale ground
+Git has no color of its own. A pull request is its title over a line of words, in a box under a message and in a row of a
+list: its number, "open", "merged", "a check failed", and its counts "+41 −3"; a side without lines is left out. A changed line stands on a pale ground
 with its sign, an old one on a paler one. Checks are words with how long they took. Merge is one button that says
 Merge, Undo, Merging, Merged.
 
@@ -257,6 +274,8 @@ them, a chat two bubbles and two answers.
   so has a service. No other row, button or menu item has one.
 - An icon is drawn plain, in the color of its words: never on a tile, a disc or a circle of its own, never inside a
   bordered shape. A round glass button is chrome, not a disc.
-- Apple uses SF Symbols and four drawn icons for the places (`Assets.xcassets/Tabs`), 25 on a phone's tabs, 24 and 20 on
+- What something is (a file, an artifact, a pull request, a link, a run of a schedule) has a drawing of its own in two
+  grays, the same in every app ([Files and artifacts](#files-and-artifacts)).
+- For the rest Apple uses SF Symbols and four drawn icons for the places (`Assets.xcassets/Tabs`), 25 on a phone's tabs, 24 and 20 on
   the strip of an iPad and a Mac. The web has its own set of lines (`apps/pwa/packages/ui/src/icons.ts`), 22 on a phone
   and 17 on the desk, 20 on the strip and 18 in the header.

@@ -118,17 +118,34 @@ test("a message under the pointer shows its tools, and Reply puts its first line
   await expect(app.getByTestId("message-menu").getByRole("menuitem", { name: "Delete" })).toBeVisible();
 });
 
-test("the coordinator's words and threads fill the chat, edge to edge with the message box, and their tools cover no words", async ({
+test("the coordinator's words fill the chat, edge to edge with the message box, one row only as wide as it is, and their tools cover no words", async ({
   app,
   broker,
 }) => {
   const p = await broker.project("Billing web");
-  await broker.coordinator(coordinator);
-  await broker.machine("linux-02", worker);
-  await startThread(app, broker, p, "start: fix Safari checkout");
+  await broker.coordinator(
+    JSON.stringify({
+      rules: [
+        {
+          match: ["chat.message", "both"],
+          steps: [
+            { mcp: "post_message", args: { text: "Two things:\n\n- The fee.\n- The receipts." } },
+            { mcp: "post_message", args: { text: "On it." } },
+          ],
+        },
+        { match: ["New event"], steps: [{ sleep_ms: 1 }] },
+      ],
+    }),
+  );
+  await app.goto(`${broker.url}/p/${p}`);
+  const write = app.getByRole("textbox", { name: "Message" });
+  await write.fill("Look at both");
+  await write.press("Enter");
   const chat = app.getByTestId("chat-feed");
   const asked = chat.getByTestId("you-message");
-  const said = chat.getByTestId("coordinator-message").filter({ hasText: "On it." });
+  const said = chat.getByTestId("coordinator-message").filter({ hasText: "Two things" });
+  const row = chat.getByTestId("coordinator-message").filter({ hasText: "On it." });
+  await expect(row).toBeVisible();
   const box = app.locator(".page", { has: chat }).locator("form.dock");
   // How far a card's sides are from those of the box.
   const off = async (el: Locator) => {
@@ -137,8 +154,11 @@ test("the coordinator's words and threads fill the chat, edge to edge with the m
   };
   for (const width of [1720, 1360, 1100]) {
     await app.setViewportSize({ width, height: 860 });
-    for (const card of [said, chat.getByTestId("thread-chip")])
-      await expect.poll(() => off(card), `the window is ${width} wide`).toBe(0);
+    await expect.poll(() => off(said), `the window is ${width} wide`).toBe(0);
+    const [wide, one, mine] = [await rect(said), await rect(row), await rect(asked)];
+    expect(Math.round(one.x)).toBe(Math.round(wide.x));
+    expect(one.width).toBeLessThan(wide.width / 4);
+    expect(Math.round(one.height)).toBe(Math.round(mine.height));
   }
 
   await said.hover();

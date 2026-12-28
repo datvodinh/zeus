@@ -65,7 +65,7 @@
   gap: 7px;
   margin: calc(9px - var(--gap)) 0 7px;
 }
-.curves.alone {
+.curves.lone {
   margin: 2px 0 0;
 }
 .curves > div {

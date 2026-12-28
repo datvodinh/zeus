@@ -120,7 +120,7 @@ function OutputBox({ o, project }: { o: OutputVm; project: string }) {
     );
   return (
     <FileBox
-      icon={o.url ? "link" : "file"}
+      icon={o.kind === "pr" ? "pull" : o.url ? "link" : "file"}
       name={o.name}
       line={hostOf(o.url)}
       href={o.url}

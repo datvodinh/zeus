@@ -19,7 +19,7 @@ interface LinesProps {
 /** The threads a message started and what was told to them, under its words. */
 export function Lines({ lines, at, alone, late }: LinesProps) {
   return (
-    <div className={cx("curves", alone && "alone")}>
+    <div className={cx("curves", alone && "lone")}>
       {lines.map((l, i) => {
         const goesOn = i < lines.length - 1;
         return (

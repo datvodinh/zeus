@@ -25,6 +25,7 @@ There are two surfaces. Pick the one you are working on before reading further:
 | Tokens: colors, sizes, corners, motion | `design/tokens.json` | The source. `mise run gen` writes the Swift and the CSS |
 | The shared parts and their names | [Components](design_system/04_components_and_assets.md#the-component-set) | One list, Swift beside React |
 | Project looks and how Glass is drawn | `design/avatars.json` | Hats, colors, items, and where each sits on the head |
+| Icons of files, artifacts, pull requests and links | `design/kinds.json` | One drawing for every app, in a main part and a lighter rest |
 | Old project icon keys | `design/icons.json` | What older apps may still send. No app draws them |
 | The Apple apps' design code | `apps/apple/Shared/Sources/DesignSystem`, `apps/apple/Shared/Sources/Mochi` | `Theme`, `Kit`, rows, controls, pages; Glass. Its API is in `apps/apple/README.md`, Look |
 | The web's design code | `apps/pwa/packages/ui/src`, `apps/pwa/app/src/components` | `styles/theme.css` holds both modes; Glass is `components/glass` |

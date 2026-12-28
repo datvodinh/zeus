@@ -86,9 +86,6 @@ final class DeskTests: AppCase {
 
         send("start: fix Safari checkout")
         see(threadLink(), 60)
-        let (card, words) = (threadLink().frame, el("composer").frame)
-        XCTAssertEqual(card.maxX - words.maxX, words.minX - card.minX, accuracy: 0.6, "the thread's card ends with the message box on both sides")
-
         openThread(threadLink())
         let end = el("thread-feed").descendants(matching: .any).matching(identifier: "tail").firstMatch
         see(end, 60)

@@ -67,7 +67,7 @@ final class MessagesTests: AppCase {
         XCTAssertTrue(el("message-marks").label.hasPrefix("Forwarded to"), el("message-marks").label)
     }
 
-    func testDeleteWithUndoAndHoldAThreadsRow() async throws {
+    func testDeleteWithUndoAndHoldAThreadsName() async throws {
         try await chat()
         send("start: fix the double submit")
         see(threadLink(), 60)

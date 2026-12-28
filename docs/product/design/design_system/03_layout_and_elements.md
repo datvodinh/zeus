@@ -219,7 +219,8 @@ balanced over their lines (`.balanced()`, `text-wrap: balance`).
 - On Apple it is the system's (`.glassEffect`), and controls that stand beside each other share one glass container.
 - What floats over a page has a ground of its own under its words (`.floats(in:)` in Swift: `glass-solid` at 70%), so they
   stay readable over a white card or a bright picture. The titles, tabs and buttons at the top of an iPad have it too,
-  because white messages go through below them. A title there has small words, so its ground is 86% (`firm`).
+  because white messages go through below them. A title has small words, so its ground is 86% (`firm`), over a chat and
+  a thread on an iPhone too.
 - Content fades out under what floats: at both ends of an iPhone's page with the system's soft scroll edge, under the
   message box and a page's foot on the desk with a drawn fade (`.lower` in Swift, `.edge` on the web).
 - At the top of an iPad's columns the app draws the iPhone's edge itself (`SoftTop`): what scrolls there blurs toward the

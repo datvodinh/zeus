@@ -91,7 +91,7 @@ private struct LeadBox: View {
         if let run = output.run {
             box(.clock, "Schedule") { nav.open(.scheduleRun(place.project, run.schedule, run.id)) }
         } else if let url = URL(string: output.url), url.scheme != nil {
-            box(.link, url.host() ?? "") { openURL(url) }
+            box(output.kind == "pr" ? .pull : .link, url.host() ?? "") { openURL(url) }
         } else {
             box(.file, "") {}.disabled(true)
         }

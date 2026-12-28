@@ -6,6 +6,7 @@ What every app shares of the design, as data. The design itself is written in `d
 | --- | --- | --- |
 | `tokens.json` | Colors, sizes, corners, motion (DTCG) | `apps/pwa/packages/tokens/tokens.gen.css`, `apps/apple/Shared/Sources/Tokens/Tokens.gen.swift` |
 | `avatars.json` | Mochi's hats, colors and items, where each one sits on the head, and what an older look becomes | `looks.gen.ts`, `places.gen.ts`, `Look.gen.swift`, `Places.gen.swift`, `project/projects/icons.gen.go` |
+| `kinds.json` | The icons of files, artifacts, pull requests and links, each in two parts | `apps/pwa/packages/ui/src/kinds.gen.ts`, `apps/apple/Shared/Sources/AppRules/Files/KindIcon.gen.swift` |
 | `icons.json` | The icon names and colors the broker still takes from apps older than the hats | `project/projects/icons.gen.go` |
 
 `mise run //design:gen` writes all of it (`mise run gen` does too). The written files are committed, and CI fails when

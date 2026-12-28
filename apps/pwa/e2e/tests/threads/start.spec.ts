@@ -4,7 +4,7 @@ import { expect, test } from "../../support/stack.ts";
 
 test.use(MOVES);
 
-test("a thread opens on your own message and the coordinator's brief; in the chat it is a row with its state", async ({
+test("a thread opens on your own message and the coordinator's brief; in the chat it is its name under the words that started it", async ({
   app,
   broker,
 }) => {
@@ -17,8 +17,11 @@ test("a thread opens on your own message and the coordinator's brief; in the cha
   await box.press("Enter");
 
   const row = app.getByTestId("thread-chip").filter({ hasText: "start: fix Safari checkout" });
-  await expect(row).toHaveAttribute("data-state", /busy|done/, { timeout: 60_000 });
-  await expect(app.getByTestId("coordinator-message").first()).toHaveText("On it.");
+  await expect(row).toBeVisible({ timeout: 60_000 });
+  const said = app.getByTestId("coordinator-message").first();
+  await expect(said).toHaveText("On it.");
+  const [over, name] = [await said.boundingBox(), await row.boundingBox()];
+  expect(name?.y ?? 0).toBeGreaterThanOrEqual((over?.y ?? 0) + (over?.height ?? 0));
 
   // The column slides in while the chat narrows: the window says it is moving, then rests.
   const moves = app.evaluate(

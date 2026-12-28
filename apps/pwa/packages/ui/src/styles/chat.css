@@ -98,10 +98,22 @@ button.under {
   line-height: var(--voice-l);
   overflow-wrap: anywhere;
 }
-/* One row is as wide as its words. More of them fill the chat. */
+/* One row is as wide as its words and as high as yours. Words that reach from side to side have a card's room over and
+   under them. */
 .says:has(> :is(.md-row, .asked)) {
   align-self: flex-start;
   max-width: 100%;
+  padding: 9.5px 18px;
+}
+.says:has(> :is(.md-row, .asked))::before {
+  content: "";
+  display: block;
+  padding-top: clamp(0px, (100% - 100vw + 69px) * 99, 4.5px);
+}
+.says:has(> :is(.md-row, .asked))::after {
+  content: "";
+  display: block;
+  padding-top: clamp(0px, (100% - 100vw + 69px) * 99, 5.5px);
 }
 .says.hangs {
   min-width: calc(var(--rx) * 24px + 30px);
@@ -206,6 +218,13 @@ button.under {
 }
 [data-desk] .says > .md {
   display: flex;
+}
+[data-desk] .says:has(> :is(.md-row, .asked)) {
+  padding: 8px 14px;
+}
+[data-desk] .says:has(> :is(.md-row, .asked))::before,
+[data-desk] .says:has(> :is(.md-row, .asked))::after {
+  content: none;
 }
 /* With a percentage in it, the most a row may take does not count as the width the bubble asks for. */
 [data-desk] .says:has(> :is(.md-row, .asked)) > :is(.md, .md-line, .asked, .requote) {

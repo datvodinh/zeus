@@ -19,7 +19,7 @@ struct Hung: View {
         VStack(alignment: .leading, spacing: 0) {
             switch line.item {
             case .thread(_, _, let t): ThreadName(thread: t.id, title: t.title, side: .below, state: t.state)
-            case .relay(let id, let ts, let thread, let title, let text): Told(id: id, ts: ts, thread: thread, title: title, text: text)
+            case .relay(let id, let ts, let thread, let title, let text): ToldLine(id: id, ts: ts, thread: thread, title: title, text: text)
             default: EmptyView()
             }
         }
@@ -41,7 +41,7 @@ struct Hung: View {
 }
 
 /// What the coordinator told a thread. It opens in place.
-private struct Told: View {
+private struct ToldLine: View {
     @Environment(Nav.self) private var nav
     @Environment(\.feedPlace) private var place
     let id: String

@@ -109,7 +109,6 @@ test("a Codex thread waiting on its machine's sign-in leads to it, and goes on o
   await box.fill("start: codex build");
   await box.press("Enter");
   const row = app.getByTestId("thread-chip").filter({ hasText: "start: codex build" });
-  await expect(row).toHaveAttribute("data-state", "asks");
   await row.click();
   const pane = app.getByTestId("pane");
   await pane.getByTestId("open-sign-in").click();

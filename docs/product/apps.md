@@ -245,8 +245,13 @@ in [Chat and thread parts](design/design_system/04_components_and_assets.md#chat
 - **The coordinator's work** is one quiet line that unfolds ("Read 2 files, ran 1 command"), without what the chat shows
   itself: a thread it started, a question, a message it passed on. While its turn runs, the last line is Mochi with what
   it does now; when the turn ends, both leave and the chat keeps its place.
-- **A thread it started** is a row under the message that started it, with the row's own live state. Links to threads,
-  pull requests, commits and files are links in the words.
+- **A thread** is its name on a curve: under the coordinator's words that started it, and over its own words when it says or
+  asks something. The coordinator starts a thread first and writes about it after, so which words a line hangs under is
+  told from what came: the coordinator's right before it, or else its next ones, when only steps stand between and they are
+  ten minutes apart at most (`FeedHang` in `AppRules`, `feed/hang.ts`). A line that stands alone keeps its place when the
+  words come over it. Links to threads, pull requests, commits and files are links in the words.
+- **A thread that failed** says so on its own page and in the lists. In the chat the coordinator says it, in its own words
+  ([coordinator.md](agents/coordinator.md#live-output-in-the-project-chat)).
 - **A new chat** has the project's Mochi and name over three first messages ("Look around the code", "Run the tests",
   "What changed this week?"). A project with no repository yet shows the search for one there ("Choose a repository"). Its
   x closes the card for good, on every device, and Code in the project's settings opens the same search
@@ -349,7 +354,7 @@ two lines at most what happens or happened (`components/thread/ThreadRow.tsx`, `
 it works its plan's count ("2/4") stands before the step; one that asks says "Waits for you", or which sign-in it needs.
 The groups are one list of lines (`ThreadGroup.lines`): a thread that goes from one to another stays the same row, and
 its words go with it.
-Under it stands what the thread made: the live picture of its screen, its artifacts and its files, as small chips that
+Under it stands what the thread made: the live picture of its screen, its artifacts and its files, as small boxes that
 open them (`ThreadMade`).
 
 ### A thread
@@ -592,7 +597,7 @@ What threads publish ([artifacts.md](artifacts.md)), drawn from the core's recor
 first), a message's `artifacts`, and the thread's `artifact` item where it published. The page is `features/artifacts`
 and `Features/Artifacts`, the words and icons `components/artifacts/words.ts` and `ArtifactWords` in `AppRules`.
 
-- An artifact stands as a row under the message that made it, under its thread in the Overview, and in the project's
+- An artifact stands in a box under the message that made it, under its thread in the Overview, and in the project's
   Files.
 - **Its page** shows it at once: a doc in the app's own Markdown, a chart, a table, a deck, or a page that runs in a
   frame at a signed address the app asks for (`/open`). The title lists its versions; the "…" menu has the thread that
@@ -900,5 +905,5 @@ shows the live picture itself.
 ## Design system
 
 The look and the rules every screen follows are in [design/](design/README.md): principles, colors and type, layout,
-components, interaction and states, and the checklist. `design/tokens.json`, `design/avatars.json` and
-`design/icons.json` generate the code side (`mise run gen`).
+components, interaction and states, and the checklist. `design/tokens.json`, `design/avatars.json`,
+`design/kinds.json` and `design/icons.json` generate the code side (`mise run gen`).

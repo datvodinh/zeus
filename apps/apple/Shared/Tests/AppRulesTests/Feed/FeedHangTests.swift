@@ -18,7 +18,7 @@ struct FeedHangTests {
         }
     }
 
-    @Test(arguments: [
+    private static let cases: [(String, [FeedHang.Row], [String])] = [
         ("a thread it starts after its words", [said(0), line(5)], ["0(1)"]),
         ("a thread it starts before its words", [line(0), said(9)], ["1(0)"]),
         ("several, and what it told another", [line(0), said(9), line(12), line(13)], ["1(0 2 3)"]),
@@ -31,7 +31,9 @@ struct FeedHangTests {
         ("nobody said anything", [other(0), line(5), line(6)], ["0", "(1 2)"]),
         ("a schedule started it", [said(0), line(5, alone: true), said(9)], ["0", "(1)", "2"]),
         ("one of a schedule and one of its own", [line(0), line(5, alone: true)], ["(0)", "(1)"])
-    ])
+    ]
+
+    @Test(arguments: cases)
     func whatHangsUnderTheCoordinatorsWords(_ what: String, rows: [FeedHang.Row], groups: [String]) {
         #expect(Self.drawn(rows) == groups, "\(what)")
     }
