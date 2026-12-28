@@ -28,6 +28,9 @@ struct MainApp: App {
         #endif
         let model = AppModel()
         let nav = Nav()
+        #if os(macOS)
+            Try.watches()
+        #endif
         _model = State(initialValue: model)
         _nav = State(initialValue: nav)
         Push.shared.model = model

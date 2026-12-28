@@ -30,7 +30,7 @@ struct ThreadTop: ViewModifier {
                     .opacity(nav.threadPlan == id ? 0 : 1)
                     .animation(.fade, value: nav.threadPlan == id)
             }
-            if let phase, ScreenStrip.shows(tv, phase) {
+            if let phase, ScreenStrip.shows(tv, phase), !Try.off("strip") {
                 ScreenStrip(tv: tv, phase: phase)
                     .padding(.top, Kit.pick(2, pad: 4, mac: 4))
                     .padding(.bottom, Kit.pick(6, pad: 6, mac: 8))

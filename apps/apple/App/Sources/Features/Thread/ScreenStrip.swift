@@ -57,7 +57,7 @@ struct ScreenStrip: View {
         let radius: CGFloat = Kit.pick(14, pad: 14, mac: 10)
         return ZStack {
             Theme.fill
-            if let screen = tv.screen { LivePicture(run: screen.run, size: size, radius: radius, live: screen.live) { Color.clear } }
+            if let screen = tv.screen, !Try.off("picture") { LivePicture(run: screen.run, size: size, radius: radius, live: screen.live) { Color.clear } }
         }
         .frame(width: size.width, height: size.height)
         .clipShape(Theme.rounded(radius))

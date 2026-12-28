@@ -58,6 +58,7 @@
 
         override func setFrameSize(_ size: NSSize) {
             let was = bounds.width
+            if Try.off("room"), size == frame.size { return }
             super.setFrameSize(size)
             Try.says("room \(number) window \(window?.windowNumber ?? 0) \(size)")
             if bounds.width != was {

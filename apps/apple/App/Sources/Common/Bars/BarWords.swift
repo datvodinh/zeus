@@ -7,7 +7,7 @@ struct BarWords: ViewModifier {
 
     func body(content: Content) -> some View {
         #if os(macOS)
-            if place == .page { content.navigationTitle(name) } else { content }
+            if place == .page, !Try.off("wintitle") { content.navigationTitle(name) } else { content }
         #else
             content.navigationTitle(name)
         #endif
