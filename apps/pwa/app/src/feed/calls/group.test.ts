@@ -49,7 +49,7 @@ describe("in a thread", () => {
   });
 });
 
-const start = (status: string) => toolItem({ native: "mcp__coordinator__start_thread", status });
+const own = (name: string, status: string) => toolItem({ native: `mcp__coordinator__${name}`, status });
 
 describe("in the chat", () => {
   test("thoughts stay out, and calls on both sides of one are one group", () => {
@@ -58,10 +58,13 @@ describe("in the chat", () => {
     expect(kinds(rows[0] as CallsRow)).toEqual(["call", "call"]);
   });
 
-  test("what the chat draws itself is no step, unless it failed", () => {
-    const list = toolItem({ native: "mcp__coordinator__list_threads" });
-    expect(toolsOf(fold([start("completed"), list], false)[0] as CallsRow)).toHaveLength(1);
-    expect(fold([start("completed")], false)).toEqual([]);
-    expect(fold([start("failed")], false)).toHaveLength(1);
-  });
+  test.each(["start_thread", "message_thread"])(
+    "what the chat draws itself is no step, unless it failed: %s",
+    (name) => {
+      const list = own("list_threads", "completed");
+      expect(toolsOf(fold([own(name, "completed"), list], false)[0] as CallsRow)).toHaveLength(1);
+      expect(fold([own(name, "completed")], false)).toEqual([]);
+      expect(fold([own(name, "failed")], false)).toHaveLength(1);
+    },
+  );
 });

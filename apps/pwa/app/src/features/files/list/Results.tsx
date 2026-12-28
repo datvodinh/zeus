@@ -66,7 +66,7 @@ function Pull({ project, t }: { project: string; t: Tile }) {
   const from = t.threads.length > 1 ? `${t.threads.length} threads` : (t.threads[0]?.title ?? "");
   return (
     <FileRow
-      icon="pr"
+      icon="pull"
       name={pr?.title || t.output.name}
       line={line([pr ? `#${pr.number}` : "", (pr && stateWord[pr.state]) ?? "", from])}
       at={when(t.createdMs)}

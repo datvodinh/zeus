@@ -2,7 +2,7 @@ import XCTest
 
 // swiftlint:disable line_length - the scripted coordinator is JSON on single lines
 
-/// iPhone: a thread opens from its chip in the chat wherever the chip is when you go for it: pushed up by the words the
+/// iPhone: a thread opens from its name in the chat wherever that is when you go for it: pushed up by the words the
 /// coordinator is still writing, above the feed, or behind the bar over it (`AppCase.openThread`).
 final class ThreadChipTests: AppCase {
     /// Starts the thread first, then writes for about fifteen seconds, so the chip moves up a line at a time.

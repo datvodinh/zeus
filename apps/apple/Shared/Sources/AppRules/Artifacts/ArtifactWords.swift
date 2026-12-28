@@ -1,13 +1,13 @@
 import Foundation
 
 public enum ArtifactWords {
-    private static let kinds = [
-        "html": ("Page", "macwindow"), "deck": ("Slides", "rectangle.stack"), "table": ("Table", "tablecells"), "chart": ("Chart", "chart.bar"),
-        "diagram": ("Diagram", "point.3.connected.trianglepath.dotted"), "media": ("Pictures", "photo.on.rectangle")
+    private static let kinds: [String: (String, KindIcon)] = [
+        "html": ("Page", .web), "deck": ("Slides", .deck), "table": ("Table", .table), "chart": ("Chart", .chart), "diagram": ("Diagram", .diagram),
+        "media": ("Pictures", .photo)
     ]
 
     public static func kind(_ kind: String) -> String { kinds[kind]?.0 ?? "Document" }
-    public static func icon(_ kind: String) -> String { kinds[kind]?.1 ?? "doc.text" }
+    public static func icon(_ kind: String) -> KindIcon { kinds[kind]?.1 ?? .doc }
 
     public static func pinLabel(count: Int, done: Bool) -> String {
         "\(count) comment\(count == 1 ? "" : "s")\(done ? ", answered" : "")"

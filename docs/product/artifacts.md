@@ -28,7 +28,7 @@ flowchart LR
 - **Only worker threads make artifacts.** `artifact_publish`, `artifact_get`, `artifact_list`, `artifact_comments`,
   `artifact_reply` and `artifact_rows` are tools of the worker's agent server (`worker/daemon/mcp/tools.go`), for
   every harness, and the run's scripts call them with `daemon artifact` ([Scripts and schedules](#scripts-and-schedules)). The
-  coordinator has none of them: it shows an artifact a thread published as a card under its message (`post_message`
+  coordinator has none of them: it shows an artifact a thread published in a box under its message (`post_message`
   `artifacts`: each by its name, or by a title only one artifact carries; anything else posts nothing and names the
   artifacts the project has), starts a thread when something should be made,
   and decides proposals and retracts with `artifact_review` and `artifact_retract`, which never make or change one. Claude Code's own artifact tools
@@ -228,9 +228,9 @@ The web app (`components/artifacts`, `features/artifacts`) and the Apple apps (`
 `artifact` item; a message's cards). What each part looks like is in
 [Files and artifacts](design/design_system/04_components_and_assets.md#files-and-artifacts).
 
-- **Where one stands.** The coordinator's message that shows an artifact carries it as a row, and so does the thread's
-  page where it published: an icon for its kind, its title, and what it is ("Page", "Chart"). In the Overview it is a
-  small chip under its thread. No list shows what is in it.
+- **Where one stands.** The coordinator's message that shows an artifact has it in a box under its words, and so does the
+  thread's page where it published: an icon for its kind, its title, and what it is ("Page", "Chart"). In the Overview it
+  is a small box under its thread. No list shows what is in it.
 - **Files.** The project's Files has its artifacts after its folders, the newest first, each with the thread that made
   it and when. That line is brighter while there is a version you have not opened on this device.
 - **The page.** Its title has the version, and under it is the thread that made it. A doc is drawn with the app's own

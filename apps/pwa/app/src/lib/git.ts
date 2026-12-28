@@ -23,6 +23,10 @@ export function pullWords(p: Pick<PullVm, "number" | "state" | "checks">): strin
   return [`#${p.number}`, p.state, open ? checked[p.checks] : ""].filter(Boolean).join(", ");
 }
 
+/** The same with its lines, for where a pull request is one line. */
+export const pullLine = (p: Pick<PullVm, "number" | "state" | "checks" | "additions" | "deletions">) =>
+  [pullWords(p), counts(p)].filter(Boolean).join(", ");
+
 export const pullKey = (p: { repo: string; number: number }) => `${p.repo}#${p.number}`;
 
 export function splitPath(path: string): { name: string; dir: string } {

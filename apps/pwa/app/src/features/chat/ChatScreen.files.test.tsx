@@ -88,7 +88,7 @@ test("the coordinator's files hang under its words, each with its name, and open
   );
   renderScreen(<ChatScreen project="p1" />, { client: c });
   const card = screen.getByTestId("file-chip");
-  expect(card.querySelector(".t-strong")?.textContent).toBe("plan.md");
+  expect(card.querySelector(".nm")?.textContent).toBe("plan.md");
   expect(card.querySelector("img")).toBeNull();
   expect(screen.queryByTestId("sent-file")).toBeNull();
   await userEvent.click(card);

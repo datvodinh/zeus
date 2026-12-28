@@ -178,7 +178,7 @@ run = "git config core.hooksPath .githooks"
 
 [vars]
 # Every path `mise run gen` writes, on Linux as on a Mac. The Swift wire types are compared on the Mac (apple.yml).
-generated = "shared/gen apps/shared/protocol/src apps/pwa/packages/protocol/src apps/pwa/packages/tokens apps/pwa/packages/ui/src apps/pwa/app/src/components/glass/places.gen.ts apps/apple/Shared/Sources/Components apps/apple/Shared/Sources/Mochi/Places.gen.swift apps/apple/Shared/Sources/Tokens/Tokens.gen.swift apps/apple/Shared/Sources/CoreFFI/gen project/projects/icons.gen.go"
+generated = "shared/gen apps/shared/protocol/src apps/pwa/packages/protocol/src apps/pwa/packages/tokens apps/pwa/packages/ui/src apps/pwa/app/src/components/glass/places.gen.ts apps/apple/Shared/Sources/Components apps/apple/Shared/Sources/Mochi/Places.gen.swift apps/apple/Shared/Sources/Tokens/Tokens.gen.swift apps/apple/Shared/Sources/AppRules/Files/KindIcon.gen.swift apps/apple/Shared/Sources/CoreFFI/gen project/projects/icons.gen.go"
 
 [tasks."gen:verify"]
 description = "Fail if generated code is out of date or was never committed"
@@ -187,7 +187,7 @@ cache = { enabled = true }
 sources = [
   "{proto,design}/**", "apps/shared/**", "apps/apple/Shared/Sources/{Components,Mochi,Tokens,CoreFFI}/**", "shared/gen/**",
   "apps/pwa/packages/{protocol,tokens,ui}/src/**", "apps/pwa/packages/tokens/*", "apps/pwa/app/src/components/glass/places.gen.ts",
-  "project/projects/icons.gen.go", "tools/gen-*/**", "tools/{package.json,pnpm-lock.yaml}", "apps/pwa/{package.json,pnpm-lock.yaml,pnpm-workspace.yaml}",
+  "apps/apple/Shared/Sources/AppRules/Files/KindIcon.gen.swift", "project/projects/icons.gen.go", "tools/gen-*/**", "tools/{package.json,pnpm-lock.yaml}", "apps/pwa/{package.json,pnpm-lock.yaml,pnpm-workspace.yaml}",
   "product.json", ".gitignore", "shared/go.mod", "apps/pwa/desktop/src-tauri/Cargo.toml", "!apps/shared/{target,**/target}/**", "!**/node_modules/**", "!**/*.{md,tsbuildinfo}",
 ]
 run = [

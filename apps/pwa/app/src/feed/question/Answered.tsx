@@ -1,13 +1,19 @@
-import type { AnswerVm, QuestionVm, ThreadVm } from "@app/client";
+import type { AnswerVm, QuestionVm } from "@app/client";
 import { cx, Icon, QuietLine, Unfold } from "@app/ui";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { unfolding } from "../../hooks/page/useStickToBottom.ts";
 import { nice } from "../../lib/format.ts";
-import { Speaker } from "../message/Speaker.tsx";
 import { closedWords, type From, saidOf } from "./answers.ts";
 import { undoAnswer, useHeld } from "./held.ts";
 
-export function Answered({ q, from, thread }: { q: QuestionVm; from: From; thread?: ThreadVm }) {
+interface AnsweredProps {
+  q: QuestionVm;
+  from: From;
+  /** Who asked, over the question in a project's chat. */
+  speaker?: ReactNode;
+}
+
+export function Answered({ q, from, speaker }: AnsweredProps) {
   const held = useHeld().get(q.id);
   const late = q.state !== "open" && !!held && !held.sent;
   useEffect(() => {
@@ -15,9 +21,6 @@ export function Answered({ q, from, thread }: { q: QuestionVm; from: From; threa
   }, [late, q.id]);
   if (q.state === "open" && !held) return null;
   const inThread = from === "thread";
-  const speaker = !inThread && q.from !== "coordinator" && (
-    <Speaker thread={q.thread} title={thread?.title || q.threadTitle || "Thread"} />
-  );
   if (q.state === "closed")
     return (
       <div className="turn" data-testid="question" data-state="closed">
@@ -28,8 +31,9 @@ export function Answered({ q, from, thread }: { q: QuestionVm; from: From; threa
   const undo = q.state === "open" && held && !held.sent;
   return (
     <div className="turn" data-testid="question" data-state={undo ? "held" : "answered"} data-question={q.id}>
+      {!inThread && speaker}
       {q.items.map((_, k) => (
-        <Pair key={k} q={q} k={k} a={answers[k]} plain={inThread} speaker={k === 0 && speaker} />
+        <Pair key={k} q={q} k={k} a={answers[k]} plain={inThread} />
       ))}
       {undo && (
         <button type="button" className="under" onClick={() => undoAnswer(q.id)} data-testid="question-undo">
@@ -50,26 +54,13 @@ const closedLine = (q: QuestionVm, from: From) => {
     : `${said}, ${closed.toLowerCase().replace("inbox", "Inbox")}`;
 };
 
-function Pair({
-  q,
-  k,
-  a,
-  plain,
-  speaker,
-}: {
-  q: QuestionVm;
-  k: number;
-  a?: AnswerVm;
-  plain: boolean;
-  speaker: React.ReactNode;
-}) {
+function Pair({ q, k, a, plain }: { q: QuestionVm; k: number; a?: AnswerVm; plain: boolean }) {
   const [open, setOpen] = useState(false);
   const it = q.items[k];
   if (!it) return null;
   return (
     <>
       <div className={plain ? "plainsay" : "card says voice"}>
-        {speaker}
         <button
           type="button"
           className="asked"

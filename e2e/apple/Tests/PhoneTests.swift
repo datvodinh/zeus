@@ -402,7 +402,7 @@ final class SearchAndLibraryTests: AppCase {
         openChat("Billing web")
         send("start: fix the totals")
         see(el("thread-chip"), 60)
-        // The chat shows the thread's row and the coordinator's note, not the thread's own words.
+        // The chat shows the thread's name and the coordinator's words, not the thread's own.
         see(text("start: fix the totals is done."), 90)
 
         tab("Search")

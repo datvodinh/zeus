@@ -4,21 +4,19 @@ import { type ReactNode, useLayoutEffect, useState } from "react";
 import { outbox, type Post } from "../components/upload/outbox.ts";
 import { useConnection } from "../hooks/useClient.ts";
 import { useLater } from "../lib/later.ts";
+import { Changes } from "./Attached.tsx";
 import { removal } from "./actions/actions.ts";
-import { DeletedLine } from "./actions/Marks.tsx";
 import type { At } from "./at.ts";
 import { toolsOf } from "./calls/group.ts";
 import { useOpened } from "./calls/opened.ts";
 import { useSteps } from "./calls/useSteps.ts";
 import { isRunning, type Live } from "./calls/words.ts";
 import { FeedItem } from "./FeedItem.tsx";
+import { keyOf } from "./hang.ts";
 import { postItem } from "./message/Posted.tsx";
 import { type Now, says } from "./now.ts";
-import { ChangeRows } from "./Outputs.tsx";
-import { useOpenQuestions } from "./question/AskOr.tsx";
-import { askingOf } from "./question/answers.ts";
 import { useHeld } from "./question/held.ts";
-import { type FeedRow, rowsOf, saidOnce, sameSpeaker } from "./rows.ts";
+import { idsOf, rowsOf, saidOnce, sameSpeaker } from "./rows.ts";
 import { Tail } from "./Tail.tsx";
 
 const noThreads: ThreadVm[] = [];
@@ -59,9 +57,9 @@ export function Feed(props: FeedProps) {
     (it) => !marksOf(it)?.deleted && !out.get(removal(it.id))?.sent,
   );
   const rows = rowsOf([...kept, ...Array.from(late.values(), postItem)], inThread, held);
-  const keyOf = (id: string) => found.get(id) ?? outbox.keyOf(id);
+  const shownAs = (id: string) => found.get(id) ?? outbox.keyOf(id);
   const [first, setFirst] = useState<ReadonlySet<string> | null>(null);
-  if (!first && loaded) setFirst(new Set([...rows.map((r) => r.id), ...(endId ? [endId] : [])]));
+  if (!first && loaded) setFirst(new Set([...rows.flatMap(idsOf), ...(endId ? [endId] : [])]));
   const isNew = (id: string) => !!first && !first.has(id);
   const at: At = {
     stream,
@@ -71,7 +69,7 @@ export function Feed(props: FeedProps) {
     threads,
     pulls,
     base: inThread ? `/t/${stream.slice("thread:".length)}` : `/p/${project}`,
-    asking: askingOf(useOpenQuestions(items)),
+    isNew,
     live,
     steps,
     onEdit,
@@ -81,30 +79,36 @@ export function Feed(props: FeedProps) {
   const turns = rows.map((r, i) => {
     if (r.type === "time")
       return (
-        <div key={`time:${keyOf(r.of)}`} className={cx("when", isNew(r.id) && "new")} data-testid="feed-time">
+        <div
+          key={`time:${shownAs(r.of)}`}
+          className={cx("when", isNew(r.id) && "new")}
+          data-testid="feed-time"
+        >
           <FeedItem r={r} at={at} />
         </div>
       );
     const post = late.get(r.id);
     return (
       <div
-        key={keyOf(r.id)}
-        className={cx("turn", isNew(r.id) && "new")}
+        key={shownAs(keyOf(r))}
+        className={cx("turn", isNew(keyOf(r)) && "new")}
         data-testid={post && "pending-message"}
         data-state={post?.state}
       >
-        {out.has(removal(r.id)) ? (
-          <DeletedLine id={r.id} theirs={!isYours(r)} />
-        ) : (
-          <FeedItem r={r} at={at} continued={sameSpeaker(rows[i - 1], r)} post={post} />
-        )}
+        <FeedItem
+          r={r}
+          at={at}
+          continued={sameSpeaker(rows[i - 1], r)}
+          post={post}
+          deleted={out.has(removal(r.id))}
+        />
       </div>
     );
   });
   return (
     <>
       {turns}
-      <ChangeRows at={at} />
+      <Changes at={at} />
       {endId ? (
         <div key={endId} className={cx("turn", isNew(endId) && "new")}>
           {end}
@@ -123,8 +127,6 @@ export function Feed(props: FeedProps) {
     </>
   );
 }
-
-const isYours = (r: FeedRow) => r.type === "you" || (r.type === "message" && r.author === "human");
 
 const marksOf = (it: Item) =>
   it.type === "message" || it.type === "you" || it.type === "agent" ? it.marks : undefined;

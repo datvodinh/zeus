@@ -166,7 +166,7 @@ test("a thread's work before it is a pull request, live and after its machine we
 }) => {
   const p = await gitProject(broker);
   await startThread(app, broker, p, "start: draft the fix");
-  await expect(app.getByTestId("changes-chip")).toHaveText("What changed+32 files");
+  await expect(app.getByTestId("changes-chip")).toHaveText("What changed2 files, +3");
   await app.getByTestId("changes-chip").click();
   const page = app.getByTestId("pane").getByTestId("change");
   await expect(page.getByTestId("change-title")).toHaveText("start: draft the fix");

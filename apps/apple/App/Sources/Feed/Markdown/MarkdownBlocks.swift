@@ -47,6 +47,20 @@ enum MarkdownBlocks {
         parsed[key] = b
         return b
     }
+
+    /// Whether it can stand in one row where there is room for it: a sentence, a heading or a list of one. What no screen
+    /// has room for in a row is not even measured.
+    static func isRow(_ text: String) -> Bool {
+        guard text.utf8.count <= 400 else { return false }
+        let blocks = parse(text)
+        guard blocks.count == 1 else { return false }
+        return switch blocks[0] {
+        case .para(let words): !words.contains("\n")
+        case .heading: true
+        case .list(let items): items.count == 1 && !items[0].text.contains("\n")
+        default: false
+        }
+    }
 }
 
 /// The line-by-line parser: the Markdown agents write in chat, not all of CommonMark.

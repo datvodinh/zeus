@@ -69,8 +69,8 @@
   --btn: var(--native-mac-button);
   --press: var(--native-mac-control);
   --row: 34px;
-  --lead: 20px;
-  --lead-gap: 8px;
+  --lead: 19px;
+  --lead-gap: 10px;
   --lead-icon: 15px;
   --bar: var(--native-mac-bar);
   --bar-line: calc(var(--bar) + 1px);

@@ -8,7 +8,7 @@ struct ArtifactWordsTests {
             ["html", "deck", "table", "chart", "diagram", "media", "md", ""].map(ArtifactWords.kind) == [
                 "Page", "Slides", "Table", "Chart", "Diagram", "Pictures", "Document", "Document"
             ])
-        #expect(["html", "table", "md"].map(ArtifactWords.icon) == ["macwindow", "tablecells", "doc.text"])
+        #expect(["html", "table", "md"].map(ArtifactWords.icon) == [.web, .table, .doc])
     }
 
     @Test func aPinCountsItsCommentsAndSaysWhenTheyAreAnswered() {

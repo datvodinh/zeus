@@ -118,3 +118,17 @@ nav,
 [data-desk] .i {
   --i: 17px;
 }
+.kind {
+  --i: 24px;
+  width: var(--i);
+  height: var(--i);
+}
+.kind > path {
+  color: var(--chart2);
+}
+.kind > .rest {
+  color: var(--chart4);
+}
+[data-desk] .kind {
+  --i: 19px;
+}

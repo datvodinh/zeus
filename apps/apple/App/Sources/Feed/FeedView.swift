@@ -30,18 +30,18 @@ struct FeedView<End: View, Aside: View>: View {
         let turn: Turn
         var continued = false
         var waits = false
+        var holds = false
     }
 
     var body: some View {
         let rows = drawn()
         let most = stand?.most ?? .infinity
-        let asking = items.asking
         let hand = rows.last { $0.turn.isRunning }?.turn.id
         let found = FindInChat.shared.found(in: stream)
         VStack(alignment: .leading, spacing: 0) {
             FeedStack(rows: rows.count) {
                 ForEach(rows) { row in
-                    FeedTurn(turn: row.turn, continued: row.continued, waits: row.waits, live: row.turn.isOpen ? live : FeedLive(), asking: row.turn.asked(asking))
+                    FeedTurn(turn: row.turn, continued: row.continued, waits: row.waits, holds: row.holds, live: row.turn.isOpen ? live : FeedLive())
                         .modifier(FoundFill(on: row.turn.id == found))
                         .modifier(FoundMark(id: row.turn.id))
                         .modifier(Rides(id: row.id, arrivals: arrivals, most: most))
@@ -83,7 +83,8 @@ struct FeedView<End: View, Aside: View>: View {
         let key = { (id: String) in landed[id] ?? client.outbox.key(id) }
         return turns.enumerated().map { i, turn in
             let id = if case .time(let of, _, _) = turn { "time:\(key(of))" } else { key(turn.id) }
-            return Row(id: id, turn: turn, continued: turn.follows(i > 0 ? turns[i - 1] : nil), waits: after.contains(turn.id))
+            let next = i + 1 < turns.count ? turns[i + 1] : nil
+            return Row(id: id, turn: turn, continued: turn.follows(i > 0 ? turns[i - 1] : nil), waits: after.contains(turn.id), holds: turn.holds(next))
         }
     }
 
@@ -99,23 +100,17 @@ private struct FeedTurn: View {
     let turn: Turn
     let continued: Bool
     let waits: Bool
+    let holds: Bool
     let live: FeedLive
-    let asking: Set<String>
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             if MessageActions.shared.waits(turn.id) {
                 DeletedLine(id: turn.id, theirs: !turn.isYours).transition(.swap)
             } else {
-                FeedItem(turn: turn, continued: continued, waits: waits, live: live, asking: asking).equatable().transition(.swap)
+                FeedItem(turn: turn, continued: continued, waits: waits, holds: holds, live: live).equatable().transition(.swap)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-extension Turn {
-    fileprivate func asked(_ asking: Set<String>) -> Set<String> {
-        if case .threads(_, let threads) = self { asking.intersection(threads.map(\.id)) } else { [] }
     }
 }

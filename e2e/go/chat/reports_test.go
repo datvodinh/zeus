@@ -12,8 +12,7 @@ import (
 )
 
 // A thread's report wakes the coordinator, whose brief has it tell the person the news itself, blocker and need
-// included, since the iPhone shows the report only as a line under that answer. The report stays in the chat for
-// the apps that still draw it.
+// included. The report stands in the chat too, under the thread's name.
 func TestCoordinatorTellsWhatAThreadReported(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()

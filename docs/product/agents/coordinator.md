@@ -37,7 +37,7 @@ It can: reply in chat, start threads, message or steer a thread, read threads, m
 into the integration branch, put a decision card in front of you, change a thread's model to one its CLI lists, resolve, reopen or resume threads, read and write
 project memory, read usage, the fleet and the connections, ask you to let the project use a computer
 (`request_machine`, [approvals.md](approvals.md#a-project-asks-to-use-a-machine)), create, update, run or pause schedules, show an
-artifact a thread published as a card under its message, decide a thread's proposal for another thread's artifact,
+artifact a thread published in a box under its message, decide a thread's proposal for another thread's artifact,
 and retract an artifact when you ask.
 
 It cannot: approve anything (it has no route to `approval.resolve`), pick a machine (placement does), read a stored
@@ -207,14 +207,15 @@ that has the coordinator, and appends them to the project chat stream (`liveChat
 | Thinking | `thought`, id `co:<wake>:<event id>` |
 | Tool call | `tool_call` with the same id scheme; the line comes from `harness.CoordToolTitle` (for example "Start a thread: Fix Safari export"). `post_message` calls are left out, because they show as the message they post |
 | Text | The coordinator's `chat.message`, streamed by `append` to one id. Once `post_message` has posted the reply (a post with no `thread_refs` argument, or one that hands over files or artifacts whatever threads it names), text after that call is the host narrating what it did and is left out, so each message gets one reply |
-| Thread tags | The coordinator names a thread in its prose as `[title](thread:<id>)`. When the wake ends the project side puts each streamed message back whole: links to the project's own threads get the thread's current title and are listed in `thread_refs`, unknown links become plain text (`post_message` text is checked at once). The apps draw each link as a live tag |
-| Thread posts | A worker's `message_coordinator` text (at most 280 characters) is a `chat.message` with `author: thread`, `thread` and `thread_title`, for the connector above it. The Mac and web draw it as a card; the iPhone and iPad as a line `From <thread> ›` under the coordinator's next message, which tells its news |
-| Relays | The coordinator's `message_thread` text is also a `relay` event in the chat, with the thread's id and title: the chat shows it as "Sent to Fix currency", one line that opens to the message (on the iPhone and iPad it opens the thread at that message). The thread has it as a `user.message` with `author: coordinator`, drawn as a gray bubble labelled Coordinator (on the iPhone and iPad on the right, with "Coordinator" under it) |
+| Thread tags | The coordinator names a thread in its prose as `[title](thread:<id>)`. When the wake ends the project side puts each streamed message back whole: links to the project's own threads get the thread's current title and are listed in `thread_refs`, unknown links become plain text (`post_message` text is checked at once). The apps draw each as a link in the words, by the name its thread has now |
+| Thread posts | A worker's `message_coordinator` text (at most 280 characters) is a `chat.message` with `author: thread`, `thread` and `thread_title`. Every app draws it as a card with the thread's name on a curve above it |
+| Relays | The coordinator's `message_thread` text is also a `relay` event in the chat, with the thread's id and title: the chat shows it as "Told Fix currency" on a curve under the coordinator's words, a line that opens in place to the message. The thread has it as a `user.message` with `author: coordinator`, drawn as a gray bubble at the right with the project's name under it |
+| Failures | Nothing. `thread.failed` wakes the coordinator, and its brief has it say so in its own words each time, also when it starts the work again itself: what stopped, what that means for you, and what happens next or what it needs from you. The reason is on the thread's page |
 
 The brief keeps answers short (contract 19): the outcome first in three sentences at most, anything longer in a file
 with one line saying what is in it, a summary as one line per thread led by its tag in its own words, the news a thread reports
-said by the coordinator itself, short and complete with any blocker and what it needs (the iPhone shows the report
-only as a line under that answer; silent only for noise such as started or progress), and a reaction (`react`, 👀 or 👍) instead of a reply that only acknowledges. `forward_message
+said by the coordinator itself, short and complete with any blocker and what it needs (silent only for noise such as
+started or progress), and a reaction (`react`, 👀 or 👍) instead of a reply that only acknowledges. `forward_message
 {message, thread}` passes your message to a thread word for word ([threads.md](threads.md#messages-reactions-replies-forwards-edits-deletes)).
 The context history the coordinator reads folds edits, leaves deleted messages out and adds each message's reactions,
 edit and forward marks.

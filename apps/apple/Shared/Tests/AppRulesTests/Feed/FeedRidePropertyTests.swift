@@ -85,6 +85,26 @@ struct FeedRidePropertyTests {
         }
     }
 
+    /// The words about a thread come over its line. The rows above go for them on their own, and the words join: they
+    /// start behind what stands under them, and show nothing of themselves over it.
+    @Test func whatComesInTheMiddleComesOutFromBehindWhatStandsUnderIt() throws {
+        for seed in 1...UInt64(Self.runs) {
+            var rng = SplitMix(seed)
+            var column = Self.column(&rng)
+            let at = rng.next(column.rows.count)
+            let was = column.places
+            column.rows.insert(Double(20 + rng.next(600)), at: at)
+            let now = column.places
+            let alone = FeedRide(stood: [], came: [now[at]], gap: Self.gap, page: 5_000)
+            let rides = at > 0 ? [FeedRide(stood: [(was[at - 1], now[at - 1])], gap: Self.gap, page: 5_000), alone] : [alone]
+            for ride in rides {
+                try #require(ride.way == now[at].high + Self.gap, "seed \(seed): the words go \(ride.way) for a height of \(now[at].high)")
+                let under = at + 1 < now.count ? now[at + 1].below : now[at].under - Self.gap
+                try #require(now[at].under - ride.shows(now[at], gap: Self.gap) == under, "seed \(seed): row \(at) shows over what stands under it")
+            }
+        }
+    }
+
     /// One thing that comes, however long, moves what stood there by one page at most: a lazy stack lets go of rows that
     /// are further away, and the page was black until the answer was drawn. No row ever goes further than a page and a
     /// half, and only what is gone from the page leaps.

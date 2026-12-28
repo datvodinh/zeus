@@ -1,8 +1,9 @@
+import AppRules
 import DesignSystem
 import SwiftUI
 
 struct FileRow: View {
-    let icon: String
+    let icon: KindIcon
     let name: String
     var line = ""
     var at: Int64 = 0

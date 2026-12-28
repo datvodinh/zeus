@@ -13,7 +13,7 @@ struct Decision: View {
 
     var body: some View {
         if options.indices.contains(Int(chosen)) {
-            SaysCard { MarkdownText(Fmt.nice(question)) }
+            SaysCard(row: MarkdownBlocks.isRow(question)) { MarkdownText(Fmt.nice(question)) }
             YourSide {
                 MineBubble { InlineText(text: Fmt.nice(options[Int(chosen)]), typed: true).reads() }
             }

@@ -375,7 +375,7 @@ class AppCase: XCTestCase {
         tap("create-project")
     }
 
-    /// Whether a project's Threads list or a chat shows this thread's row.
+    /// Whether a project's Threads list shows this thread's row.
     func threadRow(_ title: String) -> XCUIElement {
         all("thread-card").matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
     }

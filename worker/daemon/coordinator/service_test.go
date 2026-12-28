@@ -108,6 +108,16 @@ func TestOpenCodeOnChatGPTNotSignedInTakesTheKeyAndStartsTheSignInOnce(t *testin
 	}
 }
 
+// The apps draw no failure in the chat, so one the coordinator leaves out is one the person never hears of there.
+func TestTheBriefHasTheCoordinatorSayEveryFailure(t *testing.T) {
+	t.Parallel()
+	for _, want := range []string{"(thread.failed) shows nowhere in the chat", "So say it every\n  time", "never the error's", "what you need from them"} {
+		if !strings.Contains(Brief, want) {
+			t.Errorf("the brief does not say %q", want)
+		}
+	}
+}
+
 func TestTheBriefSendsWorkInAnotherRepositoryToItsProject(t *testing.T) {
 	t.Parallel()
 	for _, want := range []string{"A project has one repository", "never tell the\n  person to connect another", "has none yet takes one", "message_project", "New Project, then Code"} {

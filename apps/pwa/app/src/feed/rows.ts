@@ -1,12 +1,6 @@
 import type { Item, ThreadVm } from "@app/client";
-import { type CallsRow, fold, type Row } from "./calls/group.ts";
-
-export interface ThreadsRow {
-  type: "threads";
-  id: string;
-  tsMs: number;
-  threads: ThreadVm[];
-}
+import { fold, type Row } from "./calls/group.ts";
+import { endOf, type HungRow, hang, keyOf, linesOf, readsOf, startOf } from "./hang.ts";
 
 export interface TimeRow {
   type: "time";
@@ -15,7 +9,7 @@ export interface TimeRow {
   tsMs: number;
 }
 
-export type FeedRow = Exclude<Item, { type: "thread" }> | CallsRow | ThreadsRow | TimeRow;
+export type FeedRow = HungRow | TimeRow;
 
 const GAP = 3_600_000;
 
@@ -50,8 +44,11 @@ function draws(r: Row, inThread: boolean, held: { has: (id: string) => boolean }
       return r.question.state !== "open" || held.has(r.question.id);
     case "turnEnd":
       return ended(r.reason);
+    // That a thread failed stands on its own page and in the lists. In the chat the coordinator says what it means.
     case "finished":
-      return (!!r.summary && (r.failed || !inThread)) || r.outputs.length > 0;
+      return inThread
+        ? (!!r.summary && r.failed) || r.outputs.length > 0
+        : !r.failed && (!!r.summary || r.outputs.length > 0);
     case "calls":
       return inThread || r.entries.some((e) => e.kind === "call");
     default:
@@ -59,13 +56,15 @@ function draws(r: Row, inThread: boolean, held: { has: (id: string) => boolean }
   }
 }
 
-/** A failed thread's card says why it failed, so the line over it does not say it too. */
+/** The card at a failed thread's end says why it failed, so the line over it does not say it too. */
 export function saidOnce(items: Item[], thread?: ThreadVm | null): Item[] {
   if (thread?.state !== "failed" || !thread.reason) return items;
   return items.map((it) =>
     it.type === "finished" && it.failed && it.summary === thread.reason ? { ...it, summary: "" } : it,
   );
 }
+
+const isRow = (r: Row): r is Exclude<Row, { type: "thread" }> => r.type !== "thread";
 
 export function rowsOf(
   items: Item[],
@@ -74,29 +73,24 @@ export function rowsOf(
 ): FeedRow[] {
   const out: FeedRow[] = [];
   let at = -1;
-  for (const r of fold(items, inThread)) {
-    if (!draws(r, inThread, held)) continue;
-    if (at < 0 ? !inThread : r.tsMs - at > GAP)
-      out.push({ type: "time", id: `time:${r.id}`, of: r.id, tsMs: r.tsMs });
-    at = Math.max(at, r.tsMs);
-    if (r.type !== "thread") {
-      out.push(r);
-      continue;
-    }
-    const last = out.at(-1);
-    if (last?.type === "threads") last.threads.push(r.thread);
-    else out.push({ type: "threads", id: r.id, tsMs: r.tsMs, threads: [r.thread] });
+  const drawn = fold(items, inThread).filter((r) => draws(r, inThread, held));
+  for (const r of inThread ? drawn.filter(isRow) : hang(drawn)) {
+    const from = startOf(r);
+    if (at < 0 ? !inThread : from - at > GAP)
+      out.push({ type: "time", id: `time:${keyOf(r)}`, of: keyOf(r), tsMs: from });
+    at = Math.max(at, endOf(r));
+    out.push(r);
   }
   return out;
 }
 
+/** Everything that stands in a row, by its id. */
+export const idsOf = (r: FeedRow): string[] =>
+  r.type === "time" ? [r.id] : [keyOf(r), r.id, ...linesOf(r).map((l) => l.id)];
+
 /** How much there is to read in a feed. The arrow says New by it, so a turn that only ended is nothing new. */
 export function sizeOf(items: Item[], inThread: boolean): number {
-  return rowsOf(items, inThread).reduce((n, r) => {
-    if (r.type === "time") return n;
-    if (r.type === "calls") return n + r.entries.length;
-    return n + (r.type === "threads" ? r.threads.length : 1);
-  }, 0);
+  return rowsOf(items, inThread).reduce((n, r) => n + (r.type === "time" ? 0 : readsOf(r)), 0);
 }
 
 export function sameSpeaker(prev: FeedRow | undefined, r: FeedRow): boolean {

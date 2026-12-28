@@ -1,5 +1,5 @@
-// Messages between the coordinator and a thread: the chat has one quiet line "Told <thread>" that opens what was said,
-// the thread shows the coordinator's note, folded when long, and its own "Sent to the project". An address typed bare
+// Messages between the coordinator and a thread: under the coordinator's words the chat has a line "Told <thread>" that
+// opens what was said, the thread shows the coordinator's note, folded when long, and its own "Sent to the project". An address typed bare
 // is drawn as code that opens it. With SHOTS=<dir> it saves pictures.
 import { expect, test } from "../../support/stack.ts";
 
@@ -36,7 +36,7 @@ const worker = JSON.stringify({
   ],
 });
 
-test("relays: a quiet line in the chat opens what the coordinator told the thread, and the thread shows both ways", async ({
+test("relays: a line in the chat opens what the coordinator told the thread, and the thread shows both ways", async ({
   app,
   broker,
 }) => {
@@ -66,7 +66,7 @@ test("relays: a quiet line in the chat opens what the coordinator told the threa
   // The thread's own post reads in the chat under the thread's name.
   const post = chat.getByTestId("thread-post").filter({ hasText: "Rates applied, the export is running." });
   await expect(post).toBeVisible({ timeout: 60_000 });
-  await expect(post.getByTestId("connector")).toHaveText("Fix currency rounding");
+  await expect(chat.getByTestId("connector").first()).toHaveText("Fix currency rounding");
   const dir = process.env.SHOTS;
   if (dir) await app.screenshot({ path: `${dir}/relay-chat.png` });
 

@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { agentItem, item, messageItem, outputVm, startedItem, toolItem } from "../test/feedItems.ts";
 import { approvalVm, artifactVm, questionVm, threadVm } from "../test/vm.ts";
-import { endWords, rowsOf, saidOnce, sameSpeaker, sizeOf } from "./rows.ts";
+import { endWords, idsOf, rowsOf, saidOnce, sameSpeaker, sizeOf } from "./rows.ts";
 
 const HOUR = 3_600_000;
 const types = (rows: { type: string }[]) => rows.map((r) => r.type);
@@ -21,13 +21,22 @@ test("a chat opens with its time and says it again after an hour of quiet; a thr
   expect(types(rowsOf(items, true))).toEqual(["agent", "agent", "time", "agent"]);
 });
 
-test("threads started one after another stand in one card, words between them open another", () => {
+test("threads started one after another stand together, words between them open others", () => {
   const rows = rowsOf([started("a"), started("b"), { ...agentItem("and"), tsMs: 2 }, started("c", 3)], false);
-  expect(types(rows)).toEqual(["time", "threads", "agent", "threads"]);
-  expect(rows.flatMap((r) => (r.type === "threads" ? [r.threads.map((t) => t.id)] : []))).toEqual([
-    ["a", "b"],
-    ["c"],
+  expect(types(rows)).toEqual(["time", "lines", "agent", "lines"]);
+  expect(rows.flatMap((r) => (r.type === "lines" ? [r.lines.map((l) => l.id)] : []))).toEqual([
+    ["card:a", "card:b"],
+    ["card:c"],
   ]);
+});
+
+test("words that take up a line keep its row, and the time over it says when the line came", () => {
+  const items = [started("a", HOUR), { ...messageItem({ text: "On it." }), id: "m1", tsMs: HOUR + 5 }];
+  const before = rowsOf(items.slice(0, 1), false);
+  const after = rowsOf(items, false);
+  expect(before.map(idsOf)).toEqual([["time:card:a"], ["card:a", "card:a", "card:a"]]);
+  expect(after.map(idsOf)).toEqual([["time:card:a"], ["card:a", "m1", "card:a"]]);
+  expect([before[0]?.tsMs, after[0]?.tsMs]).toEqual([HOUR, HOUR]);
 });
 
 test("a feed is as large as what it draws: each thread and each step counts, its times and a turn's end do not", () => {
@@ -56,7 +65,8 @@ describe("what a chat and a thread draw", () => {
     ["a turn that ended well", item("turnEnd", { reason: "end_turn" }), false, false],
     ["a turn that was cut off", item("turnEnd", { reason: "max_tokens" }), true, true],
     ["the words of a finished thread", finished({}), true, false],
-    ["the words of a failed thread", finished({ failed: true }), true, true],
+    ["the words of a failed thread", finished({ failed: true }), false, true],
+    ["what a failed thread made", finished({ failed: true, outputs: [outputVm()] }), false, true],
     ["what a finished thread made", finished({ summary: "", outputs: [outputVm()] }), true, true],
     ["a finished thread with neither", finished({ summary: "" }), false, false],
   ])("%s", (_, it, inChat, inThread) => {

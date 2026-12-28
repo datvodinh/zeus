@@ -1,4 +1,4 @@
-import { Icon, type IconName } from "@app/ui";
+import { KindIcon, type KindName } from "@app/ui";
 import { Cut } from "./Cut.tsx";
 
 export function FileChip({
@@ -8,7 +8,7 @@ export function FileChip({
   onClick,
   testId,
 }: {
-  icon: IconName;
+  icon: KindName;
   name: string;
   disabled?: boolean;
   onClick: () => void;
@@ -22,7 +22,7 @@ export function FileChip({
       onClick={onClick}
       data-testid={testId}
     >
-      <Icon name={icon} />
+      <KindIcon name={icon} />
       <Cut words={name} />
     </button>
   );

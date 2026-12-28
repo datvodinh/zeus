@@ -60,9 +60,10 @@ struct SentFiles: View {
         Button {
             open(f)
         } label: {
-            FileChip(icon: FileKind.icon(f.path, mime: f.mime), name: FileWords.base(f.path), high: CGFloat(Kit.pick(46, pad: 42, mac: 34)).grown)
+            FileBox(
+                icon: FileKind.icon(f.path, mime: f.mime), name: FileWords.base(f.path), line: FileWords.about(f.path, mime: f.mime, size: f.size), file: true)
         }
-        .buttonStyle(.lightPress)
+        .buttonStyle(.press)
         .disabled(waits)
         .zooms(from: "sent:\(f.path)")
         .accessibilityIdentifier("sent-file")

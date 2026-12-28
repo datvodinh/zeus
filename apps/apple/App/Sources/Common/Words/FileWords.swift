@@ -8,7 +8,7 @@ extension Protocol_V1_FileEntry: @retroactive Filed {
     var ext: String { (name as NSString).pathExtension.lowercased() }
     var parent: String { FileWords.parent(path) }
     var title: String { isDir ? FileWords.folder(path) : name }
-    var icon: String { path == ".trash" ? "trash" : isDir ? "folder" : FileKind.icon(path, mime: mime) }
+    var icon: KindIcon { path == ".trash" ? .trash : isDir ? .folder : FileKind.icon(path, mime: mime) }
     func made(in project: String) -> String { isDir ? FileWords.count(Int(childCount)) : madeBy(in: project) }
     func madeBy(in project: String) -> String { FileWords.line([conflictOf.isEmpty ? "" : "Second version", FileWords.who(by, in: project)]) }
     public var isFixed: Bool { readOnly || path == "README.md" || path == "memory" || path.hasPrefix("memory/") }
@@ -43,6 +43,11 @@ enum FileWords {
     static func trail(_ path: String) -> String {
         let at = parent(path)
         return at.hasPrefix("uploads/") ? "From you" : folder(at)
+    }
+
+    /// What a file is and how large, for the line under its name.
+    static func about(_ path: String, mime: String, size: Int64) -> String {
+        line([FileKind.word(path, mime: mime), size > 0 ? self.size(size) : ""])
     }
 
     static func line(_ parts: [String]) -> String { parts.filter { !$0.isEmpty }.joined(separator: ", ") }

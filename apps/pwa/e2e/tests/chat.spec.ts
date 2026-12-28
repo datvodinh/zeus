@@ -21,11 +21,11 @@ test("project chat: you write, the coordinator answers and starts a thread whose
 
   const row = app.getByTestId("thread-chip").filter({ hasText: "start: fix Safari checkout" });
   await expect(row).toBeVisible();
-  // When the thread finishes, the coordinator reports and the row shows it is done.
+  // When the thread finishes the coordinator says so. Its line in the chat is its name and nothing more.
   await expect(app.getByTestId("coordinator-message").filter({ hasText: "is done." })).toBeVisible({
     timeout: 60_000,
   });
-  await expect(row).toHaveAttribute("data-state", "done");
+  await expect(row).toHaveText("start: fix Safari checkout");
   await row.click();
   await expect(app).toHaveURL(/\/t\//);
   await expect(app.getByTestId("thread-page").getByTestId("title")).toHaveText("start: fix Safari checkout");

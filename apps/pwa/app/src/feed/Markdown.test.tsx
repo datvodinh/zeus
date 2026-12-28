@@ -16,6 +16,17 @@ test("several blocks sit in the md wrapper", () => {
   expect(container.querySelector(".md")?.children).toHaveLength(2);
 });
 
+const row = (text: string) => !!show(text).container.querySelector(".md-row");
+
+test("words of one row say so, and more of them do not", () => {
+  expect([row("On it."), row("# Done"), row("On it.\nSoon."), row("On it.\n\nSoon.")]).toEqual([
+    true,
+    true,
+    false,
+    false,
+  ]);
+});
+
 describe("inline marks", () => {
   test.each([
     ["a `code` b", "<code>code</code>"],

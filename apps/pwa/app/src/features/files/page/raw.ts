@@ -13,7 +13,8 @@ export interface Raw {
 
 export function readAs(name: string, mime: string, bytes: Uint8Array): { kind: FileKind; text: string } {
   const kind = kindOf(name, mime);
-  if (kind === "picture" || kind === "pdf" || kind === "other") return { kind, text: "" };
+  if (kind === "picture" || kind === "pdf" || kind === "archive" || kind === "other")
+    return { kind, text: "" };
   if (kind !== "doc" && bytes.length >= MOST) return { kind: "other", text: "" };
   try {
     return { kind, text: new TextDecoder("utf-8", { fatal: true }).decode(bytes) };

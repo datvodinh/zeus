@@ -9,7 +9,6 @@ struct HoldsThread: ViewModifier {
     @Environment(Nav.self) private var nav
     let t: ThreadVm
     var asked = false
-    var inChat = false
     @State private var wide: CGFloat = 370
 
     func body(content: Content) -> some View {
@@ -22,8 +21,8 @@ struct HoldsThread: ViewModifier {
             .contextMenu {
                 ThreadMenu(id: t.id, state: t.state, model: model, nav: nav)
             } preview: {
-                ThreadRow(t: t, asked: asked, bare: false, marked: !inChat)
-                    .frame(width: inChat || Kit.wide ? wide : wide - 32)
+                ThreadRow(t: t, asked: asked, bare: false, marked: true)
+                    .frame(width: Kit.wide ? wide : wide - 32)
                     .background(Theme.bg2)
                     .previewShape(Theme.rounded(Kit.now.radius.card))
                     .environment(client)

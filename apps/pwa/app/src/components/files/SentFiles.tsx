@@ -1,9 +1,9 @@
 import type { FileRefVm } from "@app/client";
 import { cx } from "@app/ui";
 import { openFile } from "../../lib/fileOpen.ts";
-import { FileChip } from "./FileChip.tsx";
+import { FileBox } from "./FileBox.tsx";
 import { iconOf, kindOf } from "./kind.ts";
-import { base, thumbURL } from "./words.ts";
+import { about, base, thumbURL } from "./words.ts";
 
 export function SentFiles({
   project,
@@ -33,10 +33,12 @@ export function SentFiles({
         </button>
       ))}
       {others.map((f) => (
-        <FileChip
+        <FileBox
           key={f.path}
           icon={iconOf(f.path, f.mime)}
           name={base(f.path)}
+          file
+          line={about(f)}
           disabled={dim}
           onClick={() => openFile({ project, path: f.path })}
           testId="sent-file"

@@ -51,7 +51,7 @@
   line-height: 22px;
   font-weight: 600;
 }
-.alone {
+.only-ask {
   box-sizing: border-box;
   display: grid;
   grid-template-columns: minmax(0, 420px);
@@ -61,15 +61,15 @@
   min-height: 100%;
   padding: calc(var(--bar-line) + 24px) var(--aside) 24px;
 }
-.alone > .askcard {
+.only-ask > .askcard {
   width: 100%;
 }
-.alone .code-big {
+.only-ask .code-big {
   font-size: 30px;
   line-height: 40px;
   letter-spacing: 0.06em;
   padding: 14px 10px 16px;
 }
-.alone .pair > .btn {
+.only-ask .pair > .btn {
   height: 32px;
 }

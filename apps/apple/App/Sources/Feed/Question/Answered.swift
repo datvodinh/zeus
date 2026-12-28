@@ -7,7 +7,6 @@ import SwiftUI
 struct Answered: View {
     let q: QuestionVm
     let from: AskPlace
-    var speaker: Speaker?
 
     var body: some View {
         let answers = Answers.shared
@@ -19,7 +18,7 @@ struct Answered: View {
             } else if let given = q.state == "answered" ? q.answers : held {
                 VStack(alignment: .leading, spacing: Kit.pick(12, pad: 14, mac: 14)) {
                     ForEach(Array(q.items.indices), id: \.self) { i in
-                        AnsweredPair(q: q, i: i, answer: given.indices.contains(i) ? given[i] : nil, plain: from == .thread, speaker: i == 0 ? speaker : nil)
+                        AnsweredPair(q: q, i: i, answer: given.indices.contains(i) ? given[i] : nil, plain: from == .thread)
                     }
                     if waits {
                         Under {
@@ -47,14 +46,13 @@ private struct AnsweredPair: View {
     let i: Int
     let answer: AnswerVm?
     let plain: Bool
-    let speaker: Speaker?
     @State private var open = false
 
     var body: some View {
         if plain {
             asked.modifier(KeepsLines(beside: 4, cuts: true)).padding(.horizontal, 2)
         } else {
-            SaysCard { asked }
+            SaysCard(row: MarkdownBlocks.isRow(q.items[i].prompt), opened: open) { asked }
         }
         YourSide {
             MineBubble { InlineText(text: q.said(i, answer), typed: true).reads() }
@@ -65,7 +63,6 @@ private struct AnsweredPair: View {
 
     private var asked: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if let speaker { speaker }
             FoldButton(open: $open) {
                 Text(verbatim: Fmt.nice(q.items[i].prompt))
                     .reads()

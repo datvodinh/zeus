@@ -41,11 +41,11 @@ describe("words", () => {
 });
 
 test.each([
-  ["html", "window"],
+  ["html", "web"],
   ["table", "table"],
-  ["deck", "slides"],
-  ["document", "docText"],
-  ["something new", "docText"],
+  ["deck", "deck"],
+  ["document", "doc"],
+  ["something new", "doc"],
 ])("an artifact of the kind %s carries the icon %s", (kind, icon) => {
   expect(kindIcon(kind)).toBe(icon);
 });

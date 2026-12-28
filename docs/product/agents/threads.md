@@ -115,11 +115,11 @@ it is sent (contract 19). Code: `project/chat/`.
   when you edited it since. The coordinator names the messages in `start_thread`'s `messages`; with none named it
   is the message the coordinator is answering.
 - **Relays.** A message between the coordinator and a thread shows on both sides (contract 19, v1.48). A thread has
-  the coordinator's message as a `user.message` with `author: coordinator` (a gray bubble with "Coordinator" under it)
-  and its own `message_coordinator` text as a `relay` event ("Told the coordinator"); the chat has the thread's post
+  the coordinator's message as a `user.message` with `author: coordinator` (a gray bubble with the project's name under
+  it) and its own `message_coordinator` text as a `relay` event ("Sent to the project"); the chat has the thread's post
   under the thread's name and the coordinator's `message_thread` text as a `relay` event with the thread's id and
-  title ("Told Fix currency"). In every app a relay is one quiet line that unfolds to the words, in the chat with Open
-  Thread ([Chat and thread parts](../design/design_system/04_components_and_assets.md#chat-and-thread-parts)).
+  title ("Told Fix currency"), on a curve under the coordinator's words. In every app a relay is one line that unfolds to
+  what was sent, in the chat with Open Thread ([Chat and thread parts](../design/design_system/04_components_and_assets.md#chat-and-thread-parts)).
 
 ### Who is told of an edit or a delete
 
@@ -171,7 +171,7 @@ gone (404) leaves the step's words ([apps](../apps.md#a-thread)).
 
 ## Threads that start threads
 
-Every thread is an ordinary, top-level thread: its own row in the chat and in Threads. The apps never show which
+Every thread is an ordinary, top-level thread: its own name in the chat and its own row in Threads. The apps never show which
 thread started another (`Thread` has no parent on the wire).
 
 | Started by | How | What carries over |
