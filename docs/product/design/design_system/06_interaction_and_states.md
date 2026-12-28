@@ -10,7 +10,7 @@ actions feel; and what keeps the apps usable for everyone.
 | Cached | The last content at once, from the device, while the session is checked in the background. Keys are never cached; signing out wipes the cache |
 | Loading | Nothing for 300 ms, then gray blocks where the words will be, then the content fades in. No shimmer. A page that is pushed whole shows the blocks from its first frame |
 | Empty | Mochi and one line, and one button for the first thing to make |
-| Offline | The page's title says "Connecting" in place of its name, on the desk in its second line. What is cached stays readable, a little quieter |
+| Offline | The page's title says "Connecting" in place of its name, on the desk in the words beside or under it. What is cached stays readable, a little quieter |
 | Failed | Mochi with the mood `error` (`offline` when the server is away), what could not be read in one line, and Try Again |
 | Away | What stays on a machine that is off can't be read: the page says "Its messages are on X, which is offline." with Mochi asleep |
 | Gone | "This thread is gone", for an address that leads nowhere |
@@ -59,7 +59,7 @@ the app sends what waits. A refusal brings the thing back and says so for 4 seco
 | Hold | A message, a project, a thread, an Inbox item, a schedule, a file, lines of a change | Its menu. On Apple the system's, with the thing lifted; on the web's phone pages the same is drawn: the thing on a card, the page dimmed, the menu 10 under it or above it. A message has five reactions over its menu; a project shows a peek of its chat |
 | Swipe left | An Inbox item, a project, a file that was deleted | Delete; Archive and Mute; Restore |
 | Swipe from the edge | Any pushed page; on an iPad also a quick flick from the pane's edge while its page has a Back | Back |
-| Drag the edge of a column | The sidebar and the pane, on an iPad as with a pointer | It gets wider or narrower and keeps that width. The page beside it goes along, and its words seldom break their lines on the way. Two taps give it its own width back |
+| Drag the edge of a column | The list beside the strip and the pane, on an iPad as with a pointer | It gets wider or narrower and keeps that width. The page beside it goes along, and its words seldom break their lines on the way. Two taps give it its own width back |
 | Scroll up in a conversation | Chat and thread | A round glass button over the message box brings you back to the end in one press, also while the page still glides |
 | Touch the conversation | While the keyboard is up | The keyboard goes, and nothing else happens |
 | Pull down | A list | It asks the server again |
@@ -75,7 +75,7 @@ On the Mac and the wide web a pointer gets an answer before it clicks. An iPad h
 | A row | It fills with `hover`. The open row is `lens` |
 | A message | React, Reply, Copy and More once the pointer rests on it, never while the conversation moves under it: beside your own, and over the upper right corner of what fills the width, the coordinator's cards and an agent's words. There they stand in the gap above it and cover no words. They take no room. From then on its words can be selected |
 | A button with only an icon | Its name, and its key if it has one, after the system's pause |
-| The edge of the sidebar or the pane | The resize pointer. A double click sets the width back (on the Mac the pane's only) |
+| The edge of the list or the pane | The resize pointer. A double click sets the width back |
 | Right-click | The menu of a hold, at the pointer, while what it is about stays lit |
 
 ## The desk's keys
@@ -106,8 +106,8 @@ or Control, less the ones a browser keeps for itself (`app/mac/keys.ts`).
 | Reload | Command R | Yes | The browser's own key |
 | Keyboard Shortcuts | Command / | Yes | |
 
-- Up and Down move through the Inbox, search, menus and the lists; Return opens, Delete deletes an Inbox item. Arrows
-  typed in a field stay in the field.
+- Up and Down move through the icons of the strip, the projects, the Inbox, search, menus and the lists; Return opens,
+  Delete deletes an Inbox item. Arrows typed in a field stay in the field.
 - Escape closes one layer at a time: a menu, a popover, a dialog, search. On the Mac and the iPad it then closes the pane.
 - The window is named after the open project, for the Window menu, Mission Control and a browser's tabs.
 
@@ -136,10 +136,10 @@ A pointer gets each spring a quarter faster.
 - **Nothing cuts.** A line of words that changes, a row that comes or goes, a sheet's next step, a button that becomes
   another: each moves with settle or fades. A list that changes keeps its other rows in one piece (`.geometryGroup()`).
 - **On the desk** another place opens at once: the old lies over the new and fades away, while the new takes its place
-  under it with a shift of 10 in the direction of the sidebar's order. So the page is never empty between them, nor
-  darker (`Takeover`, `useLeaves`), and the page that comes is whole from its first frame. The pane's pages change with
+  under it with a shift of 10 in the direction it lies in: down the list of projects, then down the strip. So the page is
+  never empty between them, nor darker (`Takeover`, `useLeaves`), and the page that comes is whole from its first frame. The pane's pages change with
   it. In the pane a level deeper comes 24 from the right, a tab 28 from its side.
-- **On a Mac** a place opens as you press its row in the sidebar, not as you let go. A chat you were in lately needs no
+- **On a Mac** a place opens as you press its icon or its row in the sidebar, not as you let go. A chat you were in lately needs no
   movement: it is there in the next picture, at its end, as you left it.
 - **The box and the question** are one shape: it grows from its old height with its bottom in place while the words
   change by a fade. The conversation over it makes room in the same movement, also when you answer and it is the box
@@ -158,6 +158,7 @@ A pointer gets each spring a quarter faster.
 - **What you read stands still.** When the pane or the sidebar comes, goes or is dragged, the words of a conversation take
   their new lines once and keep their place on the page. Only what they are drawn on gets its new size, in one movement
   with the column and the message box ([the rules](../../apps.md#the-chat)).
+- **The strip, the header and its line stand still** while a list or a pane comes and goes beside them.
 - **Every frame counts.** The iPhone app asks for 120 frames a second where the display has them. Pictures are decoded
   away from the main thread, and Mochi's movement is played by the system from pictures drawn once
   ([mascot.md](../mascot.md)).

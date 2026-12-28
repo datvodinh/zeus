@@ -217,9 +217,9 @@ and `deny` lists), and only `broker/internal/server` imports them all.
 
 ```
 App/Sources/
-  App/          App.swift, Root, Nav and the sheets over every page; Phone/ the iPhone's tabs, Desk/ the sidebar,
-                columns, pane and search palette of the Mac and the iPad, Mac/ the Mac's scenes, menu bar item and
-                windows, Commands/ the menus and their keys
+  App/          App.swift, Root, Nav and the sheets over every page; Phone/ the iPhone's tabs, Desk/ the strip of icons,
+                the list, columns, pane and search palette of the Mac and the iPad, Mac/ the Mac's scenes, menu bar
+                item and windows, Commands/ the menus and their keys
   Features/     one folder a feature, one screen or sheet a file
     Agenda/  Agents/  Artifacts/  Chat/  Connections/  Desktops/  Files/  GettingStarted/  Git/  Inbox/
     Machines/  NewProject/  Onboarding/  Overview/  Projects/  Schedules/  Search/  Settings/  Thread/
@@ -253,7 +253,7 @@ SwiftUI bodies, one closure after another), with lines up to 180 characters. `sw
 apps/pwa/app/src/
   main.tsx
   app/          App.tsx (gate, first run, shell), Overview.tsx, MachinesPage.tsx, the phone's routes and tabs; mac/
-                the wide window: sidebar, pane, search palette, keys; app.css imports styles/ in cascade order
+                the wide window: strip of icons, list, pane, search palette, keys; app.css imports styles/ in cascade order
                 (window/  parts/  pages/)
   features/
     agents/  artifacts/  chat/  connections/  desktops/  editor/  files/  getting-started/  git/  inbox/

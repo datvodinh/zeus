@@ -265,7 +265,6 @@ The Mac's window and the wide web draw the desk for a pointer and a keyboard
 | --- | --- | --- |
 | Arrow keys in the Mac's pane | Up and Down move through the pane's lists, Return opens | In the Inbox, search and the sidebar on both, and in the pane's lists on the web. The Mac's pane lists (threads, files, schedules) take no arrow keys, and the Mac's sidebar takes them only after a click in it |
 | A file's key | Space looks at the file under the focus | Built nowhere: on the web Space opens the row, as it presses any button, and the Mac's file rows take no key |
-| The sidebar and the pane in step in a narrow Mac window | What comes and goes beside a conversation takes it along in one movement ([Motion](../product/design/design_system/06_interaction_and_states.md#motion)) | In a window under 1000 the sidebar, a column of the system's split view, starts to leave only after the pane has started to come. So a chat is narrower on the way than at its end (at 960 about 410 between 664 and 504, at 820 about 290 between 524 and 416): for that moment long lines are cut off at the right and an open question is laid out twice, and all of it rests after 0.87 s instead of 0.6. Its lines still break only once and what you read stays (seen on a Mac on 2026-12-28; `MacColumns`, `DeskSide`) |
 
 ## Pictures of a computer's own screen (2026-12-22)
 
