@@ -40,9 +40,7 @@ struct Steps: View {
                     .accessibilityIdentifier("calls-line")
             }
             Unfold(open: open, gap: line == nil ? 0 : Kit.pick(12, pad: 14, mac: 14)) {
-                Theirs {
-                    StepsBody(entries: entries.filter { CallWords.shown($0.words, inTurn: live.inTurn) }, live: live, alone: line != nil)
-                }
+                StepsBody(entries: entries.filter { CallWords.shown($0.words, inTurn: live.inTurn) }, live: live, alone: line != nil)
             }
             .animation(open ? .settle : nil, value: entries.count)
         }

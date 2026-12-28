@@ -54,7 +54,7 @@ final class DeskTests: AppCase {
     }
 
     /// All buttons at the top are as large and as far from each other, on one line with the project's name, which stands
-    /// over the middle of its chat.
+    /// over the middle of its chat. What the coordinator shows there is as wide as the message box.
     func testTheBarsStandOnOneLine() async throws {
         try await start()
         openChat("Billing web")
@@ -73,6 +73,11 @@ final class DeskTests: AppCase {
         XCTAssertEqual(pane.minX - plus.maxX, 8, accuracy: 0.6)
         XCTAssertEqual(app.windows.firstMatch.frame.maxX - pane.maxX, 20, accuracy: 0.6, "the last button is 12 from its panel, the panel 8 from the edge")
         XCTAssertEqual(el("project-name-capsule").frame.midX, (side.maxX + 12 + tabs.minX - 16) / 2, accuracy: 0.6, "the middle of the chat")
+
+        send("start: fix Safari checkout")
+        see(threadLink(), 60)
+        let (card, words) = (threadLink().frame, el("composer").frame)
+        XCTAssertEqual(card.maxX - words.maxX, words.minX - card.minX, accuracy: 0.6, "the thread's card ends with the message box on both sides")
     }
 
     func testThePlacesAndThePalette() async throws {

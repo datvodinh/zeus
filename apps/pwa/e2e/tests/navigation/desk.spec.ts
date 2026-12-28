@@ -1,10 +1,13 @@
 // The wide window as a desk: the sidebar hides and drags, Inbox is a list beside its item, the window answers its
 // keys, and a message under the pointer shows its actions.
+import type { Locator } from "@playwright/test";
 import { MOVES } from "../../support/pictures.ts";
 import { coordinator, worker } from "../../support/scenarios.ts";
 import { expect, startThread, test } from "../../support/stack.ts";
 
 test.use(MOVES);
+
+const rect = async (el: Locator) => (await el.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
 
 test("the sidebar hides by its button and its key, stays hidden over a reload, and drags between 200 and 320", async ({
   app,
@@ -108,6 +111,39 @@ test("a message under the pointer shows its tools, and Reply puts its first line
   await mine.hover();
   await tools.getByRole("button", { name: "More" }).click();
   await expect(app.getByTestId("message-menu").getByRole("menuitem", { name: "Delete" })).toBeVisible();
+});
+
+test("the coordinator's words and threads fill the chat, edge to edge with the message box, and their tools cover no words", async ({
+  app,
+  broker,
+}) => {
+  const p = await broker.project("Billing web");
+  await broker.coordinator(coordinator);
+  await broker.machine("linux-02", worker);
+  await startThread(app, broker, p, "start: fix Safari checkout");
+  const chat = app.getByTestId("chat-feed");
+  const asked = chat.getByTestId("you-message");
+  const said = chat.getByTestId("coordinator-message").filter({ hasText: "On it." });
+  const box = app.locator(".page", { has: chat }).locator("form.dock");
+  // How far a card's sides are from those of the box.
+  const off = async (el: Locator) => {
+    const [a, b] = [await rect(el), await rect(box)];
+    return Math.round(Math.max(Math.abs(a.x - b.x), Math.abs(a.x + a.width - b.x - b.width)));
+  };
+  for (const width of [1720, 1360, 1100]) {
+    await app.setViewportSize({ width, height: 860 });
+    for (const card of [said, chat.getByTestId("thread-chip")])
+      await expect.poll(() => off(card), `the window is ${width} wide`).toBe(0);
+  }
+
+  await said.hover();
+  const tools = said.getByTestId("message-actions");
+  await expect(tools).toBeVisible();
+  // Your bubble and the card have 8 of padding, and the tools lie over no more than that.
+  const [bar, mine, card] = [await rect(tools), await rect(asked), await rect(said)];
+  expect(bar.y).toBeGreaterThanOrEqual(mine.y + mine.height - 8);
+  expect(bar.y + bar.height).toBeLessThanOrEqual(card.y + 8);
+  expect(bar.x + bar.width).toBeLessThan(card.x + card.width);
 });
 
 test("the chat's title opens the project's settings as a popover under it: nothing is dimmed, Escape closes it", async ({

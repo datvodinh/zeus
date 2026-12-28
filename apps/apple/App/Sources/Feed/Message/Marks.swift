@@ -79,8 +79,7 @@ struct Hangs: ViewModifier {
 
     private var side: CGFloat {
         switch at {
-        case .mine: Kit.pointer ? -8 : -10
-        case .card: Kit.pointer ? 8 : -10
+        case .mine, .card: Kit.pointer ? -8 : -10
         case .plain: 0
         }
     }

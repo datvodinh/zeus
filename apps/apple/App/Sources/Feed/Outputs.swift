@@ -11,14 +11,12 @@ struct Outputs: View {
     var body: some View {
         let shown = place.inThread ? outputs.filter { place.pulls.named($0)?.thread.isEmpty ?? true } : outputs
         if !shown.isEmpty {
-            Theirs {
-                Lined {
-                    ForEach(shown) { o in
-                        if let pull = place.pulls.named(o) { PullRow(pull: pull, stream: place.stream) } else { OutputRow(output: o) }
-                    }
+            Lined {
+                ForEach(shown) { o in
+                    if let pull = place.pulls.named(o) { PullRow(pull: pull, stream: place.stream) } else { OutputRow(output: o) }
                 }
-                .card()
             }
+            .card()
         }
     }
 }
@@ -99,12 +97,10 @@ struct ChangeRows: View {
     var body: some View {
         let opened = place.pulls.filter { $0.thread == t.id }
         if !opened.isEmpty || t.changes.files > 0 {
-            Theirs {
-                Lined {
-                    if opened.isEmpty { changed } else { ForEach(opened, id: \.key) { PullRow(pull: $0, stream: place.stream) } }
-                }
-                .card()
+            Lined {
+                if opened.isEmpty { changed } else { ForEach(opened, id: \.key) { PullRow(pull: $0, stream: place.stream) } }
             }
+            .card()
             .region("git-row")
         }
     }

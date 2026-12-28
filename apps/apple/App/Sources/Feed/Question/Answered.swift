@@ -54,7 +54,7 @@ private struct AnsweredPair: View {
         if plain {
             asked.padding(.horizontal, 2)
         } else {
-            Theirs { SaysCard { asked } }
+            SaysCard { asked }
         }
         Sided(.trailing, most: Kit.wide ? .infinity : 312, part: Kit.wide ? 0.72 : 0.88) {
             MineBubble { InlineText(text: q.said(i, answer), typed: true).reads() }
