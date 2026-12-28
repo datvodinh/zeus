@@ -111,6 +111,9 @@ public nonisolated struct Protocol_V1_Settings: Sendable {
 
   public var timeZone: String = String()
 
+  /// Nothing reads it since v1.107: each agent has its own model.
+  ///
+  /// NOTE: This field was marked as deprecated in the .proto file.
   public var defaultWorkerModel: String = String()
 
   /// Daily brief time "08:00" (empty = off) and topics (threads | approvals | usage | schedules).
@@ -126,7 +129,7 @@ public nonisolated struct Protocol_V1_Settings: Sendable {
   /// Set once onboarding is finished.
   public var onboarded: Bool = false
 
-  /// Settings > Network.
+  /// The websites agents may not reach, in Settings > Approvals.
   public var network: Protocol_V1_NetworkSettings {
     get {_network ?? Protocol_V1_NetworkSettings()}
     set {_network = newValue}
@@ -142,6 +145,10 @@ public nonisolated struct Protocol_V1_Settings: Sendable {
   /// Messages from other threads: accept | ask | refuse (accept by default).
   public var inbound: String = String()
 
+  /// Nobody steps in for the agent that runs your projects: picking another one replaces it (v1.107). Set by the
+  /// update for an account whose coordinator_hosts held one agent.
+  public var coordinatorAlone: Bool = false
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -150,7 +157,7 @@ public nonisolated struct Protocol_V1_Settings: Sendable {
 }
 
 /// BackupKeySet sets the key your projects' backups are sealed for: the public half of an X25519 key pair
-/// the app makes from your recovery phrase, base64. The broker keeps each backup and cannot open one; only the phrase
+/// the app makes from your backup phrase, base64. The broker keeps each backup and cannot open one; only the phrase
 /// can. Empty turns backups off and deletes the ones kept. Answers Backups.
 public nonisolated struct Protocol_V1_BackupKeySet: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
@@ -424,7 +431,7 @@ nonisolated extension Protocol_V1_SettingsGet: SwiftProtobuf.Message, SwiftProto
 
 nonisolated extension Protocol_V1_Settings: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Settings"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}coordinator_hosts\0\u{3}max_parallel_per_subscription\0\u{3}daily_spend_cap_usd\0\u{3}time_zone\0\u{3}default_worker_model\0\u{4}\u{3}brief_time\0\u{3}brief_topics\0\u{4}\u{2}approvals_on_phone\0\u{3}quiet_hours\0\u{2}\u{2}onboarded\0\u{2}\u{2}network\0\u{3}agent_mode\0\u{1}inbound\0\u{b}switch_on_limit\0\u{b}switch_back_after_reset\0\u{b}approve_prod_with\0\u{b}env_defaults\0\u{b}env_inbound\0\u{c}\u{6}\u{1}\u{c}\u{7}\u{1}\u{c}\u{a}\u{1}\u{c}\u{d}\u{1}\u{c}\u{f}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}coordinator_hosts\0\u{3}max_parallel_per_subscription\0\u{3}daily_spend_cap_usd\0\u{3}time_zone\0\u{3}default_worker_model\0\u{4}\u{3}brief_time\0\u{3}brief_topics\0\u{4}\u{2}approvals_on_phone\0\u{3}quiet_hours\0\u{2}\u{2}onboarded\0\u{2}\u{2}network\0\u{3}agent_mode\0\u{1}inbound\0\u{3}coordinator_alone\0\u{b}switch_on_limit\0\u{b}switch_back_after_reset\0\u{b}approve_prod_with\0\u{b}env_defaults\0\u{b}env_inbound\0\u{c}\u{6}\u{1}\u{c}\u{7}\u{1}\u{c}\u{a}\u{1}\u{c}\u{d}\u{1}\u{c}\u{f}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -445,6 +452,7 @@ nonisolated extension Protocol_V1_Settings: SwiftProtobuf.Message, SwiftProtobuf
       case 16: try { try decoder.decodeSingularMessageField(value: &self._network) }()
       case 17: try { try decoder.decodeSingularStringField(value: &self.agentMode) }()
       case 18: try { try decoder.decodeSingularStringField(value: &self.inbound) }()
+      case 19: try { try decoder.decodeSingularBoolField(value: &self.coordinatorAlone) }()
       default: break
       }
     }
@@ -494,6 +502,9 @@ nonisolated extension Protocol_V1_Settings: SwiftProtobuf.Message, SwiftProtobuf
     if !self.inbound.isEmpty {
       try visitor.visitSingularStringField(value: self.inbound, fieldNumber: 18)
     }
+    if self.coordinatorAlone != false {
+      try visitor.visitSingularBoolField(value: self.coordinatorAlone, fieldNumber: 19)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -511,6 +522,7 @@ nonisolated extension Protocol_V1_Settings: SwiftProtobuf.Message, SwiftProtobuf
     if lhs._network != rhs._network {return false}
     if lhs.agentMode != rhs.agentMode {return false}
     if lhs.inbound != rhs.inbound {return false}
+    if lhs.coordinatorAlone != rhs.coordinatorAlone {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

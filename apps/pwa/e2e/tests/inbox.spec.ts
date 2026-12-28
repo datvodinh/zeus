@@ -196,7 +196,7 @@ test("a step offers Don’t Allow and Allow alone; a rule saved before still lis
   await expect(app.getByTestId("rule")).toContainText("echo*");
   await app.getByTestId("delete-rule").click();
   await expect(app.getByTestId("rule")).toHaveCount(0);
-  await expect(app.getByTestId("rules")).toContainText("Nothing yet");
+  await expect(app.getByTestId("rules")).toHaveCount(0);
 });
 
 test("a new machine shows its code and joins with the passkey at the press, with nothing to undo", async ({

@@ -54,7 +54,7 @@ test("add a connection, a thread allowed it is listed where it is allowed, and i
   await thread.getByTestId("revoke-thread").click();
   await app.getByTestId("confirm-revoke").getByTestId("confirm-yes").click();
   await expect(app.getByTestId("allowed-none")).toBeVisible();
-  await expect(row).toContainText("Nowhere yet");
+  await expect(row).toContainText("None yet");
 
   // Delete takes it off the list at once, with Undo, then it is gone.
   await app.getByTestId("delete").click();
@@ -144,7 +144,7 @@ test("a connection: what it is for and several values, each a variable; changing
   await expect(kept).toHaveText(["STRIPE_API_KEY••••1111", "STRIPE_WEBHOOK_SECRET••••2222"]);
   await expect(app.getByTestId("conn-host")).toHaveText(["api.stripe.com"]);
   await expect(d).not.toContainText("sk_test_web");
-  await expect(app.getByTestId("connection-row")).toContainText("Nowhere yet");
+  await expect(app.getByTestId("connection-row")).toContainText("None yet");
 
   // Drop the webhook, add the account: the key stays without typing it again.
   await kept.nth(1).click();

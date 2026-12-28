@@ -101,7 +101,7 @@ test("an owner who claimed with an email code adds a passkey, then approves a ma
   await page.getByTestId("email-finish").click();
 
   const step = page.getByTestId("add-passkey-step");
-  await expect(step).toContainText("Adding a machine or opening an editor asks for it.");
+  await expect(step).toContainText("Adding a machine or opening VS Code asks for it.");
   await step.getByTestId("add-passkey").click();
   await expect(page.getByTestId("recovery-codes").locator("li")).toHaveCount(8);
   expect(await pk.count()).toBe(1);
@@ -140,7 +140,7 @@ test("Not Now on the first machine opens the app; New Project names the missing 
   await expect(page.getByTestId("coordinator-missing")).toContainText("Add a Machine");
   await expect(page.getByTestId("sheet-primary")).toBeDisabled();
   await page.getByTestId("project-code").click();
-  await expect(page.getByTestId("no-github-app")).toContainText("This broker has no GitHub App");
+  await expect(page.getByTestId("no-github-app")).toContainText("This server has no GitHub App");
   await expect(page.getByTestId("github-app-command")).toContainText("mise run configure --github-app");
   await page.getByTestId("sheet-back").click();
 

@@ -44,12 +44,16 @@ public nonisolated struct Protocol_V1_Needs: Sendable {
   /// Preferred machine names, from project settings or an @mention. A constraint, never a picker.
   public var prefer: [String] = []
 
-  /// Scripts: sandbox (needs a computer that can sandbox) | host (needs one that allows host scripts) | empty
-  /// (a sandbox where the computer has one, else the host where you allowed it).
+  /// Scripts: sandbox (needs a computer that can sandbox) | empty (a sandbox where the computer has one, else the host
+  /// where you allowed it). host is read as empty since v1.107: nothing leaves a sandbox that is there.
   public var runtime: String = String()
 
   /// Machine ids you allowed for this thread only (Allow Once). The list ends when the thread is resolved.
   public var granted: [String] = []
+
+  /// Computer work on the machine's own screen, for what is only there: an app or a sign-in. Without it the agent gets a
+  /// desktop of its own wherever the machine can give one. One that names apps asks for it too.
+  public var realScreen: Bool = false
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -613,7 +617,9 @@ public nonisolated struct Protocol_V1_Machine: @unchecked Sendable {
     set {_uniqueStorage()._description_p = newValue}
   }
 
-  /// Free "key=value" labels you gave it. Shown only: placement does not read them.
+  /// Nothing fills it since v1.107, which put the labels into the description.
+  ///
+  /// NOTE: This field was marked as deprecated in the .proto file.
   public var labels: [String] {
     get {_storage._labels}
     set {_uniqueStorage()._labels = newValue}
@@ -1275,8 +1281,7 @@ public nonisolated struct Protocol_V1_ChecklistStep: Sendable {
   public init() {}
 }
 
-/// Agent is one configured worker harness: which model it uses, where it may run, and what it may do
-/// without asking.
+/// Agent is one configured worker harness: which model it uses and where it may run.
 public nonisolated struct Protocol_V1_Agent: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -1294,10 +1299,15 @@ public nonisolated struct Protocol_V1_Agent: Sendable {
 
   public var maxParallel: Int32 = 0
 
+  /// Nothing reads 8 to 10 since v1.107: the agent mode alone decides what it does without asking.
+  ///
+  /// NOTE: This field was marked as deprecated in the .proto file.
   public var autoTests: Bool = false
 
+  /// NOTE: This field was marked as deprecated in the .proto file.
   public var autoEdits: Bool = false
 
+  /// NOTE: This field was marked as deprecated in the .proto file.
   public var autoPackages: Bool = false
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -1340,7 +1350,7 @@ fileprivate nonisolated let _protobuf_package = "protocol.v1"
 
 nonisolated extension Protocol_V1_Needs: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Needs"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}os\0\u{1}apps\0\u{2}\u{2}repo\0\u{1}secrets\0\u{1}prefer\0\u{1}runtime\0\u{1}granted\0\u{b}env\0\u{c}\u{4}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}kind\0\u{1}os\0\u{1}apps\0\u{2}\u{2}repo\0\u{1}secrets\0\u{1}prefer\0\u{1}runtime\0\u{1}granted\0\u{3}real_screen\0\u{b}env\0\u{c}\u{4}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1356,6 +1366,7 @@ nonisolated extension Protocol_V1_Needs: SwiftProtobuf.Message, SwiftProtobuf._M
       case 7: try { try decoder.decodeRepeatedStringField(value: &self.prefer) }()
       case 8: try { try decoder.decodeSingularStringField(value: &self.runtime) }()
       case 9: try { try decoder.decodeRepeatedStringField(value: &self.granted) }()
+      case 10: try { try decoder.decodeSingularBoolField(value: &self.realScreen) }()
       default: break
       }
     }
@@ -1386,6 +1397,9 @@ nonisolated extension Protocol_V1_Needs: SwiftProtobuf.Message, SwiftProtobuf._M
     if !self.granted.isEmpty {
       try visitor.visitRepeatedStringField(value: self.granted, fieldNumber: 9)
     }
+    if self.realScreen != false {
+      try visitor.visitSingularBoolField(value: self.realScreen, fieldNumber: 10)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -1398,6 +1412,7 @@ nonisolated extension Protocol_V1_Needs: SwiftProtobuf.Message, SwiftProtobuf._M
     if lhs.prefer != rhs.prefer {return false}
     if lhs.runtime != rhs.runtime {return false}
     if lhs.granted != rhs.granted {return false}
+    if lhs.realScreen != rhs.realScreen {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

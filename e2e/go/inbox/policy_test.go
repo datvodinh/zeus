@@ -88,11 +88,11 @@ func TestAgentsWorkOnTheirOwn(t *testing.T) {
 	kit.WaitFinished(t, app, th.Id, 1)
 	runs("start: build again")
 
-	// 5. "Ask every step" asks for a build too.
+	// 5. "Ask before every step" asks for a build too.
 	kit.SaveSettings(app, func(s *pb.Settings) { s.AgentMode = "ask_every" })
 	th = kit.StartThread(t, app, pr.Id, "start: build once more")
 	if ap := kit.AskedFor(t, app, th); ap == nil {
-		t.Fatal("a build did not ask in ask every step")
+		t.Fatal("a build did not ask in ask before every step")
 	} else {
 		_ = kit.Resolve(app, ap.Id, "deny", "once", nil)
 	}
