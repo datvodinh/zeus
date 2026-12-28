@@ -16,7 +16,7 @@ struct Brief: View {
         let cap = (given ?? .chat).high * CGFloat(BriefFold.briefLines)
         let long = whole > 0 ? BriefFold.folds(whole: whole, cap: cap) : BriefFold.likely(text)
         let cut = long && !open
-        Sided(.trailing, most: Kit.wide ? .infinity : mine ? 312 : 330, part: Kit.wide ? 0.84 : mine ? 0.88 : 0.92) {
+        OnSide(most: Kit.wide ? .infinity : mine ? 312 : 330, part: Kit.wide ? 0.84 : mine ? 0.88 : 0.92) {
             VStack(spacing: 0) {
                 MarkdownText(text)
                     .fixedSize(horizontal: false, vertical: true)

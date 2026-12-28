@@ -31,11 +31,12 @@ struct SaysCard<Content: View>: View {
     @ViewBuilder let content: Content
 
     var body: some View {
+        let side: CGFloat = Kit.pick(18, pad: 16, mac: 14)
         content
             .environment(\.onCard, true)
             .foregroundStyle(Theme.text)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, Kit.pick(18, pad: 16, mac: 14))
+            .modifier(KeepsLines(beside: 2 * side))
+            .padding(.horizontal, side)
             .padding(.top, Kit.pick(14, pad: 10, mac: 8))
             .padding(.bottom, Kit.pick(15, pad: 10, mac: 8))
             .card(words: true)

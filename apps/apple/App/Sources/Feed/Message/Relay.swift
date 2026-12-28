@@ -22,7 +22,8 @@ struct Relay: View {
     }
 
     private var told: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        let side: CGFloat = Kit.pick(18, pad: 16, mac: 14)
+        return VStack(alignment: .leading, spacing: 10) {
             MarkdownText(text)
                 .environment(\.onCard, true)
                 .accessibilityElement(children: .contain)
@@ -33,8 +34,8 @@ struct Relay: View {
                     .accessibilityIdentifier("relay-open")
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, Kit.pick(18, pad: 16, mac: 14))
+        .modifier(KeepsLines(beside: 2 * side))
+        .padding(.horizontal, side)
         .padding(.top, Kit.pick(14, pad: 11, mac: 9))
         .padding(.bottom, Kit.pick(16, pad: 14, mac: 12))
         .card(words: true)

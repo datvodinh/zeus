@@ -57,8 +57,10 @@ struct Rides: ViewModifier {
             return Seen(looks: looks, place: FeedRide.Place(below: feed.maxY.rounded(), high: $0.size.height.rounded()), wide: feed.width)
         } action: { was, now in
             stand?.takes(width: now.wide)
+            stand?.places[id] = now.place
             if way.place == nil || was.looks == now.looks { moved(now.place) } else { way.place = now.place }
         }
+        .onDisappear { stand?.places[id] = nil }
     }
 
     private func moved(_ now: FeedRide.Place) {
@@ -171,5 +173,5 @@ struct Behind: ViewModifier, Animatable {
 struct StaysPut: ViewModifier {
     @Environment(\.feedStand) private var stand
 
-    func body(content: Content) -> some View { content.pinned { _ in stand?.rides == true } }
+    func body(content: Content) -> some View { content.modifier(OfColumn()).pinned { _ in stand?.rides == true } }
 }

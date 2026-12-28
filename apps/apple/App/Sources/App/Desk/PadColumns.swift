@@ -10,6 +10,8 @@
         @AppStorage("paneWideWidth") private var wide = DeskColumns.pad.paneWide
         @State private var sideDrag: Double?
         @State private var paneRoom = PaneRoom()
+        @State private var main = PageLines(widest: FeedStand.widest)
+        @State private var beside = PageLines(widest: .infinity)
         let width: CGFloat
 
         var body: some View {
@@ -21,14 +23,17 @@
             let most = cols.paneMax(room: Double(width - lead), sidebar: lead > 0)
             let pane = CGFloat(cols.pane(dragged: paneRoom.dragged ?? (nav.paneWide ? wide : base), most: most))
             let slides: Animation? = sideDrag == nil && paneRoom.dragged == nil ? .travel : nil
+            let under = nav.paneShown ? pane : 0
             ZStack(alignment: .leading) {
                 HStack(spacing: 0) {
                     DeskMain()
+                        .environment(\.pageRoom, main.room(width - lead - under, ahead: lead, under: under))
                         .environment(\.barHost, .column)
                         .steady()
                         .overlay(alignment: .leading) { if !nav.sideShown { EdgeDrag { nav.showSide(true) } } }
                     if nav.paneShown {
                         PaneColumn()
+                            .environment(\.pageRoom, beside.room(pane - DeskSheet.side))
                             .environment(\.paneRoom, paneRoom)
                             .frame(width: pane)
                             .overlay(alignment: .leading) {

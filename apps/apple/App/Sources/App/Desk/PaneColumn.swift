@@ -62,6 +62,7 @@ private struct PanePages: View {
                 let under = layer.id != layers.last?.id
                 RouteView(route: layer.route)
                     .modifier(KeepsWidth(least: under ? 1 : .infinity, side: .trailing))
+                    .modifier(KeepsRoom(on: under))
                     .offset(x: under ? -24 : 0)
                     .opacity(under ? 0 : 1)
                     .allowsHitTesting(!under)
@@ -72,6 +73,22 @@ private struct PanePages: View {
         }
         .transaction(value: nav.home) { $0.animation = nil }
         .animation(stands ? .travel : nil, value: layers.map(\.id))
+    }
+}
+
+/// A page under another one hears of no other width, since it keeps its own.
+private struct KeepsRoom: ViewModifier {
+    private final class Last {
+        var room: PageRoom?
+    }
+
+    @Environment(\.pageRoom) private var room
+    @State private var last = Last()
+    let on: Bool
+
+    func body(content: Content) -> some View {
+        if !on { last.room = room }
+        return content.environment(\.pageRoom, last.room)
     }
 }
 

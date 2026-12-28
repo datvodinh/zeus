@@ -12,6 +12,7 @@ final class FeedStand {
     /// No feed is wider, whatever its page is.
     nonisolated static let widest: CGFloat = 776
     static var gap: CGFloat { Kit.pick(12, pad: 14, mac: 14) }
+    static func side(slim: Bool) -> CGFloat { slim ? 16 : Kit.pick(16, pad: 28, mac: 28) }
 
     var near = true
     /// At its very end, not only near it.
@@ -27,7 +28,12 @@ final class FeedStand {
     var whole: [String: () -> Void] = [:]
     var left: CGFloat = 0
     var page: CGFloat = 0
+    var clear: CGFloat = 0
     var last: String?
+    /// Where each of the rows stands that are laid out.
+    var places: [String: FeedRide.Place] = [:]
+    /// The row you read as the lines of all of them change, and how they go to their new places.
+    private var read: (row: FeedRead, by: Animation?)?
     /// Something long takes the rest of its room, above the page where nobody sees it.
     private(set) var fills = false
     private(set) var moving = false
@@ -192,6 +198,22 @@ final class FeedStand {
         led = Date()
     }
 
+    /// The lines of its rows are about to change. At its end it stays there.
+    func reads(_ by: Animation?) {
+        guard !ends, !moving, read == nil, let row = FeedRead(places, left: left, page: page) else { return }
+        read = (row, by)
+    }
+
+    /// They have changed, and what you read goes back to its height on the page while the rows above it get theirs.
+    func keeps(_ proxy: ScrollViewProxy) {
+        guard let (row, by) = read else { return }
+        Task { @MainActor in
+            read = nil
+            guard !moving, let now = places[row.id], let anchor = row.anchor(high: now.high, room: clear) else { return }
+            withAnimation(by) { proxy.scrollTo(row.id, anchor: UnitPoint(x: 0, y: anchor)) }
+        }
+    }
+
     /// You go to its end: it opens there once more.
     func goesToItsEnd() {
         (near, ends) = (true, true)
@@ -249,6 +271,8 @@ struct FeedGeometry: Equatable {
     let left: CGFloat
     /// What shows of the feed, down to the message box and up to the top of the screen.
     let page: CGFloat
+    /// The same without what lies under the bar. A row is brought to a part of this height.
+    let clear: CGFloat
 
     init(_ g: ScrollGeometry) {
         high = g.contentSize.height.rounded()
@@ -257,6 +281,7 @@ struct FeedGeometry: Equatable {
         room = g.containerSize.height.rounded()
         left = (g.contentSize.height + g.contentInsets.bottom - g.visibleRect.maxY).rounded()
         page = max(0, g.visibleRect.height - g.contentInsets.bottom).rounded()
+        clear = max(0, page - g.contentInsets.top.rounded())
     }
 
     func rose(from was: Self) -> Bool {

@@ -19,11 +19,12 @@
         let page: (Around) -> Page
 
         var body: some View {
+            let beside = Neighbors(side: nav.sideShown, pane: nav.paneShown, wide: nav.paneWide)
             GeometryReader { room in
                 let (top, bottom) = (room.safeAreaInsets.top, room.safeAreaInsets.bottom)
                 let around = Around(
                     top: top, bottom: bottom, phase: phase, online: online, connecting: connecting, model: model, client: client, nav: nav)
-                KeptRoom(page: page(around), covered: covered, pages: pages, from: from).padding(.top, -top).padding(.bottom, -bottom)
+                KeptRoom(page: page(around), covered: covered, pages: pages, from: from, beside: beside).padding(.top, -top).padding(.bottom, -bottom)
             }
         }
     }
@@ -40,9 +41,11 @@
         let client: Client
         let nav: Nav
         var since = Date()
+        var lane: Lane?
 
         func body(content: Content) -> some View {
             content
+                .modifier(InLane(lane: lane))
                 .steady()
                 .safeAreaPadding(.top, top)
                 .safeAreaPadding(.bottom, bottom)
@@ -68,11 +71,13 @@
         let covered: Bool
         let pages: KeptPages<Page>
         let from: CGFloat
+        let beside: Neighbors
 
-        func makeNSView(context: Context) -> Room { Room(widest: Page.widest) }
+        func makeNSView(context: Context) -> Room { Room(widest: Page.widest, goesUnder: Page.goesUnder) }
 
         func updateNSView(_ room: Room, context: Context) {
             room.covered = covered
+            room.goes(beside: beside)
             if covered { pages.clears(room, unless: page.id) } else { pages.shows(page, in: room, from: from) }
         }
 
@@ -84,6 +89,7 @@
     struct MacChat: KeptPage {
         static let covers = true
         static let widest = FeedStand.widest
+        static let goesUnder = true
         let id: String
         var around: Around
 
@@ -94,6 +100,7 @@
     struct MacThread: KeptPage {
         static let covers = false
         static let widest = CGFloat.infinity
+        static let goesUnder = false
         let id: String
         var around: Around
 
@@ -104,6 +111,7 @@
     struct MacOverview: KeptPage {
         static let covers = false
         static let widest = CGFloat.infinity
+        static let goesUnder = false
         let id: String
         var around: Around
 

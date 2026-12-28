@@ -13,6 +13,8 @@
         static var covers: Bool { get }
         /// No more of its width than this has anything on it, in the middle.
         static var widest: CGFloat { get }
+        /// Whether it goes on under the pane, as far as the window.
+        static var goesUnder: Bool { get }
     }
 
     /// The pages you were in last, each in a view of its own. Only the one you are in is in the window. The others keep all
@@ -25,10 +27,13 @@
         private final class One {
             private(set) var page: Page
             let host: NSHostingView<Page>
+            let lane = Lane()
             /// A page says Today and Yesterday, so one from another day is made anew.
             let day: Date
 
             init(_ page: Page, on day: Date) {
+                var page = page
+                page.around.lane = lane
                 self.page = page
                 self.day = day
                 host = NSHostingView(rootView: page)
@@ -38,7 +43,8 @@
 
             func takes(_ next: Page) {
                 page = next
-                host.rootView = next
+                page.around.lane = lane
+                host.rootView = page
             }
         }
 
@@ -56,12 +62,12 @@
             guard let one = all[next.id], one.page.around.client === next.around.client, one.day == today || one.host === old else {
                 let new = One(next, on: today)
                 all[next.id] = new
-                opens(new.host, under: old, in: room, from: from)
+                opens(new, under: old, in: room, from: from)
                 return
             }
             if one.host !== old || one.host.superview !== room {
                 one.takes(next)
-                returns(one.host, in: room)
+                returns(one, in: room)
             } else if !next.around.looks(like: one.page.around) {
                 var next = next
                 next.around.since = one.page.around.since
@@ -80,20 +86,20 @@
         func clears(_ room: Room, unless id: String) { if let front = room.front, all[id]?.host !== front { room.empties() } }
 
         /// It is all you see at once. The others leave the window when it has been drawn, which takes them a while.
-        private func returns(_ host: NSView, in room: Room) {
-            host.layer?.removeAnimation(forKey: Self.leaves)
-            room.stands(host, .above)
+        private func returns(_ one: One, in room: Room) {
+            one.host.layer?.removeAnimation(forKey: Self.leaves)
+            room.stands(one.host, one.lane, .above)
             tidies(room)
         }
 
         /// It takes its place under the one that was there, which fades away over it.
-        private func opens(_ host: NSView, under old: NSView?, in room: Room, from: CGFloat) {
+        private func opens(_ one: One, under old: NSView?, in room: Room, from: CGFloat) {
             guard let old, Page.covers, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
-                room.stands(host, .above)
+                room.stands(one.host, one.lane, .above)
                 tidies(room)
                 return
             }
-            room.stands(host, .below)
+            room.stands(one.host, one.lane, .below)
             CATransaction.begin()
             CATransaction.setCompletionBlock { [weak self] in MainActor.assumeIsolated { self?.tidies(room) } }
             let fade = Self.moves("opacity", from: 1, to: 0)
@@ -102,7 +108,7 @@
             old.layer?.add(fade, forKey: Self.leaves)
             let comes = Self.moves("position.y", from: from, to: 0)
             comes.isAdditive = true
-            host.layer?.add(comes, forKey: nil)
+            one.host.layer?.add(comes, forKey: nil)
             CATransaction.commit()
         }
 
@@ -122,75 +128,6 @@
             moves.toValue = to
             moves.duration = moves.settlingDuration
             return moves
-        }
-    }
-
-    /// Where the page stands. While another leaves over it, only the one that stays takes the pointer.
-    final class Room: NSView {
-        private static var rooms = 0
-        /// The later a room was made, the higher.
-        let number: Int
-        var covered = false
-        private(set) weak var front: NSView?
-        private let widest: CGFloat
-        private var resting: Task<Void, Never>?
-
-        init(widest: CGFloat) {
-            self.widest = widest
-            Self.rooms += 1
-            number = Self.rooms
-            super.init(frame: .zero)
-        }
-
-        required init?(coder: NSCoder) { nil }
-
-        override var isFlipped: Bool { true }
-
-        override func hitTest(_ point: NSPoint) -> NSView? {
-            if let page = Quiet.now?.page, let front, page.isDescendant(of: front) { return frame.contains(point) ? page : nil }
-            return front?.hitTest(convert(point, from: superview))
-        }
-
-        override func accessibilityChildren() -> [Any]? { front.map { NSAccessibility.unignoredChildren(from: [$0]) } }
-
-        override func setFrameSize(_ size: NSSize) {
-            super.setFrameSize(size)
-            for view in subviews { view.frame = place(of: view) }
-        }
-
-        /// A page that only moves while the room gets wider or narrower is laid out once, when that is over.
-        private func place(of page: NSView) -> NSRect {
-            let wide = page.frame.width
-            guard PageMoves.only(page: Double(wide), room: Double(bounds.width), widest: Double(widest)) else { return bounds }
-            clipsToBounds = true
-            resting?.cancel()
-            resting = Task { [weak self] in
-                try? await Task.sleep(for: .milliseconds(150))
-                if !Task.isCancelled { self?.rests() }
-            }
-            let scale = window?.backingScaleFactor ?? 2
-            return NSRect(x: ((bounds.width - wide) / 2 * scale).rounded() / scale, y: 0, width: wide, height: bounds.height)
-        }
-
-        private func rests() {
-            clipsToBounds = false
-            for page in subviews { page.frame = bounds }
-        }
-
-        /// A new room has no size yet. A page that comes back keeps its own until then, or it would be laid out twice.
-        func stands(_ view: NSView, _ place: NSWindow.OrderingMode) {
-            if place == .above { for other in subviews { other.alphaValue = 0 } }
-            view.alphaValue = 1
-            front = view
-            if !bounds.isEmpty { view.frame = bounds }
-            addSubview(view, positioned: place, relativeTo: nil)
-        }
-
-        func clears() { for view in subviews where view !== front { view.removeFromSuperview() } }
-
-        func empties() {
-            front = nil
-            clears()
         }
     }
 #endif

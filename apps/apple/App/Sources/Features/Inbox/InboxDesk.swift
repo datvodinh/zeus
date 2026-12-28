@@ -9,6 +9,7 @@ struct InboxDesk: View {
 
     @Environment(AppModel.self) private var model
     @Environment(Nav.self) private var nav
+    @Environment(\.pageRoom) private var page
     let items: [InboxItem]
     let shown: InboxItem
     let picked: Bool
@@ -16,6 +17,7 @@ struct InboxDesk: View {
     let remove: (InboxItem) -> Void
     @State private var tight = false
     @State private var room = PaneRoom()
+    @State private var lines = PageLines(widest: FeedStand.widest)
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -24,6 +26,7 @@ struct InboxDesk: View {
             if !tight || picked {
                 OpenItem(item: shown, ask: AnyView(ask(shown, AskHead())), remove: { remove(shown) }, back: tight ? { nav.inboxItem = nil } : nil)
                     .environment(\.paneRoom, room)
+                    .environment(\.pageRoom, page.map { lines.room($0.wide - (tight ? 8 : Self.list) - DeskSheet.side, under: $0.under) })
                     .padding(.leading, tight ? 8 : 0)
             }
         }

@@ -47,7 +47,7 @@ struct FeedScroll<Content: View>: View {
             .onScrollGeometryChange(for: FeedGeometry.self) {
                 FeedGeometry($0)
             } action: { was, now in
-                stand.page = now.page
+                (stand.page, stand.clear) = (now.page, now.clear)
                 settle(proxy)
                 if was.wide > 0, was.wide != now.wide { hold(proxy) }
                 if stand.holds {
@@ -106,6 +106,7 @@ struct FeedScroll<Content: View>: View {
                 if rides { $0.kept = $0.animation }
                 if rides || !stand.rests || stand.turns && !$0.unfolds { $0.animation = nil }
             }
+            .modifier(Widens(stand: stand, proxy: proxy))
             .modifier(TopDim())
             .modifier(OverFeed())
             .overlay(alignment: .top) { FindBar(stream: stream, items: items, proxy: proxy, stand: stand).padding(.top, 8) }
@@ -117,11 +118,14 @@ struct FeedScroll<Content: View>: View {
                 }
             }
         }
-        .modifier(OnlyMoves(on: !slim))
+        .modifier(Stands())
     }
 
     @ViewBuilder private var page: some View {
         let column = column.unpinned().coordinateSpace(.named(FeedStand.column)).pins { !$0.unfolds }
+            .modifier(InPage())
+            .contentShape(Rectangle())
+            .modifier(TouchClosesKeyboard())
         #if os(iOS)
             ZStack(alignment: .bottom) {
                 FeedFloor(stand: stand)
@@ -134,18 +138,15 @@ struct FeedScroll<Content: View>: View {
 
     private var column: some View {
         let pane = ground == .pane
-        return VStack(spacing: 0) {
+        return VStack(alignment: .leading, spacing: 0) {
             content
-                .padding(.horizontal, slim ? 16 : Kit.pick(16, pad: 28, mac: 28))
+                .padding(.horizontal, FeedStand.side(slim: slim))
                 .padding(.top, pane ? Kit.pick(10, pad: 18, mac: 14) : Kit.pick(12, pad: 16, mac: 16))
                 .padding(.bottom, pane ? 16 : Kit.pick(4, pad: 12, mac: 12))
             Color.clear.frame(height: 1).id("bottom")
         }
         .background(ScrollHook(stand: stand).frame(width: 0, height: 0).accessibilityHidden(true))
-        .frame(maxWidth: Kit.wide && !slim ? FeedStand.widest : .infinity)
-        .frame(maxWidth: .infinity)
-        .contentShape(Rectangle())
-        .modifier(TouchClosesKeyboard())
+        .frame(maxWidth: Kit.wide && !slim ? FeedStand.widest : .infinity, alignment: .leading)
     }
 
     /// On a Mac a page you go back to was out of the window, and opens on its end like a new one. On a phone it lay under
@@ -209,16 +210,7 @@ struct FeedScroll<Content: View>: View {
     }
 }
 
-/// Beside its column a wide page has nothing. On a Mac all of it moves as one (`Room`). What stands around the feed asks how
-/// small it could be, and all of its rows would be laid out for the answer.
-private struct OnlyMoves: ViewModifier {
-    let on: Bool
-
-    func body(content: Content) -> some View {
-        #if os(iOS)
-            if on, Kit.wide { content.modifier(KeepsWidth(least: FeedStand.widest)) } else if Kit.wide { content.steady() } else { content }
-        #else
-            content.steady()
-        #endif
-    }
+/// What stands around the feed asks how small it could be, and all of its rows would be laid out for the answer.
+private struct Stands: ViewModifier {
+    func body(content: Content) -> some View { if Kit.wide { content.steady() } else { content } }
 }
