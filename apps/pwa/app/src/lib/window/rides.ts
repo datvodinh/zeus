@@ -57,3 +57,10 @@ export function rides<T>(
   }
   return { way, rows: way > page * FAR ? new Map() : rows };
 }
+
+/** Where a page scrolls to so that the row you read stands as high on it as before, now that lines came or went in it and
+ *  above it. Of one that began above the page the part in the middle stays there. `was` is measured from the page's top. */
+export function keeps(was: { top: number; high: number }, now: { top: number; high: number }, page: number) {
+  const share = was.top < 0 ? (page / 2 - was.top) / was.high : 0;
+  return now.top + share * now.high - (share ? page / 2 : was.top);
+}

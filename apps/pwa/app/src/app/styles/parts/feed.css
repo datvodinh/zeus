@@ -307,6 +307,10 @@ button.quietline {
 }
 [data-desk] .told {
   padding: 9px 14px 12px;
+  overflow-x: clip;
+}
+[data-desk] .under-line .told > .voice {
+  width: calc(var(--col, 100% + 28px) - 28px);
 }
 :is(.askcard, .asks) .told {
   margin-bottom: 10px;

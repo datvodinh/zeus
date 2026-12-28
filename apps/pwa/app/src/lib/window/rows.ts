@@ -1,6 +1,7 @@
+import { Bubbles } from "./bubbles.ts";
 import { keysHigh } from "./keyboard.ts";
-import { pages, plays, settles } from "./motion.ts";
-import { type Change, type Place, type Ride, rides } from "./rides.ts";
+import { pages, plays, settles, travels } from "./motion.ts";
+import { type Change, keeps, type Place, type Ride, rides } from "./rides.ts";
 
 const STEP = 12;
 const RIDE = "ride";
@@ -34,25 +35,72 @@ export class Rows {
   private low = 0;
   private keys = 0;
   private wide = 0;
+  private words = "";
+  private turns = false;
   private end = 0;
+  private far = 0;
   private off = 0;
   private view = 0;
   private cut: Animation[] = [];
+  private bubbles = new Bubbles();
 
-  sees(page: HTMLElement) {
+  /** Told on every scroll. Further up than the rows are known, those that stand there are measured too. */
+  sees(page: HTMLElement, column: HTMLElement) {
+    this.at(page);
+    if (this.view >= this.far || wordsOf(column) !== this.words || page.clientWidth !== this.wide) return;
+    const [end, far] = [endOf(column) - this.low, this.view - page.clientHeight];
+    this.knows(this.lay(column, end, far), end, far);
+  }
+
+  private at(page: HTMLElement) {
     this.view = page.scrollTop;
     this.off = Math.max(0, page.scrollHeight - page.clientHeight - page.scrollTop);
+  }
+
+  private knows(now: Map<HTMLElement, Place>, end: number, far: number) {
+    this.places = new Map(Array.from(now).filter(([, { below, high }]) => end - below + high >= far));
+    this.end = end;
+    this.far = far;
+    if (plays()) this.bubbles.sees(this.places.keys());
+  }
+
+  /** Asked before anything is measured: whether the lines have broken anew since. */
+  breaks(column: HTMLElement) {
+    const words = wordsOf(column);
+    this.turns = !!this.words && words !== this.words;
+    this.words = words;
+    if (this.turns) this.bubbles.stops();
+  }
+
+  /** What you read keeps its height on the page, wherever above it lines came or went. */
+  keeps(page: HTMLElement) {
+    const read = this.turns || page.clientWidth !== this.wide ? this.read(page) : undefined;
+    if (!read) return;
+    const now = { top: read.row.offsetTop, high: read.row.offsetHeight };
+    const to = keeps(read, now, page.clientHeight);
+    if (Math.abs(page.scrollTop - to) >= 1) page.scrollTop = to;
+  }
+
+  private read(page: HTMLElement) {
+    let read: { row: HTMLElement; top: number; high: number } | undefined;
+    for (const [row, { below, high }] of this.places) {
+      const top = this.end - below - this.view;
+      if (row.isConnected && top <= page.clientHeight / 2 && (!read || top > read.top))
+        read = { row, top, high };
+    }
+    return read;
   }
 
   go(page: HTMLElement, column: HTMLElement, ends: boolean, moves: boolean) {
     const style = getComputedStyle(column);
     const low = Number.parseFloat(style.paddingBottom) || 0;
     const keys = Number.parseFloat(keysHigh()) || 0;
-    const end = column.offsetTop + column.offsetHeight - low;
+    const end = endOf(column) - low;
     const far = page.scrollTop - page.clientHeight;
     const now = this.lay(column, end, far);
-    const stands = ends ? undefined : this.onTop();
-    if (moves && page.clientWidth === this.wide && now.size && (ends || stands) && plays()) {
+    const stands = ends ? undefined : this.turns ? this.read(page)?.row : this.onTop();
+    const follows = this.turns || page.clientWidth === this.wide;
+    if (moves && follows && now.size && (ends || stands) && plays()) {
       const box = low - this.low - (keys - this.keys);
       const shrinks = box <= -STEP && !page.parentElement?.querySelector(".dock.morph");
       const lift = keys - this.keys + (shrinks ? box : 0) + this.off;
@@ -63,12 +111,11 @@ export class Rows {
         stands,
       });
     }
-    this.places = new Map(Array.from(now).filter(([, { below, high }]) => end - below + high >= far));
     this.low = low;
     this.keys = keys;
     this.wide = page.clientWidth;
-    this.end = end;
-    this.sees(page);
+    this.knows(now, end, far);
+    this.at(page);
   }
 
   /** What comes in as its last page shows all of itself, since you are about to scroll to it. */
@@ -87,8 +134,11 @@ export class Rows {
     }
     const { way, rows } = rides(this.places, now, { ...change, rest });
     const came = Array.from(now.keys()).some((row) => !this.places.has(row));
-    const timing = came && way > change.page / 2 ? pages() : settles();
-    const runs = Array.from(rows).flatMap(([row, ride]) => start(row, ride, timing));
+    const timing = this.turns ? travels() : came && way > change.page / 2 ? pages() : settles();
+    const runs = Array.from(rows).flatMap(([row, ride]) => {
+      if (this.turns && this.bubbles.grows(row, timing)) ride.low = undefined;
+      return start(row, ride, timing);
+    });
     if (Array.from(rows.values()).some(({ top }) => top)) this.cut = runs;
   }
 
@@ -107,6 +157,11 @@ export class Rows {
     return seen.findLast(([row]) => row.isConnected)?.[0];
   }
 }
+
+const endOf = (column: HTMLElement) => column.offsetTop + column.offsetHeight;
+
+/** The width that a chat has its lines for. The column itself may still be on its way there. */
+const wordsOf = (column: HTMLElement) => getComputedStyle(column).getPropertyValue("--col");
 
 /** Whether it stands over the page and not in its column, as the greeting does, also while it fades. */
 const floats = (el: HTMLElement) => getComputedStyle(el).position === "absolute";

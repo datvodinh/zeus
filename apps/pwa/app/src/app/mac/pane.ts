@@ -29,7 +29,7 @@ export function setLastProject(id: string) {
   if (id) localStorage.setItem("lastProject", id);
 }
 
-export const PANE = { base: 400, wide: 560, min: 320, main: 400 };
+export const PANE = { base: 400, wide: 560, min: 320, main: 400, rim: 8 };
 
 const widthKey = (wide: boolean) => (wide ? "paneWideWidth" : "paneWidth");
 

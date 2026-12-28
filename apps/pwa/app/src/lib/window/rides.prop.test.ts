@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { expect, test } from "vitest";
-import { type Change, type Place, type Ride, rides } from "./rides.ts";
+import { type Change, keeps, type Place, type Ride, rides } from "./rides.ts";
 
 const GAP = 12;
 const PAGE = 800;
@@ -160,4 +160,20 @@ test("what comes while the others are on their way does not show over a row that
   ]);
   const { rows } = rides(laid([all[0] as Row, all[2] as Row]), laid(all), change({ rest }));
   expect(rows.get(2)).toEqual({ from: 312, to: 0, top: 0, low: [312 + 70 - 20 - GAP, -GAP] });
+});
+
+// Rule: however many lines come or go in a chat, the row you read keeps its first line where it was, and one that began
+// above the page the part of it in the middle.
+test("the row you read keeps its height on the page", () => {
+  const part = fc.integer({ min: -4_000, max: PAGE / 2 });
+  const one = fc.integer({ min: 20, max: 5_000 });
+  fc.assert(
+    fc.property(part, one, fc.integer({ min: 0, max: 50_000 }), one, (top, before, now, after) => {
+      fc.pre(top + before > PAGE / 2);
+      const at = now - keeps({ top, high: before }, { top: now, high: after }, PAGE);
+      if (top >= 0) expect(at).toBeCloseTo(top);
+      else expect((PAGE / 2 - at) / after).toBeCloseTo((PAGE / 2 - top) / before);
+    }),
+    { numRuns: 500 },
+  );
 });
