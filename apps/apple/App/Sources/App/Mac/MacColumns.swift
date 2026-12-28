@@ -102,7 +102,20 @@
         }
     }
 
-    /// The gray of the sidebar from the top of the window to its foot, with the list on it. It slides away under the strip.
+    /// The gray of the strip and of the list ends as far above the window's edge as the card on the other side (`FloatingPane`).
+    @MainActor
+    private enum SideFoot {
+        static var gap: CGFloat { FloatingPane.edge }
+        nonisolated static let corner: CGFloat = 16
+        /// As round as the window's own corner around it.
+        nonisolated static let low: CGFloat = 21
+
+        static func ground(top: CGFloat = 0) -> some Shape {
+            UnevenRoundedRectangle(bottomLeadingRadius: low, bottomTrailingRadius: corner, topTrailingRadius: top, style: .circular)
+        }
+    }
+
+    /// The gray of the sidebar from the top of the window down, with the list on it. It slides away under the strip.
     private struct MacSidebar: View {
         @Environment(Nav.self) private var nav
         @Bindable var widths: DeskWidths
@@ -112,10 +125,13 @@
             DeskSidebar()
                 .steady()
                 .padding(.leading, CGFloat(DeskColumns.mac.strip))
-                .background { Theme.panel }
-                .overlay(alignment: .trailing) { Seam(.vertical).offset(x: Seam.wide) }
+                .clipShape(SideFoot.ground())
+                .padding(.bottom, SideFoot.gap)
+                .background { Theme.panel.mask { SideFoot.ground().padding(.bottom, SideFoot.gap) } }
+                .overlay { Along().stroke(Theme.seam, lineWidth: Seam.wide).padding(.bottom, SideFoot.gap).allowsHitTesting(false) }
                 .overlay(alignment: .trailing) {
                     ColumnEdge(side: .trailing, width: { places.list }, dragged: $widths.listDragged, fits: fits) { widths.keeps(list: $0) }
+                        .padding(.bottom, SideFoot.gap + SideFoot.corner)
                         .allowsHitTesting(nav.sideBeside)
                 }
                 .accessibilityHidden(true, isEnabled: !nav.sideShown)
@@ -126,33 +142,48 @@
         private func fits(_ list: Double) -> Double {
             DeskColumns.mac.list(dragged: list, most: DeskColumns.mac.listMost(in: Double(window), paned: nav.paneShown))
         }
+
+        /// Down, round the lower corner and along the foot to where the strip's own line comes down.
+        private struct Along: Shape {
+            nonisolated func path(in rect: CGRect) -> Path {
+                let half = Seam.wide / 2
+                let radius = SideFoot.corner + half
+                let (side, foot) = (rect.maxX + half, rect.maxY + half)
+                return Path { path in
+                    path.move(to: CGPoint(x: side, y: rect.minY))
+                    path.addLine(to: CGPoint(x: side, y: foot - radius))
+                    path.addArc(tangent1End: CGPoint(x: side, y: foot), tangent2End: CGPoint(x: side - radius, y: foot), radius: radius)
+                    path.addLine(to: CGPoint(x: rect.minX + CGFloat(DeskColumns.mac.strip) - SideFoot.corner, y: foot))
+                }
+            }
+        }
     }
 
     /// The icons stand on the sidebar's gray from the bar down, round at its top and its foot, also when the list is away. The line
     /// around it is there in both.
     private struct MacStrip: View {
-        nonisolated private static let corner: CGFloat = 16
-
         var body: some View {
             DeskStrip()
-                .background { Theme.panel.mask { ground.padding(.top, BarLine.high) } }
-                .background { Around().stroke(Theme.seam, lineWidth: Seam.wide).padding(.top, BarLine.high).allowsHitTesting(false) }
+                .padding(.bottom, SideFoot.gap)
+                .background { Theme.panel.mask { SideFoot.ground(top: SideFoot.corner).padding(room) } }
+                .background { Around().stroke(Theme.seam, lineWidth: Seam.wide).padding(room).allowsHitTesting(false) }
         }
 
-        private var ground: some Shape { UnevenRoundedRectangle(bottomTrailingRadius: Self.corner, topTrailingRadius: Self.corner, style: .circular) }
+        private var room: EdgeInsets { EdgeInsets(top: BarLine.high, leading: 0, bottom: SideFoot.gap, trailing: 0) }
 
-        /// Along the top, down and round the lower corner to the window's edge, in the middle of a line just outside of the ground.
+        /// Along the top, down, along the foot and up to the window's edge, in the middle of a line just outside of the ground.
         private struct Around: Shape {
             nonisolated func path(in rect: CGRect) -> Path {
                 let half = Seam.wide / 2
-                let radius = MacStrip.corner + half
-                let (top, side, foot) = (rect.minY - half, rect.maxX + half, rect.maxY + half)
+                let (radius, low) = (SideFoot.corner + half, SideFoot.low + half)
+                let (top, side, foot, start) = (rect.minY - half, rect.maxX + half, rect.maxY + half, rect.minX - half)
                 return Path { path in
                     path.move(to: CGPoint(x: rect.minX, y: top))
                     path.addLine(to: CGPoint(x: side - radius, y: top))
                     path.addArc(tangent1End: CGPoint(x: side, y: top), tangent2End: CGPoint(x: side, y: top + radius), radius: radius)
                     path.addLine(to: CGPoint(x: side, y: foot - radius))
                     path.addArc(tangent1End: CGPoint(x: side, y: foot), tangent2End: CGPoint(x: side - radius, y: foot), radius: radius)
+                    path.addArc(tangent1End: CGPoint(x: start, y: foot), tangent2End: CGPoint(x: start, y: foot - low), radius: low)
                 }
             }
         }
