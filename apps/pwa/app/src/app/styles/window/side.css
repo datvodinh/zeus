@@ -83,10 +83,9 @@
   position: absolute;
   left: 0;
   top: 0;
-  bottom: var(--in);
+  bottom: 0;
   z-index: 30;
   width: calc(var(--strip) + var(--side-w));
-  border-radius: 0 0 16px 0;
   background: var(--panel);
   transform: translateX(calc((var(--side-in) - 1) * (100% + 1px)));
 }
