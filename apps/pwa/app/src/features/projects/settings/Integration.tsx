@@ -3,6 +3,7 @@ import { Row, Rows } from "@app/ui";
 import { useState } from "react";
 import { useClient, useLoad } from "../../../hooks/useClient.ts";
 import { count } from "../../../lib/format.ts";
+import { closeProjectSettings } from "../../../lib/projectSettings.ts";
 import { navigate } from "../../../lib/router.ts";
 import { toast } from "../../../lib/toast.ts";
 
@@ -22,7 +23,10 @@ export function Integration({ project, repository }: { project: string; reposito
 function Ahead({ project, it, reload }: { project: string; it: Branch; reload: () => void }) {
   const c = useClient();
   const [busy, setBusy] = useState(false);
-  const open = (repo: string, n: number) => navigate(`/p/${project}/pr/${repo}/${n}`);
+  const open = (repo: string, n: number) => {
+    closeProjectSettings();
+    navigate(`/p/${project}/pr/${repo}/${n}`);
+  };
   const propose = async () => {
     setBusy(true);
     try {

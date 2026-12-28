@@ -22,7 +22,7 @@ struct RunsOn: View {
         let at = place
         VStack(spacing: Kit.now.gap) {
             Rows {
-                if at.now == nil { here(at.lost.isEmpty ? "None" : at.lost, at) }
+                if at.now == nil { here(at.gone, at) }
                 ForEach(own, id: \.id) { m in
                     if m.id == at.now?.id { here(m.name, at) } else { other(m, at) }
                 }
@@ -143,6 +143,7 @@ struct RunsAt {
     let now: MachineVm?
     let others: [MachineVm]
     let home: MachineVm?
+    let gone: String
     let lost: String
     let standby: String
     let unpushed: Int
@@ -154,12 +155,14 @@ struct RunsAt {
 
     init(_ p: Project?, machines: [MachineVm], asked: String, backups: Protocol_V1_Backups?) {
         func named(_ id: String?) -> MachineVm? { machines.first { $0.id == id } }
-        let now = named(p?.coordinatorMachine)
+        let host = named(p?.coordinatorMachine)
+        let now = host?.status == "approved" ? host : nil
         let home = named(p?.standbyFor)
         let restoring = p?.coordinatorState == "restoring" ? named(p?.restoringOn) : nil
         let moving = p?.coordinatorState == "moving" ? now : nil
         let backup = backups?.backups.first { $0.project == p?.id }
         self.now = now
+        gone = [p?.lostWith, host?.name].compactMap(\.self).first { !$0.isEmpty } ?? "None"
         self.home = home
         others = machines.filter { $0.status == "approved" && $0.canHost && $0.id != now?.id }
         lost = p?.lostWith ?? ""
@@ -169,14 +172,14 @@ struct RunsAt {
         restores = away && (backup?.atMs ?? 0) > 0 && (p?.standbyFor ?? "").isEmpty
         going = asked.isEmpty ? restoring?.id ?? moving?.id ?? "" : asked
         sealedKey = backup?.sealedKey ?? Data()
-        state = Self.words(now, lost: lost, restoring: restoring, moving: moving, home: home)
+        state = Self.words(now, gone: gone, lost: lost, restoring: restoring, moving: moving, home: home)
     }
 
     func isOff(_ m: MachineVm) -> Bool { (away && !restores) || !m.online || (!going.isEmpty && going != m.id) }
 
-    private static func words(_ now: MachineVm?, lost: String, restoring: MachineVm?, moving: MachineVm?, home: MachineVm?) -> String {
+    private static func words(_ now: MachineVm?, gone: String, lost: String, restoring: MachineVm?, moving: MachineVm?, home: MachineVm?) -> String {
         if !lost.isEmpty { return "Removed" }
-        guard let now else { return "No machine yet" }
+        guard let now else { return gone == "None" ? "No machine yet" : "Removed" }
         if let restoring { return "Restoring on \(restoring.name)" }
         if let moving { return "Moving to \(moving.name)" }
         if !now.online { return "Offline" }

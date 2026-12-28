@@ -16,7 +16,8 @@ export function useCoordinator(project: string) {
   const [asked, setAsked] = useState("");
   const p = projects.find((x) => x.id === project);
   const named = (id = "") => machines.find((m) => m.id === id);
-  const now = named(p?.coordinatorMachine);
+  const host = named(p?.coordinatorMachine);
+  const now = host?.status === "approved" ? host : undefined;
   const others = machines.filter((m) => m.status === "approved" && m.canHost && m.id !== now?.id);
   const lost = p?.lostWith ?? "";
   const home = named(p?.standbyFor);
@@ -36,7 +37,7 @@ export function useCoordinator(project: string) {
     }
   };
   const state = () => {
-    if (lost) return "Removed";
+    if (lost || (host && !now)) return "Removed";
     if (!now) return "No machine yet";
     if (restoring) return `Restoring on ${restoring.name}`;
     if (moving) return `Moving to ${moving.name}`;
@@ -46,6 +47,7 @@ export function useCoordinator(project: string) {
   return {
     p,
     now,
+    gone: lost || host?.name || "None",
     lost,
     others,
     restores,

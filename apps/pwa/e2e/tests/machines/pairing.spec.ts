@@ -62,7 +62,7 @@ test("a minute with nothing from the machine shows what to check, and the machin
   await expect(hint).toContainText("An error in the terminal says what went wrong.");
   await expect(hint).toContainText(`curl -I ${new URL(broker.url).origin}`);
   await expect(hint).toContainText("~/.local/state/daemon.log");
-  await expect(app.getByTestId("pair-waiting")).toHaveText("Nothing has reached the broker yet");
+  await expect(app.getByTestId("pair-waiting")).toHaveText("Nothing has reached the server yet");
   const cmd = (await app.getByTestId("command").innerText()).trim();
   await broker.pair(cmd, "late-box");
   await expect(app.getByTestId("approve-machine")).toBeVisible();

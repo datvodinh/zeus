@@ -1,7 +1,7 @@
 import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { closeProjectSettings } from "../../../lib/projectSettings.ts";
+import { closeProjectSettings, openProjectSettings } from "../../../lib/projectSettings.ts";
 import { hideToast, takeToastAction, useToast } from "../../../lib/toast.ts";
 import { FakeClient } from "../../../test/fakeClient.ts";
 import { project, renderScreen, type Shell } from "../../../test/render.tsx";
@@ -141,6 +141,33 @@ test("in a wide window the address opens the settings under the chat's name, and
   expect(screen.getByTestId("project-name")).toBeTruthy();
   await userEvent.keyboard("{Escape}");
   expect(screen.queryByTestId("project-settings")).toBeNull();
+});
+
+test("the address of its Machines opens there in a wide window, and the next opening starts at the front", async () => {
+  history.replaceState(null, "", "/p/p1/settings/machines");
+  show({ wide: true });
+  expect(await screen.findByTestId("project-access")).toBeTruthy();
+  act(closeProjectSettings);
+  act(() => openProjectSettings("p1"));
+  expect(screen.getByTestId("project-name")).toBeTruthy();
+});
+
+test("a pull request into main closes the settings over it", async () => {
+  const client = new FakeClient().on("integrationGet", () => ({
+    case: "integration",
+    value: {
+      project: "p1",
+      repository: "acme/site",
+      base: "main",
+      branch: "zeus/integration",
+      ahead: 2,
+      pullRequest: { number: 12 },
+    },
+  }));
+  show({ wide: true, client });
+  await userEvent.click(await screen.findByTestId("integration-pull"));
+  expect(screen.queryByTestId("project-settings")).toBeNull();
+  expect(location.pathname).toBe("/p/p1/pr/acme/site/12");
 });
 
 test("Archive closes the settings at once and can be undone", async () => {

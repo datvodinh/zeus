@@ -1,5 +1,13 @@
 import type { MachineVm, UsageVm } from "@app/client";
-import type { Agent, CoordinatorHost, Machine, MachineSignIn, Settings } from "@app/protocol";
+import {
+  type Agent,
+  AgentSchema,
+  type CoordinatorHost,
+  type Machine,
+  type MachineSignIn,
+  type Settings,
+} from "@app/protocol";
+import { create } from "@bufbuild/protobuf";
 import { keptOff } from "../../components/agents/allow.ts";
 import { signsIn } from "../../components/agents/signin/ways.ts";
 import { signInOn } from "../../components/agents/signs.ts";
@@ -107,14 +115,7 @@ export function agentsOf(k: Known): AgentVm[] {
 }
 
 function fresh(harness: string, s: Settings | undefined): Agent {
-  return {
-    $typeName: "protocol.v1.Agent",
-    id: "",
-    harness,
-    model: "",
-    machines: [],
-    maxParallel: s?.maxParallelPerSubscription || 3,
-  };
+  return create(AgentSchema, { harness, maxParallel: s?.maxParallelPerSubscription || 3 });
 }
 
 function agentOf(k: Known, harness: string): AgentVm {

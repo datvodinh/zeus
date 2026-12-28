@@ -26,7 +26,7 @@ test("sidebar as on the Mac: Machines has its three tabs, Settings opens from th
   await expect(app.getByTestId("pair-command")).toBeVisible();
   await app.keyboard.press("Escape");
 
-  await app.getByTestId("machines-tab-connections").click();
+  await app.getByTestId("machines-tab-keys").click();
   await expect(app).toHaveURL(/\/machines\/connections$/);
   await app.getByTestId("machines-tab-agents").click();
   await expect(app).toHaveURL(/\/machines\/agents$/);

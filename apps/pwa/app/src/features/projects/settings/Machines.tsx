@@ -37,7 +37,7 @@ export function Machines({ p }: { p: Project }) {
       <Rows testId="project-access">
         {!now && (
           <Row
-            label={lost || "None"}
+            label={at.gone}
             sub={<span data-testid="coordinator-state">{at.state}</span>}
             testId="coordinator-now"
           />

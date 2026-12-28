@@ -42,7 +42,7 @@ test("the agent's model is the model of its new threads", async ({ app, broker }
   await app.getByTestId("agent-model").selectOption("opus");
   await expect(app.getByTestId("agent-model")).toHaveValue("opus");
   await startThread(app, broker, p, "start: push one");
-  await expect(app.getByTestId("model-capsule")).toHaveText("Opus");
+  await expect(app.getByTestId("thread-page").getByTestId("model-capsule")).toHaveText("Opus");
   // The model probe's own CLI start is recorded first: wait for the run's.
   await expect
     .poll(async () => JSON.stringify(await broker.calls("linux-02")), { timeout: 30_000 })
@@ -72,7 +72,9 @@ test("an agent picked in a project's message box runs the projects, and the one 
   await pick("codex");
   await expect.poll(hosts).toEqual(["codex", "claude-code"]);
   await app.goto(`${broker.url}/machines/agents`);
-  await expect(app.getByTestId("agent-row").filter({ hasText: "Codex" })).toContainText("Runs your projects");
+  await expect(app.getByTestId("agent-row").filter({ hasText: /^Codex/ })).toContainText(
+    "Runs your projects",
+  );
   await expect(app.getByTestId("agent-row").filter({ hasText: "Claude Code" })).toContainText(
     "Steps in when Codex is busy",
   );

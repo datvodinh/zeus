@@ -31,9 +31,7 @@ export function ProjectSettingsHost() {
     navigate(`/p/${asked}`, true);
     openProjectSettings(asked);
   }, [asked, part]);
-  useLayoutEffect(() => {
-    if (!project) setFirst(undefined);
-  }, [project]);
+  useLayoutEffect(() => (project ? () => setFirst(undefined) : undefined), [project]);
   useLayoutEffect(() => {
     const at = project && path.startsWith(`/p/${project}`);
     setFrom(at ? document.querySelector<HTMLElement>('[data-testid="project-name-capsule"]') : null);

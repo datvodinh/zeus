@@ -39,6 +39,7 @@ const studio = machineVm({ id: "m1", name: "Studio" });
 const mini = machineVm({ id: "m2", name: "Mini", os: "linux", arch: "amd64" });
 const attic = machineVm({ id: "m3", name: "Attic", online: false });
 const off = { ...studio, online: false };
+const old = machineVm({ id: "gone", name: "Old", online: false, status: "revoked" });
 
 function show(w: World = {}) {
   const client = (w.client ?? new FakeClient()).on("backupList", () => ({
@@ -80,7 +81,11 @@ test.each([
 });
 
 test("a project lost with its machine is offered no other one here", () => {
-  show({ p: { coordinatorMachine: "gone", lostWith: "Old" }, backups: { publicKey: "k", backups: [] } });
+  show({
+    p: { coordinatorMachine: "gone", lostWith: "Old" },
+    machines: [old, mini],
+    backups: { publicKey: "k", backups: [] },
+  });
   expect(screen.getByTestId("coordinator-now").textContent).toContain("Old");
   expect(offers("Mini")).toEqual([
     ["Allowed", false],

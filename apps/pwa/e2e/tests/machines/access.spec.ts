@@ -28,7 +28,7 @@ test("a thread asks before it runs on a machine: the Inbox answers, the question
 
   // The thread waits and its chat asks: the machine, and three answers with no way to type one.
   const asks = app.getByTestId("question");
-  await expect(asks.getByTestId("question-machine")).toHaveText("linux-02, Linux, online");
+  await expect(asks.getByTestId("question-machine")).toHaveText("linux-02, online");
   await expect(asks.getByTestId("question-option")).toHaveText([
     /^Allow Once/,
     /^Always Allow/,

@@ -60,7 +60,7 @@ test("Files opens on the folders, a folder is live with the newest first; a file
   await folder(app, "From agents").click();
   await row(app, "currency-fix-plan.md").click();
   await expect(viewer(app).getByTestId("file-markdown")).toContainText("Currency fix plan");
-  await expect(viewer(app)).toContainText("v2, Coordinator");
+  await expect(viewer(app)).toContainText("v2, Billing web");
   await app.getByTestId("file-more").click();
   await expect(app.getByTestId("file-rename")).toBeVisible();
   await expect(app.getByTestId("file-versions")).toHaveCount(0);
