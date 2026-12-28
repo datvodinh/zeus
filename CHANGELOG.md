@@ -5,6 +5,20 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.33.2 (2026-12-28)
+
+### iPhone, iPad and Mac
+
+- On an iPad and a Mac a chat moves as one while you show, hide or drag the pane or the sidebar. Its words take their new
+  lines once and stand still, where they used to break anew again and again on the way. Further up in a chat what you read
+  keeps its place.
+
+### Web and desktop
+
+- On a wide window a chat moves as one while you show, hide or drag the pane or the sidebar. Its words take their new
+  lines once and stand still, where they used to break anew again and again on the way. Further up in a chat what you read
+  keeps its place.
+
 ## 1.33.1 (2026-12-28)
 
 ### iPhone, iPad and Mac
