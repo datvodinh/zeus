@@ -122,7 +122,9 @@ and a screen is built from the parts below.
     - A chat goes on under the pane, on an iPad under the sidebar too, so its scroll view keeps its width whatever comes
       or goes beside it: SwiftUI puts the rows of one that changes its width at a wrong place for a picture. How much of
       the page shows, and for how wide a page its words have their lines, is its `PageRoom`. The page hears it before it is
-      laid out, on the Mac from its `Room` and on an iPad from `PadColumns`, so all of it changes in one step.
+      laid out, on the Mac from its `Room` and on an iPad from `PadColumns`, so all of it changes in one step. The rows tell
+      their stack one width for all columns (`OfColumn`), or a lazy one would guess their heights anew, and `HoldsColumn`
+      around them gives the page the width of its own column again.
     - On the Mac a page with nothing beside its column only moves, and is laid out when the edge has come to rest
       (`PageStand`, `PageMoves`). `KeepsWidth` does the same for the page under another one in the pane. Any other page is
       laid out at each step. It is the same while the sidebar comes or goes and while the window changes its size.
@@ -203,6 +205,8 @@ and a screen is built from the parts below.
   SwiftUI would send each piece of a line on its own way, across the others. So whatever says something in a feed has
   `KeepsLines` if it fills its row and `StandsStill` if not, and what stands on one side of the feed is in an `OnSide` or a
   `YourSide`. `Widens` changes the feed in one step, in which rows, bubbles and box go to their places together.
+  Whatever goes along has an animation `inStep`, the pane too: SwiftUI ends that of a short way sooner, and what has ended
+  starts on the next one two frames after what still goes on.
   `StandsStill` keeps the words to one part of their row by what is still missing of its height: a `GeometryEffect`
   (`Shifts`) hears that in each picture. `Breaks` moves the page in the same step, so that what you read stays where it is,
   and undoes what a scroll view does by itself when it hears of a shorter feed.

@@ -54,7 +54,8 @@ final class DeskTests: AppCase {
     }
 
     /// All buttons at the top are as large and as far from each other, on one line with the project's name, which stands
-    /// over the middle of its chat. What the coordinator shows there is as wide as the message box.
+    /// over the middle of its chat. What the coordinator shows there is as wide as the message box, and what a thread says
+    /// begins in the pane.
     func testTheBarsStandOnOneLine() async throws {
         try await start()
         openChat("Billing web")
@@ -78,6 +79,11 @@ final class DeskTests: AppCase {
         see(threadLink(), 60)
         let (card, words) = (threadLink().frame, el("composer").frame)
         XCTAssertEqual(card.maxX - words.maxX, words.minX - card.minX, accuracy: 0.6, "the thread's card ends with the message box on both sides")
+
+        openThread(threadLink())
+        let end = el("thread-feed").descendants(matching: .any).matching(identifier: "tail").firstMatch
+        see(end, 60)
+        XCTAssertGreaterThanOrEqual(end.frame.minX, el("pane").frame.minX, "the thread begins to the left of its pane")
     }
 
     func testThePlacesAndThePalette() async throws {

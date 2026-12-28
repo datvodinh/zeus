@@ -33,6 +33,14 @@ struct OfColumn: ViewModifier {
     }
 }
 
+/// What holds the rows is as wide as their column again. Else the page around it would get the one width of all columns,
+/// and a chat or a thread narrower than that would stand too far to the left.
+struct HoldsColumn: ViewModifier {
+    @Environment(\.feedColumn) private var column
+
+    func body(content: Content) -> some View { content.frame(width: column, alignment: .leading) }
+}
+
 /// Words that fill a row, but for what is `beside` them in it. They keep their lines while the row goes along with an edge.
 struct KeepsLines: ViewModifier {
     @Environment(\.feedLines) private var lines

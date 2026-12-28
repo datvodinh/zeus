@@ -105,7 +105,7 @@
             way = (goal, Date().addingTimeInterval(1))
             if turns {
                 stand.stands(in: goal, of: all)
-                withAnimation(.travel) { lays() }
+                withAnimation(.travel.inStep) { lays() }
             } else {
                 stand.knows(goal)
                 lays()

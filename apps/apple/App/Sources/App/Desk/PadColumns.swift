@@ -22,7 +22,7 @@
             let lead = nav.sideShown && !over ? side : 0
             let most = cols.paneMax(room: Double(width - lead), sidebar: lead > 0)
             let pane = CGFloat(cols.pane(dragged: paneRoom.dragged ?? (nav.paneWide ? wide : base), most: most))
-            let slides: Animation? = sideDrag == nil && paneRoom.dragged == nil ? .travel : nil
+            let slides: Animation? = sideDrag == nil && paneRoom.dragged == nil ? .travel.inStep : nil
             let under = nav.paneShown ? pane : 0
             ZStack(alignment: .leading) {
                 HStack(spacing: 0) {
@@ -62,8 +62,8 @@
                     .accessibilityHidden(true, isEnabled: !nav.sideShown)
             }
             .modifier(FromTheTop())
-            .animation(.travel, value: nav.sideShown)
-            .animation(.travel, value: nav.paneShown)
+            .animation(.travel.inStep, value: nav.sideShown)
+            .animation(.travel.inStep, value: nav.paneShown)
             .animation(slides, value: side)
             .animation(slides, value: pane)
             .onChange(of: pane, initial: true) { _, now in paneRoom.width = now }

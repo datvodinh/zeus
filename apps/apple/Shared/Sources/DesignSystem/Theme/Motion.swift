@@ -18,6 +18,10 @@ extension Animation {
     public static var fade: Animation { .easeOut(duration: Tokens.nativeMotionFade) }
     public static var keyboard: Animation { .spring(duration: 0.344, bounce: 0) }
 
+    /// The same movement, and over at one time for all that takes part in it. SwiftUI ends that of a short way sooner, and what
+    /// has ended starts on the next one two frames after what goes on: things that belong together would part.
+    public var inStep: Animation { Self.still ? self : Animation(InStep(moves: self, over: 1.5 * Tokens.nativeMotionTravel * Self.pace)) }
+
     /// A movement that has been going for some time already: what shows up late is where it would be had it come in time.
     public static func going(_ spring: Spring, for seconds: Double = 0) -> Animation {
         still ? .linear(duration: 0) : seconds > 0 ? Animation(Going(spring: spring, since: seconds)) : .spring(spring)
@@ -42,6 +46,29 @@ private struct Going: CustomAnimation {
         let at = since + time
         if at >= spring.duration { context.isLogicallyComplete = true }
         return at < spring.settlingDuration ? spring.value(target: value, time: at) : nil
+    }
+}
+
+private struct InStep: CustomAnimation {
+    private enum Began: AnimationStateKey {
+        static let defaultValue: TimeInterval = 0
+    }
+
+    let moves: Animation
+    let over: TimeInterval
+
+    func animate<V: VectorArithmetic>(value: V, time: TimeInterval, context: inout AnimationContext<V>) -> V? {
+        let now = moves.animate(value: value, time: time, context: &context)
+        return time - context.state[Began.self] < over ? now ?? value : nil
+    }
+
+    func velocity<V: VectorArithmetic>(value: V, time: TimeInterval, context: AnimationContext<V>) -> V? {
+        moves.velocity(value: value, time: time, context: context)
+    }
+
+    func shouldMerge<V: VectorArithmetic>(previous: Animation, value: V, time: TimeInterval, context: inout AnimationContext<V>) -> Bool {
+        context.state[Began.self] = time
+        return moves.shouldMerge(previous: previous, value: value, time: time, context: &context)
     }
 }
 

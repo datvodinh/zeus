@@ -19,7 +19,7 @@ struct Widens: ViewModifier {
                 .background { if let room { Paces(stand: stand, lines: FeedColumn(room, slim: slim).lines) } }
                 .transaction(value: room) { if $0.animation != nil { $0.unfolds = true } }
                 .transaction(value: room?.lines) {
-                    if $0.animation == nil, !$0.disablesAnimations { $0.animation = .settle }
+                    if $0.animation == nil, !$0.disablesAnimations { $0.animation = .settle.inStep }
                     ($0.unfolds, $0.breaks) = (true, true)
                 }
         } else {

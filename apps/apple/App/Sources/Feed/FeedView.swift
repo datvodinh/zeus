@@ -52,6 +52,7 @@ struct FeedView<End: View, Aside: View>: View {
             }
             Tail(now: now, look: look, arrivals: arrivals, open: hand.map(opened.has) ?? false, onOpen: hand.map { id in { toggle(id) } }) { aside }
         }
+        .modifier(HoldsColumn())
         .environment(opened)
         .environment(\.reading, slim ? .pane : .chat)
         .environment(\.feedPlace, FeedPlace(project: project, stream: stream, pulls: pulls, titles: Dictionary(threads.map { ($0.id, $0.title) }) { a, _ in a }))
