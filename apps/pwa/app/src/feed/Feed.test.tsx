@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, test } from "vitest";
 import type { Post } from "../components/upload/outbox.ts";
@@ -134,6 +134,35 @@ describe("steps", () => {
       "Read a.ts",
       "Running the tests",
     ]);
+  });
+
+  test("what you opened is open when you come back, what you closed is not, and each thread has its own", async () => {
+    const all = [
+      toolItem({ category: "read", title: "Read a.ts" }),
+      toolItem({ category: "read", title: "Read b.ts" }),
+      toolItem({ native: "Bash", title: "Run the tests" }),
+    ];
+    const comesBack = (to = "thread:t1") => {
+      cleanup();
+      show(all, { stream: to });
+    };
+    const shown = (id: string) => ids(id).map((e) => e.getAttribute("aria-expanded") === "true");
+    comesBack();
+    await userEvent.click(screen.getByTestId("calls-line"));
+    await userEvent.click(screen.getByTestId("call-group"));
+    await userEvent.click(ids("call-row")[1] as HTMLElement);
+    comesBack();
+    expect([shown("calls-line"), shown("call-group"), shown("call-row")]).toEqual([
+      [true],
+      [true],
+      [false, true, false],
+    ]);
+    comesBack("thread:t2");
+    expect(shown("calls-line")).toEqual([false]);
+    comesBack();
+    await userEvent.click(screen.getByTestId("call-group"));
+    comesBack();
+    expect([shown("calls-line"), shown("call-group"), shown("call-row")]).toEqual([[true], [false], [false]]);
   });
 
   test("a computer step shows the screen as it was, with why it was done; a lost picture leaves", async () => {

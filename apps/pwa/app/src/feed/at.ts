@@ -1,4 +1,5 @@
 import type { PullVm, ThreadVm } from "@app/client";
+import type { Opened } from "./calls/opened.ts";
 import type { StepsOf } from "./calls/useSteps.ts";
 import type { Live } from "./calls/words.ts";
 
@@ -14,6 +15,5 @@ export interface At {
   live: Live;
   steps: StepsOf;
   onEdit?: (text: string) => void;
-  open: ReadonlySet<string>;
-  toggle: (id: string) => void;
+  opened: Opened;
 }

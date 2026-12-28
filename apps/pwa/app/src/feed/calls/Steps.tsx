@@ -3,6 +3,7 @@ import { cx, Icon, Unfold } from "@app/ui";
 import { useEffect } from "react";
 import { unfolding } from "../../hooks/page/useStickToBottom.ts";
 import { type CallsRow, toolsOf } from "./group.ts";
+import type { Opened } from "./opened.ts";
 import { runsOf } from "./runs.ts";
 import { StepBody } from "./StepBody.tsx";
 import { StepRow, StepRun } from "./StepRow.tsx";
@@ -13,17 +14,18 @@ interface StepsProps {
   row: CallsRow;
   live: Live;
   counted: boolean;
-  open: boolean;
-  onToggle: () => void;
+  opened: Opened;
   steps: StepsOf;
   thread: string;
 }
 
-export function Steps({ row, live, counted, open, onToggle, steps, thread }: StepsProps) {
+export function Steps({ row, live, counted, opened, steps, thread }: StepsProps) {
+  const open = opened.has(row.id);
   const line = lineWords(row.entries, live, counted);
   const entries = shown(row.entries, live);
   const only = entries.length === 1 && line ? entries[0] : undefined;
   const stepOf = (id: string): StepRowVm | undefined => steps.byCall.get(id);
+  const around = { stepOf, live, thread, opened };
   const missing = open && steps.more && entries.some((e) => e.kind === "call" && !stepOf(e.id));
   const { next, count } = steps;
   useEffect(() => {
@@ -38,7 +40,7 @@ export function Steps({ row, live, counted, open, onToggle, steps, thread }: Ste
           aria-expanded={open}
           onClick={(e) => {
             unfolding(e.currentTarget);
-            onToggle();
+            opened.toggle(row.id);
           }}
           data-testid="calls-line"
           data-calls={toolsOf(row).length}
@@ -57,10 +59,11 @@ export function Steps({ row, live, counted, open, onToggle, steps, thread }: Ste
             {runsOf(entries, live).map((run) => {
               const [first] = run;
               if (!first) return null;
+              const id = `run:${first.id}`;
               return run.length > 1 ? (
-                <StepRun key={`run:${first.id}`} entries={run} {...{ stepOf, live, thread }} />
+                <StepRun key={id} id={id} entries={run} {...around} />
               ) : (
-                <StepRow key={first.id} entry={first} {...{ stepOf, live, thread }} />
+                <StepRow key={first.id} entry={first} {...around} />
               );
             })}
           </div>

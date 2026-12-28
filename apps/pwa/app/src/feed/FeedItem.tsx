@@ -84,8 +84,7 @@ export function FeedItem({ r, at, continued = false, post }: FeedItemProps) {
           row={r}
           live={at.live}
           counted={at.inThread}
-          open={at.open.has(r.id)}
-          onToggle={() => at.toggle(r.id)}
+          opened={at.opened}
           steps={at.steps}
           thread={at.inThread ? at.stream.slice("thread:".length) : ""}
         />

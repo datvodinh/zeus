@@ -85,7 +85,7 @@ struct StepRun: View {
                 .padding(.leading, inset)
             }
         }
-        .onAppear { if entries.contains(where: { opened.has($0.id) }) { opened.set(id, true) } }
+        .onAppear { opened.groups(entries.map(\.id), as: id) }
     }
 }
 

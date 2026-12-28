@@ -23,7 +23,6 @@ struct FeedView<End: View, Aside: View>: View {
     var endId = ""
     @ViewBuilder let end: End
     @ViewBuilder let aside: Aside
-    @State private var opened = OpenSteps()
     @State private var arrivals = Arrivals()
 
     private struct Row: Identifiable {
@@ -63,6 +62,8 @@ struct FeedView<End: View, Aside: View>: View {
         .onChange(of: rows.reduce(0) { $0 + $1.turn.size }) { was, now in stand?.grows(was, now) }
         .region("feed")
     }
+
+    private var opened: OpenSteps { .of(stream) }
 
     /// The rows it draws now. Those on the page wait for what is new at the end.
     private func drawn() -> [Row] {

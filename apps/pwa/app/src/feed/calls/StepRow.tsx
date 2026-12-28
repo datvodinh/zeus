@@ -1,10 +1,11 @@
 import type { StepRowVm } from "@app/client";
 import { cx, Icon, Unfold, useDesk } from "@app/ui";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import { unfolding } from "../../hooks/page/useStickToBottom.ts";
 import { useNow } from "../../hooks/useNow.ts";
 import { took } from "../../lib/format.ts";
 import { type Entry, toolIn } from "./group.ts";
+import type { Opened } from "./opened.ts";
 import { StepBody } from "./StepBody.tsx";
 import {
   changedOf,
@@ -22,14 +23,15 @@ interface Around {
   stepOf: (id: string) => StepRowVm | undefined;
   live: Live;
   thread: string;
+  opened: Opened;
 }
 
-export interface StepProps extends Omit<Around, "stepOf"> {
+export interface StepProps extends Omit<Around, "stepOf" | "opened"> {
   entry: Entry;
   step?: StepRowVm;
 }
 
-export function StepRow({ entry, stepOf, live, thread }: Around & { entry: Entry }) {
+export function StepRow({ entry, stepOf, live, thread, opened }: Around & { entry: Entry }) {
   const step = stepOf(entry.id);
   const call = toolIn(entry);
   const runs = !!call && live.inTurn && isRunning(call);
@@ -38,6 +40,8 @@ export function StepRow({ entry, stepOf, live, thread }: Around & { entry: Entry
   const aside = bad || (call && changedOf([call])) || (time > 0 ? took(time) : "");
   return (
     <Line
+      id={entry.id}
+      opened={opened}
       words={call ? titleOf(call, runs) : "Thought"}
       aside={
         runs && !live.blocked ? (
@@ -61,11 +65,13 @@ export function StepRow({ entry, stepOf, live, thread }: Around & { entry: Entry
   );
 }
 
-export function StepRun({ entries, ...around }: Around & { entries: Entry[] }) {
+export function StepRun({ id, entries, ...around }: Around & { id: string; entries: Entry[] }) {
   const tools = entries.flatMap((e) => toolIn(e) ?? []);
   const changed = changedOf(tools);
   return (
     <Line
+      id={id}
+      opened={around.opened}
       words={summary(tools)}
       aside={changed && <span className="num t3">{changed}</span>}
       inside="run"
@@ -79,6 +85,8 @@ export function StepRun({ entries, ...around }: Around & { entries: Entry[] }) {
 }
 
 function Line({
+  id,
+  opened,
   words,
   aside,
   runs,
@@ -88,6 +96,8 @@ function Line({
   data,
   children,
 }: {
+  id: string;
+  opened: Opened;
   words: string;
   aside: ReactNode;
   runs?: boolean;
@@ -98,7 +108,7 @@ function Line({
   children: ReactNode;
 }) {
   const wide = useDesk();
-  const [open, setOpen] = useState(false);
+  const open = opened.has(id);
   return (
     <>
       <button
@@ -107,7 +117,7 @@ function Line({
         aria-expanded={open}
         onClick={(e) => {
           unfolding(e.currentTarget);
-          setOpen(!open);
+          opened.toggle(id);
         }}
         {...data}
       >

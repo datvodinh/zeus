@@ -1,8 +1,8 @@
 import XCTest
 
 /// The steps of a thread: one line in the thread opens them as rows, and steps of one kind in a row are one of them,
-/// which opens onto each. Tapping a screen step (contract 15) opens it in place, with the screen as it was and why the
-/// step was taken.
+/// which opens onto each. What you opened is open when you come back. Tapping a screen step (contract 15) opens it in
+/// place, with the screen as it was and why the step was taken.
 final class StepsTests: AppCase {
     private static let reader = #"""
         {"rules":[{"match":["start:"],"steps":[
@@ -37,6 +37,9 @@ final class StepsTests: AppCase {
         press(both)
         see(one)
         press(one)
+        see(el("call-page"))
+        leave()
+        openThread(el("thread-chip"))
         see(el("call-page"))
         press(both)
         gone(one)

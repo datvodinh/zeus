@@ -70,7 +70,7 @@
         let side: SideEdge
 
         var body: some View {
-            Beside(sidebar: nav.sideShown) {
+            Beside(sidebar: nav.sideBeside, window: nav.narrow ? width : nil) {
                 DeskMain().steady().environment(\.barHost, .column).modifier(NotFound())
                 MacPane(width: width, side: side)
             }
@@ -98,13 +98,17 @@
         }
 
         let sidebar: Bool
+        /// How wide a narrow window is. A pane there never stands beside the sidebar, which is still leaving as the pane
+        /// comes, so it has one width from the start.
+        let window: CGFloat?
 
         func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize { proposal.replacingUnspecifiedDimensions() }
 
         func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
             guard let page = subviews.first, let pane = subviews.last else { return }
             let (cols, wish) = (DeskColumns.mac, pane[Wish.self])
-            let wide = CGFloat(cols.pane(dragged: wish.pane, most: cols.paneMax(room: Double(bounds.width), sidebar: sidebar)))
+            let most = window.map { cols.paneMost(width: Double($0), sidebar: 0) } ?? cols.paneMax(room: Double(bounds.width), sidebar: sidebar)
+            let wide = CGFloat(cols.pane(dragged: wish.pane, most: most))
             let edge = bounds.maxX - (wish.shown ? wide : 0)
             page.place(at: bounds.origin, proposal: ProposedViewSize(width: edge - bounds.minX, height: bounds.height))
             pane.place(at: CGPoint(x: edge, y: bounds.minY), proposal: ProposedViewSize(width: wide, height: bounds.height))
