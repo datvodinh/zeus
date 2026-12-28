@@ -76,9 +76,6 @@ sizes ([the iPad](#the-ipad)).
 - The chosen place lies on a tile of 34 (`lens`, corners of 10) and is `text`, the others are `text-2`. An icon says its
   name under the pointer, and always to VoiceOver.
 - The Inbox's count stands up right of its icon, in a ring of the strip's own gray.
-- **On the web the app's name stands over the strip**, where the Mac's window has its three buttons: 17 bold in `text`, on
-  the header's middle line and in line with the icons, on every page and also while the list is away. It is a word alone,
-  no button and no mascot. The Mac and the iPad have none.
 - The gray begins 60 under the window's top. **It is round at its right side, above and below**: a corner of 16 at its top
   and at its foot. Its left side is straight and lies at the window's edge. One thin line goes all along, over the top,
   down and under the foot. **Its foot stands 5 above the window's**, level with a pane that floats, and below it shows the
@@ -92,6 +89,9 @@ sizes ([the iPad](#the-ipad)).
   Inbox, Agents or Keys, in line with the strip's first icon and with the names below, and at the end of the row the
   plus for a new project or a new key. The header over the list holds the window's own buttons, on the web the app's name, and, over the projects,
   the button that hides them, right above the plus.
+- **On the web the app's name stands at the start of that header**, where the Mac's window has its three buttons: 17 bold in
+  `text`, on the header's middle line and in line with the strip's icons. It is a word alone, and it comes and goes with
+  the list: with the projects hidden, and in a place without a list, there is none. The Mac and the iPad have none.
 - Only the projects can be hidden. In another place there is nothing the button could hide, so it is not there.
 - A project is a row of 56 with corners of 12: its face (38), its name with the time of the last message, and under it the
   last words in one line, in `text` while it asks or has something new, else in `text-2`. A muted one is dimmed and says
