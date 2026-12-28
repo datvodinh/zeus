@@ -5,6 +5,17 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.36.2 (2026-12-28)
+
+### Everywhere
+
+- On the desktop only the strip of icons is round and ends above the window's edge. The list beside it goes down to the edge
+  again.
+
+### Web and desktop
+
+- The app's name stands at the top left of a wide window while the list beside the icons is open.
+
 ## 1.36.1 (2026-12-28)
 
 ### Everywhere
