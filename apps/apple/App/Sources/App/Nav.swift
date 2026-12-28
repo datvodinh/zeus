@@ -49,6 +49,8 @@ final class Nav {
     var keysPath: [Route] = []
     var searchPath: [Route] = []
 
+    /// What a phone's Machines tab shows. The desk has a place for each.
+    var part = MachinesPart.machines
     var overviewTab = OverviewTab.threads
     var inboxItem: String? { didSet { inboxNext = nil } }
     /// What is open in the Inbox once `inboxItem` has left it.
@@ -166,7 +168,7 @@ final class Nav {
         if goes(to: r) { return }
         account = false
         switch r {
-        case .machine, .agents, .harness, .credentials, .credential: stacks.select(.machines, [r])
+        case .machine, .harness, .credentials, .credential: stacks.select(.machines, [r])
         case .schedule, .scheduleRun: stacks.select(.agenda, [r])
         default: stacks.select(.projects, [r])
         }
@@ -252,8 +254,12 @@ final class Nav {
             land(.inbox)
             inboxItem = id
         case .agenda: land(.agenda)
-        case .machines: land(.machines)
-        case .agents where desk: land(.agents)
+        case .machines:
+            land(.machines)
+            part = .machines
+        case .agents:
+            land(desk ? .agents : .machines)
+            part = .agents
         case .credentials where desk: land(.keys)
         case .settings: account = true
         case .search where desk: searching = true
@@ -465,7 +471,7 @@ extension Nav {
             let moved = DeskPane(phone: projectsPath)
             if let p = moved.project { lastProject = p }
             projectsPath = moved.pages
-            let machines = DeskMachines(phone: machinesPath)
+            let machines = DeskMachines(phone: machinesPath, part: part)
             machinesPath = []
             path(machines.place).wrappedValue = machines.pages
             if tab == .machines { tab = machines.place }
@@ -475,10 +481,10 @@ extension Nav {
             projectsPath = DeskPane(project: lastProject, open: panes[.projects] ?? false, pages: projectsPath).phone
             if panes[.machines] != true { machinesPath = [] }
             if panes[.agenda] != true { agendaPath = [] }
-            if tab == .agents || tab == .keys {
-                machinesPath = DeskMachines(place: tab, pages: current).phone
-                tab = .machines
-            }
+            let place = tab == .agents || tab == .keys ? tab : .machines
+            let machines = DeskMachines(place: place, pages: path(place).wrappedValue)
+            (part, machinesPath) = (machines.part, machines.phone)
+            if tab == place { tab = .machines }
             (agentsPath, keysPath) = ([], [])
         }
         desk = on

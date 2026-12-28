@@ -63,7 +63,7 @@ struct DeskMain: View {
             }
         case .inbox, .search: InboxScreen()
         case .agenda: AgendaScreen().modifier(TopFade())
-        case .machines: MachinesScreen().modifier(TopFade())
+        case .machines: MachinesDesk().modifier(TopFade())
         case .agents: AgentsDesk().modifier(TopFade())
         case .keys: KeysDesk().modifier(TopFade())
         }

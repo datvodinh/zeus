@@ -149,9 +149,10 @@ final class FilmShotsTests: WorldCase {
                 home(tab)
                 rest(1)
             }
-            go("open-agents")
-            rest(1.2)
-            edgeBack()
+            for page in ["agents", "machines"] {
+                go("machines-tab-\(page)")
+                rest(1.2)
+            }
             go("machine-card", "mac-studio")
             rest(1.8)
             edgeBack()

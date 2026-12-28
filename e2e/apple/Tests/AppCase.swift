@@ -308,11 +308,8 @@ class AppCase: XCTestCase {
             return
         }
         tab("Machines")
-        switch page {
-        case "agents": tap("open-agents")
-        case "keys": tap("open-connections")
-        default: break
-        }
+        tap(page == "machines" ? "machines-tab-machines" : "machines-tab-agents")
+        if page == "keys" { tap("open-connections") }
     }
 
     /// The command that adds a machine, once the broker has made its code.

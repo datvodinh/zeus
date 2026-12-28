@@ -133,6 +133,7 @@ final class PhoneShotsTests: WorldCase {
         }
 
         home("Machines")
+        go("machines-tab-machines")
         if go("machine-card", "mac-studio"), go("machine-screen") {
             shot("screenOff", after: 2)
             if one("desktop-open").exists { go("desktop-open") }
@@ -228,6 +229,7 @@ final class PhoneShotsTests: WorldCase {
         }
 
         home("Machines")
+        go("machines-tab-machines")
         shot("machines", after: 3)
         if go("machine-card", "mac-studio") {
             shot("machine", after: 3)
@@ -244,11 +246,11 @@ final class PhoneShotsTests: WorldCase {
         home("Machines")
         if go("add-machine") { shot("addMachine", after: 2) }
         home("Machines")
-        go("open-agents")
+        go("machines-tab-agents")
         shot("agents", after: 2)
         if go("agent-row") { shot("agent", after: 2) }
         home("Machines")
-        if go("open-agents"), go("agent-row", "Codex"), go("agent-sign-in") {
+        if go("agent-row", "Codex"), go("agent-sign-in") {
             comes("sign-in-code")
             shot("signIn", after: 2)
             leave()
@@ -316,12 +318,12 @@ final class PhoneShotsTests: WorldCase {
         home("Agenda")
         shot("agenda-light", after: 2)
         home("Machines")
+        go("machines-tab-machines")
         shot("machines-light", after: 3)
         if go("machine-card", "mac-studio") { shot("machine-light", after: 2) }
         home("Machines")
-        go("open-agents")
+        go("machines-tab-agents")
         shot("agents-light")
-        home("Machines")
         go("open-settings")
         shot("account-light", after: 2)
     }
@@ -337,6 +339,7 @@ final class PhoneShotsTests: WorldCase {
         home("Inbox")
         shot("inboxLarge", after: 2)
         home("Machines")
+        go("machines-tab-machines")
         shot("machinesLarge", after: 2)
         go("open-settings")
         shot("large", after: 2)

@@ -9,12 +9,13 @@ struct SegmentBar<Value: Hashable, Buttons: View>: ViewModifier {
     let id: String
     let options: [(value: Value, label: String)]
     @Binding var selection: Value
+    var adds = true
     @ViewBuilder let buttons: Buttons
 
     func body(content: Content) -> some View {
         if place.draws(host) {
             content.modifier(SoftTop()).modifier(
-                DeskBar(hasButtons: true, title: segments, buttons: buttons))
+                DeskBar(hasButtons: adds, title: segments, buttons: buttons))
         } else {
             #if os(iOS)
                 content.modifier(BarWords(name: "")).inlineTitle().toolbar { if !covered { items } }
@@ -31,7 +32,7 @@ struct SegmentBar<Value: Hashable, Buttons: View>: ViewModifier {
     #if os(iOS)
         @ToolbarContentBuilder private var items: some ToolbarContent {
             ToolbarItem(placement: .principal) { segments }.sharedBackgroundVisibility(.hidden)
-            ToolbarItem(placement: .primaryAction) { buttons }
+            if adds { ToolbarItem(placement: .primaryAction) { buttons } }
         }
     #endif
 }
