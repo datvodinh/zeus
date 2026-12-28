@@ -7,7 +7,7 @@ import SwiftUI
 struct ThreadMade: View {
     private struct Piece: Identifiable {
         let id: String
-        let icon: String
+        let icon: KindIcon
         let name: String
         let route: Route
     }
@@ -69,7 +69,7 @@ struct ThreadMade: View {
         return Button {
             nav.open(piece.route, from: zoom)
         } label: {
-            FileChip(icon: piece.icon, name: piece.name, high: Self.high, edged: Kit.wide)
+            FileChip(icon: piece.icon, name: piece.name, high: Self.high)
         }
         .buttonStyle(.press)
         .zooms(from: zoom)
@@ -77,23 +77,21 @@ struct ThreadMade: View {
     }
 }
 
-struct FileChip: View {
-    let icon: String
+private struct FileChip: View {
+    let icon: KindIcon
     let name: String
-    var high: CGFloat = 44
-    /// With a thin line around it, for a chip that stands on the page itself.
-    var edged = false
+    let high: CGFloat
 
     var body: some View {
         let shape = Theme.rounded(high * 0.34)
         HStack(spacing: 7) {
-            Image(systemName: icon).font(.system(size: (high * 0.4).rounded())).foregroundStyle(Theme.text2).accessibilityHidden(true)
-            Text(verbatim: name).words(.sub).foregroundStyle(Theme.text).lineLimit(1).truncationMode(.middle)
+            KindMark(icon, size: (high * 0.56).rounded())
+            Text(verbatim: name).words(.sub, .medium).foregroundStyle(Theme.text).lineLimit(1).truncationMode(.middle)
         }
         .padding(.leading, high * 0.3)
         .padding(.trailing, high * 0.36)
         .frame(height: high)
-        .background(edged ? Theme.bg3 : Theme.fill, in: shape)
-        .overlay { if edged { shape.strokeBorder(Theme.sep) } }
+        .background(Theme.bg3, in: shape)
+        .overlay { shape.strokeBorder(Theme.sep) }
     }
 }

@@ -26,7 +26,7 @@ struct FileDocument: View {
             }
         case .pdf: PDFDoc(data: load.data ?? Data()).modifier(PaneFrame(on: place == .pane))
         case .picture: PictureDoc(data: load.data ?? Data(), name: name).modifier(PaneFrame(on: place == .pane))
-        case .other: nothing
+        case .archive, .other: nothing
         case nil: EmptyView()
         }
     }

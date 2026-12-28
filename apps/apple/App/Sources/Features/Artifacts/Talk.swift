@@ -19,7 +19,9 @@ struct Talk: View {
                 VStack(alignment: .leading, spacing: 8) {
                     said(c, mine: c.authorName.isEmpty || c.authorName == model.authState?.name)
                     ForEach(c.answers, id: \.id) { x in
-                        SaysCard { MarkdownText(x.text) }.accessibilityElement(children: .contain).accessibilityIdentifier("comment-answer")
+                        SaysCard(row: MarkdownBlocks.isRow(x.text)) { MarkdownText(x.text) }
+                            .accessibilityElement(children: .contain)
+                            .accessibilityIdentifier("comment-answer")
                     }
                     if c.answeredIn > 0 { under("Changed in v\(c.answeredIn)") }
                     if let look, c.toAgent, !c.answered { works(look) }

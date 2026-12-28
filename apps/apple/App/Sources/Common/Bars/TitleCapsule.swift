@@ -19,7 +19,7 @@ struct TitleCapsule: View {
 
     @ViewBuilder private var shown: some View {
         if let field = title.field {
-            AtMost(252) { field.padding(.horizontal, 18) }.frame(height: 44).glassEffect(.regular, in: .capsule)
+            AtMost(252) { field.padding(.horizontal, 18) }.frame(height: 44).floats(in: .capsule, firm: true)
         } else if let menu = title.menu {
             Menu {
                 menu
@@ -28,19 +28,19 @@ struct TitleCapsule: View {
             }
             .menuStyle(.button)
             .buttonStyle(.press)
-            .glassEffect(.regular.interactive(), in: .capsule)
+            .floats(in: .capsule, touch: true, firm: true)
             .accessibilityLabel(title.said)
             .accessibilityIdentifier(title.id)
         } else if let action {
             Button(action: action) { words }
                 .buttonStyle(.press)
-                .glassEffect(.regular.interactive(), in: .capsule)
+                .floats(in: .capsule, touch: true, firm: true)
                 .accessibilityLabel(title.said)
                 .accessibilityValue(title.extra)
                 .accessibilityIdentifier(title.id)
         } else {
             words
-                .glassEffect(.regular, in: .capsule)
+                .floats(in: .capsule, firm: true)
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier(title.id)
         }

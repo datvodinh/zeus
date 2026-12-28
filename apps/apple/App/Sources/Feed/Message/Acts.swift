@@ -16,7 +16,7 @@ struct Acts: ViewModifier {
     func body(content: Content) -> some View {
         let radius = at == .plain ? 14 : Kit.now.radius.card
         let bleed: CGFloat = at == .plain ? 8 : 0
-        let shown = content.frame(maxWidth: at == .mine || Kit.wide ? nil : .infinity, alignment: .leading)
+        let shown = content.frame(maxWidth: at == .plain && !Kit.wide ? .infinity : nil, alignment: .leading)
         let held =
             shown
             .padding(bleed)

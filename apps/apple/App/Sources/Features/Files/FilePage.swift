@@ -69,7 +69,7 @@ struct FilePage: View {
     }
 
     private func title(_ e: Protocol_V1_FileEntry?, _ v: Int32) -> BarName {
-        let flat = load.kind == .picture || load.kind == .pdf || load.kind == .other
+        let flat = load.kind == .picture || load.kind == .pdf || load.kind == .archive || load.kind == .other
         return BarName(
             name: name, extra: !Kit.wide && v > 1 && !renaming ? "v\(v)" : "", label: "\(name), \(versions.count > 1 ? "versions" : "rename")", id: "file-name",
             late: !flat && !past && load.error.isEmpty, closes: true,

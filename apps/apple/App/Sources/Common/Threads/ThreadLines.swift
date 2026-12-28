@@ -63,21 +63,15 @@ enum RowSpace {
 }
 
 struct RowIcon: View {
-    static var wide: CGFloat { Kit.pick(26, pad: 24, mac: 20) }
-    static var gap: CGFloat { Kit.pick(12, pad: 12, mac: 8) }
-    private let name: String
+    static var wide: CGFloat { Kit.pick(26, pad: 23, mac: 19) }
+    static var gap: CGFloat { Kit.pick(12, pad: 12, mac: 10) }
+    private let icon: KindIcon
 
-    init(_ name: String) {
-        self.name = name
+    init(_ icon: KindIcon) {
+        self.icon = icon
     }
 
-    var body: some View {
-        Image(systemName: name)
-            .font(.system(size: Kit.pick(19, pad: 18, mac: 14)))
-            .foregroundStyle(Theme.text2)
-            .frame(width: Self.wide)
-            .accessibilityHidden(true)
-    }
+    var body: some View { KindMark(icon, size: Kit.pick(24, pad: 23, mac: 19)).frame(width: Self.wide) }
 }
 
 struct RowTime: View {

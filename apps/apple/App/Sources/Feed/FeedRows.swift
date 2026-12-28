@@ -5,16 +5,31 @@ import DesignSystem
 import Foundation
 
 enum Turn: Identifiable, Equatable {
+    /// One under the coordinator's words, for a thread it started or for what it told one.
+    struct Line: Equatable {
+        let item: Item
+        /// Its place under the others.
+        let n: Int
+        let last: Bool
+        /// Whether words stand over them all.
+        let hangs: Bool
+        /// Whether it is the end of the feed, where words may still come over it.
+        var ends = false
+
+        var hasRoom: Bool { last && (hangs || ends) }
+    }
+
     case item(Item)
     case calls(id: String, entries: [CallEntry])
-    case threads(id: String, threads: [ThreadVm])
+    case line(Line)
     case time(of: String, at: Int64, first: Bool)
     case post(Outbox.Item)
 
     var id: String {
         switch self {
         case .item(let it): it.itemId
-        case .calls(let id, _), .threads(let id, _): id
+        case .calls(let id, _): id
+        case .line(let line): line.item.itemId
         case .time(let of, _, _): "time:\(of)"
         case .post(let post): post.id
         }
@@ -25,8 +40,7 @@ enum Turn: Identifiable, Equatable {
         switch self {
         case .time: 0
         case .calls(_, let entries): entries.count
-        case .threads(_, let threads): threads.count
-        case .item, .post: 1
+        case .item, .line, .post: 1
         }
     }
 
@@ -47,6 +61,9 @@ enum Turn: Identifiable, Equatable {
         if case .thought(_, _, _, nil)? = entries.last { return true }
         return isRunning
     }
+
+    /// Whether lines hang under it, the first of them `next`.
+    func holds(_ next: Self?) -> Bool { if case .line(let line)? = next { line.hangs && line.n == 0 } else { false } }
 
     func follows(_ before: Self?) -> Bool {
         guard case .item(.message(_, _, "thread", _, _, _, _, _, _, _, let thread, _, _)) = self,
@@ -96,24 +113,39 @@ enum FeedRows {
             if at < 0 ? !inThread : ts - at > gap { out.append(.time(of: id, at: ts, first: out.isEmpty)) }
             at = max(at, ts)
         }
-        for row in Feed.rows(items, inThread: inThread) where draws(row, inThread: inThread, held: held) {
-            comes(row.id, row.tsMs)
-            switch row {
-            case .calls(let id, let entries): out.append(.calls(id: id, entries: entries))
-            case .item(.thread(let id, _, let thread)):
-                if case .threads(let first, let before)? = out.last {
-                    out[out.count - 1] = .threads(id: first, threads: before + [thread])
-                } else {
-                    out.append(.threads(id: id, threads: [thread]))
-                }
+        let rows = Feed.rows(items, inThread: inThread).filter { draws($0, inThread: inThread, held: held) }
+        for group in FeedHang.groups(rows.map { FeedHang.Row(inThread ? .other : kind($0), at: $0.tsMs) }) {
+            comes(rows[group.first].id, rows[group.first].tsMs)
+            at = max(at, rows[group.last].tsMs)
+            switch group.over.first.map({ rows[$0] }) {
+            case .calls(let id, _): out.append(.calls(id: id, entries: group.over.flatMap { rows[$0].entries }))
             case .item(let it): out.append(.item(it))
+            case nil: break
             }
+            for (n, line) in group.lines.enumerated() {
+                guard case .item(let it) = rows[line] else { continue }
+                out.append(.line(Turn.Line(item: it, n: n, last: n == group.lines.count - 1, hangs: !group.over.isEmpty)))
+            }
+        }
+        if posts.isEmpty, case .line(var line)? = out.last {
+            line.ends = true
+            out[out.count - 1] = .line(line)
         }
         for post in posts {
             comes(post.id, post.at)
             out.append(.post(post))
         }
         return out
+    }
+
+    private static func kind(_ row: FeedRow) -> FeedHang.Kind {
+        switch row {
+        case .calls: .steps
+        case .item(.thread(_, _, let t)): .line(alone: !t.scheduleLabel.isEmpty)
+        case .item(.relay): .line(alone: false)
+        case .item(.message(_, _, "coordinator", _, _, _, _, _, _, _, _, _, _)): .words
+        case .item: .other
+        }
     }
 
     private static func draws(_ row: FeedRow, inThread: Bool, held: (String) -> Bool) -> Bool {
@@ -127,9 +159,15 @@ enum FeedRows {
             case .approval(_, _, let a): a.status == "pending"
             case .question(_, _, let q): q.state != "open" || held(q.id)
             case .turnEnd(_, _, let reason): !TurnEnds.words(reason).isEmpty
-            case .finished(_, _, let summary, let failed, let outputs): (!summary.isEmpty && (failed || !inThread)) || !outputs.isEmpty
+            // That a thread failed stands on its own page and in the lists. In the chat the coordinator says what it means.
+            case .finished(_, _, let summary, let failed, let outputs):
+                inThread ? failed && !summary.isEmpty || !outputs.isEmpty : !failed && !(summary.isEmpty && outputs.isEmpty)
             default: true
             }
         }
     }
+}
+
+extension FeedRow {
+    fileprivate var entries: [CallEntry] { if case .calls(_, let entries) = self { entries } else { [] } }
 }

@@ -24,7 +24,10 @@ public enum KindPart: Equatable, Sendable {
 
     /// The way of its pen. `gen-icons` writes one letter for each step, and its numbers after it.
     public var steps: [Step] {
-        let path = switch self { case .solid(let d), .line(let d): d }
+        let path =
+            switch self {
+            case .solid(let d), .line(let d): d
+            }
         var steps: [Step] = []
         var from = path.startIndex
         while from < path.endIndex {
