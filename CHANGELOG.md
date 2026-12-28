@@ -5,6 +5,18 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.36.1 (2026-12-28)
+
+### Everywhere
+
+- On the desktop the sidebar ends a little above the window's lower edge, level with the panel at the right, and is round at
+  its foot also with the list open.
+
+### iPhone, iPad and Mac
+
+- On the iPad the sidebar is round like on the Mac: it begins below the clock and ends a little above the foot of the
+  screen.
+
 ## 1.36.0 (2026-12-28)
 
 ### Everywhere
