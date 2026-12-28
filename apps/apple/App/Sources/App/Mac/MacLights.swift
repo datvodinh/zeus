@@ -14,7 +14,6 @@
         private final class Probe: NSView {
             private var tokens: [NSObjectProtocol] = []
             private var moves = false
-            private var asked = 0
             private let full: MacFullScreen
 
             init(_ cover: MenuBarCover) {
@@ -37,19 +36,10 @@
                 lower()
             }
 
-            /// AppKit ends the app when a window asks for more layouts at once than it has views, and a window with one page has
-            /// few. What is left after some of them is done a moment later.
             private func answers() {
                 guard !moves else { return }
                 lower()
-                guard asked < 4 else { return }
-                asked += 1
                 needsLayout = true
-                guard asked == 1 else { return }
-                Task { [weak self] in
-                    self?.asked = 0
-                    self?.lower()
-                }
             }
 
             override func layout() {
