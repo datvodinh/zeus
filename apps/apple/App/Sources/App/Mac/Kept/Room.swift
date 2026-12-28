@@ -103,6 +103,7 @@
             turns = was.side == now.side
             let goal = now.page(in: turns ? all : now.room(in: Double(window)))
             way = (goal, Date().addingTimeInterval(1))
+            FeedProbe.shared.note("aims at \(goal) sidebar \(now.side) pane \(now.pane) in a window of \(window)")
             if turns {
                 stand.stands(in: goal, of: all)
                 withAnimation(.travel.inStep) { lays() }
