@@ -128,7 +128,8 @@
         }
     }
 
-    /// The icons stand on the sidebar's gray from the bar down, also when the list is away. The line around it is there in both.
+    /// The icons stand on the sidebar's gray from the bar down, round at its top and its foot, also when the list is away. The line
+    /// around it is there in both.
     private struct MacStrip: View {
         nonisolated private static let corner: CGFloat = 16
 
@@ -138,19 +139,20 @@
                 .background { Around().stroke(Theme.seam, lineWidth: Seam.wide).padding(.top, BarLine.high).allowsHitTesting(false) }
         }
 
-        private var ground: some Shape { UnevenRoundedRectangle(topTrailingRadius: Self.corner, style: .circular) }
+        private var ground: some Shape { UnevenRoundedRectangle(bottomTrailingRadius: Self.corner, topTrailingRadius: Self.corner, style: .circular) }
 
-        /// Along the top, round the corner and down, in the middle of a line that lies just outside of the ground.
+        /// Along the top, down and round the lower corner to the window's edge, in the middle of a line just outside of the ground.
         private struct Around: Shape {
             nonisolated func path(in rect: CGRect) -> Path {
                 let half = Seam.wide / 2
                 let radius = MacStrip.corner + half
-                let (top, side) = (rect.minY - half, rect.maxX + half)
+                let (top, side, foot) = (rect.minY - half, rect.maxX + half, rect.maxY + half)
                 return Path { path in
                     path.move(to: CGPoint(x: rect.minX, y: top))
                     path.addLine(to: CGPoint(x: side - radius, y: top))
                     path.addArc(tangent1End: CGPoint(x: side, y: top), tangent2End: CGPoint(x: side, y: top + radius), radius: radius)
-                    path.addLine(to: CGPoint(x: side, y: rect.maxY))
+                    path.addLine(to: CGPoint(x: side, y: foot - radius))
+                    path.addArc(tangent1End: CGPoint(x: side, y: foot), tangent2End: CGPoint(x: side - radius, y: foot), radius: radius)
                 }
             }
         }
