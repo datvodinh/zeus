@@ -146,12 +146,16 @@ describe("the machine it runs on", () => {
     expect(location.pathname).toBe("/machines/m1");
   });
 
-  test("a wide panel names it beside the menu, a narrow one shows the screen", async () => {
-    const width = vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(390);
+  test("a panel with room for both names it beside the menu, a narrower one shows the screen", async () => {
+    let room = 40;
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(function (this: HTMLElement) {
+      if (this.classList.contains("grow")) return room;
+      return this.classList.contains("sizer") ? 90 : 28;
+    });
     show(studio(true), { wide: true });
     expect(screen.getByRole("button", { name: "Studio, Connected" }).textContent).toBe("");
     cleanup();
-    width.mockReturnValue(720);
+    room = 80;
     show(studio(false), { wide: true });
     const named = screen.getByRole("button", { name: "Studio, Offline" });
     expect(named.textContent).toBe("Studio");

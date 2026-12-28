@@ -7,23 +7,37 @@ import { navigate } from "../../../lib/router.ts";
 import { machinePath } from "../../../lib/window/desktop.ts";
 import { sized } from "../../../lib/window/sized.ts";
 
-const narrowest = 440;
+const most = 180;
 
-function useRoom() {
+function fits(button: HTMLElement, name: HTMLElement): boolean {
+  const bar = button.closest<HTMLElement>(".phead, .tbar");
+  const title = bar?.querySelector<HTMLElement>(".ttl");
+  const gap = bar?.querySelector<HTMLElement>(":scope > .grow");
+  if (!title || !gap) return true;
+  const lines = title.querySelectorAll<HTMLElement>(".one");
+  const cut = Math.max(0, ...Array.from(lines, (l) => l.scrollWidth - l.clientWidth));
+  const free = gap.offsetWidth + button.offsetWidth - cut;
+  return Math.min(name.offsetWidth, most) <= free;
+}
+
+function useRoom(words: string) {
   const wide = useDesk();
   const ref = useRef<HTMLButtonElement>(null);
+  const name = useRef<HTMLSpanElement>(null);
   const [room, setRoom] = useState(wide);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: new words take another width
   useLayoutEffect(() => {
-    const page = ref.current?.closest<HTMLElement>(".page");
+    const button = ref.current;
+    const page = button?.closest(".page");
     if (!wide || !page) return setRoom(wide);
-    return sized(page, () => setRoom(page.offsetWidth >= narrowest));
-  }, [wide]);
-  return { ref, room };
+    return sized(page, () => setRoom(!name.current || fits(button as HTMLElement, name.current)));
+  }, [wide, words]);
+  return { ref, name, room };
 }
 
 export function OnMachine({ tv }: { tv: ThreadView }) {
-  const { ref, room } = useRoom();
   const run = tv.runs.at(-1);
+  const { ref, name, room } = useRoom(`${run?.machineName} ${tv.thread?.title}`);
   const online = useView(["fleet"], (c) =>
     c.core.fleet().machines.some((m) => m.id === run?.machine && m.online),
   );
@@ -51,6 +65,12 @@ export function OnMachine({ tv }: { tv: ThreadView }) {
     >
       {room ? <span className="one">{run.machineName}</span> : <Icon name="screen" size={22} weight={1.9} />}
       <i className="lamp" />
+      <span
+        ref={name}
+        className="onmachine named t-sub sizer"
+        data-name={run.machineName}
+        aria-hidden="true"
+      />
     </button>
   );
 }
