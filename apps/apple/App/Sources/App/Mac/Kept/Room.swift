@@ -56,7 +56,10 @@
 
         override func accessibilityChildren() -> [Any]? { front.map { NSAccessibility.unignoredChildren(from: [$0]) } }
 
+        /// The window says a size again in each pass of a layout. A page laid out anew for that asks for another pass, without end,
+        /// and AppKit ends the app.
         override func setFrameSize(_ size: NSSize) {
+            guard size != frame.size else { return }
             let was = bounds.width
             super.setFrameSize(size)
             if bounds.width != was {
