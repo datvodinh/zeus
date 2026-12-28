@@ -62,6 +62,8 @@ public final class AppModel {
         public var onAction: (@MainActor () -> Void)?
         /// An action that failed: the HUD leads with a red "!".
         public var failed = false
+        /// Whose question was answered, where another one stands beside these words. Empty for a machine's.
+        public var project: String?
 
         public static func == (a: Self, b: Self) -> Bool { a.id == b.id }
     }
@@ -410,8 +412,8 @@ public final class AppModel {
         }
     }
 
-    public func show(_ text: String, action: String? = nil, seconds: Double? = nil, onAction: (@MainActor () -> Void)? = nil) {
-        toast = Toast(text: text, action: action, onAction: onAction)
+    public func show(_ text: String, action: String? = nil, seconds: Double? = nil, project: String? = nil, onAction: (@MainActor () -> Void)? = nil) {
+        toast = Toast(text: text, action: action, onAction: onAction, project: project)
         let id = toast?.id
         Task { [weak self] in
             try? await Task.sleep(for: .seconds(seconds ?? (action == nil ? 4 : 5)))

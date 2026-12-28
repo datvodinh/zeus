@@ -39,6 +39,20 @@ struct StepWordsTests {
         #expect([words.question, words.command] == [question, command])
     }
 
+    @Test func aRowHasTheCodeToCompareOrTheFirstLineOfWhatWouldRunAndNothingElse() {
+        #expect(StepWords(action: "pair", detail: "Mac mini (darwin arm64)", fingerprint: "7F2A 91C4").fact == "7F2A 91C4")
+        #expect(StepWords(action: "shell", detail: "\n  cd docs\npnpm deploy", why: "Publish the docs").fact == "cd docs")
+        #expect(StepWords(action: "shell", detail: "Clean the build", why: "Clean the build").fact.isEmpty)
+        #expect(StepWords(action: "peer_message", detail: "Which schema?", from: "Api", to: "Docs").fact.isEmpty)
+        #expect(StepWords(action: "pair", detail: "Mac mini (darwin arm64)").fact.isEmpty)
+    }
+
+    @Test func aMachineThatJoinsIsNamedOnlyWhereItSaidItsName() {
+        #expect(StepWords(action: "pair", detail: "Mac mini (darwin arm64)").machine == "Mac mini")
+        #expect(StepWords(action: "pair", detail: "").machine.isEmpty)
+        #expect(StepWords(action: "shell", detail: "ls").machine.isEmpty)
+    }
+
     @Test func factsStandInTwoColumnsAndAFactWithoutAValueStandsAlone() {
         #expect(StepWords.facts(["branch main", "to origin and upstream", "force"]) == "branch  main\nto      origin and upstream\nforce")
         #expect(StepWords.facts([]).isEmpty)

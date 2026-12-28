@@ -90,6 +90,8 @@ final class Nav {
     @ObservationIgnored private var kept: [String: Kept] = [:]
     private var offers: [String: Route] = [:]
     @ObservationIgnored var projectOf: (String) -> String? = { _ in nil }
+    /// Whether the Inbox has anything to list, also while that is not known yet.
+    var waits: () -> Bool = { true }
     @ObservationIgnored var fronts: (() -> Void)?
 
     private struct Kept {
@@ -377,9 +379,10 @@ extension Nav {
     var sideFolds: Bool { DeskSide.folds(on: tab) }
     /// The projects give way for the pane in a window too narrow for both and a page.
     var sideGives: Bool { sideFolds && narrow && paneShown }
-    var sideShown: Bool { side.shown(on: tab, gives: sideGives) }
+    private var lists: Bool { tab != .inbox || waits() }
+    var sideShown: Bool { side.shown(on: tab, gives: sideGives, waits: lists) }
     /// Whether the list takes room from the page. Where it gives way, an iPad shows it over the page.
-    var sideBeside: Bool { side.beside(on: tab, gives: sideGives) }
+    var sideBeside: Bool { side.beside(on: tab, gives: sideGives, waits: lists) }
     var sideOver: Bool { sideGives && sideShown }
     var sideKept: Bool { side.kept }
 
@@ -419,6 +422,9 @@ extension Nav {
         if tab != .projects, current.isEmpty, let first = offers[home] { stacks.current = [first] }
         pane = true
     }
+
+    /// Whether the main window says what was done, and not a sheet or a window over it.
+    var says: Bool { !account && saysIn == nil }
 
     var escapes: Bool { EscapeStep.next(searching: searching, pane: paneShown) != .nothing }
 

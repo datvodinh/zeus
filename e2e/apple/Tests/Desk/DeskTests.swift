@@ -53,10 +53,11 @@ final class DeskTests: AppCase {
         XCTAssertEqual(el("side-inbox").value as? String, "1 waiting", "the icons stay, and the Inbox with its count")
         tap("side-inbox")
         see(el("approval-detail"))
-        tap("show-sidebar")
         see(el("inbox-row"))
         XCTAssertFalse(el("new-project").exists, "what waits stands in the place of the projects")
+        XCTAssertFalse(el("show-sidebar").exists || el("hide-sidebar").exists, "the Inbox's list is not yours to hide")
         tap("side-chats")
+        tap("show-sidebar")
         see(projectRow("Billing web"))
         see(el("composer"))
     }

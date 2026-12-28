@@ -12,10 +12,13 @@ struct Root: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             page.background(Theme.bg.ignoresSafeArea())
-            if !nav.account, nav.saysIn == nil { UndoCapsule() }
+            if nav.says, !inInbox { UndoCapsule() }
         }
         .modifier(WholeWindow())
     }
+
+    /// The Inbox of an iPad and a Mac says it over the question that is open.
+    private var inInbox: Bool { if case .signedIn = model.phase { nav.desk && nav.tab == .inbox } else { false } }
 
     @ViewBuilder private var page: some View {
         switch model.phase {
@@ -102,6 +105,10 @@ struct SignedIn: View {
         .onChange(of: client.connection) { _, c in if c == .signedOut { Task { await model.refresh() } } }
         .onChange(of: ObjectIdentifier(client), initial: true) { _, _ in
             nav.projectOf = { [weak client] id in client?.thread(id).thread?.project }
+            nav.waits = { [weak client] in
+                guard let inbox = client?.inbox(), inbox.loaded else { return true }
+                return inbox.waiting > 0
+            }
         }
         .task { await Push.shared.register(client: client) }
         .task(id: ObjectIdentifier(client)) { await GlanceWriter.shared.start(model: model, client: client) }
