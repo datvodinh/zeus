@@ -26,7 +26,7 @@ def projects(app):
 
 
 def places(app):
-    film(app, "places", 9, ("side-inbox", ""), ("side-schedules", ""), ("project-row", "Billing web"))
+    film(app, "places", 9, ("side-inbox", ""), ("side-schedules", ""), ("side-chats", ""))
 
 
 def thread(app):

@@ -81,11 +81,13 @@ and a screen is built from the parts below.
   with the keyboard, `ChatGestureTests` how long one stood away from its end as it opened, `StepsTests` and
   `QuestionTests` how one makes room for steps you open and for a question's card, and `ThreadOpenTests` how many are
   in memory.
-- **The desk** (`DeskRoot`): a strip of icons (`DeskStrip`), a list beside it (`DeskSidebar`: the projects, in the Inbox
-  what waits), a main column and a pane. In a narrow window the list gives way for the pane instead of squeezing the page
-  (`DeskSide`). Asking for it there brings it over the page on an iPad and closes the pane on the Mac. An iPad that
-  changes width keeps its place (`Nav.lay`). The pane keeps its last three pages alive (`PanePages`), so going back shows
-  a page as you left it.
+- **The desk** (`DeskRoot`): a strip of icons (`DeskStrip`), a list beside it (`DeskSidebar`: in Projects the projects, in
+  the Inbox what waits, elsewhere none), a main column and a pane (`PaneColumn`: a column beside a project, a card over the
+  window, `FloatingPane`, in the Agenda and in Machines). `DeskSide` (`AppRules`) says which place has a list and whether
+  it shows: only the projects can be hidden, and in a narrow window they give way for the pane instead of squeezing the
+  page. Asking for them there brings them over the page on an iPad and closes the pane on the Mac. An iPad that changes
+  width keeps its place (`Nav.lay`). The pane keeps its last three pages alive (`PanePages`), so going back shows a page as
+  you left it.
   - **One answer for the list and the pane.** How wide each may be is in `DeskColumns` (`AppRules`), what you dragged in
     `DeskWidths`, and `places(in:_:)` says from both where all of them stand (`DeskPlaces`). Whether the list gives way is
     asked with every answer and written down nowhere (`Nav.sideGives`, `sideBeside`): told of the pane first and of the
@@ -103,11 +105,12 @@ and a screen is built from the parts below.
     toolbar is still there, with nothing in it (`DeskBarCenter`), because the window has its corners from it. Empty as it
     is it leaves every press to what lies below, so the free part of a bar moves the window itself (`MovesTheWindow`).
     Only a window with one page has its bar in the toolbar (`BarLead`, `BarTail`).
-  - **The buttons that belong to no page are there once**, over all columns: on the Mac the sidebar's and the pane's
-    (`DeskTools`), on an iPad the pane's (`StandingToggle`), while the sidebar's stands at the head of the strip. The
-    pane's stands still, with the bar's own color behind it, or the words of a pane that comes would show through. The
-    sidebar's goes along with the list's edge and stops beside the window's lights. The list's title and its plus are cut
-    off there as they leave (`PassesTheLights`), and without the list a page's title begins behind that button.
+  - **The buttons that belong to no page are there once**, over all columns: the one of the projects and the pane's, on
+    the Mac both in `DeskTools`, on an iPad in `StandingSide` and `StandingToggle`. The pane's stands still. Over a column
+    it has the bar's own color behind it, or the words of a pane that comes would show through. The one of the projects
+    goes along with the edge of their list and stops at the head of the page, on the Mac beside the window's lights. A
+    page's title begins behind it there (`DeskBar`). The list's own title stands in a row below the lights on the Mac and on
+    the line of the bars on an iPad (`SideColumn`).
   - In full screen macOS lays the toolbar over the page as a window of its own, and that window keeps every press, though
     nothing is in it. So it comes only for a pointer at the top edge, and the columns have their room without it
     (`BelowTheBar`). It comes with the menu bar and the window's lights then. Of its band only the lights are drawn, a press

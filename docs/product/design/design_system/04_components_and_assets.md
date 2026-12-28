@@ -15,13 +15,14 @@ has the same name on both sides.
 | The word over a part of a list, with how many are in it | `ListHead` | `Listed` |
 | Buttons | `.quiet`, `.main`, `.bare`, `.danger` (`Capsules`) with `.wide`, `.small` | `Button`, `.btn` |
 | A round button | `RoundButton` | `IconButton`, `.ib` |
-| Segments | `Segments` | `Segmented`, `.seg` |
+| Segments, and the tabs of the pointer desk with a box around the chosen one | `Segments` | `Segmented`, `.seg`, `.tabs-in` |
 | A field | `.field()` | `.field` |
 | A count | `Badge` | `Badge` |
 | A sheet or dialog | `SheetPage`, `ConfirmSheet`, `PasskeySheet` | `Sheet`, `Confirm`, `PasskeySheet` |
 | A page's bar | `.bar(BarName(...))`, `SegmentBar` | `Page`, `PageTitle` |
 | A list beside the strip of icons, under its title | `SideColumn` | `SideList` |
 | The line between the parts of a window | `Seam` | `--line` in `window/frame.css` |
+| A pane that floats | `FloatingPane` over `PanelBack` | `.pane.panel`, `.rim` |
 | An empty page, a page that failed | `Nothing`, `Trouble` | `Nothing`, `Gone` |
 | Mochi | `Face` | `Face` |
 | The Undo capsule | `UndoCapsule` over `Later` | `Light` over `lib/later.ts` |

@@ -94,7 +94,7 @@ same parts and the same words. Both draw it in one of two layouts, and the room 
 
 | Layout | Where |
 | --- | --- |
-| The desk: a strip of icons, the projects beside it, the page, and a pane at its other side | The Mac, an iPad with room for it, the web and the desktop app from 700 px |
+| The desk: a strip of icons, beside it the list of a place that has one, the page, and a pane at its other side | The Mac, an iPad with room for it, the web and the desktop app from 700 px |
 | The phone: one page at a time under a tab bar | The iPhone, also on its side; an iPad in a narrow split; the web under 700 px |
 
 `AppLayout` decides it in Swift (`SignedIn` in `App/Root.swift`), `useDesk` on the web. `Kit` and `sizes.css` hold the
@@ -113,25 +113,29 @@ the same window in the browser. An iPad has the same parts at a finger's sizes, 
 | The strip of icons | `DeskStrip.swift` | `MacStrip.tsx` |
 | The list beside it: the projects, or in the Inbox what waits | `DeskSidebar.swift`, `DeskProjects.swift`, `Features/Inbox/InboxColumn.swift` | `MacSidebar.tsx`, `features/inbox/InboxColumn.tsx` |
 | The main column | `DeskMain.swift` | `routes.tsx` |
-| The pane | `PaneColumn.swift` | `routes.tsx`, `paneMove.ts` |
+| The pane | `Pane/PaneColumn.swift`, and `Pane/FloatingPane.swift` where it floats | `routes.tsx`, `paneMove.ts` |
 | Search, the last icon of the strip | `DeskPalette.swift` | `Palette.tsx` |
 | Keys | `App/Commands`, `DeskSidebarKeys.swift`, `Feed/Keyboard` | `keys.ts`, `lib/window/arrowKeys.ts` |
 
 - **The main column is a place**: the open project's chat, the Inbox, the Agenda, Machines, or the archived projects.
   An icon of the strip opens each, and Projects goes back to the project you were in.
+- **The projects stand beside the strip only in Projects**, and only there can you hide them (the button over the list,
+  Control-Command-S on the Mac). The Inbox always has what waits there. The Agenda and Machines have the whole window
+  (`DeskSide` in Swift, `sideOf` in `side.ts`).
 - **The pane is that place's second page.** Beside a chat it is the project's [Overview](#threads-files-and-schedules)
   and whatever opens from it or from the chat: a thread, a file, a change. Beside the Agenda it is a schedule or a
-  run, beside Machines a machine, an agent or a key. The Inbox has none, since its item stands in the main
-  column. A button at the end of the bar shows and hides it ("Show Threads" in a chat, else "Show Details").
+  run, beside Machines a machine, an agent or a key, and there it floats over the window as a card instead of standing
+  in it as a column. The Inbox has none, since its item stands in the main column. A button at the end of the bar shows
+  and hides it ("Show Threads" in a chat, else "Show Details").
 - **Every place keeps its own pane**: whether it is open, and the pages in it. A thread, a file or a change opened
   from anywhere lands on its project's chat with that page in the pane.
-- **A narrow window with the pane open** (under 1,040 px, on an iPad under 1,100 pt) has no room for the list, the page and
-  the pane: the list is away while the pane is open and comes back as it closes, both in one movement (`DeskSide`). The
-  strip stays, and with it the Inbox's count. On an iPad and on the web the sidebar's button brings the list over
-  the page, and a press beside it or a choice in it puts it away again. On the Mac it closes the pane. The Agenda's
-  table leaves out Repeats and then the day as its column gets narrower, so the names keep their room.
-- **What is remembered**: the last project, whether the pane was open, whether the list was, and every width. The Apple apps
-  keep it on the device, the web in the browser (each place's pane only for the visit).
+- **A narrow window with a project's pane open** (under 1,040 px, on an iPad under 1,100 pt) has no room for the projects,
+  the page and the pane: the projects are away while the pane is open and come back as it closes, both in one movement
+  (`DeskSide`). The strip stays, and with it the Inbox's count. On an iPad and on the web the button brings the projects
+  over the page, and a press beside them or a choice in them puts them away again. On the Mac it closes the pane. The
+  Agenda's table leaves out Repeats and then the day as its column gets narrower, so the names keep their room.
+- **What is remembered**: the last project, whether the pane was open, whether the projects were, and every width. The
+  Apple apps keep it on the device, the web in the browser (each place's pane only for the visit).
 - With no project yet the main column is the first step: "Start your first project", New Project and
   [Getting started](#first-run) (`DeskFirstRun`, `FirstRun.tsx`).
 
