@@ -156,7 +156,7 @@ export class Rows {
     this.bubbles.turns(rows, timing);
     for (const [row, { from }] of rows) {
       for (const run of running(row)) run.cancel();
-      if (Math.abs(from) >= 0.5) row.animate(alongside(from), { ...timing, id: RIDE, composite: "add" });
+      if (Math.abs(from) >= 0.5) row.animate(shift(from, 0), { ...timing, id: RIDE, composite: "add" });
     }
   }
 
@@ -189,11 +189,8 @@ const running = (row: HTMLElement) => row.getAnimations().filter(({ id }) => id 
 const left = (row: HTMLElement) =>
   running(row).length ? new DOMMatrixReadOnly(getComputedStyle(row).transform).m42 : 0;
 
-/** A browser draws a row that only moves ahead of the page, and the bubbles, which grow, with the page. The outline is what
- *  keeps the two together: it cannot be drawn ahead. */
-const alongside = (from: number): PropertyIndexedKeyframes => ({
-  transform: [`translateY(${from}px)`, "translateY(0px)"],
-  outlineOffset: ["0px", "0px"],
+const shift = (from: number, to: number) => ({
+  transform: [`translateY(${from}px)`, `translateY(${to}px)`],
 });
 
 /** A row that comes while the one above it is on its way goes the rest of that way with it. */
@@ -219,8 +216,7 @@ function start(
   timing: KeyframeAnimationOptions,
 ): Animation[] {
   if (Math.abs(from - to) < 1 && !to) return [];
-  const shift = [from, to].map((by) => `translateY(${by}px)`);
-  const runs = [row.animate({ transform: shift }, { ...timing, id: RIDE, composite: "add" })];
+  const runs = [row.animate(shift(from, to), { ...timing, id: RIDE, composite: "add" })];
   if (!top && !low) return runs;
   const shows = (low ?? [OUT, OUT]).map((by) => `inset(${top || OUT}px ${OUT}px ${by}px)`);
   return [...runs, row.animate({ clipPath: shows }, timing)];
