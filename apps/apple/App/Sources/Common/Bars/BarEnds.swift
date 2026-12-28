@@ -18,8 +18,8 @@ enum BarLine {
     static var gap: CGFloat { Kit.pick(8, pad: 8, mac: 9) }
     /// From the edge of a column to its words, also below the bar.
     static var words: CGFloat { Kit.paneSide }
-    /// From the edge of a Mac's list to the button that hides it.
-    static let listed: CGFloat = 13
+    /// From the edge of the list to the button that hides it.
+    static var listed: CGFloat { Kit.pointer ? 13 : inset }
     /// How far a title's words stand in from its own edge on a Mac, where that shows only under the pointer.
     static let lead: CGFloat = 8
     /// What the button of the pane takes at the end of its bar.

@@ -61,7 +61,7 @@ struct DeskPlacesPropertyTests {
                 var rng = SplitMix(seed)
                 let window = Double(800 + rng.next(1_800))
                 let paned = rng.next(2) == 0
-                let listed = DeskSide(kept: rng.next(3) > 0).beside(gives: paned && cols.narrow(window))
+                let listed = DeskSide(kept: rng.next(3) > 0).beside(on: .projects, gives: paned && cols.narrow(window))
                 let beside = DeskBeside(listed: listed, paned: paned, list: Double(100 + rng.next(500)), pane: Double(100 + rng.next(1_500)))
                 let at = cols.places(in: window, beside)
                 let what = "\(cols == .mac ? "Mac" : "iPad"), \(window) wide, \(beside)"

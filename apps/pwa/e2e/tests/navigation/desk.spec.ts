@@ -63,6 +63,8 @@ test("Inbox is a list beside the item it has open, in the place of the projects,
   await broker.machine("linux-02", worker);
   await startThread(app, broker, p, "start: push the branch");
   await expect(app.getByTestId("inbox-badge")).toHaveText("1");
+  const names = await app.getByTestId("project-row").locator(".t-strong").allInnerTexts();
+  expect(names).toHaveLength(2);
 
   await app.keyboard.press("Control+Shift+I");
   await expect(app).toHaveURL(/\/inbox/);
@@ -76,9 +78,10 @@ test("Inbox is a list beside the item it has open, in the place of the projects,
 
   await app.keyboard.press("Control+Shift+M");
   await expect(app).toHaveURL(/\/machines$/);
-  // Down and up go through the projects in the sidebar's order.
-  const names = await app.getByTestId("project-row").locator(".t-strong").allInnerTexts();
-  expect(names).toHaveLength(2);
+  // Machines has no list beside it, and nothing to hide.
+  await expect(app.getByTestId("sidebar")).toBeHidden();
+  await expect(app.getByTestId("hide-sidebar")).toHaveCount(0);
+  // Down and up go through the projects in the order of their list.
   const title = app.getByTestId("project-name-capsule").getByTestId("title");
   for (const [key, name] of [
     ["ArrowDown", names[0]],
@@ -199,7 +202,7 @@ test("a thread opens beside the chat in one movement: its page does not come in 
   expect(again).not.toContain("come-x");
 });
 
-test("another page fades in over the one before it, which nobody can reach any more: no empty frame between them", async ({
+test("another project fades in over the one before it, which nobody can reach any more, and another place is there at once", async ({
   app,
   broker,
 }) => {
@@ -210,10 +213,10 @@ test("another page fades in over the one before it, which nobody can reach any m
   await expect(title).toHaveText("Billing web");
   for (const [press, before] of [
     ["Docs site", "Billing web"],
-    ["Inbox", "Docs site"],
+    ["Billing web", "Docs site"],
   ] as const) {
     const left = await app.evaluate(async (name) => {
-      const rows = [...document.querySelectorAll<HTMLElement>('[data-testid="project-row"], .rail a')];
+      const rows = [...document.querySelectorAll<HTMLElement>('[data-testid="project-row"]')];
       rows.find((row) => row.ariaLabel?.startsWith(name))?.click();
       await new Promise(requestAnimationFrame);
       await new Promise(requestAnimationFrame);
@@ -229,5 +232,12 @@ test("another page fades in over the one before it, which nobody can reach any m
     expect(left.high).toBeGreaterThan(400);
     await expect(app.locator(".stage > .place")).toHaveCount(1);
   }
+  const pages = await app.evaluate(async () => {
+    document.querySelector<HTMLElement>('[data-testid="side-inbox"]')?.click();
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+    return document.querySelectorAll(".stage > .place").length;
+  });
+  expect(pages).toBe(1);
   await expect(app).toHaveURL(/\/inbox/);
 });

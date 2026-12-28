@@ -56,7 +56,7 @@ struct OverFeed: ViewModifier {
         let reach: Reach
 
         var body: some View {
-            let color = ground == .side ? Theme.panelTop : Theme.bg
+            let color = ground.gray ? Theme.panelTop : Theme.bg
             Softened()
                 .overlay {
                     LinearGradient(

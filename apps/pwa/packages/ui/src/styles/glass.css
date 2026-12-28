@@ -6,7 +6,8 @@
   box-shadow: var(--glass-shadow);
   border-radius: 999px;
 }
-.glass::before {
+.glass::before,
+.rim::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -22,10 +23,18 @@
     linear-gradient(var(--screen) 0 0);
   pointer-events: none;
 }
+.rim::after {
+  z-index: 30;
+}
 .card {
   background: var(--card);
   border-radius: var(--r-card);
   box-shadow: var(--lit);
+}
+.panel {
+  background: var(--panel);
+  border-radius: var(--r-card);
+  box-shadow: var(--glass-shadow);
 }
 
 .press {
@@ -149,4 +158,7 @@
 }
 .edge.top.calm.on {
   opacity: 1;
+}
+.panel .edge.bottom {
+  --ground: var(--panel-b);
 }

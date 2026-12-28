@@ -1,18 +1,20 @@
-/// The list beside the strip of icons. In a window too narrow for it, a page and a pane at once it gives way for the pane.
-/// Whether it does is asked with every answer, never written down: told of the pane first and of the list after that, the
-/// words of the page went to two places, and what you read jumped.
+/// The list beside the strip of icons: your projects, or in the Inbox what waits for you. Only the projects are yours to
+/// hide, and in a narrow window they give way for the pane. Whether they do is asked with every answer, never written down:
+/// told of the pane first and of the list after that, the words of the page went to two places.
 public struct DeskSide: Equatable, Sendable {
-    /// Whether you want it where there is room for it.
+    /// Whether you want the projects where there is room for them.
     public private(set) var kept: Bool
-    /// Where it gives way an iPad can show it over the page.
+    /// Where they give way an iPad can show them over the page.
     public private(set) var over = false
 
     public init(kept: Bool = true) { self.kept = kept }
 
-    public func shown(gives: Bool) -> Bool { gives ? over : kept }
+    public static func folds(on tab: PhoneTab) -> Bool { tab == .projects }
+
+    public func shown(on tab: PhoneTab, gives: Bool) -> Bool { Self.folds(on: tab) ? gives ? over : kept : tab == .inbox }
 
     /// Whether it takes room from the page.
-    public func beside(gives: Bool) -> Bool { kept && !gives }
+    public func beside(on tab: PhoneTab, gives: Bool) -> Bool { Self.folds(on: tab) ? kept && !gives : tab == .inbox }
 
     public mutating func shows(_ on: Bool, gives: Bool) { if gives { over = on } else { kept = on } }
 

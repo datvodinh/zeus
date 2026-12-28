@@ -33,10 +33,10 @@ variables under `[data-theme="dark"]` and `[data-theme="light"]`.
 | --- | --- | --- | --- | --- | --- |
 | `bg` | `Theme.bg` | `--page` | `#000000` | `#f3f3f5` | The page |
 | `bg-2` | `Theme.bg2` | `--card` | `#1a1a1c` | `#ffffff` | Cards and groups on the page |
-| `bg-3` | `Theme.bg3` | `--raised` | `#2a2a2d` | `#ececef` | A button on the page |
+| `bg-3` | `Theme.bg3` | `--raised` | `#2a2a2d` | `#ececef` | A button on the page; the box of the chosen tab on the pointer desk |
 | `bg-4` | `Theme.bg4` | `--high` | `#3b3b3f` | `#dedee3` | The highest step: a bar of a chart, a drop |
 | `sheet` | `Theme.sheet` | `--sheet` | `#1f1f22` | `#f3f3f5` | A sheet, a dialog, a popover |
-| `panel-top`, `panel-bottom` | `Theme.panel` | `--panel` | `#212124` to `#1a1a1c` | `#fdfdfe` to `#fafafb` | The sidebar: the strip of icons and the list beside it, over the whole height of the window. The pane stands on the page's own color |
+| `panel-top`, `panel-bottom` | `Theme.panel` | `--panel` | `#212124` to `#1a1a1c` | `#fdfdfe` to `#fafafb` | The sidebar: the strip of icons and the list beside it, over the whole height of the window, and the pane that floats in the Agenda and in Machines. A project's pane stands on the page's own color |
 | `bubble` | `Theme.bubble` | `--bubble` | `#2a2a2d` | `#e2e2e7` | What a thread is told |
 | `well` | `Theme.well` | `--well` | black at 34% | black at 5% | A sunken line: a command, a track of segments |
 | `text` | `Theme.text` | `--t1` | `#f5f5f7` | `#111113` | Words |
@@ -44,15 +44,16 @@ variables under `[data-theme="dark"]` and `[data-theme="light"]`.
 | `text-3` | `Theme.text3` | `--t3` | `#ebebf5` at 53% (56% on the desk) | `#3c3c43` at 76% | Quiet words: labels, times, placeholders |
 | `sep` | `Theme.sep` | `--faint` | white at 9% | `#3c3c43` at 13% | The hairline between rows |
 | `line` | `Theme.seam` (`Seam`) | `--line` | `#343337` | `#dbdbde` | The one line between the parts of a window: along its edges and under the header. Solid, so it is the same on the sidebar's gray and on the page |
-| `fill`, `fill-card`, `fill-pane` | the same names | the same names | white at 13%, 7%, 7% | black at 7%, white, `#f1f1f4` | A button on a card or sheet; a field and a group on a sheet; a field in the sidebar |
+| `fill`, `fill-card`, `fill-pane` | the same names | the same names | white at 13%, 7%, 7% | black at 7%, white, `#f1f1f4` | A button on a card or sheet; a field and a group on a sheet; a field in the sidebar, a card and a field in a pane that floats |
 | `hover`, `down`, `lens` | the same names | the same names | white at 7%, 12%, 16% | black at 4%, 8%, 7% | Under the pointer; pressed; the chosen part of a segment and a marked row |
 | `picked` | `Theme.picked` | `--picked` | `#434346` | `#eaeaeb` | A marked row on the page's own color, in the pane: what `lens` looks like on the sidebar's gray |
 | `dim`, `veil` | the same names | the same names | black at 50% | black at 22%, 14% | What lies under a sheet; under a plan or a held row |
 
 - **A surface knows its ground.** The same button is `raised` on the page and in the pane, and `fill` on a card, on a
-  sheet and in the sidebar. In Swift the environment value `ground` (`.page`, `.pane`, `.card`, `.sheet`, `.side`)
-  decides it; on the web the class of the surface around it does. The pane is the page with less room at its sides:
-  its cards are the page's cards (`Ground.open`).
+  sheet, in the sidebar and in a pane that floats. In Swift the environment value `ground` (`.page`, `.pane`, `.float`,
+  `.card`, `.sheet`, `.side`) decides it; on the web the class of the surface around it does. The pane is the page with
+  less room at its sides: its cards are the page's cards (`Ground.open`). One that floats has the sidebar's gray
+  (`Ground.gray`).
 - **Light in light, no light in dark.** A card has a hair of light along its top in dark and a soft shadow in light
   (`.card()`, `--lit`).
 - **Glass** is the system's Liquid Glass on Apple. On the web it is a pale gradient (`--glass`), a 22 px blur of what

@@ -18,7 +18,8 @@
     }
 
     /// What of the window stands where. The strip of icons and the page do not move: the list and the pane lie over the page,
-    /// so what comes or goes there builds nothing in it, and what the page shows goes to its new place in one movement.
+    /// so what comes or goes there builds nothing in it, and what the page shows goes to its new place in one movement. A pane
+    /// that floats lies over the line below the bars too.
     private struct Columned: View {
         @Environment(Nav.self) private var nav
         let widths: DeskWidths
@@ -33,13 +34,14 @@
                     .modifier(NotFound())
                     .modifier(BelowTheBar())
                     .layoutValue(key: ColumnPart.self, value: .page)
-                MacPane(widths: widths, window: window).layoutValue(key: ColumnPart.self, value: .pane)
+                MacPane(widths: widths, window: window).layoutValue(key: ColumnPart.self, value: .pane).zIndex(nav.paneFloats ? 1 : 0)
                 MacSidebar(widths: widths, window: window).layoutValue(key: ColumnPart.self, value: .sheet)
                 MacStrip().layoutValue(key: ColumnPart.self, value: .strip)
                 Seam(.horizontal).layoutValue(key: ColumnPart.self, value: .line)
-                DeskTools(widths: widths, window: window).layoutValue(key: ColumnPart.self, value: .bar)
+                DeskTools(widths: widths, window: window).layoutValue(key: ColumnPart.self, value: .bar).zIndex(2)
             }
             .ignoresSafeArea(.container, edges: .top)
+            .transaction(value: nav.tab) { $0.animation = nil }
             .animation(.travel.inStep, value: nav.sideBeside)
             .animation(.travel.inStep, value: nav.paneShown)
             .animation(.travel.inStep, value: nav.paneWide)

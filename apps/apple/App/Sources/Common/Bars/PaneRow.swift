@@ -8,6 +8,7 @@ extension EnvironmentValues {
 /// The bar over the pane. The pane's own button stands over its end (`StandingToggle`, `DeskTools`).
 struct PaneRow<Title: View, Buttons: View>: View {
     @Environment(\.deskWidths) private var widths
+    @Environment(\.paneEdge) private var edge
     let back: (() -> Void)?
     let hasButtons: Bool
     let aside: CGFloat
@@ -37,6 +38,6 @@ struct PaneRow<Title: View, Buttons: View>: View {
             if hasButtons { buttons }
         }
         .padding(.leading, start)
-        .padding(.trailing, BarLine.ends)
+        .padding(.trailing, BarLine.ends - edge)
     }
 }

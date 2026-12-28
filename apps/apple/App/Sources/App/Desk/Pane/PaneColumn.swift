@@ -6,17 +6,27 @@ struct PaneColumn: View {
     @Environment(Nav.self) private var nav
 
     var body: some View {
-        PanePages()
+        let pages = PanePages()
             .modifier(TopFade())
             .environment(\.barPlace, .pane)
             .environment(\.covered, !nav.paneShown)
-            .environment(\.ground, .pane)
             .environment(\.slim, true)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+        Group {
+            if nav.paneFloats { pages.modifier(FloatingPane()) } else { pages.modifier(StandingPane()) }
+        }
+        .background(Theme.bg.ignoresSafeArea())
+        .region("pane")
+    }
+}
+
+/// A column of the window, with the page's own color and a line beside it.
+private struct StandingPane: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .environment(\.ground, .pane)
             .clippedAside()
-            .background(Theme.bg.ignoresSafeArea())
             .overlay(alignment: .leading) { Seam(.vertical).ignoresSafeArea() }
-            .region("pane")
     }
 }
 

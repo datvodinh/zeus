@@ -18,7 +18,7 @@ struct Listed<Content: View>: View {
                 .padding(.horizontal, Kit.wide ? Kit.tileEdge : 0)
                 .padding(.top, Self.top)
                 .padding(.bottom, low)
-                .frame(maxWidth: Kit.wide && ground != .pane ? most : .infinity)
+                .frame(maxWidth: Kit.wide && !ground.narrow ? most : .infinity)
                 .frame(maxWidth: .infinity)
         }
         .screen()

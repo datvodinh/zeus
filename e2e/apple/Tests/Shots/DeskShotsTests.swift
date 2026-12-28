@@ -175,7 +175,7 @@ final class DeskShotsTests: WorldCase {
         rest(3)
         await film("places") {
             for name in ["Docs site", "Billing web"] { visits("project-row", name) }
-            for place in ["side-inbox", "side-schedules", "side-machines"] { visits(place) }
+            for place in ["side-inbox", "side-schedules", "side-machines", "side-chats"] { visits(place) }
             visits("project-row", "Data reports")
             visits("open-threads")
             for page in ["files", "schedules", "threads"] { visits("overview-\(page)") }

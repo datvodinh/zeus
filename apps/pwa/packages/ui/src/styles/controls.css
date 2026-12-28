@@ -33,6 +33,7 @@
   font-size: var(--sub);
 }
 .sheet .btn:not(.main, .clear),
+.panel .btn:not(.main, .clear),
 .card .btn:not(.main, .clear),
 .rows .btn:not(.main, .clear),
 .table .on .btn:not(.main, .clear) {
@@ -265,14 +266,20 @@
   width: calc((100% - 6px) / var(--n, 2));
 }
 
+/* The box around the open one stands in line with the words below. What is free beside a name gives before the name does. */
 .tabs-in {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
   display: flex;
-  margin-left: -1px;
+  gap: 2px;
+  margin-left: 8px;
 }
 .tabs-in > button {
-  height: 36px;
-  padding: 0 9px;
+  flex: 0 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  height: 32px;
   border-radius: var(--r-row);
   color: var(--t2);
   font-size: 15px;
@@ -281,7 +288,14 @@
   white-space: nowrap;
   transition: color 0.12s;
 }
+.tabs-in > button::before,
+.tabs-in > button::after {
+  content: "";
+  width: 13px;
+}
 .tabs-in > button[aria-selected="true"] {
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--faint);
   color: var(--t1);
 }
 @media (hover: hover) {
@@ -306,6 +320,10 @@
   background: var(--fill-card);
   box-shadow: none;
 }
+.panel .field {
+  background: var(--fill-pane);
+  box-shadow: none;
+}
 [data-desk] .field {
   min-height: 34px;
   padding: 8px 14px;
@@ -326,6 +344,9 @@
 .bone {
   border-radius: 8px;
   background: var(--card);
+}
+.panel .bone {
+  background: var(--fill-pane);
 }
 
 .meter-line {

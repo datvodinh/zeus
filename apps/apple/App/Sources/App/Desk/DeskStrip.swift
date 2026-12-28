@@ -13,6 +13,8 @@ struct DeskStrip: View {
 
     /// From one icon to the next.
     static var step: CGFloat { Kit.pick(50, pad: 50, mac: 44) }
+    /// From a Mac's bar to the first of them.
+    static let under: CGFloat = 3
 
     var body: some View {
         VStack(spacing: 0) {
@@ -37,7 +39,7 @@ struct DeskStrip: View {
         #if os(iOS)
             StripHead()
         #else
-            Color.clear.frame(height: BarLine.high + 3)
+            Color.clear.frame(height: BarLine.high + Self.under)
         #endif
     }
 
@@ -124,21 +126,20 @@ private struct StripPress: ButtonStyle {
 }
 
 #if os(iOS)
-    /// The button that shows and hides the list. In a window of its own it stands below the window's buttons.
+    /// The first icon stands in line with the title beside it. In a window of its own it stands below the window's buttons.
     private struct StripHead: View {
         @Environment(\.deskTop) private var top
         @State private var corner: CGFloat = 0
 
         var body: some View {
-            SideToggle()
-                .buttonStyle(BarIcon())
-                .padding(.top, max(top, corner))
-                .padding(.bottom, 7)
-                .frame(maxWidth: .infinity)
-                .onGeometryChange(for: CGFloat.self) {
-                    $0.containerCornerInsets.topLeading.height
-                } action: {
-                    corner = $0
+            Color.clear
+                .frame(height: max(top, corner) + (BarLine.side - DeskStrip.step) / 2)
+                .background(alignment: .top) {
+                    Color.clear.frame(height: 82).onGeometryChange(for: CGFloat.self) {
+                        $0.containerCornerInsets.topLeading.height
+                    } action: {
+                        corner = $0
+                    }
                 }
         }
     }

@@ -4,7 +4,7 @@ import CoreFFI
 import DesignSystem
 import SwiftUI
 
-/// The list beside the strip of icons: your projects, or in the Inbox what waits for you.
+/// The list beside the strip of icons: your projects, or in the Inbox what waits for you. No other place has one.
 struct DeskSidebar: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
@@ -17,9 +17,8 @@ struct DeskSidebar: View {
                 .opacity(inbox ? 0 : 1)
                 .allowsHitTesting(!inbox)
                 .accessibilityHidden(true, isEnabled: inbox)
-            if inbox { InboxColumn().transition(.opacity) }
+            if inbox { InboxColumn() }
         }
-        .animation(.settle, value: inbox)
         .frame(maxHeight: .infinity, alignment: .top)
         .environment(\.ground, .side)
         .region("sidebar")
@@ -28,7 +27,7 @@ struct DeskSidebar: View {
     }
 }
 
-/// How the lists beside the strip are drawn: the title in line with the names in the rows on a Mac, over them on an iPad.
+/// How the lists beside the strip are drawn.
 enum SideList {
     static let lead: CGFloat = 8
     static var trail: CGFloat { Kit.pick(8, pad: 8, mac: 10) }
@@ -41,7 +40,9 @@ enum SideList {
     static func away(_ list: CGFloat) -> CGFloat { CGFloat(DeskColumns.mac.strip) + list + Seam.wide }
 }
 
-/// A list beside the strip under its title, which stands on the line of all bars. On an iPad the rows go on under it.
+/// A list beside the strip under its title. On an iPad that stands on the line of all bars, whose end is free for the button
+/// that hides the projects, and the rows go on under it. On a Mac that line has the window's own buttons, so the title has a
+/// row of its own below, in line with the first icon of the strip.
 struct SideColumn<Rows: View, Buttons: View>: View {
     @Environment(\.deskTop) private var top
     let title: String
@@ -51,7 +52,8 @@ struct SideColumn<Rows: View, Buttons: View>: View {
     var body: some View {
         #if os(macOS)
             VStack(spacing: 0) {
-                head.modifier(PassesTheLights()).frame(height: BarLine.high).background { MovesTheWindow() }.padding(.bottom, Seam.wide)
+                MovesTheWindow().frame(height: BarLine.high).padding(.bottom, Seam.wide)
+                head.frame(height: DeskStrip.step + 2 * (DeskStrip.under - Seam.wide))
                 list
             }
         #else
@@ -68,7 +70,7 @@ struct SideColumn<Rows: View, Buttons: View>: View {
     private var head: some View {
         HStack(spacing: BarLine.gap) {
             Text(title)
-                .font(Kit.pointer ? .role(.name) : .drawn(20, .semibold))
+                .font(.drawn(Kit.pick(20, pad: 20, mac: 17), .semibold))
                 .foregroundStyle(Theme.text)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -78,43 +80,18 @@ struct SideColumn<Rows: View, Buttons: View>: View {
         }
         .buttonStyle(BarIcon())
         .frame(height: BarLine.side)
-        .padding(.leading, Kit.pointer ? Kit.tileEdge + SideList.lead + SideList.face + SideList.gap : 16)
-        .padding(.trailing, Kit.pointer ? BarLine.listed + BarLine.side + BarLine.gap : BarLine.inset)
+        .padding(.leading, Kit.tileEdge + SideList.lead)
+        .padding(.trailing, BarLine.listed + (Kit.pointer ? 0 : BarLine.side + BarLine.gap))
     }
 
     private var list: some View {
         ScrollView {
             LazyVStack(spacing: SideList.between) { rows }
                 .padding(.horizontal, Kit.tileEdge)
-                .padding(.top, Kit.pick(11, pad: 11, mac: 7))
+                .padding(.top, Kit.pick(11, pad: 11, mac: 4))
                 .padding(.bottom, 12)
         }
         .scrollIndicators(.never)
         .modifier(TopFade())
     }
 }
-
-#if os(macOS)
-    /// As the list goes away, what stands in its bar ends at the window's own buttons and never shows between them.
-    private struct PassesTheLights: ViewModifier {
-        @Environment(Nav.self) private var nav
-
-        func body(content: Content) -> some View { content.clipShape(BehindTheLights(away: nav.sideBeside ? 0 : 1)) }
-    }
-
-    private struct BehindTheLights: Shape {
-        private static let lights: CGFloat = 84
-        /// How much of its way the list has gone.
-        var away: CGFloat
-
-        var animatableData: CGFloat {
-            get { away }
-            set { away = newValue }
-        }
-
-        func path(in rect: CGRect) -> Path {
-            let from = Self.lights - CGFloat(DeskColumns.mac.strip) + away * SideList.away(rect.width)
-            return Path(CGRect(x: rect.minX + from, y: rect.minY, width: max(0, rect.width - from), height: rect.height))
-        }
-    }
-#endif

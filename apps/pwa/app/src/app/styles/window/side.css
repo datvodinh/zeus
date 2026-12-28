@@ -7,7 +7,7 @@
   width: var(--strip);
   display: flex;
   flex-direction: column;
-  padding-bottom: 8px;
+  padding: 55px 0 8px;
 }
 /* The strip's own ground, from the line down. With the list open it lies on the list's, which goes up to the top. */
 .rail::before {
@@ -17,13 +17,6 @@
   z-index: -1;
   background: var(--panel);
   clip-path: inset(var(--bar) 0 0);
-}
-.rail-top {
-  flex: none;
-  display: grid;
-  place-items: start center;
-  height: 55px;
-  padding-top: 12px;
 }
 .spot {
   position: relative;
@@ -101,6 +94,9 @@
   visibility: hidden;
   transition: visibility 0s 0.55s;
 }
+.window[data-side="none"] .side {
+  visibility: hidden;
+}
 .window[data-side="over"] .side {
   z-index: 45;
   box-shadow: var(--over);
@@ -111,7 +107,6 @@
   z-index: 44;
 }
 .slist {
-  --side-w: inherit;
   position: absolute;
   inset: 0 0 0 var(--strip);
   display: flex;
@@ -121,22 +116,22 @@
 .slist.away {
   visibility: hidden;
 }
-/* The strip's button stands at the head of both. A list that leaves ends before it. */
+/* As high as an icon of the strip with the room around the first of them. */
 .slist-top {
-  --side-w: inherit;
-  clip-path: inset(0 0 0 calc((1 - var(--side-in)) * (var(--strip) + var(--side-w))));
   flex: none;
   display: flex;
   align-items: center;
   gap: 9px;
-  height: var(--bar-line);
-  padding: 0 13px 1px 63px;
+  height: 48px;
+  margin-top: var(--bar-line);
+  padding: 0 13px 0 16px;
 }
 .slist-top > h2 {
   flex: 1;
   margin: 0;
-  font-size: 15px;
-  line-height: 20px;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
 }
 .plist {
   flex: 1;
@@ -144,7 +139,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 7px 8px 12px;
+  padding: 4px 8px 12px;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;

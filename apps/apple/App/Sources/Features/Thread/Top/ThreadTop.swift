@@ -5,6 +5,7 @@ import DesignSystem
 import SwiftUI
 
 struct ThreadTop: ViewModifier {
+    @Environment(\.ground) private var ground
     @Environment(Nav.self) private var nav
     let id: String
     let tv: ThreadView
@@ -40,7 +41,7 @@ struct ThreadTop: ViewModifier {
         .animation(.settle, value: phase.map { ScreenStrip.shows(tv, $0) })
         .padding(.horizontal, FeedStand.side(slim: true))
         .frame(maxWidth: .infinity)
-        .background { if Kit.pointer { Theme.bg } }
+        .background { if Kit.pointer { ground.back } }
         .background(alignment: .bottom) { if !Kit.wide { TopShade(above: 200).padding(.bottom, -14) } }
     }
 }

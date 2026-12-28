@@ -368,13 +368,18 @@ extension Nav {
 
     var paneGoesBack: Bool { tab == .projects ? !current.isEmpty : current.count > 1 }
 
+    /// What belongs to a project stands in a column of the window. What you open of any other page floats beside it.
+    var paneFloats: Bool { tab != .projects }
+
     func offer(_ r: Route?, for home: String) { if offers[home] != r { offers[home] = r } }
 
-    /// The list gives way for the pane in a window too narrow for both and a page.
-    var sideGives: Bool { narrow && paneShown }
-    var sideShown: Bool { side.shown(gives: sideGives) }
+    /// Whether the list beside the page is yours to hide: only the projects are.
+    var sideFolds: Bool { DeskSide.folds(on: tab) }
+    /// The projects give way for the pane in a window too narrow for both and a page.
+    var sideGives: Bool { sideFolds && narrow && paneShown }
+    var sideShown: Bool { side.shown(on: tab, gives: sideGives) }
     /// Whether the list takes room from the page. Where it gives way, an iPad shows it over the page.
-    var sideBeside: Bool { side.beside(gives: sideGives) }
+    var sideBeside: Bool { side.beside(on: tab, gives: sideGives) }
     var sideOver: Bool { sideGives && sideShown }
     var sideKept: Bool { side.kept }
 
@@ -384,6 +389,7 @@ extension Nav {
     }
 
     func showSide(_ on: Bool) {
+        guard sideFolds else { return }
         guard on, sideGives, Self.onMac else {
             side.shows(on, gives: sideGives)
             return

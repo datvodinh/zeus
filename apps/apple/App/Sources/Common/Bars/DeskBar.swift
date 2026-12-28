@@ -12,6 +12,7 @@ struct DeskBar<Title: View, Buttons: View>: ViewModifier {
     @Environment(\.barHost) private var host
     @Environment(\.covered) private var covered
     @Environment(\.deskTop) private var top
+    @Environment(\.ground) private var ground
     @Environment(Nav.self) private var nav
     var name = ""
     var back: (() -> Void)?
@@ -31,7 +32,7 @@ struct DeskBar<Title: View, Buttons: View>: ViewModifier {
                 row.frame(height: BarLine.high)
                     .background { MovesTheWindow() }
                     .padding(.bottom, Seam.wide)
-                    .background(Theme.bg)
+                    .background { if ground.gray { FloatingBar() } else { Theme.bg } }
                     .ignoresSafeArea(edges: .top)
             }
         #else
@@ -57,7 +58,7 @@ struct DeskBar<Title: View, Buttons: View>: ViewModifier {
         .frame(height: BarLine.side)
     }
 
-    /// The buttons of the sidebar and of the pane stand by themselves (`DeskTools`, `DeskStrip`, `StandingToggle`).
+    /// The buttons of the projects and of the pane stand by themselves (`DeskTools`, `StandingSide`, `StandingToggle`).
     private var main: some View {
         BarPlaces(start: start - lead, end: end, column: Kit.pointer && feeds ? FeedStand.words : nil, lead: lead, follows: Kit.pointer && feeds) {
             HStack(spacing: BarLine.gap) { if host == .cover { CloseButton() } }
@@ -71,10 +72,30 @@ struct DeskBar<Title: View, Buttons: View>: ViewModifier {
         .containerCornerOffset(host == .cover ? .leading : [], sizeToFit: true)
     }
 
-    /// Without the list a Mac has the window's own buttons and the sidebar's at the head of the page.
-    private var start: CGFloat { Kit.pointer && !nav.sideBeside ? 82 : Kit.pointer && feeds ? FeedStand.side(slim: false) : BarLine.words }
+    /// Without a list beside it a page of a Mac has the window's own buttons at its head, and where the projects are only hidden
+    /// their button, on an iPad too.
+    private var start: CGFloat {
+        let away = host == .column && nav.sideFolds && !nav.sideBeside
+        guard Kit.pointer else { return BarLine.words + (away ? BarLine.side + BarLine.gap : 0) }
+        if nav.sideBeside { return feeds ? FeedStand.side(slim: false) : BarLine.words }
+        return lead + (away ? 74 : 43)
+    }
 
     private var end: CGFloat { BarLine.inset + (host == .column && nav.hasPane && !nav.paneShown ? BarLine.side + BarLine.gap : 0) }
+}
+
+/// On a pane that floats there is no line for things to stop at: what scrolls goes away softly under the title.
+private struct FloatingBar: View {
+    private static let soft: CGFloat = 12
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Theme.panelTop
+            LinearGradient(colors: [Theme.panelTop, Theme.panelTop.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: Self.soft)
+        }
+        .padding(.bottom, -Self.soft)
+        .allowsHitTesting(false)
+    }
 }
 
 /// What stands in the bar of a page: a button that closes it, the title and the page's own buttons. An iPad has the title in

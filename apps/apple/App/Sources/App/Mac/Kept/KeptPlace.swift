@@ -15,8 +15,6 @@
         @Environment(\.covered) private var covered
         @Environment(\.deskWidths) private var widths
         let pages: KeptPages<Page>
-        /// How far below its place a page starts that was not open yet.
-        var from: CGFloat = 0
         let page: (Around) -> Page
 
         var body: some View {
@@ -25,7 +23,7 @@
                 let (top, bottom) = (room.safeAreaInsets.top, room.safeAreaInsets.bottom)
                 let around = Around(
                     top: top, bottom: bottom, phase: phase, online: online, connecting: connecting, model: model, client: client, nav: nav)
-                KeptRoom(page: page(around), covered: covered, pages: pages, from: from, beside: beside).padding(.top, -top).padding(.bottom, -bottom)
+                KeptRoom(page: page(around), covered: covered, pages: pages, beside: beside).padding(.top, -top).padding(.bottom, -bottom)
             }
         }
     }
@@ -71,7 +69,6 @@
         /// The same page can stand twice in the pane, and only what shows has it.
         let covered: Bool
         let pages: KeptPages<Page>
-        let from: CGFloat
         let beside: DeskBeside?
 
         func makeNSView(context: Context) -> Room { Room(widest: Page.widest) }
@@ -79,7 +76,7 @@
         func updateNSView(_ room: Room, context: Context) {
             room.covered = covered
             room.goes(beside: beside)
-            if covered { pages.clears(room, unless: page.id) } else { pages.shows(page, in: room, from: from) }
+            if covered { pages.clears(room, unless: page.id) } else { pages.shows(page, in: room) }
         }
 
         func sizeThatFits(_ proposal: ProposedViewSize, nsView: Room, context: Context) -> CGSize? { proposal.replacingUnspecifiedDimensions() }

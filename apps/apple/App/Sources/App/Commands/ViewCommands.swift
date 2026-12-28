@@ -13,6 +13,7 @@ struct ViewCommands: View {
         if nav.desk {
             Button(nav.sideShown ? "Hide Sidebar" : "Show Sidebar") { nav.showSide(!nav.sideShown) }
                 .keyboardShortcut("s", modifiers: [.command, .control])
+                .disabled(!nav.sideFolds)
             Button("\(nav.paneShown ? "Hide" : "Show") \(nav.tab == .projects ? "Threads" : "Details")") { nav.togglePane() }
                 .keyboardShortcut("i", modifiers: [.command, .option])
                 .disabled(!nav.hasPane)

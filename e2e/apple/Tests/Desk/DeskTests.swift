@@ -53,12 +53,13 @@ final class DeskTests: AppCase {
         XCTAssertEqual(el("side-inbox").value as? String, "1 waiting", "the icons stay, and the Inbox with its count")
         tap("side-inbox")
         see(el("approval-detail"))
-        tap("show-sidebar")
         see(el("inbox-row"))
         XCTAssertFalse(el("new-project").exists, "what waits stands in the place of the projects")
+        XCTAssertFalse(el("show-sidebar").exists, "only the projects can be hidden")
         tap("side-chats")
-        see(projectRow("Billing web"))
         see(el("composer"))
+        tap("show-sidebar")
+        see(projectRow("Billing web"))
     }
 
     /// All buttons at the top are as large and as far from each other, on one line with the project's name, which stands
@@ -74,13 +75,13 @@ final class DeskTests: AppCase {
             XCTAssertEqual(button.width, 44, accuracy: 0.6, name)
             XCTAssertEqual(button.height, 44, accuracy: 0.6, name)
         }
-        for id in ["side-title", "new-project", "project-name-capsule", "overview-threads", "new-thread", "open-threads"] {
+        for id in ["side-chats", "side-title", "new-project", "project-name-capsule", "overview-threads", "new-thread", "open-threads"] {
             XCTAssertEqual(el(id).frame.midY, side.midY, accuracy: 0.6, id)
         }
-        XCTAssertEqual(side.midX, el("side-inbox").frame.midX, accuracy: 0.6, "the button stands over the icons")
+        XCTAssertEqual(side.minX - new.maxX, 8, accuracy: 0.6, "the button that hides the projects stands beside their plus")
         XCTAssertEqual(pane.minX - plus.maxX, 8, accuracy: 0.6)
         XCTAssertEqual(app.windows.firstMatch.frame.maxX - pane.maxX, 16, accuracy: 0.6, "the last button is 16 from the edge")
-        let chat = (new.maxX + 16, el("pane").frame.minX)
+        let chat = (side.maxX + 16, el("pane").frame.minX)
         XCTAssertEqual(el("project-name-capsule").frame.midX, (chat.0 + chat.1) / 2, accuracy: 0.6, "the middle of the chat")
 
         send("start: fix Safari checkout")
@@ -110,6 +111,7 @@ final class DeskTests: AppCase {
         gone(el("new-schedule-sheet"))
         tap("side-machines")
         see(el("machine-card"))
+        gone(el("side-projects"))
         tap("side-inbox")
         see(el("inbox-clear"))
 
@@ -189,7 +191,7 @@ final class DeskTests: AppCase {
 
         /// Where the list ends and the pane begins. A region is a mark at its top left and has no width of its own, so the
         /// list's last button tells its edge.
-        private var edges: (side: CGFloat, pane: CGFloat) { (el("new-project").frame.maxX + 16, el("pane").frame.minX) }
+        private var edges: (side: CGFloat, pane: CGFloat) { (el("hide-sidebar").frame.maxX + 16, el("pane").frame.minX) }
 
         private func at(edge x: CGFloat) -> XCUICoordinate {
             app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: app.frame.height * 0.6))

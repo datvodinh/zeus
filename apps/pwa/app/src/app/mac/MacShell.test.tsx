@@ -95,11 +95,9 @@ describe("the window", () => {
     expect(document.title).toBe("Product");
   });
 
-  test("a page comes from where it lies: down the projects to Archived, then down the icons", () => {
+  test("a chat comes from where it lies in the list, down to Archived", () => {
     show("/p/p2", { archived: [{ id: "p3", name: "Old", archived: true }] });
-    expect(goes("/p/p1")).toBe("-1");
-    expect(["/archived", "/inbox", "/schedules", "/machines"].map(goes)).toEqual(Array(4).fill("1"));
-    expect(["/inbox", "/archived", "/p/p2", "/p/p1"].map(goes)).toEqual(Array(4).fill("-1"));
+    expect(["/p/p1", "/p/p2", "/archived", "/p/p1"].map(goes)).toEqual(["-1", "1", "1", "-1"]);
   });
 
   test("a lost connection is said under the title until it is back", async () => {
@@ -353,6 +351,33 @@ describe("the sidebar", () => {
     await userEvent.click(screen.getByRole("button", { name: "Show Sidebar" }));
     expect(win().dataset.side).toBeUndefined();
     hold("s", { ctrlKey: true });
+    expect(win().dataset.side).toBe("hidden");
+  });
+
+  test("Agenda and Machines have the whole window, and no button or key of theirs hides the projects", () => {
+    show("/p/p1");
+    for (const path of ["/schedules", "/machines", "/machines/agents"]) {
+      act(() => navigate(path));
+      expect([win().dataset.side, goals()[0]]).toEqual(["none", "1388px"]);
+      hold("s", { ctrlKey: true });
+      expect(screen.queryByTestId("hide-sidebar") ?? screen.queryByTestId("show-sidebar")).toBeNull();
+    }
+    act(() => navigate("/inbox"));
+    hold("s", { ctrlKey: true });
+    expect([win().dataset.side, screen.queryByTestId("hide-sidebar")]).toEqual([undefined, null]);
+    act(() => navigate("/p/p1"));
+    expect([win().dataset.side, at("hide-sidebar").getAttribute("title")]).toEqual([
+      undefined,
+      "Hide Sidebar (Ctrl Alt S)",
+    ]);
+  });
+
+  test("the choice to hide the projects counts for them alone", async () => {
+    show("/p/p1");
+    await userEvent.click(at("hide-sidebar"));
+    await userEvent.click(at("side-inbox"));
+    expect([win().dataset.side, at("side-title").textContent]).toEqual([undefined, "Inbox"]);
+    await userEvent.click(at("side-chats"));
     expect(win().dataset.side).toBe("hidden");
   });
 

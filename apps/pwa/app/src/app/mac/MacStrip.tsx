@@ -1,4 +1,4 @@
-import { Badge, cx, Icon, IconButton, type IconName } from "@app/ui";
+import { Badge, cx, Icon, type IconName } from "@app/ui";
 import type { MouseEvent } from "react";
 import { Face } from "../../components/glass/index.ts";
 import { useInboxCount } from "../../features/inbox/index.ts";
@@ -51,14 +51,10 @@ function Spot({
 export function MacStrip({
   path,
   project,
-  hides,
-  onSide,
   onSearch,
 }: {
   path: string;
   project?: string;
-  hides: boolean;
-  onSide: () => void;
   onSearch: () => void;
 }) {
   const { auth } = useAuth();
@@ -66,21 +62,9 @@ export function MacStrip({
   const mac = isApple();
   const at = placeOf(path);
   const you = auth.name || auth.email || "You";
-  const side = hides ? "Hide Sidebar" : "Show Sidebar";
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the arrow keys move between its icons
     <nav className="rail" aria-label="Places" onKeyDown={arrowKeys} data-testid="places">
-      <div className="rail-top">
-        <IconButton
-          icon="sidebar"
-          label={side}
-          hint={`${side} (${mac ? "⌃⌘S" : "Ctrl Alt S"})`}
-          size={18}
-          weight={2}
-          onClick={onSide}
-          testId={hides ? "hide-sidebar" : "show-sidebar"}
-        />
-      </div>
       <Spot
         icon="chats"
         name="Projects"

@@ -1,18 +1,23 @@
 import SwiftUI
 
 public enum Ground: Sendable {
-    /// The pane stands on the page's own color and has less room at its sides. `side` is the gray of the sidebar.
-    case page, pane, card, sheet, side
+    /// The pane stands on the page's own color. `side` is the gray of the sidebar, and `float` a pane that floats and has it.
+    case page, pane, card, sheet, side, float
 
     /// Whether it is the window's own color, on which a card has its thin line of light.
     public var open: Bool { self == .page || self == .pane }
+
+    /// Whether it is the pane's, which has less room at its sides than a page.
+    public var narrow: Bool { self == .pane || self == .float }
+
+    public var gray: Bool { self == .side || self == .float }
 
     public var fill: Color {
         switch self {
         case .page, .pane: Theme.bg2
         case .card: Theme.fill
         case .sheet: Theme.fillCard
-        case .side: Theme.fillPane
+        case .side, .float: Theme.fillPane
         }
     }
 
@@ -22,7 +27,7 @@ public enum Ground: Sendable {
         switch self {
         case .page, .pane, .card: Theme.bg
         case .sheet: Theme.sheet
-        case .side: Theme.panelTop
+        case .side, .float: Theme.panelTop
         }
     }
 }
@@ -46,7 +51,7 @@ private struct Backed: ViewModifier {
     func body(content: Content) -> some View {
         content
             .scrollContentBackground(.hidden)
-            .background { if ground != .pane, ground != .side { ground.back.ignoresSafeArea() } }
+            .background { if !ground.narrow, !ground.gray { ground.back.ignoresSafeArea() } }
     }
 }
 

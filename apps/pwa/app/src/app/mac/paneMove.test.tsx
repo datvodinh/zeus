@@ -9,10 +9,11 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const move = (path: string, open: boolean) =>
-  renderHook(({ p, o }: { p: string; o: boolean }) => usePaneMove(p, o), {
-    initialProps: { p: path, o: open },
-  });
+type At = { p: string; o: boolean; at?: string };
+const move = (path: string, open: boolean) => {
+  const initialProps: At = { p: path, o: open };
+  return renderHook(({ p, o, at = "/" }: At) => usePaneMove(p, at, o), { initialProps });
+};
 
 test("one pane giving way to another is no move", () => {
   const h = move("/t/a", true);
@@ -25,4 +26,14 @@ test("opened again while it slides out, the new pane slides in", () => {
   h.rerender({ p: "/p/x", o: false });
   h.rerender({ p: "/t/b", o: true });
   expect(h.result.current).toEqual({ moving: "in" });
+});
+
+test("another place of the app is there at once, whatever its pane does, and the next move there is a move again", () => {
+  const h = move("/t/a", true);
+  h.rerender({ p: "/machines", o: false, at: "/machines" });
+  expect(h.result.current).toEqual({ moving: "cut" });
+  h.rerender({ p: "/machines/m1", o: true, at: "/machines" });
+  expect(h.result.current).toEqual({ moving: "in" });
+  h.rerender({ p: "/t/a", o: true });
+  expect(h.result.current).toEqual({ moving: "cut" });
 });
