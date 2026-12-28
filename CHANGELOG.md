@@ -5,6 +5,18 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.33.3 (2026-12-28)
+
+### Everywhere
+
+- Steps you opened in a thread or a chat stay open when you hide the pane or look at something else in between.
+
+### iPhone, iPad and Mac
+
+- Where a window has no room for the sidebar, a chat and the pane at once, which is so on every iPad held upright, a chat
+  no longer jumps away for a moment when you show or hide the pane. The sidebar and the pane keep their width as they
+  come and go.
+
 ## 1.33.2 (2026-12-28)
 
 ### iPhone, iPad and Mac
