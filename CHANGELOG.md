@@ -5,6 +5,19 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.33.1 (2026-12-28)
+
+### iPhone, iPad and Mac
+
+- On an iPad and a Mac the coordinator's messages fill the chat again, edge to edge with the message box, however short
+  they are. The threads, files and pull requests under a message have the same width.
+- The blur at the top of a chat and of a thread is smooth on an iPad. Words that went under it broke into blocks.
+
+### Web and desktop
+
+- On a wide window the coordinator's messages fill the chat, edge to edge with the message box, however short they are.
+  The threads, files and pull requests under a message have the same width.
+
 ## 1.33.0 (2026-12-28)
 
 ### Everywhere
