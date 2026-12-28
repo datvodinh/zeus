@@ -6,9 +6,10 @@ is public. Only standard runners are used: `xcode-27-xlarge` and the other large
 runs at most five macOS jobs at once. `apple.yml` holds at most four of them, in four lanes shared by every run, so
 the fifth is free for a release; a test job waits when its lane is busy ([ci.md](ci.md)).
 
-The daily run starts `apple.yml` with every UI test ([ci.md](ci.md#the-daily-run)). Otherwise it runs only when someone
-starts it, once the work is finished: `mise run verify:github --start`
-([ci.md](ci.md#one-run-when-the-work-is-ready)). That run is `build_only`: it builds the apps, lints and runs the unit
+The daily run starts `apple.yml` with every UI test ([ci.md](ci.md#the-daily-run)). Otherwise it runs only for a
+release whose Apple apps no Mac of ours has built: `mise run verify:github --start`
+([ci.md](ci.md#one-run-before-a-release)). It is never started for a change, not for one test, a picture or a film either
+([AGENTS.md](../../AGENTS.md)); what follows about other inputs is for when the owner asks for such a run. A release's run is `build_only`: it builds the apps, lints and runs the unit
 tests in one macOS job, and it is all a release asks for. With no input a run also takes the UI tests of the change: a
 branch against `main`, and on `main` everything since the last release. Its jobs:
 
@@ -90,8 +91,8 @@ to the end of its range, and each query takes half a second there.
 
 ## Inputs (manual runs)
 
-`gh workflow run apple.yml --ref <branch>` with no input tests the change, with lint and the unit tests. Each input
-below asks for something else, and only `build_only`, `full` and the run with no input count for a release: the run's
+`gh workflow run apple.yml --ref <branch>` with no input tests the change, with lint and the unit tests. Only the daily run, a release and the
+owner's word start one. Each input below asks for something else, and only `build_only`, `full` and the run with no input count for a release: the run's
 title says which it was.
 
 | Input | Effect |

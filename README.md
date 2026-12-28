@@ -254,7 +254,7 @@ icon and artwork: the name, the icon and the Mochi mascot are not part of the op
 
 ## Contributing and security
 
-[CONTRIBUTING.md](.github/CONTRIBUTING.md) has the rules that differ from most projects (end-to-end tests only, docs with
+[CONTRIBUTING.md](.github/CONTRIBUTING.md) has the rules that differ from most projects (tests that run on your machine, docs with
 every change). Report vulnerabilities privately: [SECURITY.md](.github/SECURITY.md).
 
 ## License

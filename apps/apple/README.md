@@ -275,12 +275,11 @@ What threads publish (`docs/product/artifacts.md`). Addresses, a card's line and
   GitHub's `xcode-27` macOS runners (see `docs/engineering/apple-runner.md`), in the daily run. The
   iPhone suite is the default and runs on one simulator; `-f pad=true` adds `DeskTests`, `WideTests` and
   `LiveScreenTests` on iPad (`E2E_WIDE=1`), or the classes `only` names. The Mac app's UI tests (`MacUITests`) are
-  meant for Xcode Cloud and wait for a Test action on `AppMac` there; until then the Mac is checked in pictures
-  (`docs/engineering/ci.md`, The Mac app's pictures).
+  meant for Xcode Cloud and wait for a Test action on `AppMac` there; until then the Mac is looked at by hand. No
+  change runs any of them, not even one (`AGENTS.md` at the root).
 - `mise run //apps/apple:lint` checks the hand-written Swift on a Mac: `swift format` (`.swift-format`) for layout,
   then SwiftLint (`.swiftlint.yml`). Xcode is not needed: with only the Command Line Tools, `lint.sh` points SwiftLint
-  at their SourceKit (`TOOLCHAIN_DIR`). From anywhere, `gh workflow run apple.yml --ref <branch> -f lint=true` runs it
-  on GitHub's macOS runner and builds nothing (a run of the change has it too).
+  at their SourceKit (`TOOLCHAIN_DIR`). `mise run verify:mac` has it too.
   `mise run //apps/apple:format` rewrites the code so the check passes.
 - A test opens a thread from the chat with `openThread(chip)` (`e2e/apple/Tests/Chat/ThreadChip.swift`), not
   `chip.tap()`. XCTest taps the point it read a moment earlier, and it calls a row behind the chat's title hittable,
@@ -294,6 +293,8 @@ What threads publish (`docs/product/artifacts.md`). Addresses, a card's line and
   1 pt element of its own, in Debug builds only.
 
 ## Pictures for design review
+
+Only when the owner asks for pictures or films, never to check a change.
 
 `gh workflow run apple.yml --ref <branch> -f shots=true` builds the apps and walks them on the iPhone simulator, one
 picture a page in the design's own size (add `-f pad=true` for the iPad, in landscape;
