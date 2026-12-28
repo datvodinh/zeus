@@ -26,18 +26,18 @@
 
         var body: some View {
             InPlaces(widths: widths) {
-                MovesTheWindow().layoutValue(key: Part.self, value: .bar)
+                MovesTheWindow().layoutValue(key: ColumnPart.self, value: .bar)
                 DeskMain()
                     .steady()
                     .environment(\.barHost, .column)
                     .modifier(NotFound())
                     .modifier(BelowTheBar())
-                    .layoutValue(key: Part.self, value: .page)
-                MacPane(widths: widths, window: window).layoutValue(key: Part.self, value: .pane)
-                MacSidebar(widths: widths, window: window).layoutValue(key: Part.self, value: .sheet)
-                MacStrip().layoutValue(key: Part.self, value: .strip)
-                Seam(.horizontal).layoutValue(key: Part.self, value: .line)
-                DeskTools(widths: widths, window: window).layoutValue(key: Part.self, value: .bar)
+                    .layoutValue(key: ColumnPart.self, value: .page)
+                MacPane(widths: widths, window: window).layoutValue(key: ColumnPart.self, value: .pane)
+                MacSidebar(widths: widths, window: window).layoutValue(key: ColumnPart.self, value: .sheet)
+                MacStrip().layoutValue(key: ColumnPart.self, value: .strip)
+                Seam(.horizontal).layoutValue(key: ColumnPart.self, value: .line)
+                DeskTools(widths: widths, window: window).layoutValue(key: ColumnPart.self, value: .bar)
             }
             .ignoresSafeArea(.container, edges: .top)
             .animation(.travel.inStep, value: nav.sideBeside)
@@ -59,7 +59,7 @@
         func body(content: Content) -> some View { content.safeAreaPadding(.top, BarLine.high + Seam.wide) }
     }
 
-    private enum Part: LayoutValueKey {
+    private enum ColumnPart: LayoutValueKey {
         static let defaultValue = Self.page
 
         case page, pane, sheet, strip, line, bar
@@ -82,12 +82,12 @@
         func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
             let places = DeskColumns.mac.places(in: Double(bounds.width), beside)
             for one in subviews {
-                let at = frame(of: one[Part.self], places, in: bounds.size)
+                let at = frame(of: one[ColumnPart.self], places, in: bounds.size)
                 one.place(at: CGPoint(x: bounds.minX + at.minX, y: bounds.minY + at.minY), proposal: ProposedViewSize(at.size))
             }
         }
 
-        private func frame(of part: Part, _ places: DeskPlaces, in window: CGSize) -> CGRect {
+        private func frame(of part: ColumnPart, _ places: DeskPlaces, in window: CGSize) -> CGRect {
             let (strip, high) = (CGFloat(places.strip), window.height)
             let (sheet, pane) = (strip + CGFloat(places.list), CGFloat(places.pane))
             return switch part {

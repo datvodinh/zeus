@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The one line between the parts of a window.
 public struct Seam: View {
-    public static let wide: CGFloat = 1
+    nonisolated public static let wide: CGFloat = 1
 
     private let axis: Axis
 
