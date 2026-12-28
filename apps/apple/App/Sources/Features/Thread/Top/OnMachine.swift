@@ -68,7 +68,8 @@ struct OnMachine: View {
     private var fits: Bool {
         guard place == .pane, let room else { return true }
         let titleSide: CGFloat = Kit.pick(18, pad: 18, mac: 14)
-        let bar = 2 * BarLine.inset + 3 * BarLine.side + 5 * BarLine.gap
+        let icons: CGFloat = nav.paneGoesBack ? 3 : 2
+        let bar = 2 * BarLine.inset + icons * BarLine.side + (icons + 2) * BarLine.gap
         return words + 2 * titleSide + 2 * Self.dot + 2 * Self.side + bar <= room.bar
     }
 
