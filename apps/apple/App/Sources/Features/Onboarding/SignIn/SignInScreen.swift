@@ -92,11 +92,17 @@ struct SignInScreen: View {
             defer { busy = false }
             do {
                 try await send()
-                if codes.isEmpty, case .signedOut = model.phase { gate.fails(model.error.isEmpty ? "Try again." : model.error) }
+                guard codes.isEmpty, case .signedOut = model.phase else { return }
+                await refuses(model.error.isEmpty ? "Try again." : model.error)
             } catch {
-                if error.isCancel { gate.rests() } else { gate.fails(error.localizedDescription) }
+                if error.isCancel { gate.rests() } else { await refuses(error.localizedDescription) }
             }
         }
+    }
+
+    private func refuses(_ words: String) async {
+        await WebAuth.closes()
+        gate.fails(words)
     }
 }
 

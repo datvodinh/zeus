@@ -46,6 +46,8 @@ func info(_ extra: [String: Plist.Value]) -> InfoPlist {
 }
 
 let appInfo: [String: Plist.Value] = [
+    // The system's own sign-in question names the app by this one, which is the target's name by default.
+    "CFBundleName": .string(displayName),
     "CFBundleDisplayName": .string(displayName),
     "ITSAppUsesNonExemptEncryption": false,
     "AppGroup": .string(appGroup),

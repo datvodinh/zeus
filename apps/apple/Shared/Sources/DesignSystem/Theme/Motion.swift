@@ -39,10 +39,11 @@ extension Animation {
         still ? .linear(duration: 0) : .spring(duration: seconds * pace, bounce: bounce)
     }
 
+    /// Whether Reduce Motion is on, for what has no environment to read it from.
     #if os(macOS)
-        private static var still: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+        public static var still: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
     #else
-        private static var still: Bool { UIAccessibility.isReduceMotionEnabled }
+        public static var still: Bool { UIAccessibility.isReduceMotionEnabled }
     #endif
 }
 

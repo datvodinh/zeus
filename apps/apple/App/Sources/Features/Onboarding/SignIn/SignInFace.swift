@@ -55,7 +55,7 @@ struct SignInFace: View {
     }
 
     private var flight: Flight? {
-        guard !reduce, gate.flies, let seat = gate.seat, home.height > 0 else { return nil }
+        guard gate.flies, let seat = gate.seat, home.height > 0 else { return nil }
         let shrinks = Face.shrinks(large: Double(min(size, home.height)), to: Double(seat.height))
         return Flight(x: Double(seat.midX - home.midX), y: Double(seat.midY - home.midY) - shrinks.lift, scale: shrinks.scale)
     }

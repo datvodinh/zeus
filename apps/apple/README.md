@@ -75,7 +75,7 @@ and a screen is built from the parts below.
   signing out empties every page at once.
 - **The mascot and your button's face are one.** `GateSeat` tells where the button is and hides its face while the window
   stands, `Flight` (`AppRules`) is the way between them, and `Face.shrinks` makes the large head as large as the small one.
-  With no button on screen, as in the first run, it fades.
+  With no button on screen, as in the first run, or under Reduce Motion, the two fade into each other.
 - The app is neither scaled nor blurred itself: a material over it fades. Scaling it would move the safe area its bars
   stand in, with every picture.
 - The pane moves with the gate's `withAnimation`, everything else with an animation of its own for its delay. Under
@@ -83,6 +83,9 @@ and a screen is built from the parts below.
 - The light behind it is Core Animation (`SoftLight`), which costs the app nothing while the window waits.
 - `WebAuth.cancel()` ends the browser sheet for Cancel. The system may answer such a session as well, so only the first
   answer counts.
+- The iPhone answers as its sheet starts to close. The check and the shaken head wait for `WebAuth.closes()`, or nobody
+  would see them.
+- The broker writes its answer as a form, with a plus for a space: read it with `SignInAnswer` (`AppRules`).
 
 ## Navigation
 

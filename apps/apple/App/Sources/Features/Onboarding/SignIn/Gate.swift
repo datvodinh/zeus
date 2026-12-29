@@ -62,12 +62,12 @@ final class Gate {
         state = was
         error = ""
         returns = true
-        flies = seat != nil
+        flies = seat != nil && !Animation.still
         moment = .seated
         await pause(60)
         withAnimation(.opens) { moment = .leaves }
-        let lands = Task { await pause(640) }
-        await pause(440)
+        let lands = Task { await pause(flies ? 640 : 0) }
+        await pause(Animation.still ? 200 : 440)
         await model.signOut()
         await lands.value
         guard moment == .leaves else { return }
@@ -95,14 +95,16 @@ final class Gate {
 
     private func letsIn(_ model: AppModel) {
         play?.cancel()
-        withAnimation(.turns) { moment = .checks }
         play = Task {
+            await WebAuth.closes()
+            guard !Task.isCancelled else { return }
+            withAnimation(.turns) { moment = .checks }
             await pause(800)
             for _ in 0..<40 where !(model.projectsLoaded && model.settings != nil) { await pause(50) }
             guard !Task.isCancelled else { return }
-            flies = seat != nil && !model.onboarding
+            flies = seat != nil && !model.onboarding && !Animation.still
             withAnimation(.opens) { moment = .enters }
-            await pause(780)
+            await pause(Animation.still ? 200 : 780)
             if !Task.isCancelled { goes() }
         }
     }
@@ -122,13 +124,16 @@ final class Gate {
     private func pause(_ ms: Int) async { try? await Task.sleep(for: .milliseconds(ms)) }
 }
 
-/// Your button's face in the app. It is away while the mascot of the sign-in window is, since the two are one.
+/// Your button's face in the app. It is away while the mascot of the sign-in window is there, since the two are one. When
+/// the mascot fades instead of flying, this one fades the other way.
 struct GateSeat: ViewModifier {
     let gate: Gate
 
     func body(content: Content) -> some View {
+        let away = gate.stands && (gate.flies || !gate.isOpen)
         content
-            .opacity(gate.stands ? 0 : 1)
+            .opacity(away ? 0 : 1)
+            .animation(gate.flies ? nil : .fade, value: away)
             .onGeometryChange(for: CGRect.self) {
                 $0.frame(in: .global)
             } action: {
