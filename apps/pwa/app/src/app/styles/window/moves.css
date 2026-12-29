@@ -61,7 +61,7 @@
 }
 /* Another place of the app stands at once, as wide as it will be. Only the edges of the columns beside it go to theirs, over
    it, and no line is laid out anew on the way. */
-.window[data-moving="turn"] {
+.window[data-moving="turn"] .stage {
   transition: none;
 }
 .window[data-moving="turn"]
@@ -255,7 +255,8 @@ html[data-ripple]::view-transition-new(root) {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .window {
+  .window > :is(.side, .stage, .pane),
+  .window[data-moving] .stage .tbar > .ends:last-child {
     transition: none;
   }
   .place.goes {

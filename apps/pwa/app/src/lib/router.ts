@@ -13,9 +13,7 @@ function tell() {
 }
 
 function swap(dir: "push" | "pop", from: string, to: string) {
-  const root = document.documentElement;
-  root.dataset.nav = dir;
-  root.style.setProperty("--deep", dir === "push" ? "1" : "-1");
+  document.documentElement.dataset.nav = dir;
   const tabs = isTab(from) && isTab(to);
   if (!("startViewTransition" in document) || isDesk() || tabs) return tell();
   document.startViewTransition(() => flushSync(tell));

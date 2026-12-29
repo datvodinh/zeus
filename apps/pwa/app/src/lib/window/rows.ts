@@ -1,7 +1,17 @@
 import { Bubbles } from "./bubbles.ts";
 import { keysHigh } from "./keyboard.ts";
 import { pages, plays, settles, travels } from "./motion.ts";
-import { type Change, type Place, type Read, type Ride, reads, rides, turns } from "./rides.ts";
+import {
+  type Change,
+  onPage,
+  type Place,
+  type Read,
+  type Ride,
+  reads,
+  rides,
+  type Turn,
+  turns,
+} from "./rides.ts";
 
 const STEP = 12;
 const RIDE = "ride";
@@ -45,6 +55,9 @@ export class Rows {
   private view = 0;
   private cut: Animation[] = [];
   private bubbles = new Bubbles();
+  private stood = "";
+  private first?: Element | null;
+  private final?: Element | null;
 
   /** Told on every scroll, and says whether it may be yours: a browser scrolls by itself when lines break anew, before
    *  `keeps` has looked where the page stood. Near the first of the rows that are known, those above it are measured too. */
@@ -78,12 +91,27 @@ export class Rows {
     if (this.turned) this.bubbles.stops();
   }
 
+  /** Whether the page only got other room beside its lines, as at most steps of an edge you drag. No row has another place
+   *  then, and at the end of its chat the page is still there. A chat that fits on the page grows at its top alone. */
+  stands(page: HTMLElement, column: HTMLElement, ends: boolean): boolean {
+    const was = this.stood;
+    const { scrollHeight, clientHeight } = page;
+    const [first, last] = [column.firstElementChild, column.lastElementChild];
+    const top = first instanceof HTMLElement ? first.offsetTop : 0;
+    this.stood = [scrollHeight, clientHeight, top, column.childElementCount, keysHigh()].join(" ");
+    const same = was === this.stood && !this.turned && first === this.first && last === this.final;
+    [this.first, this.final] = [first, last];
+    if (!same || (ends && scrollHeight - clientHeight - page.scrollTop >= 1)) return false;
+    this.wide = page.clientWidth;
+    return true;
+  }
+
   /** What you read keeps its place on the page, wherever above it lines came or went. A page that is `near` its end then
    *  goes there in the same movement. */
   keeps(page: HTMLElement, near: number) {
     this.hop = 0;
     if (!this.turned && page.clientWidth === this.wide) return;
-    this.last = reads(this.onPage(), page.clientHeight, this.last);
+    this.last = reads(this.shown(), page.clientHeight, this.last);
     if (!this.last) return;
     const { row, part, line } = this.last;
     const to = row.offsetTop + part * row.offsetHeight - line;
@@ -91,7 +119,7 @@ export class Rows {
     this.hop = page.scrollTop - to;
   }
 
-  private onPage() {
+  private shown() {
     return Array.from(this.places, ([row, { below, high }]) => ({
       row,
       top: this.end - below - this.view,
@@ -111,7 +139,8 @@ export class Rows {
     const shrinks = box <= -STEP && !page.parentElement?.querySelector(".dock.morph");
     const lift = keys - this.keys + (shrinks ? box : 0) + this.off;
     if (this.turned && moves && plays()) {
-      this.turn(turns(this.places, now, ends ? lift : this.hop, ends ? undefined : this.last));
+      const rows = turns(this.places, now, ends ? lift : this.hop, ends ? undefined : this.last);
+      this.turn(rows, onPage(rows, now, end - page.scrollTop, page.clientHeight));
     } else if (moves && page.clientWidth === this.wide && now.size && (ends || stands) && plays()) {
       this.ride(now, {
         gap: Number.parseFloat(style.rowGap) || 0,
@@ -149,15 +178,17 @@ export class Rows {
   }
 
   /** The lines have broken anew. Rows that are still on their way go on from where they got to, all in one step with the
-   *  bubbles. */
-  private turn(rows: Map<HTMLElement, { from: number; part: number }>) {
+   *  bubbles. Only those that you see on the way move. All are read before the first one is moved: each would have the
+   *  whole chat styled once more otherwise. */
+  private turn(rows: Map<HTMLElement, Turn>, seen: Set<HTMLElement>) {
     const timing = travels();
-    for (const [row, one] of rows) one.from += left(row);
-    this.bubbles.turns(rows, timing);
-    for (const [row, { from }] of rows) {
-      for (const run of running(row)) run.cancel();
+    const runs = Array.from(rows.keys()).flatMap(running);
+    const ways = Array.from(rows).filter(([row]) => seen.has(row));
+    for (const [row, one] of ways) one.from += left(row);
+    for (const run of runs) run.cancel();
+    this.bubbles.turns(ways, timing);
+    for (const [row, { from }] of ways)
       if (Math.abs(from) >= 0.5) row.animate(shift(from, 0), { ...timing, id: RIDE, composite: "add" });
-    }
   }
 
   private lay(column: HTMLElement, end: number, far: number) {

@@ -1,6 +1,6 @@
 import type { Project } from "@app/protocol";
 import { cx, Icon, IconButton, lookOf } from "@app/ui";
-import type { MouseEvent } from "react";
+import type { CSSProperties, MouseEvent } from "react";
 import { Face } from "../../components/glass/index.ts";
 import { SideList } from "../../components/list/SideList.tsx";
 import { projectMenu } from "../../components/menu/rows.ts";
@@ -79,12 +79,14 @@ function Archived({ count, on }: { count: number; on: boolean }) {
 
 /** The list beside the strip of icons: your projects, what waits for you, the agents or the keys. */
 export function MacSidebar({
+  width,
   path,
   project,
   slides,
   onNewProject,
   onHide,
 }: {
+  width: number;
   path: string;
   project?: string;
   /** The list comes or goes with its column, so it takes no other's place. */
@@ -95,7 +97,11 @@ export function MacSidebar({
   const { projects, archived = [] } = useProjects();
   const at = placeOf(path);
   return (
-    <div className={cx("side", slides && "slides")} data-testid="sidebar">
+    <div
+      className={cx("side", slides && "slides")}
+      style={{ "--side-w": `${width}px` } as CSSProperties}
+      data-testid="sidebar"
+    >
       <SideList
         title="Projects"
         away={at !== "/"}

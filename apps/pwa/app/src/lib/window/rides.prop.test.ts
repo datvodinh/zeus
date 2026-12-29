@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { expect, test } from "vitest";
-import { type Change, type Place, type Read, type Ride, reads, rides, turns } from "./rides.ts";
+import { type Change, onPage, type Place, type Read, type Ride, reads, rides, turns } from "./rides.ts";
 
 const GAP = 12;
 const PAGE = 800;
@@ -239,4 +239,24 @@ test("you read the row in the middle of the page, by its first line if the page 
   expect(readAt(places, 1_500)).toEqual({ row: 2, part: 0, line: 288 });
   expect(readAt(places, 1_650)).toEqual({ row: 1, part: 0, line: 126 });
   expect(readAt(places, 3_000)).toBeUndefined();
+});
+
+// All rows down to the end of a chat moved, and with 5,000 px under the page a step of an edge took 178 ms (1.37.0). Rule:
+// whatever shows at some time of its way moves, and what is far from the page all the time does not.
+test("when lines break anew, the rows you see on the way move, and those far from the page do not", () => {
+  const far = fc.integer({ min: -3_000, max: 3_000 });
+  fc.assert(
+    fc.property(broken, fc.integer({ min: 0, max: 9_000 }), far, ({ now }, end, from) => {
+      const rows = new Map(Array.from(now, ([id]) => [id, { from, part: 0 }]));
+      const seen = onPage(rows, now, end, PAGE);
+      for (const [id, { below, high }] of now) {
+        const tops = [...WAYS, 0].map((left) => end - below + from * left);
+        const shows = tops.some((top) => top < PAGE && top + high > 0);
+        if (shows) expect(seen.has(id)).toBe(true);
+        const [first, last] = [Math.min(...tops), Math.max(...tops) + high];
+        if (first > 2 * PAGE || last < -PAGE) expect(seen.has(id)).toBe(false);
+      }
+    }),
+    { numRuns: 500 },
+  );
 });

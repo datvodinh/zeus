@@ -185,13 +185,13 @@ describe("the inspector", () => {
 
   test("the lines of the page and of the pane have the width at once that their columns are on the way to", async () => {
     show("/p/p1");
-    expect(goals()).toEqual(["1128px", undefined]);
+    expect(goals()).toEqual(["776px", undefined]);
     await userEvent.click(at("open-threads"));
     expect(goals()).toEqual(["714px", "414px"]);
     await userEvent.click(screen.getByRole("button", { name: "Hide Sidebar" }));
-    expect(goals()).toEqual(["974px", "414px"]);
+    expect(goals()).toEqual(["776px", "414px"]);
     await userEvent.click(at("open-threads"));
-    expect(goals()[0]).toBe("1388px");
+    expect(goals()[0]).toBe("776px");
   });
 
   test("in a narrow window it keeps its width while it leaves, though the projects come back", async () => {
@@ -314,10 +314,10 @@ describe("the sidebar", () => {
       client.inbox = inboxView(inbox);
       act(() => client.emit("inbox"));
       await act(() => new Promise((done) => requestAnimationFrame(done)));
-      return [win().dataset.side, goals()[0]];
+      return [win().dataset.side, at("main").style.getPropertyValue("--left")];
     };
-    const none = ["hidden", "1388px"];
-    const list = [undefined, "1128px"];
+    const none = ["hidden", "52px"];
+    const list = [undefined, "312px"];
     expect(await now({})).toEqual(none);
     expect(await now({ loaded: false })).toEqual(none);
     expect(await now({ logins: [loginVm()] })).toEqual(list);
@@ -369,7 +369,7 @@ describe("the sidebar", () => {
     show("/p/p1");
     for (const path of ["/schedules", "/machines"]) {
       act(() => navigate(path));
-      expect([win().dataset.side, goals()[0]]).toEqual(["none", "1388px"]);
+      expect([win().dataset.side, at("main").style.getPropertyValue("--left")]).toEqual(["none", "52px"]);
       hold("s", { ctrlKey: true });
       expect(screen.queryByTestId("show-sidebar")).toBeNull();
     }

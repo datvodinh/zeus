@@ -83,6 +83,12 @@ export function reads<T>(
   return { row, part, line: top + part * high };
 }
 
+/** How a row goes to its new place, and which part of its height stays where it is in it. */
+export interface Turn {
+  from: number;
+  part: number;
+}
+
 /** How the rows of a chat, the last one first, go to their places when all their lines break anew: how far under it each
  *  starts, and which part of its height stays where it is in it. Rows above the one you read keep their last line, as all
  *  do at the end of a chat, and those under it their first, so that no word goes further than it must. */
@@ -91,8 +97,8 @@ export function turns<T>(
   now: ReadonlyMap<T, Place>,
   lift: number,
   read?: Pick<Read<T>, "row" | "part">,
-): Map<T, { from: number; part: number }> {
-  const rows = new Map<T, { from: number; part: number }>();
+): Map<T, Turn> {
+  const rows = new Map<T, Turn>();
   let under = read !== undefined;
   let from = 0;
   for (const [row, at] of now) {
@@ -106,4 +112,23 @@ export function turns<T>(
   const less = (read && rows.get(read.row)?.from) ?? 0;
   for (const one of rows.values()) one.from += lift - less;
   return rows;
+}
+
+/** The rows that are on the page, or half a page from it, at some time of their way. `end` is where the chat ends, from the
+ *  top of the page. */
+export function onPage<T>(
+  rows: ReadonlyMap<T, Turn>,
+  now: ReadonlyMap<T, Place>,
+  end: number,
+  page: number,
+): Set<T> {
+  const seen = new Set<T>();
+  for (const [row, { from }] of rows) {
+    const at = now.get(row);
+    if (!at) continue;
+    const top = end - at.below;
+    const [first, last] = [top + Math.min(from, 0), top + at.high + Math.max(from, 0)];
+    if (first < page * 1.5 && last > -page / 2) seen.add(row);
+  }
+  return seen;
 }

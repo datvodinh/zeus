@@ -1,4 +1,5 @@
-/* Only the columns read these. Handed down, they would have all of both pages styled anew at each step of an edge. */
+/* Only the columns read these, and each has its own. Handed down, they would have all of both pages styled anew at each step
+   of an edge, and Safari does not give an element a new value for its `inherit`: the list stood still while the chat went. */
 @property --side-in {
   syntax: "<number>";
   inherits: false;
@@ -24,11 +25,11 @@
   inherits: false;
   initial-value: 0px;
 }
-/* The room at the end of a bar for the button beside the page. */
-@property --tools {
-  syntax: "<length>";
-  inherits: true;
-  initial-value: 0px;
+/* Which way a page of the pane comes in. */
+@property --deep {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
 }
 /* Where the page stands from the left. One that fades away stays where it was by it. */
 @property --left {
@@ -39,12 +40,11 @@
 .stage > .place {
   --left: inherit;
 }
-.window > * {
-  --side-in: inherit;
-  --room: inherit;
-  --pane-in: inherit;
-  --side-w: inherit;
-  --pane-w: inherit;
+html[data-nav="push"] .pane .page > :is(.scroll, .foot) {
+  --deep: 1;
+}
+html[data-nav="pop"] .pane .page > :is(.scroll, .foot) {
+  --deep: -1;
 }
 .phone,
 .window {
@@ -62,26 +62,22 @@
   --strip: 52px;
   /* How far the strip and a pane that floats stand from the edges of the window above and below them. */
   --in: 5px;
-  --side-in: 1;
-  --room: 1;
-  --pane-in: 0;
-  transition:
-    --side-in var(--travel),
-    --room var(--travel),
-    --pane-in var(--travel);
 }
-.window[data-pane] {
+.window[data-pane] > :is(.stage, .pane) {
   --pane-in: 1;
 }
-.window:is([data-side="hidden"], [data-side="tucked"], [data-side="none"]) {
+.window:is([data-side="hidden"], [data-side="tucked"], [data-side="none"]) > .side {
   --side-in: 0;
+}
+.window[data-side] > .stage {
   --room: 0;
 }
-.window[data-side="over"] {
-  --room: 0;
+/* The room at the end of a bar for the button beside the page. A page that fades away brings its own along. */
+.window[data-tools]:not([data-pane]) .stage .tbar > .ends:last-child {
+  padding-right: calc(var(--ends) + var(--tools, calc(var(--tool) + 8px)));
 }
-.window[data-tools] {
-  --tools: calc((1 - var(--pane-in)) * (var(--tool) + 8px));
+.window:is([data-moving="in"], [data-moving="out"]) .stage .tbar > .ends:last-child {
+  transition: padding-right var(--travel);
 }
 .stage {
   position: absolute;
@@ -90,6 +86,9 @@
   left: calc(var(--strip) + var(--side-w) * var(--room));
   right: calc(var(--pane-w) * var(--pane-in));
   background: var(--page);
+  transition:
+    --room var(--travel),
+    --pane-in var(--travel);
 }
 .pane {
   position: absolute;
@@ -101,6 +100,12 @@
   overflow: hidden;
   background: var(--page);
   transform: translateX(calc((1 - var(--pane-in)) * 100%));
+  transition: --pane-in var(--travel);
+}
+@starting-style {
+  .window[data-moving="in"] > .pane {
+    --pane-in: 0;
+  }
 }
 /* A pane that floats: a card a little in from the edges of the window. Its buttons stay on the line of all bars, as far from
    its top as from its side. */
@@ -152,6 +157,8 @@
   width: 9px;
   cursor: col-resize;
   touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 .grip.side1 {
   left: calc(var(--strip) + var(--side-w) - 4px);
@@ -186,11 +193,13 @@
 .window[data-side] .grip.side1 {
   display: none;
 }
-.window[data-resizing],
-.window[data-resizing] * {
+/* Over all of the window, so the pointer stays the same wherever it gets to and nothing under it has to be styled for it. */
+.window[data-resizing]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 50;
   cursor: col-resize;
-  user-select: none;
-  -webkit-user-select: none;
 }
 
 /* It stands still while the pane comes or goes. */
