@@ -3,8 +3,6 @@ import XCTest
 /// The desk: an iPad in a regular width has the Mac's columns. The icons at the edge, the projects, a chat in the main
 /// column, and its threads, a thread or a file in the pane beside it. Search opens a message at the message, and Escape
 /// closes the palette, then the pane.
-///
-/// XCTest also finds what is hidden or has opacity 0, but not the rows of a list that is away: those say whether it is.
 final class DeskTests: AppCase {
     private func start() async throws {
         try XCTSkipUnless(wide)
@@ -53,6 +51,7 @@ final class DeskTests: AppCase {
         see(asking())
         tap("hide-sidebar")
         see(el("show-sidebar"))
+        // XCTest also finds what is hidden, but not the rows of a list that is away.
         gone(projectRow("Billing web"))
         XCTAssertEqual(el("side-inbox").value as? String, "1 waiting", "the icons stay, and the Inbox with its count")
         tap("side-inbox")
