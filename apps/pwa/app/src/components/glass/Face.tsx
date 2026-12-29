@@ -64,13 +64,19 @@ export function Face({
     head.current = one;
     const sized = typeof ResizeObserver === "function" ? new ResizeObserver(fit) : null;
     sized?.observe(room);
-    addEventListener("resize", fit);
+    let sharp = devicePixelRatio;
+    const moved = () => {
+      if (sharp === devicePixelRatio) return;
+      sharp = devicePixelRatio;
+      fit();
+    };
+    addEventListener("resize", moved);
     const themed = onTheme(() => one.change({ ...one.look, theme: themeAt(room) }));
     return () => {
       one.stop();
       head.current = null;
       sized?.disconnect();
-      removeEventListener("resize", fit);
+      removeEventListener("resize", moved);
       themed();
     };
     function wanted(): HeadLook {

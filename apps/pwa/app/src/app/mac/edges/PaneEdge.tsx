@@ -1,7 +1,7 @@
 import { type KeyboardEvent, type PointerEvent, useRef } from "react";
-import { rootZoom } from "../../lib/window/textSize.ts";
-import { PANE } from "./pane.ts";
-import { SIDE } from "./side.ts";
+import { rootZoom } from "../../../lib/window/textSize.ts";
+import { PANE } from "../pane.ts";
+import { SIDE } from "../side.ts";
 
 const edges = {
   pane: { cls: "grip pane1", label: "Resize the pane", testId: "pane-edge", grows: -1, min: PANE.min },
@@ -44,6 +44,7 @@ export function PaneEdge({
       role="separator"
       aria-orientation="vertical"
       aria-label={edge.label}
+      style={{ [`--${of}-w`]: `${width}px` }}
       aria-valuenow={Math.round(width)}
       aria-valuemin={edge.min}
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the splitter takes the arrow keys

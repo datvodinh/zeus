@@ -109,7 +109,7 @@ the same window in the browser. An iPad has the same parts at a finger's sizes.
 
 | Part | Swift, `App/Sources/App/Desk` | Web, `apps/pwa/app/src/app/mac` |
 | --- | --- | --- |
-| The columns and their widths | `DeskRoot.swift`. How wide each may be and where it stands is `DeskColumns` and `DeskPlaces` (`AppRules`), what you dragged `DeskWidths.swift`. The app lays them out itself, the Mac's in `App/Mac/MacColumns.swift` and the iPad's in `PadColumns.swift`: macOS 27 ends an app whose split view has an inspector too, and iPadOS puts the bars of both into one. Each column draws its own bar (`DeskBar`), and on the Mac the buttons that belong to no page stand over them (`DeskTools`). Every edge you drag is a `ColumnEdge.swift` | `MacShell.tsx`, `side.ts`, `pane.ts`, `goals.ts`, `PaneEdge.tsx` |
+| The columns and their widths | `DeskRoot.swift`. How wide each may be and where it stands is `DeskColumns` and `DeskPlaces` (`AppRules`), what you dragged `DeskWidths.swift`. The app lays them out itself, the Mac's in `App/Mac/MacColumns.swift` and the iPad's in `PadColumns.swift`: macOS 27 ends an app whose split view has an inspector too, and iPadOS puts the bars of both into one. Each column draws its own bar (`DeskBar`), and on the Mac the buttons that belong to no page stand over them (`DeskTools`). Every edge you drag is a `ColumnEdge.swift` | `MacShell.tsx`, `side.ts`, `pane.ts`, and in `edges/` what follows an edge you drag: `PaneEdge.tsx`, `windowWidth.ts`, `goals.ts` |
 | The strip of icons | `DeskStrip.swift` | `MacStrip.tsx` |
 | The list beside it: the projects, what waits in the Inbox, the agents or the keys | `DeskSidebar.swift`, `DeskProjects.swift`, `Features/Inbox/InboxColumn.swift`, `Features/Agents/AgentsDesk.swift`, `Features/Connections/KeysDesk.swift` | `MacSidebar.tsx`, `features/inbox/InboxColumn.tsx`, `features/agents/AgentsColumn.tsx`, `features/connections/ConnectionsColumn.tsx` |
 | The main column | `DeskMain.swift` | `routes.tsx`. How one page takes over from another is `Swap.tsx`, and where each was scrolled to `tops.ts` |
@@ -314,7 +314,17 @@ on its way it would show a part of that line (`StandsStill(bubble:)`, `Bubbles` 
 
 Words that follow an edge you drag would break their lines at nearly every step. So they keep the lines they have until
 those no longer fit by more than 8, or have 128 beside them. They break then for 64 less than there is, and for all of it
-once the edge has rested for 150 ms or you let go of it (`FeedLines`, on the web `linesIn` in `app/mac/goals.ts`).
+once the edge has rested for 150 ms or you let go of it (`FeedLines`, on the web `linesIn` in `app/mac/edges/goals.ts`).
+
+On the web the edge of the browser's window is one of these edges. Its steps, like those of the list and the pane, only
+write the widths of the columns: the window is rendered once it rests, or at once when it gets too narrow for all its
+columns or wide enough again (`app/mac/edges/windowWidth.ts`). An edge rests only if no step waits behind a picture that
+took long (`rest.ts` there). Three things keep a step cheap in a long chat. A step that breaks no line measures no message
+(`Rows.stands`). When lines break, only the messages move that you see on their way (`onPage` in `rides.ts`). And each
+column and each edge has the widths and places it is drawn from (`--side-w`, `--pane-w`, `--side-in`, `--room`,
+`--pane-in`) as its own, so neither page is styled anew. They are registered as not inherited, and no element
+takes one over with `inherit`: Safari goes on with the old value there, so the list and the edges stood still while the
+chat moved.
 
 A feed that gets wider or narrower keeps to its end, and nothing in it moves by itself until its width has been the same
 for 0.7 s (`FeedWidth`, `FeedStand.holds`). For another width a lazy stack guesses the heights of all its rows anew and

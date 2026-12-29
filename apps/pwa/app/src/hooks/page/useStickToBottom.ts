@@ -32,6 +32,8 @@ export function useStickToBottom(dep: unknown, loaded = true) {
     if (column instanceof HTMLElement) rows.current?.breaks(column);
     const p = pressed.current;
     const unfolds = !!p && performance.now() < p.until && p.line.isConnected;
+    if (column instanceof HTMLElement && !unfolds && rows.current?.stands(el, column, atBottom.current))
+      return;
     if (unfolds && p.ends) {
       stopGlide(el);
       const box = el.getBoundingClientRect();

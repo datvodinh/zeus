@@ -43,3 +43,33 @@ test("the column's edge drags to resize it, the width is kept, a double click se
   await edge.dblclick();
   await expect.poll(width).toBe(base);
 });
+
+// Chat and pane follow the browser's edge by themselves, without the window being rendered at each step.
+test("while the browser's window gets narrower no line of a chat is cut off, and once it rests they have all their room", async ({
+  app,
+  broker,
+}) => {
+  const p = await broker.project("Billing web");
+  await broker.coordinator(coordinator);
+  await broker.machine("linux-02", worker);
+  await startThread(app, broker, p, "start: fix Safari checkout");
+  await expect(app.getByTestId("mac-window")).not.toHaveAttribute("data-moving");
+
+  const sizes = () =>
+    app.getByTestId("main").evaluate((el) => ({
+      room: el.clientWidth,
+      lines: Number.parseFloat(el.style.getPropertyValue("--goal")),
+    }));
+  const size = app.viewportSize() ?? { width: 1360, height: 860 };
+  for (let by = 12; by <= 240; by += 12) {
+    await app.setViewportSize({ ...size, width: size.width - by });
+    const { room, lines } = await sizes();
+    expect(lines).toBeLessThanOrEqual(room + 8);
+  }
+  await expect
+    .poll(async () => {
+      const { room, lines } = await sizes();
+      return lines - Math.min(room, 776);
+    })
+    .toBe(0);
+});

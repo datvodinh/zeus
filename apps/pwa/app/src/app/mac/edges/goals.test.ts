@@ -49,10 +49,25 @@ test("an edge that rests or that you let go of gives the lines all of their colu
   vi.advanceTimersByTime(149);
   expect(goal()).toBe("586px");
   vi.advanceTimersByTime(1);
+  vi.advanceTimersToNextFrame();
   expect(goal()).toBe("640px");
   goals.goes([[column, 500]], false);
   goals.goes([[column, 700]], true);
   expect(goal()).toBe("700px");
   vi.runAllTimers();
   expect(goal()).toBe("700px");
+});
+
+// A picture that took longer than an edge has to rest was taken for a rest: the lines had all their room for a moment, at
+// up to 22 of 156 steps, and that made the next picture take longer still (1.37.0).
+test("an edge whose next step waits behind a slow picture does not rest", () => {
+  const goals = new Goals();
+  const column = document.createElement("div");
+  const goal = () => column.style.getPropertyValue("--goal");
+  column.style.setProperty("--goal", "700px");
+  goals.goes([[column, 650]], false);
+  vi.advanceTimersByTime(150);
+  goals.goes([[column, 640]], false);
+  vi.advanceTimersToNextFrame();
+  expect(goal()).toBe("586px");
 });

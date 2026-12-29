@@ -9,14 +9,14 @@ import { useProjects } from "../../hooks/useProjects.ts";
 import { isSettingsPath, navigate, pageUnderSettings } from "../../lib/router.ts";
 import { paneArrowKeys } from "../../lib/window/arrowKeys.ts";
 import { useFirst } from "../../lib/window/inspector.ts";
-import { rootZoom } from "../../lib/window/textSize.ts";
+import { Goals, goalOf, WIDEST } from "./edges/goals.ts";
+import { PaneEdge } from "./edges/PaneEdge.tsx";
+import { useWindowWidth } from "./edges/windowWidth.ts";
 import { FirstRun } from "./FirstRun.tsx";
-import { Goals, goalOf } from "./goals.ts";
 import { useDeskKeys } from "./keys.ts";
 import { MacSidebar } from "./MacSidebar.tsx";
 import { MacStrip } from "./MacStrip.tsx";
 import { Palette } from "./Palette.tsx";
-import { PaneEdge } from "./PaneEdge.tsx";
 import {
   clampPane,
   kindOf,
@@ -47,16 +47,6 @@ import {
 } from "./side.ts";
 import { useWindowTitle } from "./title.ts";
 
-function useWindowWidth(): number {
-  const [w, setW] = useState(() => window.innerWidth);
-  useEffect(() => {
-    const resized = () => setW(window.innerWidth);
-    window.addEventListener("resize", resized);
-    return () => window.removeEventListener("resize", resized);
-  }, []);
-  return w / rootZoom();
-}
-
 const before = (list: number, side?: string) => STRIP + (side ? 0 : list);
 
 export function MacShell({ path, onNewProject }: { path: string; onNewProject: () => void }) {
@@ -66,12 +56,10 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
   const [paneW, setPaneW] = useState(() => ({ base: paneWidth(), wide: paneWidth(true) }));
   const [sideW, setSideW] = useState(sideWidth);
   const [hidden, setHidden] = useState(sideHidden);
-  const [dragging, setDragging] = useState<"pane" | "side">();
   const root = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLElement>(null);
   const aside = useRef<HTMLElement>(null);
   const [goals] = useState(() => new Goals());
-  const winW = useWindowWidth();
   const fallback = projects.find((p) => p.id === lastProject())?.id ?? projects[0]?.id;
   const start = <GettingStarted onNewProject={onNewProject} />;
   const r = useMacRoute(path, fallback);
@@ -99,6 +87,7 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
   const beside = useBeside(r);
   const wasBeside = useBeside(left);
   const wide = r.pane ? !!r.wide : !!left.wide;
+  const winW = useWindowWidth((win, done) => lay(sideW, wide ? paneW.wide : paneW.base, done, win));
   const narrow = winW < TIGHT;
   const clear = useInboxClear();
   const keyless = useKeysClear();
@@ -111,11 +100,12 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
   const lists =
     turns && !isOpen(side) && isOpen(wasSide) ? { path: from, place: left } : { path: at, place: r };
   const alone = !!side && side !== "over";
-  const listed = (w: number) => clampSide(w, winW, !!r.pane && !narrow);
+  const listed = (w: number, win = winW) => clampSide(w, win, !!r.pane && !narrow);
   const listW = listed(sideW);
   /** A pane that leaves keeps its width, though the list is back by then. */
-  const fit = (w: number, list = listW) => clampPane(w, winW, before(list, r.pane ? side : wasSide));
-  const roomOf = (w: number, list = listW) => winW - before(list, side) - (r.pane ? w : 0);
+  const fit = (w: number, list = listW, win = winW) =>
+    clampPane(w, win, before(list, r.pane ? side : wasSide));
+  const roomOf = (w: number, list = listW, win = winW) => win - before(list, side) - (r.pane ? w : 0);
   const width = fit(wide ? paneW.wide : paneW.base);
   /** In the order of the list, from the top. */
   const way = useWay(at === "/archived" ? projects.length : projects.findIndex((p) => p.id === r.project));
@@ -138,40 +128,51 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
   });
   const main: ReactNode =
     r.main ?? (projects.length === 0 ? <FirstRun onNewProject={onNewProject} start={start} /> : null);
-  /** A step of an edge only moves the columns. A render of the window would go through both of its pages each time. */
-  const lay = (sideTo: number, paneTo: number, done: boolean) => {
-    const style = root.current?.style;
-    const to = fit(paneTo, sideTo);
-    style?.setProperty("--side-w", `${sideTo}px`);
-    style?.setProperty("--pane-w", `${to}px`);
+  /** A step of an edge, the window's own too, only moves the columns. A render of the window would go through both of its
+   *  pages each time. */
+  function lay(sideTo: number, paneTo: number, done: boolean, win = winW) {
+    const list = listed(sideTo, win);
+    const to = fit(paneTo, list, win);
+    for (const el of root.current ? [root.current, ...root.current.children] : []) {
+      if (!(el instanceof HTMLElement)) continue;
+      el.style.setProperty("--side-w", `${list}px`);
+      el.style.setProperty("--pane-w", `${to}px`);
+    }
     goals.goes(
       [
-        [stage.current, roomOf(to, sideTo)],
+        [stage.current, Math.min(roomOf(to, list, win), WIDEST)],
         [aside.current, to],
       ],
       done,
     );
+  }
+  const drags = (edge?: "pane" | "side") => {
+    if (edge) root.current?.setAttribute("data-resizing", edge);
+    else root.current?.removeAttribute("data-resizing");
   };
   const resize = (w: number, done: boolean) => {
-    setDragging(done ? undefined : "pane");
+    drags(done ? undefined : "pane");
     lay(listW, w, done);
     if (!done) return;
     setPaneW((was) => ({ ...was, [wide ? "wide" : "base"]: fit(w) }));
     setPaneWidth(fit(w), wide);
   };
   const resizeSide = (w: number, done: boolean) => {
-    setDragging(done ? undefined : "side");
-    lay(listed(w), wide ? paneW.wide : paneW.base, done);
+    drags(done ? undefined : "side");
+    lay(w, wide ? paneW.wide : paneW.base, done);
     if (!done) return;
     setSideW(listed(w));
     setSideWidth(listed(w));
   };
   const room = roomOf(width);
+  const lines = goalOf(Math.min(room, WIDEST));
+  /** Each column has them as its own (`frame.css`). */
+  const widths = { "--side-w": `${listW}px`, "--pane-w": `${width}px` };
   const tools = beside && !r.pane ? "calc(var(--tool) + 8px)" : "0px";
   const all = { "--way": way, "--tools": tools };
   const edge = before(listW, side);
   const stands = {
-    stage: { ...all, ...goalOf(room), left: `calc(${edge}px - var(--left))`, width: room },
+    stage: { ...all, ...lines, left: `calc(${edge}px - var(--left))`, width: room },
     pane: { ...all, ...goalOf(width), right: 0, width },
   };
   return (
@@ -183,12 +184,12 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
       data-side={side}
       data-float={folds ? undefined : ""}
       data-tools={beside ? "" : undefined}
-      data-resizing={dragging}
-      style={{ "--pane-w": `${width}px`, "--side-w": `${listW}px`, "--way": way } as CSSProperties}
+      style={{ ...widths, "--way": way } as CSSProperties}
       data-testid="mac-window"
     >
       <MacStrip path={at} project={fallback} alone={alone} onShow={folds && alone ? fold : undefined} />
       <MacSidebar
+        width={listW}
         path={lists.path}
         project={lists.place.chat ? lists.place.project : undefined}
         slides={turns && isOpen(side) !== isOpen(wasSide)}
@@ -205,7 +206,7 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
       <main
         ref={stage}
         className="stage"
-        style={{ ...goalOf(room), "--left": `${edge}px` } as CSSProperties}
+        style={{ ...lines, ...widths, "--left": `${edge}px` } as CSSProperties}
         data-testid="main"
       >
         <PlaceContext.Provider value="main">
@@ -219,7 +220,7 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
         <aside
           ref={aside}
           className={cx("pane slim", paneSpot !== "/" && "panel rim")}
-          style={goalOf(width)}
+          style={{ ...goalOf(width), ...widths }}
           data-testid="pane"
           inert={!r.pane}
           onKeyDown={paneArrowKeys}

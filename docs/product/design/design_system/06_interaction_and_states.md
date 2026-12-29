@@ -170,9 +170,9 @@ A pointer gets each spring a quarter faster.
   from behind the line of what runs, which stands still, and a long one comes in as its last page. All of it starts where
   it stood and goes the same way at the same time, so no gap opens and nothing lies over anything (`Rides`,
   `lib/window/rows.ts`). The button to the end glides there in one movement of 0.46 s, from however far up (`Glide`).
-- **What you read stands still.** When the pane or the sidebar comes, goes or is dragged, the words of a conversation take
-  their new lines once and keep their place on the page. Only what they are drawn on gets its new size, in one movement
-  with the column and the message box ([the rules](../../apps.md#the-chat)).
+- **What you read stands still.** When the pane or the sidebar comes, goes or is dragged, or you drag the edge of the
+  window, the words of a conversation take their new lines once and keep their place on the page. Only what they are drawn
+  on gets its new size, in one movement with the column and the message box ([the rules](../../apps.md#the-chat)).
 - **The strip and the header stand still** while a list or a pane comes and goes beside them.
 - **Every frame counts.** The iPhone app asks for 120 frames a second where the display has them. Pictures are decoded
   away from the main thread, and Mochi's movement is played by the system from pictures drawn once
