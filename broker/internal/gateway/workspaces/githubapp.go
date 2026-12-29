@@ -1,14 +1,21 @@
 package workspaces
 
 import (
+	"context"
 	"encoding/base64"
 	"errors"
+	"fmt"
+	"io"
 	"net/http"
+	"strconv"
+
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"example.com/app/broker/internal/server"
 	"example.com/app/broker/pkg/auth"
 	"example.com/app/broker/pkg/github"
 	"example.com/app/broker/pkg/githubapp"
+	"example.com/app/shared/db/gen/store"
 )
 
 // loadApp is the broker's GitHub App from its settings: the key file, or the key kept in OpenBao as base64. Nil when
@@ -52,4 +59,47 @@ func (h *Host) githubApp() *githubapp.Service {
 		}
 	}
 	return githubapp.New(cfg)
+}
+
+// GitHubSignIn turns on Continue with GitHub: it makes the App that signs people in and links the GitHub account
+// that made it to the first workspace's owner, when that owner has none. With login only that account may make it.
+//
+//nolint:gocritic // hugeParam: a command, called once
+func GitHubSignIn(ctx context.Context, cfg server.Config, login, name string, out, msg io.Writer) error {
+	cfg.Migrate = false
+	pool, q, err := openWorkspaces(ctx, cfg)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	home, err := homeWorkspace(ctx, q)
+	if err != nil {
+		return err
+	}
+	id, err := q.WorkspaceOwner(ctx, home)
+	if err != nil || id == "" {
+		return errors.New("this broker has no owner yet: claim it with the setup link (mise run setup-link)")
+	}
+	made, err := githubapp.RunSignIn(ctx, githubapp.Config{
+		DataDir: cfg.DataDir, PublicURL: cfg.PublicURL, WebURL: cfg.GitHubWebURL, APIURL: cfg.GitHubAPIURL,
+		Configured: cfg.GitHubClientID != "",
+	}, login, name, out, msg)
+	if err != nil {
+		return err
+	}
+	owner, err := q.GetUser(ctx, id)
+	if err != nil {
+		return err
+	}
+	if owner.GithubID.Valid {
+		_, _ = fmt.Fprintf(msg, "The owner signs in with the GitHub account %s, as before.\n", owner.GithubLogin)
+		return nil
+	}
+	if err := q.LinkGitHub(ctx, store.LinkGitHubParams{
+		ID: id, GithubID: pgtype.Text{String: strconv.FormatInt(made.ID, 10), Valid: true}, GithubLogin: made.Login,
+	}); err != nil {
+		return fmt.Errorf("the App is made, but the GitHub account %s could not be linked to the owner: %w", made.Login, err)
+	}
+	_, _ = fmt.Fprintf(msg, "✓ The owner now signs in with the GitHub account %s\n", made.Login)
+	return nil
 }

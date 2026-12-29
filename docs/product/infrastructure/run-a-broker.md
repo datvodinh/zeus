@@ -117,7 +117,10 @@ Optional features read the environment only:
 - Email codes: `BROKER_SMTP_URL`, `BROKER_MAIL_FROM`. Without SMTP there is no email sign-in, and people sign in with
   passkeys (and GitHub or Apple when set). `-mail-outbox` (`BROKER_MAIL_OUTBOX=1`) turns email on with no mail
   server: codes are written to `<data>/mail-outbox.jsonl` for whoever reads the data folder.
-- GitHub sign-in and the GitHub App: `BROKER_GITHUB_CLIENT_ID`, `BROKER_GITHUB_CLIENT_SECRET`, `BROKER_GITHUB_APP_ID`,
+- GitHub sign-in: `BROKER_GITHUB_CLIENT_ID` and `BROKER_GITHUB_CLIENT_SECRET`, of a GitHub App or an OAuth App whose
+  callback address is `<public-url>/v1/auth/github/callback`. `mise run configure --github-sign-in` makes one from the
+  server ([The stack](#the-stack)); `broker -cmd github-sign-in` is the command that runs.
+- The GitHub App for repositories: `BROKER_GITHUB_APP_ID`,
   `BROKER_GITHUB_APP_KEY_FILE` or `BROKER_GITHUB_APP_KEY_B64` (the key as base64 of its PEM, which is how the App the
   owner makes in the app is kept) and `BROKER_GITHUB_WEB_URL`, `BROKER_GITHUB_API_URL` for GitHub Enterprise or tests.
   The App needs Contents and Pull requests (read and write), Administration (write) to make a repository in an
@@ -542,6 +545,7 @@ is missing, so it never changes a secret it already wrote. After that:
 | `mise run setup-link` | The link that claims the broker, while it has no owner |
 | `mise run backup` | One stack backup now (profile `backup`) |
 | `mise run configure --github-app` | The broker's GitHub App, made on GitHub's page from a one-use link (below); the owner can do the same in the app |
+| `mise run configure --github-sign-in` | Continue with GitHub, for the owner: a second GitHub App that may do nothing but sign people in, from a one-use link (below) |
 | `mise run clear-data` | Start over: stop it and move `volumes/` to `volumes/_backups/<time>/` (nothing is deleted) |
 
 `.env` is ignored by git and only `configure` writes it from `.env.example`. It holds the host name and what follows
@@ -602,6 +606,13 @@ Settings in `.env`:
   and takes no webhook. The link's state is kept hashed in the data folder and refused when wrong, used or expired,
   and both routes refuse once the broker has an App. Only the owner with a fresh passkey step-up, or someone on the
   server, can start it. The browser has to reach the broker at its public address (`BROKER_PUBLIC_URL`).
+- **GitHub sign-in.** Once the broker has an owner, `mise run configure --github-sign-in [--github-login <account>]`
+  prints a one-use link (10 minutes). Opened on any device that is signed in to GitHub, it asks you to press Create
+  for a second, private GitHub App, which has no permission and no webhook and only signs people in. The account that
+  presses Create becomes the owner's GitHub account when the owner has none, so give the link to nobody else;
+  `--github-login` refuses every other account. `configure` puts `BROKER_GITHUB_CLIENT_ID` and
+  `BROKER_GITHUB_CLIENT_SECRET` into OpenBao, deletes the file the broker wrote the secret to
+  (`<data>/github-sign-in.secret`, 0600), and restarts the broker. The secret is never printed.
 - **The broker's secrets** (GitHub, SMTP, Apple) go in OpenBao, not `.env`. `deploy/scripts/secret.sh
   KEY=value …` fills keys of `secret/broker` that have no value yet and restarts the broker, with the root token
   from `volumes/openbao/init/init.json` or `BAO_TOKEN`; to change a value,

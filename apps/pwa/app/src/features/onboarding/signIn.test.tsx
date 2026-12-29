@@ -59,7 +59,7 @@ const ways = () => [...document.querySelectorAll(".intro-foot .btn")].map((b) =>
 
 test("a passkey signs in without an email; only the providers the broker has are offered", async () => {
   const onSignedIn = signIn({ auth: authOf({ github: true }) });
-  expect(ways()).toEqual(["Continue with a Passkey", "Use Email Instead", "Continue with GitHub"]);
+  expect(ways()).toEqual(["Continue with GitHub", "Continue with a Passkey", "Use Email Instead"]);
   await press("passkey-signin");
   await waitFor(() => expect(onSignedIn).toHaveBeenCalledOnce());
 });
@@ -129,6 +129,17 @@ test("a browser without passkeys leads with email, or is told where to go when t
   signIn({ auth: authOf({ email: false }) });
   expect(ways()).toEqual(["Use a Recovery Code"]);
   expect(screen.getByTestId("error").textContent).toContain("QR code");
+});
+
+test("a broker with GitHub leads with it, and keeps the passkey and the recovery code beside it", () => {
+  signIn({ auth: authOf({ email: false, github: true }) });
+  expect(ways()).toEqual(["Continue with GitHub", "Continue with a Passkey", "Use a Recovery Code"]);
+  expect(document.querySelectorAll(".btn.main")).toHaveLength(1);
+  document.body.replaceChildren();
+  vi.stubGlobal("PublicKeyCredential", undefined);
+  signIn({ auth: authOf({ email: false, github: true }) });
+  expect(ways()).toEqual(["Continue with GitHub", "Use a Recovery Code"]);
+  expect(screen.queryByTestId("error")).toBeNull();
 });
 
 test("where a passkey is the only way in, a recovery code signs in too", async () => {

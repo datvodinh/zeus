@@ -10,6 +10,8 @@ import (
 const (
 	NewPath      = "/v1/github/app/new"
 	CallbackPath = "/v1/github/app/callback"
+	// signedInPath is where GitHub sends a person back who signs in (the auth package's route).
+	signedInPath = "/v1/auth/github/callback"
 )
 
 // The broker's settings the App lives in once it is made: its id, and its private key as base64 of the PEM.
@@ -40,6 +42,21 @@ func manifest(publicURL, name string) ([]byte, error) {
 		"public":              false,
 		"hook_attributes":     map[string]any{"url": base, "active": false},
 		"default_permissions": Permissions,
+		"default_events":      []string{},
+	})
+}
+
+// signInManifest is the App that only signs people in: private, with no permission and no webhook.
+func signInManifest(publicURL, name string) ([]byte, error) {
+	base := strings.TrimRight(publicURL, "/")
+	return json.Marshal(map[string]any{
+		"name":                name,
+		"url":                 base,
+		"redirect_url":        base + CallbackPath,
+		"callback_urls":       []string{base + signedInPath},
+		"public":              false,
+		"hook_attributes":     map[string]any{"url": base, "active": false},
+		"default_permissions": map[string]string{},
 		"default_events":      []string{},
 	})
 }

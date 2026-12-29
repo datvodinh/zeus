@@ -92,7 +92,7 @@ func (s *Service) begin(w http.ResponseWriter, r *http.Request) {
 	}
 	in.Org, in.Name = strings.TrimSpace(in.Org), strings.TrimSpace(in.Name)
 	if in.Name == "" {
-		in.Name = defaultName(s.cfg.PublicURL)
+		in.Name = defaultName("broker", s.cfg.PublicURL)
 	}
 	if in.Org != "" && !orgRE.MatchString(in.Org) {
 		http.Error(w, in.Org+" is not a GitHub organization name", http.StatusBadRequest)
@@ -111,7 +111,7 @@ func (s *Service) begin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.mu.Lock()
-	state, _, err := begin(s.cfg.DataDir, in.Org, in.Name, true, s.now())
+	state, _, err := begin(s.cfg.DataDir, link{Org: in.Org, Name: in.Name, Web: true}, s.now())
 	s.mu.Unlock()
 	if errors.Is(err, errWaiting) {
 		http.Error(w, err.Error(), http.StatusConflict)
@@ -121,7 +121,7 @@ func (s *Service) begin(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "could not make the link: "+err.Error(), http.StatusInternalServerError)
 		return
 	}
-	reply(w, map[string]string{"url": strings.TrimRight(s.cfg.PublicURL, "/") + NewPath + "?" + url.Values{"state": {state}}.Encode()})
+	reply(w, map[string]string{"url": address(s.cfg.PublicURL, state)})
 }
 
 var failPage = template.Must(template.New("fail").Parse(`<!DOCTYPE html>

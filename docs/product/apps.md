@@ -655,14 +655,14 @@ last backup was.
 `features/onboarding`, `Features/Onboarding`, with `app/FirstSteps.tsx` and `OnboardingFlow.swift` for the steps after
 signing in. Every page is Mochi, one line and at most one main button.
 
-1. **Welcome**: "Hi, I’m Mochi", "I run your agents on your own machines." Continue with a Passkey, then email, GitHub
-   or Apple where the broker offers them. From the setup link (`#setup=`) this claims the broker and shows the
+1. **Welcome**: "Hi, I’m Mochi", "I run your agents on your own machines." Continue with GitHub where the
+   broker has it, then a passkey, email or Apple; a recovery code where there is neither email nor Apple. From the setup link (`#setup=`) this claims the broker and shows the
    recovery codes once. A browser with no WebAuthn leads with email. The passkey claim of the Apple apps needs a host
    with a verified association; on another broker the owner claims with email.
 2. **No owner yet**: a broker nobody claimed, opened without its link, shows the command that prints it
    (`mise run setup-link`).
 3. **A passkey**: an owner with none is asked for one, or gets the recovery codes ("Not on This Device"). Signing in
-   on a new device asks for the passkey or a recovery code. The owner's link (`#recover=`, web only) adds a new
+   on a new device with GitHub asks for nothing more; email and Apple ask for the passkey or a recovery code too. The owner's link (`#recover=`, web only) adds a new
    passkey.
 4. **Add your first machine**, then **Who does the work?**, the agents found on it with where each signs in, then
    [New Project](#new-project). Not Now on the first page ends the first run with no project (`onboarded`).

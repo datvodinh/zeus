@@ -171,6 +171,7 @@ func (a *Auth) state(w http.ResponseWriter, r *http.Request) {
 		_ = uid
 	}
 	if ok {
+		a.renew(w, r, id.Session)
 		pk, _ := a.q.CountPasskeys(ctx, id.UserID)
 		out["passkeys"] = pk
 		out["recoveryCodes"] = a.unusedRecoveryCodes(ctx, id.UserID)

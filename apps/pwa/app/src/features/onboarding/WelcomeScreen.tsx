@@ -19,6 +19,7 @@ export function WelcomeScreen({
   onClaimed: (codes: string[]) => void;
   onSignedIn: () => void;
 }) {
+  const { email, github } = auth.providers;
   const [mailing, setMailing] = useState(false);
   const { error, busy, run } = useTries(initialError);
   const claim = () =>
@@ -30,7 +31,7 @@ export function WelcomeScreen({
     <Intro
       {...hello}
       testId="welcome"
-      error={error || (canPasskey() || auth.providers.email ? "" : noPasskeyHere)}
+      error={error || (canPasskey() || email || github ? "" : noPasskeyHere)}
       foot={
         <Ways
           auth={auth}

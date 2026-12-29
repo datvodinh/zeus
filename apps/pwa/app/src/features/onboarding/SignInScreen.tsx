@@ -30,7 +30,7 @@ export function SignInScreen({
     <Intro
       {...hello}
       testId="signin"
-      error={error || (passkey || email ? "" : noPasskeyHere)}
+      error={error || (passkey || email || github ? "" : noPasskeyHere)}
       foot={
         <>
           <Ways
@@ -40,10 +40,10 @@ export function SignInScreen({
             passkeyId="passkey-signin"
             onEmail={() => setSheet("email")}
           />
-          {!email && !github && !apple && (
+          {!email && !apple && (
             <Button
-              main={!passkey}
-              clear={passkey}
+              main={!passkey && !github}
+              clear={passkey || github}
               wide
               onClick={() => setSheet("recovery")}
               testId="use-recovery-code"

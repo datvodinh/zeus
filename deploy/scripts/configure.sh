@@ -1,11 +1,11 @@
 #!/bin/sh
 # Sets up the broker stack on this computer and starts it: .env, volumes/, OpenBao's seal key, then up and doctor.
-# Safe to run again: it only fills what is missing. Flags: --mode local|domain, --host, --email, --no-up, --yes,
-# --smtp (or $SMTP_URL), --mail-from, --github-app (GitHub's manifest flow) with --org and --app-name.
+# Safe to run again: it only fills what is missing. Its flags are in docs/product/infrastructure/run-a-broker.md;
+# --smtp also reads $SMTP_URL.
 set -eu
 cd "$(dirname "$0")/../.."
 
-mode="" host="" email="" up=1 ask=1 smtp=0 mail_from="" github_app=0 org="" app_name=""
+mode="" host="" email="" up=1 ask=1 smtp=0 mail_from="" github_app=0 org="" app_name="" github_sign_in=0 github_login=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --mode) mode="$2" && shift ;;
@@ -16,9 +16,11 @@ while [ $# -gt 0 ]; do
     --smtp) smtp=1 ;;
     --mail-from) mail_from="$2" && shift ;;
     --github-app) github_app=1 ;;
+    --github-sign-in) github_sign_in=1 ;;
+    --github-login) github_login="$2" && shift ;;
     --org) org="$2" && shift ;;
     --app-name) app_name="$2" && shift ;;
-    *) echo "configure: unknown flag $1 (--mode local|domain, --host, --email, --no-up, --yes, --smtp, --mail-from, --github-app, --org, --app-name)" >&2 && exit 2 ;;
+    *) echo "configure: unknown flag $1 (--mode local|domain, --host, --email, --no-up, --yes, --smtp, --mail-from, --github-app, --org, --app-name, --github-sign-in, --github-login)" >&2 && exit 2 ;;
   esac
   shift
 done
@@ -280,6 +282,18 @@ if [ $github_app = 1 ]; then
   [ -n "$id" ] && [ -f volumes/broker/data/github-app.pem ] || die "the broker gave no App id or key"
   mv volumes/broker/data/github-app.pem "$key"
   deploy/scripts/secret.sh "BROKER_GITHUB_APP_ID=$id" "BROKER_GITHUB_APP_KEY_FILE=/secrets/github-app.pem"
+fi
+
+if [ $github_sign_in = 1 ]; then
+  secret=volumes/broker/data/github-sign-in.secret
+  set -- -cmd github-sign-in
+  [ -z "$github_login" ] || set -- "$@" -github-login "$github_login"
+  # The broker prints the link and what happens on stderr, the App's client id on stdout; its secret goes to a file.
+  out="$(docker compose exec -T broker broker "$@")" || die "GitHub sign-in was not set up"
+  id="$(printf '%s\n' "$out" | sed -n 's/^client_id=//p')"
+  [ -n "$id" ] && [ -s "$secret" ] || die "the broker gave no client id or secret"
+  deploy/scripts/secret.sh "BROKER_GITHUB_CLIENT_ID=$id" "BROKER_GITHUB_CLIENT_SECRET=$(cat "$secret")"
+  rm -f "$secret"
 fi
 
 deploy/scripts/doctor.sh || true

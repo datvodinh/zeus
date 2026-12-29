@@ -242,7 +242,7 @@ paths:
     get:
       operationId: authState
       tags: [auth]
-      summary: Whether there is an owner, who is signed in, and which sign-ins the broker offers
+      summary: Whether there is an owner, who is signed in, and which sign-ins the broker offers; a session in use gets its whole life again
       responses:
         "200":
           description: The sign-in state
@@ -459,13 +459,13 @@ paths:
     get:
       operationId: githubStart
       tags: [auth]
-      summary: Go to GitHub to sign in, or to connect GitHub for the signed-in owner
+      summary: Go to GitHub to sign in, or to link the account to the signed-in owner, who confirmed a moment ago
       parameters:
         - $ref: "#/components/parameters/Setup"
         - $ref: "#/components/parameters/Native"
         - name: connect
           in: query
-          description: 1 to connect GitHub for the signed-in owner instead of signing in
+          description: 1 to also keep the token of an OAuth App as the workspace's repository access
           schema:
             type: string
             enum: ["1"]
@@ -490,7 +490,7 @@ paths:
             type: string
       responses:
         "303":
-          description: Back to the app with the result in the address (`/#auth=ok`, `passkey`, `linked:github` or `error:…`), or to the native app's scheme with a redeem code
+          description: Back to the app with the result in the address (`/#auth=ok`, `linked:github` or `error:…`), or to the native app's scheme with a redeem code
           headers:
             Location:
               required: true

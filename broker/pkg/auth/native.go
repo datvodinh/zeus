@@ -110,6 +110,7 @@ func (a *Auth) nativeEnter(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.sessionCookie(w, tok)
+	http.SetCookie(w, &http.Cookie{Name: enteredCookie, Value: "1", Path: "/v1/auth/", MaxAge: 600, HttpOnly: true, Secure: a.secure, SameSite: http.SameSiteLaxMode})
 	http.Redirect(w, r, next, http.StatusFound)
 }
 
@@ -195,11 +196,11 @@ func (a *Auth) nativeRedeem(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "start again", http.StatusBadRequest)
 		return
 	}
-	exp := time.Now().Add(30 * 24 * time.Hour)
+	exp := time.Now().Add(sessionLife)
 	if !row.MfaOk {
 		exp = time.Now().Add(10 * time.Minute)
 	}
-	http.SetCookie(w, &http.Cookie{Name: CookieName, Value: rd.token, Path: "/", Expires: exp, HttpOnly: true, Secure: a.secure, SameSite: http.SameSiteLaxMode})
+	a.keepSession(w, rd.token, exp)
 	writeJSON(w, map[string]any{"ok": true, "needPasskey": !row.MfaOk})
 }
 

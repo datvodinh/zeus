@@ -41,6 +41,8 @@ type link struct {
 	Name    string    `json:"name"`
 	// Web is a link the owner asked for in the app: the broker itself finishes it, no command waits for the code.
 	Web bool `json:"web,omitempty"`
+	// SignIn is a link for the App that only signs people in, which a broker with an App for its repositories makes too.
+	SignIn bool `json:"signIn,omitempty"`
 }
 
 func hashOf(state string) string {
@@ -67,17 +69,17 @@ func writeFile(path string, b []byte) error {
 	return os.Rename(tmp, path)
 }
 
-// begin makes a link for an App called name, in org or the person's own account, and gives its state.
-func begin(dir, org, name string, web bool, now time.Time) (string, link, error) {
-	if l, err := readLink(dir); err == nil && now.Before(l.Expires) {
+// begin makes the link l asks for (an App's name, and the organization or the person's own account) and gives its state.
+func begin(dir string, l link, now time.Time) (string, link, error) {
+	if waits, err := readLink(dir); err == nil && now.Before(waits.Expires) {
 		return "", link{}, errWaiting
 	}
-	if _, err := os.Stat(filepath.Join(dir, KeyFile)); err == nil {
+	if _, err := os.Stat(filepath.Join(dir, KeyFile)); err == nil && !l.SignIn {
 		return "", link{}, errors.New("a GitHub App key from an earlier run is in the data folder (" + KeyFile + "): move it to the key files, or delete it and that App on GitHub")
 	}
 	_ = os.Remove(filepath.Join(dir, codeFile))
 	state := ids.Token(32)
-	l := link{Hash: hashOf(state), Expires: now.Add(TTL), Org: org, Name: name, Web: web}
+	l.Hash, l.Expires = hashOf(state), now.Add(TTL)
 	b, err := json.Marshal(l)
 	if err != nil {
 		return "", link{}, err

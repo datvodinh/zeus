@@ -42,7 +42,7 @@ func TestDefaultName(t *testing.T) {
 		"http://localhost:8080":                     "broker localhost",
 		"https://a.very-long-host-name.example.com": "broker a-very-long-host-name-examp",
 	} {
-		if got := defaultName(in); got != want || !nameRE.MatchString(got) {
+		if got := defaultName("broker", in); got != want || !nameRE.MatchString(got) {
 			t.Fatalf("%s: %q", in, got)
 		}
 	}

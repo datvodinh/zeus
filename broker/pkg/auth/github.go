@@ -25,6 +25,14 @@ type GitHubConfig struct {
 	APIURL string
 }
 
+// otherAccountCookie follows a sign-in with an account nobody linked: the next try asks GitHub which account to use,
+// or GitHub would send the same one back at once.
+const otherAccountCookie = "app_oauth_other"
+
+// appUserToken starts the tokens GitHub gives for a GitHub App, which reach only what the App may do. The sign-in App
+// may do nothing, so its token is no repository access and is not kept.
+const appUserToken = "ghu_"
+
 func (g GitHubConfig) web() string {
 	if g.WebURL != "" {
 		return strings.TrimRight(g.WebURL, "/")
@@ -48,9 +56,7 @@ func (a *Auth) githubStart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	st := oauthState{provider: "github", setup: r.URL.Query().Get("setup"), connect: r.URL.Query().Get("connect") == "1", native: a.scheme(r.URL.Query().Get("native"))}
-	if id, ok := a.Check(r); ok {
-		st.userID = id.UserID
-	}
+	a.linking(r, &st)
 	scope := "read:user user:email"
 	if st.connect {
 		if st.userID == "" {
@@ -62,6 +68,9 @@ func (a *Auth) githubStart(w http.ResponseWriter, r *http.Request) {
 	sid := a.newState(st)
 	a.stateCookie(w, sid, http.SameSiteLaxMode)
 	q := url.Values{"client_id": {g.ClientID}, "redirect_uri": {a.redirectURI("github")}, "scope": {scope}, "state": {sid}}
+	if _, err := r.Cookie(otherAccountCookie); err == nil {
+		q.Set("prompt", "select_account")
+	}
 	http.Redirect(w, r, g.web()+"/login/oauth/authorize?"+q.Encode(), http.StatusFound)
 }
 
@@ -96,8 +105,15 @@ func (a *Auth) githubCallback(w http.ResponseWriter, r *http.Request) {
 			a.back(w, r, "error:that GitHub account belongs to someone else")
 			return
 		}
-		_ = a.q.LinkGitHub(ctx, store.LinkGitHubParams{ID: st.userID, GithubID: ptext(gid), GithubLogin: user.Login})
-		if st.connect && a.OnGitHubToken != nil {
+		if !st.stepped {
+			a.back(w, r, "error:"+notConfirmed)
+			return
+		}
+		if err := a.q.LinkGitHub(ctx, store.LinkGitHubParams{ID: st.userID, GithubID: ptext(gid), GithubLogin: user.Login}); err != nil {
+			a.back(w, r, "error:couldn't save the GitHub connection")
+			return
+		}
+		if st.connect && a.OnGitHubToken != nil && !strings.HasPrefix(tok, appUserToken) {
 			if err := a.OnGitHubToken(ctx, st.userID, tok); err != nil {
 				a.back(w, r, "error:couldn't save the GitHub connection")
 				return
@@ -128,16 +144,12 @@ func (a *Auth) githubCallback(w http.ResponseWriter, r *http.Request) {
 			a.back(w, r, "error:open the setup link the server printed to set it up")
 			return
 		}
-		a.back(w, r, "error:this GitHub account isn't linked to the workspace owner")
+		http.SetCookie(w, &http.Cookie{Name: otherAccountCookie, Value: "1", Path: "/v1/auth/", MaxAge: 600, HttpOnly: true, Secure: a.secure, SameSite: http.SameSiteLaxMode})
+		a.back(w, r, "error:the GitHub account "+user.Login+" isn't linked to the workspace owner")
 		return
 	}
-	need, err := a.finishSignIn(w, r, uid, "github")
-	if err != nil {
+	if err := a.startSession(w, r, uid, "github"); err != nil {
 		a.back(w, r, "error:"+err.Error())
-		return
-	}
-	if need {
-		a.back(w, r, "passkey")
 		return
 	}
 	a.back(w, r, "ok")

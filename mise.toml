@@ -41,7 +41,7 @@ config_roots = ["e2e/go", "shared", "project", "broker", "worker/daemon", "apps/
 
 # The broker stack (compose.yaml, docs/product/infrastructure/run-a-broker.md). `mise run configure` is all a new computer needs.
 [tasks.configure]
-description = "Set up the broker stack and start it: .env, volumes/, OpenBao's seal key, the daemon downloads, then up and doctor (--host, --no-up, --yes, --smtp, --github-app)"
+description = "Set up the broker stack and start it: .env, volumes/, OpenBao's seal key, the daemon downloads, then up and doctor (--host, --no-up, --yes, --smtp, --github-app, --github-sign-in)"
 # cosign checks each released image's signature (deploy/scripts/verify-images.sh); only the stack's tasks need it.
 tools = { cosign = "3.1.6" }
 run = "deploy/scripts/configure.sh"

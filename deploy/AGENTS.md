@@ -7,7 +7,7 @@ everything under `volumes/`; `docs/product/infrastructure/run-a-broker.md` expla
 | --- | --- |
 | `compose/` | One file a service, included by the root `compose.yaml`: the web app's web server, Postgres, OpenBao (server, init, Agent), SeaweedFS (profile `seaweedfs`), Prometheus (profile `metrics`), the backup job (profile `backup`, `deploy/backup/backup.sh`); the remote desktop's media process (profile `media`, on a domain: `broker media` from the broker's image, three UDP ports); `https.yaml` (added by `COMPOSE_FILE` for a domain) has the broker serve HTTPS itself on ports 80 and 443, its certificate from Let's Encrypt; `build.yaml` (added by `COMPOSE_FILE` when there is no release) builds the images from this checkout |
 | `openbao/` | OpenBao's server and Agent config and `bootstrap.sh`; `e2e/compose.yaml` uses them too |
-| `scripts/` | `configure.sh` (writes `.env`, `volumes/` and the seal key, picks the newest release, builds the daemon downloads, then starts the stack; `--smtp`, `--github-app`), `doctor.sh` (ends on the broker's first-run list), `verify-images.sh` (each released image's cosign signature, before a start and in doctor), `secret.sh` (fills the broker's secrets in OpenBao), `clear-data.sh` |
+| `scripts/` | `configure.sh` (writes `.env`, `volumes/` and the seal key, picks the newest release, builds the daemon downloads, then starts the stack; `--smtp`, `--github-app`, `--github-sign-in`), `doctor.sh` (ends on the broker's first-run list), `verify-images.sh` (each released image's cosign signature, before a start and in doctor), `secret.sh` (fills the broker's secrets in OpenBao), `clear-data.sh` |
 | `docker/` | `broker.ko.yaml` (the released broker image, built with ko by `tools/release/images.sh`), `broker.Dockerfile` (the same from this checkout: the Go binary alone) and `web.Dockerfile` (the web app's: the build behind nginx). Build context is the repo root; each Dockerfile has its own `.dockerignore` |
 | `prometheus/prometheus.yml` | What the `metrics` profile's Prometheus scrapes: the broker's metrics listener |
 | `web/nginx.conf` | How the web app's files are served: compressed once, hashed files cached for good, every app path falls back to the page |
@@ -20,6 +20,7 @@ mise run downloads     # the daemons machines download (configure builds them wh
 mise run backup        # one stack backup now (profile backup)
 mise run setup-link    # the link that claims the broker, while it has no owner
 mise run configure --github-app   # the broker's GitHub App from GitHub's manifest flow (one-use link)
+mise run configure --github-sign-in   # Continue with GitHub, for the owner (one-use link)
 mise run clear-data    # start over: volumes/ moves to volumes/_backups/
 ```
 

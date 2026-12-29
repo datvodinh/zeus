@@ -15,13 +15,22 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
-// created is the App GitHub made. The answer also carries a client secret and a webhook secret: the broker signs no
-// one in with the App and takes no webhook, so both are dropped here and never written anywhere.
+// created is the App GitHub made, and whose it is. Only the App that signs people in keeps its client secret, and no
+// App keeps the webhook secret of the answer: the broker takes no webhook.
 type created struct {
-	ID    int64
-	Slug  string
-	Owner string
-	PEM   []byte
+	ID       int64
+	Slug     string
+	Owner    Account
+	PEM      []byte
+	ClientID string
+	Secret   string
+}
+
+// Account is a GitHub account: its number, which never changes, and its name.
+type Account struct {
+	ID    int64  `json:"id"`
+	Login string `json:"login"`
+	Type  string `json:"type"`
 }
 
 var slugRE = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,99}$`)
@@ -57,12 +66,12 @@ func convert(ctx context.Context, apiURL, code string) (created, error) {
 		return created{}, fmt.Errorf("GitHub refused the App's code (%s): %s", res.Status, e.Message)
 	}
 	var out struct {
-		ID    int64  `json:"id"`
-		Slug  string `json:"slug"`
-		PEM   string `json:"pem"`
-		Owner struct {
-			Login string `json:"login"`
-		} `json:"owner"`
+		ID       int64   `json:"id"`
+		Slug     string  `json:"slug"`
+		PEM      string  `json:"pem"`
+		Owner    Account `json:"owner"`
+		ClientID string  `json:"client_id"`
+		Secret   string  `json:"client_secret"`
 	}
 	// The error of a body that does not parse would quote it, key and all.
 	if json.Unmarshal(body, &out) != nil {
@@ -74,5 +83,5 @@ func convert(ctx context.Context, apiURL, code string) (created, error) {
 	if _, err := jwt.ParseRSAPrivateKeyFromPEM([]byte(out.PEM)); err != nil {
 		return created{}, errors.New("GitHub's answer for the App has no private key the broker can use")
 	}
-	return created{ID: out.ID, Slug: out.Slug, Owner: out.Owner.Login, PEM: []byte(out.PEM)}, nil
+	return created{ID: out.ID, Slug: out.Slug, Owner: out.Owner, PEM: []byte(out.PEM), ClientID: out.ClientID, Secret: out.Secret}, nil
 }
