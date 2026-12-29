@@ -379,11 +379,11 @@ describe("the sidebar", () => {
       act(() => navigate(path));
       expect([win().dataset.side, goals()[0]]).toEqual(["none", "1388px"]);
       hold("s", { ctrlKey: true });
-      expect(screen.queryByTestId("hide-sidebar") ?? screen.queryByTestId("show-sidebar")).toBeNull();
+      expect(screen.queryByTestId("show-sidebar")).toBeNull();
     }
     act(() => navigate("/inbox"));
     hold("s", { ctrlKey: true });
-    expect([win().dataset.side, screen.queryByTestId("hide-sidebar")]).toEqual(["hidden", null]);
+    expect([win().dataset.side, screen.queryByTestId("show-sidebar")]).toEqual(["hidden", null]);
     act(() => navigate("/p/p1"));
     expect([win().dataset.side, at("hide-sidebar").getAttribute("title")]).toEqual([
       undefined,

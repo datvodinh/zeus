@@ -15,7 +15,7 @@ import { asks, lastAt, lastWords, moodOf } from "../../lib/project.ts";
 import { match, navigate } from "../../lib/router.ts";
 import { arrowKeys } from "../../lib/window/arrowKeys.ts";
 import { addressOf } from "./pane.ts";
-import { placeOf } from "./side.ts";
+import { placeOf, sideTip } from "./side.ts";
 
 const goes = (home: string) => (e: MouseEvent) => {
   e.preventDefault();
@@ -76,38 +76,48 @@ function Archived({ count, on }: { count: number; on: boolean }) {
   );
 }
 
-/** The list beside the strip of icons: your projects, what waits for you, the agents or the keys. Over it stands the app's
- *  name, where a window of the Mac app has its three buttons, and it comes and goes with the list. */
+/** The list beside the strip of icons: your projects, what waits for you, the agents or the keys. */
 export function MacSidebar({
   path,
   project,
   onNewProject,
+  onHide,
 }: {
   path: string;
   project?: string;
   onNewProject: () => void;
+  onHide: () => void;
 }) {
   const { projects, archived = [] } = useProjects();
   const at = placeOf(path);
   return (
     <div className="side" data-testid="sidebar">
-      <span className="brand" data-testid="brand">
-        {__PRODUCT__}
-      </span>
       <SideList
         title="Projects"
         away={at === "/inbox" || at === "/machines/agents" || at === "/machines/connections"}
         onKeyDown={arrowKeys}
         testId="side-projects"
         right={
-          <IconButton
-            icon="plus"
-            label="New Project"
-            size={18}
-            weight={2}
-            onClick={onNewProject}
-            testId="new-project"
-          />
+          <>
+            <IconButton
+              icon="plus"
+              label="New Project"
+              size={18}
+              weight={2}
+              onClick={onNewProject}
+              testId="new-project"
+            />
+            <button
+              type="button"
+              className="ib press hides"
+              aria-label="Hide Sidebar"
+              title={sideTip("Hide")}
+              onClick={onHide}
+              data-testid="hide-sidebar"
+            >
+              <Icon name="sidebar" size={17} weight={2} />
+            </button>
+          </>
         }
         foot={archived.length > 0 && <Archived count={archived.length} on={path === "/archived"} />}
       >

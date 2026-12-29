@@ -120,8 +120,8 @@ the same window in the browser. An iPad has the same parts at a finger's sizes.
 - **The main column is a place**: the open project's chat, the Inbox, the Agenda, Machines, an agent, a key,
   or the archived projects.
   An icon of the strip opens each, and Projects goes back to the project you were in.
-- **The projects stand beside the strip only in Projects**, and only there can you hide them (the button over the list,
-  Control-Command-S on the Mac). The Inbox has what waits there, Agents the agents and Keys the keys. The Inbox and
+- **The projects stand beside the strip only in Projects**, and only there can you hide them (the button over the list, on
+  the web in its title's row and then at the strip's foot; Control-Command-S on the Mac). The Inbox has what waits there, Agents the agents and Keys the keys. The Inbox and
   Keys have no list while nothing is in it. The Agenda and Machines have the whole window (`DeskSide` in Swift, `sideOf` in `side.ts`).
 - **The pane is that place's second page.** Beside a chat it is the project's [Overview](#threads-files-and-schedules)
   and whatever opens from it or from the chat: a thread, a file, a change. Beside the Agenda it is a schedule or a
