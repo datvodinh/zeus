@@ -3,6 +3,8 @@ import XCTest
 /// The desk: an iPad in a regular width has the Mac's columns. The icons at the edge, the projects, a chat in the main
 /// column, and its threads, a thread or a file in the pane beside it. Search opens a message at the message, and Escape
 /// closes the palette, then the pane.
+///
+/// XCTest also finds what is hidden or has opacity 0, but not the rows of a list that is away: those say whether it is.
 final class DeskTests: AppCase {
     private func start() async throws {
         try XCTSkipUnless(wide)
@@ -51,12 +53,12 @@ final class DeskTests: AppCase {
         see(asking())
         tap("hide-sidebar")
         see(el("show-sidebar"))
-        gone(el("side-projects"))
+        gone(projectRow("Billing web"))
         XCTAssertEqual(el("side-inbox").value as? String, "1 waiting", "the icons stay, and the Inbox with its count")
         tap("side-inbox")
         see(el("approval-detail"))
         see(el("inbox-row"))
-        XCTAssertFalse(el("new-project").exists, "what waits stands in the place of the projects")
+        gone(projectRow("Billing web"))
         XCTAssertFalse(el("show-sidebar").exists || el("hide-sidebar").exists, "the Inbox's list is not yours to hide")
         tap("side-chats")
         see(el("composer"))
@@ -89,7 +91,7 @@ final class DeskTests: AppCase {
         send("start: fix Safari checkout")
         see(threadLink(), 60)
         openThread(threadLink())
-        let end = el("thread-feed").descendants(matching: .any).matching(identifier: "tail").firstMatch
+        let end = all("tail").matching(NSPredicate(format: "label == 'Ready for review'")).firstMatch
         see(end, 60)
         XCTAssertGreaterThanOrEqual(end.frame.minX, el("pane").frame.minX, "the thread begins to the left of its pane")
     }
@@ -110,7 +112,7 @@ final class DeskTests: AppCase {
         gone(el("new-schedule-sheet"))
         tap("side-machines")
         see(el("machine-card"))
-        gone(el("side-projects"))
+        gone(projectRow("Billing web"))
         tap("side-agents")
         see(el("agent-list"))
         see(el("agent-detail"))
@@ -175,10 +177,12 @@ final class DeskTests: AppCase {
             see(el("pane"))
             let first = edges
 
-            drag(edge: first.side, by: 50)
-            try await eventually("the list's edge goes from \(first.side) to 50 further") { abs(self.edges.side - first.side - 50) < 8 }
-            drag(edge: first.pane, by: -50)
-            try await eventually("the pane's edge goes from \(first.pane) to 50 before it") { abs(first.pane - self.edges.pane - 50) < 8 }
+            // The chat between them keeps 400 points, so both can go this far and not much further.
+            let way: CGFloat = 30
+            drag(edge: first.side, by: way)
+            try await eventually("the list's edge goes from \(first.side) to \(way) further") { abs(self.edges.side - first.side - way) < 8 }
+            drag(edge: first.pane, by: -way)
+            try await eventually("the pane's edge goes from \(first.pane) to \(way) before it") { abs(first.pane - self.edges.pane - way) < 8 }
             let left = edges
 
             app.terminate()

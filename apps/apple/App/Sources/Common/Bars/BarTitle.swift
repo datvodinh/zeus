@@ -41,7 +41,13 @@ struct BarTitle<Line: View>: View {
                 .accessibilityIdentifier(title.id)
                 .modifier(OpensSettings(project: title.project))
         } else {
-            words.modifier(OnGlass(on: glass)).accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader).accessibilityIdentifier(title.id)
+            let tells = !title.tells.isEmpty
+            words.modifier(OnGlass(on: glass))
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(title.said, isEnabled: tells)
+                .accessibilityValue(title.tells, isEnabled: tells)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier(title.id)
         }
     }
 
