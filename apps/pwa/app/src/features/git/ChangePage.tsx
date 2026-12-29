@@ -197,7 +197,7 @@ export function ChangePage({ place, path }: { place: Place; path?: string }) {
               value={view}
               onChange={setView}
               label="Lines"
-              testIds={(v) => `view-${v.toLowerCase()}`}
+              testIds={(v) => (v === "Side by Side" ? "view-split" : "view-column")}
             />
           )}
           {wide && !alone && (

@@ -177,8 +177,8 @@ uses the rows in four places:
 
 - **Placement.** Gemini CLI and the computer-use agent run only on a key, so they are placed only on a computer whose
   row for them says `yes` (a computer whose daemon sends no row for them is taken at its word). When only the key is
-  missing the thread pauses with "No machine has a Gemini key", fix "Set GEMINI_API_KEY where a machine's daemon runs"
-  (for computer use: "No machine has an Anthropic key", "Set ANTHROPIC_API_KEY where a machine's daemon runs"). The
+  missing the thread pauses with "No machine has a Gemini key", fix "Set GEMINI_API_KEY on a machine, where it starts"
+  (for computer use: "No machine has an Anthropic key", "Set ANTHROPIC_API_KEY on a machine, where it starts"). The
   other agents are placed whatever the row says: the run raises the device sign-in or fails in the CLI's own words. A
   change in a computer's rows places paused threads again.
 - **Coordinator hosts.** `SettingsGet` sets `no_login` on a host when no approved computer that can host says `yes` or
