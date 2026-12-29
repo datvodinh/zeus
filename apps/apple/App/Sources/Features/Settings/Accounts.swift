@@ -120,11 +120,27 @@ private struct RepositoryAccess: View {
 
 struct SignOut: View {
     @Environment(AppModel.self) private var model
+    @Environment(Nav.self) private var nav
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         Rows {
-            Cell("Sign Out", danger: true) { Task { await model.signOut() } }.accessibilityIdentifier("sign-out")
+            Cell("Sign Out", danger: true) { Task { await leave() } }.accessibilityIdentifier("sign-out")
         }
+        .readies(nil, mood: .ready, size: SignInWindow.face, seat: .large)
+    }
+
+    private func leave() async {
+        #if os(macOS)
+            dismiss()
+            nav.fronts?()
+        #else
+            if nav.account {
+                nav.account = false
+                try? await Task.sleep(for: .milliseconds(450))
+            }
+        #endif
+        await nav.gate.leaves(model)
     }
 }
 

@@ -62,6 +62,7 @@ final class Nav {
     var machineWords = ""
     var keyWords = ""
 
+    let gate = Gate()
     var account = false
     var settingsPath: [SettingsPage] = []
     var saysIn: String?

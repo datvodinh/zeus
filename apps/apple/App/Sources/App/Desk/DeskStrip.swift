@@ -88,7 +88,7 @@ struct DeskStrip: View {
         return Button {
             nav.account = true
         } label: {
-            Face(size: Kit.pick(34, pad: 34, mac: 28))
+            Face(size: Kit.pick(34, pad: 34, mac: 28)).modifier(GateSeat(gate: nav.gate))
         }
         .buttonStyle(StripPress())
         .help("\(name), Settings (\u{2318},)")
