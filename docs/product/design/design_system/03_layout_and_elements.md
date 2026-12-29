@@ -84,9 +84,13 @@ sizes ([the iPad](#the-ipad)).
   page's color, or the list's gray while the list is there. The list's gray is square and goes on behind the strip, from
   the top of the window to its foot. The strip is the same whether the list is there or away, so no icon on it moves
   as the list goes.
-- **On the web the button that brings hidden projects back stands on the strip**, over your own Glass, as an icon like the
-  others. It is there only while the projects are away. At the top it would push every icon down, and up again in each
-  place that has no such button.
+- **On the web the strip itself brings hidden projects back**, and there is no button to see. Over all of it that has no icon,
+  from Keys down to your own Glass, the pointer is an arrow to the right (28, in `text` with a thin edge of the other
+  color), and a press or a tap opens the list. For the keyboard and a screen reader that room is one button, Show Sidebar. A
+  place without the projects has no arrow, and a press does nothing there.
+- **On the web an icon's name stands beside the strip while there is no list**, under the pointer or with the keyboard on it:
+  12 in a glass box 28 high with corners of 9, 8 from the strip. Your own Glass says Settings. With a list open the browser
+  shows the name.
 
 ### The list beside it
 
@@ -131,7 +135,7 @@ sizes ([the iPad](#the-ipad)).
 - **Each button is there once, also while a column comes or goes.** The pane's stands still at the window's edge, and
   is absent where there is nothing to show. The one that hides the projects goes along with the edge of their list. While
   they are away it stands at the head of the page, beside the window's own buttons, and on the web
-  [on the strip](#the-strip-of-icons). A title
+  there is none: [the strip](#the-strip-of-icons) opens them. A title
   and the other buttons go with their column.
 
 ### The message box

@@ -8,12 +8,20 @@ import { arrowKeys } from "../../lib/window/arrowKeys.ts";
 import { addressOf } from "./pane.ts";
 import { placeOf, sideTip } from "./side.ts";
 
+/** Its name beside the strip, while no list stands there. */
+const TabName = ({ name }: { name: string }) => (
+  <span className="tab-name" aria-hidden="true">
+    {name}
+  </span>
+);
+
 function Spot({
   icon,
   name,
   on,
   to,
   count = 0,
+  alone,
   testId,
 }: {
   icon: IconName;
@@ -21,6 +29,7 @@ function Spot({
   on: boolean;
   to: string;
   count?: number;
+  alone: boolean;
   testId: string;
 }) {
   const go = (e: MouseEvent) => {
@@ -31,7 +40,7 @@ function Spot({
     <a
       href={to}
       className={cx("spot", on && "on")}
-      title={name}
+      title={alone ? undefined : name}
       aria-label={count > 0 ? `${name}, ${count} waiting` : name}
       aria-current={on ? "page" : undefined}
       onClick={go}
@@ -41,13 +50,24 @@ function Spot({
         <Icon name={icon} size={20} />
         <Badge count={count} testId="inbox-badge" />
       </span>
+      {alone && <TabName name={name} />}
     </a>
   );
 }
 
 /** The places of the app, and you at the foot. They stand at the edge of the window in every state, on a strip as wide as
- *  they are. The button that brings hidden projects back comes over you, so no place moves for it. */
-export function MacStrip({ path, project, onShow }: { path: string; project?: string; onShow?: () => void }) {
+ *  they are. While the projects are hidden all of it that has no icon brings them back. */
+export function MacStrip({
+  path,
+  project,
+  alone,
+  onShow,
+}: {
+  path: string;
+  project?: string;
+  alone: boolean;
+  onShow?: () => void;
+}) {
   const { auth } = useAuth();
   const count = useInboxCount();
   const at = placeOf(path);
@@ -60,14 +80,24 @@ export function MacStrip({ path, project, onShow }: { path: string; project?: st
         name="Projects"
         on={at === "/"}
         to={project ? addressOf(`/p/${project}`) : "/"}
+        alone={alone}
         testId="side-chats"
       />
-      <Spot icon="inbox" name="Inbox" on={at === "/inbox"} to="/inbox" count={count} testId="side-inbox" />
+      <Spot
+        icon="inbox"
+        name="Inbox"
+        on={at === "/inbox"}
+        to="/inbox"
+        count={count}
+        alone={alone}
+        testId="side-inbox"
+      />
       <Spot
         icon="calendar"
         name="Agenda"
         on={at === "/schedules"}
         to={addressOf("/schedules")}
+        alone={alone}
         testId="side-schedules"
       />
       <Spot
@@ -75,6 +105,7 @@ export function MacStrip({ path, project, onShow }: { path: string; project?: st
         name="Machines"
         on={at === "/machines"}
         to={addressOf("/machines")}
+        alone={alone}
         testId="side-machines"
       />
       <Spot
@@ -82,6 +113,7 @@ export function MacStrip({ path, project, onShow }: { path: string; project?: st
         name="Agents"
         on={at === "/machines/agents"}
         to="/machines/agents"
+        alone={alone}
         testId="side-agents"
       />
       <Spot
@@ -89,29 +121,30 @@ export function MacStrip({ path, project, onShow }: { path: string; project?: st
         name="Keys"
         on={at === "/machines/connections"}
         to="/machines/connections"
+        alone={alone}
         testId="side-keys"
       />
       {onShow && (
         <button
           type="button"
-          className="spot shows"
+          className="opens"
           aria-label="Show Sidebar"
-          title={sideTip("Show")}
           onClick={onShow}
           data-testid="show-sidebar"
         >
-          <Icon name="sidebar" size={20} />
+          <TabName name={sideTip("Show")} />
         </button>
       )}
       <button
         type="button"
         className="spot you"
-        title={`${you}, Settings`}
+        title={alone ? undefined : `${you}, Settings`}
         aria-label={`${you}, settings`}
         onClick={() => navigate("/settings")}
         data-testid="side-account"
       >
         <Face size={28} />
+        {alone && <TabName name="Settings" />}
       </button>
     </nav>
   );

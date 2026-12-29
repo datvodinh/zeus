@@ -99,7 +99,7 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
   const givesFor = (pane: ReactNode) => (narrow && !!pane) || !!r.focus;
   const sideFor = (pane: ReactNode) => sideOf(spot, { hidden, gives: givesFor(pane), slid, clear, keyless });
   const side = sideFor(r.pane);
-  const away = folds && !!side && side !== "over";
+  const alone = !!side && side !== "over";
   const listed = (w: number) => clampSide(w, winW, !!r.pane && !narrow);
   const listW = listed(sideW);
   const before = (list: number, pane: ReactNode) => STRIP + (sideFor(pane) ? 0 : list);
@@ -118,7 +118,7 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
   /** The button you press goes with the list, and the keyboard goes on from the one that undoes it. */
   const fold = () => {
     toggleSide();
-    requestAnimationFrame(() => root.current?.querySelector<HTMLElement>(".shows, .hides")?.focus());
+    requestAnimationFrame(() => root.current?.querySelector<HTMLElement>(".opens, .hides")?.focus());
   };
   useDeskKeys({
     projects: projects.map((p) => p.id),
@@ -169,7 +169,7 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
       style={{ "--pane-w": `${width}px`, "--side-w": `${listW}px`, "--way": way } as CSSProperties}
       data-testid="mac-window"
     >
-      <MacStrip path={at} project={fallback} onShow={away ? fold : undefined} />
+      <MacStrip path={at} project={fallback} alone={alone} onShow={folds && alone ? fold : undefined} />
       <MacSidebar
         path={at}
         project={r.chat ? r.project : undefined}

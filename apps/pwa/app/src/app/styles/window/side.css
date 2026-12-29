@@ -55,14 +55,48 @@
 .spot:active::before {
   background: var(--down);
 }
-.spot:is(.shows, .you) {
+.spot.you {
   margin-top: auto;
 }
-.spot.shows {
-  animation: title-in var(--fade);
+/* All of the strip that has no icon, while the projects are hidden. The pointer says what a press does. */
+.rail > .opens {
+  position: relative;
+  flex: 1;
+  border-radius: 12px;
+  cursor:
+    var(--arrow) 14 14,
+    e-resize;
 }
-.spot.shows + .you {
-  margin-top: 0;
+.opens:focus-visible {
+  outline-offset: -4px;
+}
+.rail .tab-name {
+  position: absolute;
+  left: calc(100% + 8px);
+  top: calc(50% - 14px);
+  padding: 0 10px;
+  border-radius: 9px;
+  background: var(--glass), var(--glass-solid);
+  box-shadow: var(--glass-shadow);
+  font-size: 12px;
+  line-height: 28px;
+  font-weight: 500;
+  color: var(--t1);
+  white-space: nowrap;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+}
+.rail > :focus-visible > .tab-name {
+  visibility: visible;
+  opacity: 1;
+}
+@media (hover: hover) {
+  .spot:hover > .tab-name {
+    visibility: visible;
+    opacity: 1;
+    transition: opacity var(--fade);
+  }
 }
 .spot:focus-visible {
   outline: none;

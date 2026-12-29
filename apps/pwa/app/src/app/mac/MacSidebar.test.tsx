@@ -17,11 +17,13 @@ const buttons = (of: string) =>
     .getAllByRole("button")
     .map((b) => b.dataset.testid);
 
+const names = () => [...document.querySelectorAll(".rail .tab-name")].map((n) => n.textContent);
+
 function AtPath() {
   return <MacShell path={usePath()} onNewProject={() => {}} />;
 }
 
-test("the button that hides the projects ends their title, and the one that brings them back stands over you", async () => {
+test("the button that hides the projects ends their title, and then the strip itself brings them back", async () => {
   history.replaceState(null, "", "/p/p1");
   renderScreen(<AtPath />, {
     client: settingsClient(),
@@ -35,10 +37,13 @@ test("the button that hides the projects ends their title, and the one that brin
       .getAllByRole("link")
       .map((a) => a.dataset.testid);
   const before = places();
+  expect([at("side-inbox").title, names()]).toEqual(["Inbox", []]);
 
   await userEvent.click(at("hide-sidebar"));
   expect(buttons("places")).toEqual(["show-sidebar", "side-account"]);
   expect(places()).toEqual(before);
+  const tabs = ["Projects", "Inbox", "Agenda", "Machines", "Agents", "Keys"];
+  expect([at("side-inbox").title, names()]).toEqual(["", [...tabs, "Show Sidebar (Ctrl Alt S)", "Settings"]]);
   await waitFor(() => expect(document.activeElement).toBe(at("show-sidebar")));
 
   await userEvent.keyboard("{Enter}");
@@ -47,5 +52,5 @@ test("the button that hides the projects ends their title, and the one that brin
 
   await userEvent.keyboard("{Enter}");
   act(() => navigate("/schedules"));
-  expect(buttons("places")).toEqual(["side-account"]);
+  expect([buttons("places"), names()]).toEqual([["side-account"], [...tabs, "Settings"]]);
 });

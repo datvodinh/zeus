@@ -64,6 +64,7 @@
   --above:
     0 0 0 0.5px rgb(0 0 0 / 0.4), inset 0 0 0 0.5px rgb(255 255 255 / 0.1), 0 30px 90px rgb(0 0 0 / 0.5);
   --edge-line: inset 0 0 0 0.5px rgb(255 255 255 / 0.12);
+  --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 14h16.5M15 7l7 7-7 7' stroke='black' stroke-width='5.6'/%3E%3Cpath d='M5.5 14h16.5M15 7l7 7-7 7' stroke='white' stroke-width='2.6'/%3E%3C/svg%3E");
 }
 [data-theme="light"] {
   color-scheme: light;
@@ -129,6 +130,7 @@
   --over: 0 0 0 0.5px rgb(0 0 0 / 0.07), 0 18px 50px rgb(0 0 0 / 0.17), 0 2px 8px rgb(0 0 0 / 0.07);
   --above: 0 0 0 0.5px rgb(0 0 0 / 0.1), 0 30px 90px rgb(0 0 0 / 0.24);
   --edge-line: inset 0 0 0 0.5px rgb(0 0 0 / 0.1);
+  --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5.5 14h16.5M15 7l7 7-7 7' stroke='white' stroke-width='5.6'/%3E%3Cpath d='M5.5 14h16.5M15 7l7 7-7 7' stroke='black' stroke-width='2.6'/%3E%3C/svg%3E");
 }
 
 :root {
