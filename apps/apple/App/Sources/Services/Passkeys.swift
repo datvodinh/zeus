@@ -75,20 +75,44 @@ enum WebAuth {
         }
     }
 
+    private struct Sheet {
+        let id: UUID
+        let session: ASWebAuthenticationSession
+        let answer: CheckedContinuation<URL, any Error>
+    }
+
     private static let context = Context()
+    private static var sheet: Sheet?
 
     static func open(_ url: URL, remembers: Bool = false) async throws -> URL {
-        try await withCheckedThrowingContinuation { k in
-            let s = ASWebAuthenticationSession(url: url, callback: .customScheme(AppInfo.scheme), completionHandler: ended(k))
+        cancel()
+        let id = UUID()
+        return try await withCheckedThrowingContinuation { k in
+            let s = ASWebAuthenticationSession(url: url, callback: .customScheme(AppInfo.scheme), completionHandler: ended(id))
             s.prefersEphemeralWebBrowserSession = !remembers
             s.presentationContextProvider = context
+            sheet = Sheet(id: id, session: s, answer: k)
             s.start()
         }
     }
 
-    nonisolated private static func ended(_ k: CheckedContinuation<URL, any Error>) -> @Sendable (URL?, (any Error)?) -> Void {
+    static func cancel() {
+        guard let open = sheet else { return }
+        end(open.id, .failure(CancellationError()))
+        open.session.cancel()
+    }
+
+    /// The system may answer a session that was canceled here too, so only the first answer counts.
+    private static func end(_ id: UUID, _ result: Result<URL, any Error>) {
+        guard let open = sheet, open.id == id else { return }
+        sheet = nil
+        open.answer.resume(with: result)
+    }
+
+    nonisolated private static func ended(_ id: UUID) -> @Sendable (URL?, (any Error)?) -> Void {
         { url, error in
-            if let url { k.resume(returning: url) } else { k.resume(throwing: error ?? BrokerError("Canceled")) }
+            let result: Result<URL, any Error> = if let url { .success(url) } else { .failure(error ?? BrokerError("Canceled")) }
+            Task { @MainActor in end(id, result) }
         }
     }
 }

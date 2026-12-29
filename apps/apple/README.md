@@ -64,6 +64,26 @@ and a screen is built from the parts below.
   `NSApp.appearance`), not with `preferredColorScheme`, which would keep an open sheet in the old mode. A new mode
   opens as a circle from where you pressed (`Ripple`), on the Mac at once.
 
+## The sign-in window
+
+`Features/Onboarding/SignIn`. It stands over the app and not in its place, so each can show through the other.
+
+- **`Gate`** (`nav.gate`) says which moment it is in: it opens, waits for GitHub, checks, refuses, lets you in, or comes
+  back as you sign out. `Root` tells it of every change of the session. The app is built behind the window while the check
+  shows, and the window opens once the projects and settings are there, or after 2 seconds more.
+- **Sign Out goes through `Gate.leaves`**, never straight to `AppModel.signOut`: the window covers the app first, because
+  signing out empties every page at once.
+- **The mascot and your button's face are one.** `GateSeat` tells where the button is and hides its face while the window
+  stands, `Flight` (`AppRules`) is the way between them, and `Face.shrinks` makes the large head as large as the small one.
+  With no button on screen, as in the first run, it fades.
+- The app is neither scaled nor blurred itself: a material over it fades. Scaling it would move the safe area its bars
+  stand in, with every picture.
+- The pane moves with the gate's `withAnimation`, everything else with an animation of its own for its delay. Under
+  Reduce Motion all of it only fades (`.opens`, `.turns`), and each part leaves out its own way.
+- The light behind it is Core Animation (`SoftLight`), which costs the app nothing while the window waits.
+- `WebAuth.cancel()` ends the browser sheet for Cancel. The system may answer such a session as well, so only the first
+  answer counts.
+
 ## Navigation
 
 - **`Nav`** holds where the app is: a stack for each tab, and on the desk what the main column and the pane show.
