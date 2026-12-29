@@ -11,9 +11,11 @@ struct Root: View {
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            page.background(Theme.bg.ignoresSafeArea())
+            page.background(Theme.bg.ignoresSafeArea()).accessibilityHidden(true, isEnabled: nav.gate.stands)
             if nav.says, !inInbox { UndoCapsule() }
+            if nav.gate.stands { SignInScreen().transition(.identity) }
         }
+        .onChange(of: model.phase, initial: true) { _, _ in nav.gate.follows(model) }
         .modifier(WholeWindow())
     }
 
@@ -30,7 +32,7 @@ struct Root: View {
             }
             .region("cold-offline")
             .task(id: Connectivity.shared.pathOK) { if Connectivity.shared.pathOK { await model.refresh() } }
-        case .signedOut(let state): SignInScreen(state: state)
+        case .signedOut: Color.clear
         case .needPasskey: PasskeyStepScreen()
         case .signedIn:
             if let client = model.client {
@@ -40,6 +42,10 @@ struct Root: View {
             }
         }
     }
+}
+
+extension AppModel {
+    var onboarding: Bool { settings.map { !$0.onboarded } ?? false && projects.isEmpty }
 }
 
 private struct WholeWindow: ViewModifier {
@@ -87,11 +93,9 @@ struct SignedIn: View {
         #endif
     }
 
-    private var onboarding: Bool { model.settings.map { !$0.onboarded } ?? false && model.projects.isEmpty }
-
     var body: some View {
         Group {
-            if onboarding {
+            if model.onboarding {
                 OnboardingFlow()
             } else if layout == .desk {
                 DeskRoot()

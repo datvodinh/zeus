@@ -33,7 +33,7 @@ test("with the setup link: GitHub leads, then the passkey, email and Apple", asy
   const b = await newBroker({ github: true, apple: true });
   await page.goto(`${b.url}/#setup=${b.setupToken}`);
   const welcome = page.getByTestId("welcome");
-  await expect(welcome.locator(".btn")).toHaveText([
+  await expect(welcome.locator(".btn:visible")).toHaveText([
     "Continue with GitHub",
     "Continue with a Passkey",
     "Use Email Instead",

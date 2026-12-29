@@ -7,21 +7,13 @@ import { closeProjectSettings, projectSettingsOpen } from "../../lib/projectSett
 import { navigate, usePath } from "../../lib/router.ts";
 import { hideToast, toast } from "../../lib/toast.ts";
 import { project, renderScreen } from "../../test/render.tsx";
+import { sessionOf } from "../../test/session.ts";
 import { settingsClient } from "../../test/settingsKit.ts";
 import { inboxView, loginVm } from "../../test/vm.ts";
 import { MacShell } from "./MacShell.tsx";
 import { setPaneOpen } from "./pane.ts";
 
-const session = {
-  auth: {
-    setup: true,
-    signedIn: true,
-    name: "",
-    email: "sam@example.com",
-    providers: { email: true, github: false, apple: false },
-  },
-  refresh: () => Promise.resolve(),
-};
+const session = sessionOf({ name: "", email: "sam@example.com" });
 
 function AtPath({ onNewProject }: { onNewProject: () => void }) {
   return <MacShell path={usePath()} onNewProject={onNewProject} />;

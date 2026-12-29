@@ -14,4 +14,16 @@ final class GitHubSignInTests: AppCase {
         let tops = ways.map { el($0).frame.minY }
         XCTAssertEqual(tops, tops.sorted(), "\(ways)")
     }
+
+    func testSigningOutBringsTheSignInWindowBack() async throws {
+        try XCTSkipIf(wide)
+        try await broker.onboarded()
+        try await launch()
+        tap("open-settings")
+        tap("sign-out")
+        see(el("signin"))
+        see(el("github"))
+        gone(el("open-settings"))
+        XCTAssertFalse(el("error").exists)
+    }
 }

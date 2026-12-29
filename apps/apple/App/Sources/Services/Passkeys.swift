@@ -1,3 +1,4 @@
+import AppRules
 import AuthenticationServices
 import ClientKit
 import Foundation
@@ -75,20 +76,56 @@ enum WebAuth {
         }
     }
 
+    private struct Sheet {
+        let id: UUID
+        let session: ASWebAuthenticationSession
+        let answer: CheckedContinuation<URL, any Error>
+    }
+
     private static let context = Context()
+    private static var sheet: Sheet?
+    private static var gone: ContinuousClock.Instant?
 
     static func open(_ url: URL, remembers: Bool = false) async throws -> URL {
-        try await withCheckedThrowingContinuation { k in
-            let s = ASWebAuthenticationSession(url: url, callback: .customScheme(AppInfo.scheme), completionHandler: ended(k))
+        cancel()
+        let id = UUID()
+        return try await withCheckedThrowingContinuation { k in
+            let s = ASWebAuthenticationSession(url: url, callback: .customScheme(AppInfo.scheme), completionHandler: ended(id))
             s.prefersEphemeralWebBrowserSession = !remembers
             s.presentationContextProvider = context
+            sheet = Sheet(id: id, session: s, answer: k)
             s.start()
         }
     }
 
-    nonisolated private static func ended(_ k: CheckedContinuation<URL, any Error>) -> @Sendable (URL?, (any Error)?) -> Void {
+    /// The iPhone answers as its sheet starts to close, so what happens at once happens behind it. The Mac's is a window
+    /// of its own.
+    static func closes() async {
+        #if os(iOS)
+            if let gone { try? await Task.sleep(until: gone, clock: .continuous) }
+        #endif
+    }
+
+    static func cancel() {
+        guard let open = sheet else { return }
+        end(open.id, .failure(CancellationError()))
+        open.session.cancel()
+    }
+
+    /// The system may answer a session that was canceled here too, so only the first answer counts.
+    private static func end(_ id: UUID, _ result: Swift.Result<URL, any Error>) {
+        guard let open = sheet, open.id == id else { return }
+        sheet = nil
+        open.answer.resume(with: result)
+    }
+
+    nonisolated private static func ended(_ id: UUID) -> @Sendable (URL?, (any Error)?) -> Void {
         { url, error in
-            if let url { k.resume(returning: url) } else { k.resume(throwing: error ?? BrokerError("Canceled")) }
+            let result: Swift.Result<URL, any Error> = if let url { .success(url) } else { .failure(error ?? BrokerError("Canceled")) }
+            Task { @MainActor in
+                gone = ContinuousClock.now + .milliseconds(600)
+                end(id, result)
+            }
         }
     }
 }
@@ -122,11 +159,10 @@ enum Passkeys {
         guard let auth = model.auth else { throw BrokerError("No broker") }
         let first = mode == "login" && model.authState?.needPasskey != true
         let t = first ? nil : try await auth.ticket()
-        let back = try await WebAuth.open(auth.passkeyPageURL(ticket: t, mode: mode, scheme: AppInfo.scheme))
-        let q = URLComponents(url: back, resolvingAgainstBaseURL: false)?.queryItems ?? []
-        guard q.contains(where: { $0.name == "ok" }) else { throw BrokerError("Canceled") }
-        if let code = q.first(where: { $0.name == "redeem" })?.value { _ = try await auth.redeem(code) }
-        return q.first { $0.name == "codes" }?.value?.split(separator: ",").map(String.init) ?? []
+        let back = SignInAnswer(try await WebAuth.open(auth.passkeyPageURL(ticket: t, mode: mode, scheme: AppInfo.scheme)))
+        guard back["ok"] != nil else { throw BrokerError("Canceled") }
+        if let code = back["redeem"] { _ = try await auth.redeem(code) }
+        return back["codes"]?.split(separator: ",").map(String.init) ?? []
     }
 
     /// Adds a passkey (or, with a setup token, makes the owner with one). Returns recovery codes for the first one.
@@ -219,11 +255,10 @@ enum OAuth {
             let path = url.path() + (url.query().map { "?\($0)" } ?? "")
             url = auth.enterURL(ticket: try await auth.ticket(), next: path)
         }
-        let back = try await WebAuth.open(url, remembers: !signedIn && !connect)
-        let q = URLComponents(url: back, resolvingAgainstBaseURL: false)?.queryItems ?? []
-        let result = q.first { $0.name == "result" }?.value ?? ""
+        let back = SignInAnswer(try await WebAuth.open(url, remembers: !signedIn && !connect))
+        let result = back["result"] ?? ""
         if result.hasPrefix("error:") { throw BrokerError(String(result.dropFirst(6))) }
-        if let code = q.first(where: { $0.name == "redeem" })?.value { return try await auth.redeem(code) }
+        if let code = back["redeem"] { return try await auth.redeem(code) }
         return result == "passkey"
     }
 }

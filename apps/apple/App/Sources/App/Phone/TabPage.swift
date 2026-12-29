@@ -20,7 +20,7 @@ private struct TabPage: ViewModifier {
                             nav.settingsPath = []
                             nav.account = true
                         } label: {
-                            Face(size: 34).padding(.horizontal, -4.5)
+                            Face(size: 34).modifier(GateSeat(gate: nav.gate)).padding(.horizontal, -4.5)
                         }
                         .accessibilityLabel("Settings")
                         .accessibilityIdentifier("open-settings")

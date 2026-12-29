@@ -1,8 +1,7 @@
-import type { AuthState } from "@app/client";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { AuthContext } from "../../hooks/useAuth.ts";
+import { AuthContext, type AuthUse } from "../../hooks/useAuth.ts";
 import { FakeClient } from "../../test/fakeClient.ts";
 import { project, wrapper } from "../../test/render.tsx";
 import { fleetView, machineVm } from "../../test/vm.ts";
@@ -17,7 +16,7 @@ interface World {
   client?: FakeClient;
 }
 
-const owner = (passkeys: number): { auth: AuthState; refresh: () => Promise<void> } => ({
+const owner = (passkeys: number): AuthUse => ({
   auth: {
     setup: false,
     signedIn: true,
@@ -26,6 +25,7 @@ const owner = (passkeys: number): { auth: AuthState; refresh: () => Promise<void
     providers: { email: true, github: false, apple: false },
   },
   refresh: async () => {},
+  leave: async () => {},
 });
 
 function show(w: World = {}) {

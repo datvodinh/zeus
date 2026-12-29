@@ -108,7 +108,7 @@ struct IntroPage: ViewModifier {
     }
 }
 
-private struct IntroBack: ViewModifier {
+struct IntroBack: ViewModifier {
     let back: (() -> Void)?
 
     func body(content: Content) -> some View {

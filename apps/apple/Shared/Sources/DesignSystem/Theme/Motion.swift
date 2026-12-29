@@ -15,6 +15,10 @@ extension Animation {
     public static var travel: Animation { moves(Tokens.nativeMotionTravel, bounce: 0.12) }
     public static var settle: Animation { moves(Tokens.nativeMotionSettle, bounce: 0) }
     public static var snap: Animation { moves(Tokens.nativeMotionSnap, bounce: 0.3) }
+    /// A whole window that opens or closes, and a smaller change in it. Under Reduce Motion both only fade, so what uses them
+    /// leaves out what travels.
+    public static var opens: Animation { still ? .fade : .spring(duration: 0.62, bounce: 0) }
+    public static var turns: Animation { still ? .fade : .settle }
     public static var fade: Animation { .easeOut(duration: Tokens.nativeMotionFade) }
     /// The page of another place of the desk shows through the one of before. Its time begins once the new page is drawn.
     public static var place: Animation { Animation(OnceDrawn(moves: .easeOut(duration: 0.2))) }
@@ -35,10 +39,11 @@ extension Animation {
         still ? .linear(duration: 0) : .spring(duration: seconds * pace, bounce: bounce)
     }
 
+    /// Whether Reduce Motion is on, for what has no environment to read it from.
     #if os(macOS)
-        private static var still: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+        public static var still: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
     #else
-        private static var still: Bool { UIAccessibility.isReduceMotionEnabled }
+        public static var still: Bool { UIAccessibility.isReduceMotionEnabled }
     #endif
 }
 

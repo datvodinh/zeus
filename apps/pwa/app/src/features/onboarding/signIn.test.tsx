@@ -6,9 +6,9 @@ import {
   passkeySignIn,
   useRecoveryCode,
 } from "@app/client";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { SignInScreen } from "./SignInScreen.tsx";
 import { WelcomeScreen } from "./WelcomeScreen.tsx";
 
@@ -55,7 +55,11 @@ function welcome(auth = authOf()) {
 }
 
 const press = (testId: string) => userEvent.click(screen.getByTestId(testId));
-const ways = () => [...document.querySelectorAll(".intro-foot .btn")].map((b) => b.textContent);
+const ways = () =>
+  [...document.querySelectorAll(".gate-hub, .gate-set:not([inert]) .btn")].map(
+    (b) => b.getAttribute("aria-label") ?? b.textContent,
+  );
+const phase = () => document.querySelector<HTMLElement>(".gate")?.dataset.phase;
 
 test("a passkey signs in without an email; only the providers the broker has are offered", async () => {
   const onSignedIn = signIn({ auth: authOf({ github: true }) });
@@ -109,7 +113,7 @@ test("a refused claim shows the broker's words and claims nothing", async () => 
   vi.mocked(addPasskey).mockRejectedValue(new Error("the setup token is wrong"));
   const { onClaimed } = welcome();
   await press("claim-passkey");
-  expect((await screen.findByTestId("error")).textContent).toBe("the setup token is wrong");
+  expect((await screen.findByTestId("error")).textContent).toBe("The setup token is wrong");
   expect(onClaimed).not.toHaveBeenCalled();
 });
 
@@ -150,4 +154,60 @@ test("where a passkey is the only way in, a recovery code signs in too", async (
   await press("recovery-go");
   await waitFor(() => expect(onSignedIn).toHaveBeenCalledOnce());
   expect(useRecoveryCode).toHaveBeenCalledWith("abcd-efgh");
+});
+
+const leaves = () => {
+  // jsdom follows no link: the click is kept from it, as a browser would by leaving the page.
+  const stop = vi.spyOn(window, "stop").mockImplementation(() => {});
+  document.addEventListener("click", (e) => e.preventDefault(), { once: true });
+  return stop;
+};
+
+describe("the sign-in window", () => {
+  const byGitHub = authOf({ email: false, github: true });
+
+  test("waits for GitHub with only Cancel, which stops it and says nothing went wrong", async () => {
+    signIn({ auth: byGitHub, initialError: "GitHub said no" });
+    expect(phase()).toBe("fails");
+    const stop = leaves();
+    await press("github");
+    expect(phase()).toBe("waits");
+    expect(ways()).toEqual(["Waiting for GitHub", "Cancel"]);
+    await press("cancel-sign-in");
+    expect(stop).toHaveBeenCalledOnce();
+    expect(phase()).toBe("rests");
+    expect(ways()[0]).toBe("Continue with GitHub");
+  });
+
+  test("a click that opens GitHub in another tab leaves this one as it is", () => {
+    signIn({ auth: byGitHub });
+    leaves();
+    fireEvent.click(screen.getByTestId("github"), { metaKey: true });
+    expect(phase()).toBe("rests");
+  });
+
+  test("Back from GitHub to a page the browser kept waits no more", async () => {
+    signIn({ auth: byGitHub });
+    leaves();
+    await press("github");
+    fireEvent(window, Object.assign(new Event("pageshow"), { persisted: true }));
+    expect(phase()).toBe("rests");
+  });
+
+  test("an account that is not linked is said, and the button offers another one", () => {
+    signIn({ auth: byGitHub, initialError: "the GitHub account sam isn't linked to the workspace owner" });
+    expect(screen.getByTestId("error").textContent).toBe(
+      "The GitHub account sam isn't linked to the workspace owner",
+    );
+    expect(ways()[0]).toBe("Use Another GitHub Account");
+  });
+
+  test("a passkey that was not used is said, and can be tried again", async () => {
+    vi.mocked(passkeySignIn).mockRejectedValueOnce(new Error("No passkey was used"));
+    const onSignedIn = signIn({ auth: byGitHub });
+    await press("passkey-signin");
+    await waitFor(() => expect(phase()).toBe("fails"));
+    await press("passkey-signin");
+    await waitFor(() => expect(onSignedIn).toHaveBeenCalledOnce());
+  });
 });

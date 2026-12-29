@@ -1,4 +1,4 @@
-import { type AuthState, addPasskey, signOut, stepUp } from "@app/client";
+import { type AuthState, addPasskey, stepUp } from "@app/client";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
@@ -12,14 +12,12 @@ import { Accounts } from "./Accounts.tsx";
 
 vi.mock("@app/client", async (orig) => ({
   ...(await orig<typeof import("@app/client")>()),
-  signOut: vi.fn(() => Promise.resolve()),
   addPasskey: vi.fn(),
   stepUp: vi.fn(),
 }));
 
 beforeEach(() => {
   vi.mocked(addPasskey).mockReset().mockResolvedValue({});
-  vi.mocked(signOut).mockClear();
   vi.mocked(stepUp).mockReset().mockResolvedValue();
 });
 afterEach(() => {
@@ -47,7 +45,7 @@ function show(over: Partial<AuthState> = {}, client = noTokens()) {
     providers: { email: true, github: false, apple: false },
     ...over,
   };
-  const session = { auth, refresh };
+  const session = { auth, refresh, leave: async () => {} };
   const page = (
     <AuthContext value={session}>
       <Accounts />

@@ -659,6 +659,9 @@ signing in. Every page is Mochi, one line and at most one main button.
    broker has it, then a passkey, email or Apple; a recovery code where there is neither email nor Apple. From the setup link (`#setup=`) this claims the broker and shows the
    recovery codes once. A browser with no WebAuthn leads with email. The passkey claim of the Apple apps needs a host
    with a verified association; on another broker the owner claims with email.
+   The page is a window of glass that says how far you are: waiting for GitHub (with Cancel), signed in, or not and
+   why. When it was a GitHub account that is not linked, the button offers another one. Signed in, it opens into the app,
+   and Sign Out closes the app into it again ([the movement](design/design_system/06_interaction_and_states.md#motion)).
 2. **No owner yet**: a broker nobody claimed, opened without its link, shows the command that prints it
    (`mise run setup-link`).
 3. **A passkey**: an owner with none is asked for one, or gets the recovery codes ("Not on This Device"). Signing in
@@ -685,6 +688,10 @@ pages share in `components`, `feed`, `hooks` and `lib`, and the two shells in `a
 - **One connection.** The socket is `wss://<same origin>/v1/ws` with the session cookie: requests with ids, refcounted
   stream subscriptions, and reconnect with backoff from the core's cursors. Passkeys use the browser's WebAuthn
   against the broker's `/v1/auth/*` endpoints.
+- **Signing in** (`features/onboarding/gate`). GitHub takes the whole tab and sends it back with `#auth=ok` or
+  `#auth=error:<why>`, so the sign-in window shows again before the server has said who you are, then waits with its
+  check until the app is there. `useDoor` says where the window stands (`rests`, `checks`, `enters`, `in`, `leaves`);
+  `Doorway` holds the app, which stays on the page until it has faded after Sign Out, with its socket.
 - **Addresses.** Every page has one, so a tab opens where it was: `/p/<id>` a chat, `/p/<id>/threads`, `/files` and
   `/schedules` its Overview, `/t/<id>` a thread, `/inbox`, `/schedules`, `/machines`, `/machines/agents`,
   `/machines/connections`, `/settings/<page>`, `/search`. A file, an artifact, a change and a live screen have one

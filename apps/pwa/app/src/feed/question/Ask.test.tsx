@@ -65,7 +65,7 @@ function show(q: QuestionVm | QuestionVm[], { client = new FakeClient(), wide, p
     passkeys,
     providers: { email: true, github: false, apple: false },
   };
-  const session = { auth, refresh: async () => {} };
+  const session = { auth, refresh: async () => {}, leave: async () => {} };
   const ui = (now: QuestionVm | QuestionVm[]) => (
     <AuthContext value={session}>
       <Chat qs={[now].flat()} />

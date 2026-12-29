@@ -1,17 +1,18 @@
-import { signOut } from "@app/client";
 import { Row, Rows } from "@app/ui";
+import { useAuth } from "../../hooks/useAuth.ts";
 import { toast } from "../../lib/toast.ts";
 
-const leave = () =>
-  signOut().then(
-    () => location.assign("/"),
-    (e: Error) => toast(e.message),
-  );
-
 export function SignOut() {
+  const { leave } = useAuth();
   return (
     <Rows>
-      <Row label="Sign Out" danger onClick={() => void leave()} className="lone" testId="sign-out" />
+      <Row
+        label="Sign Out"
+        danger
+        onClick={() => void leave().catch((e: Error) => toast(e.message))}
+        className="lone"
+        testId="sign-out"
+      />
     </Rows>
   );
 }

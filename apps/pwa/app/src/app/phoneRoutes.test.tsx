@@ -3,18 +3,11 @@ import { expect, test } from "vitest";
 import { AuthContext } from "../hooks/useAuth.ts";
 import { FakeClient } from "../test/fakeClient.ts";
 import { wrapper } from "../test/render.tsx";
+import { sessionOf } from "../test/session.ts";
 import { artifactVm, chatView, desktopVm, fleetView, machineVm, threadView, threadVm } from "../test/vm.ts";
 import { phoneRoute } from "./phoneRoutes.tsx";
 
-const session = {
-  auth: {
-    setup: false,
-    signedIn: true,
-    name: "Sam",
-    providers: { email: true, github: false, apple: false },
-  },
-  refresh: () => Promise.resolve(),
-};
+const session = sessionOf();
 
 function show(path: string) {
   history.replaceState(null, "", path);
