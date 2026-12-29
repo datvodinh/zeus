@@ -154,7 +154,7 @@ export function MacStrip({
         onClick={() => navigate("/settings")}
         data-testid="side-account"
       >
-        <Face size={28} />
+        <Face size={28} className="seat" />
         {alone && <TabName name="Settings" />}
       </button>
     </nav>

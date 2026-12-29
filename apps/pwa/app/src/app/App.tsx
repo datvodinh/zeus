@@ -1,15 +1,17 @@
-import { type AuthState, authState, Client } from "@app/client";
+import { type AuthState, authState, Client, signOut } from "@app/client";
 import { Light, useDesk } from "@app/ui";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Face } from "../components/glass/index.ts";
 import { useAgentsAhead } from "../features/agents/index.ts";
 import { NewProject } from "../features/new-project/index.ts";
 import {
+  Doorway,
   NoOwnerScreen,
   PasskeyStep,
   RecoverScreen,
   RecoveryCodes,
   SignInScreen,
+  useDoor,
   WelcomeScreen,
 } from "../features/onboarding/index.ts";
 import { useDeletedProjects } from "../features/projects/index.ts";
@@ -40,6 +42,14 @@ function readHash(): Hash {
   if (setup || recover || auth) history.replaceState(null, "", location.pathname + location.search);
   return { setup: setup ?? sessionStorage.getItem("setup") ?? undefined, auth };
 }
+
+/** What the page knows of the server while the browser comes back from a provider. */
+const arriving: AuthState = {
+  setup: false,
+  signedIn: false,
+  name: "",
+  providers: { email: false, github: true, apple: false },
+};
 
 export function App() {
   const [hash] = useState(readHash);
@@ -79,8 +89,24 @@ export function App() {
     return () => window.removeEventListener("hashchange", f);
   }, []);
 
+  const recovers = sessionStorage.getItem("recover");
+  const atGate = !!auth && !auth.setup && !auth.needPasskey && !recovers;
+  const comes = hash.auth === "ok";
+  const goHome = useRef(false);
+  const onOut = useCallback(() => {
+    if (goHome.current) navigate("/", true);
+    goHome.current = false;
+  }, []);
+  const { door, onReady } = useDoor(auth?.signedIn, comes, atGate, onOut);
+  const leave = useCallback(async () => {
+    await signOut();
+    goHome.current = true;
+    await refresh();
+  }, [refresh]);
+
+  const inside = !!auth?.signedIn || door === "leaves";
   useEffect(() => {
-    if (!auth?.signedIn) return;
+    if (!inside) return;
     let c: Client | null = null;
     let live = true;
     void Client.open().then((x) => {
@@ -93,11 +119,31 @@ export function App() {
       c?.close();
       setClient(null);
     };
-  }, [auth?.signedIn]);
+  }, [inside]);
+  // Who was signed in stays on the page until it has left the window.
+  const [owner, setOwner] = useState<AuthState | null>(null);
+  if (auth?.signedIn && owner !== auth) setOwner(auth);
 
+  const arrives = !auth && comes;
+  const gate = arrives || (atGate && !auth.signedIn) || (inside && door !== "in");
   return (
     <>
-      <Gate auth={auth} hash={hash} error={error} refresh={refresh} client={client} />
+      {gate && (
+        <SignInScreen
+          auth={auth ?? arriving}
+          initialError={error}
+          door={door}
+          comes={arrives}
+          onSignedIn={() => void refresh()}
+        />
+      )}
+      <Doorway door={gate ? door : "in"}>
+        {inside && owner ? (
+          <Inside auth={owner} refresh={refresh} leave={leave} client={client} onReady={onReady} />
+        ) : gate ? null : (
+          <Outside auth={auth} hash={hash} error={error} refresh={refresh} />
+        )}
+      </Doorway>
       <ToastHost />
     </>
   );
@@ -110,70 +156,66 @@ function ToastHost() {
   return t && <Light key={t.id} text={t.text} action={t.action} onAction={t.onAction} {...{ at, lead }} />;
 }
 
-function Gate({
+function Inside({
   auth,
-  hash,
-  error,
   refresh,
+  leave,
   client,
+  onReady,
 }: {
-  auth: AuthState | null;
-  hash: Hash;
-  error: string;
+  auth: AuthState;
   refresh: () => Promise<void>;
+  leave: () => Promise<void>;
   client: Client | null;
+  onReady: () => void;
 }) {
-  const authCtx = useMemo(() => (auth ? { auth, refresh } : null), [auth, refresh]);
-  if (!auth || !authCtx) return <div className="page" />;
-  if (!auth.signedIn) {
-    const recover = sessionStorage.getItem("recover");
-    if (recover && !auth.setup) {
-      const done = () => {
-        sessionStorage.removeItem("recover");
-        void refresh();
-      };
-      return <RecoverScreen token={recover} onDone={done} />;
-    }
-    if (auth.needPasskey) return <PasskeyStep onDone={refresh} />;
-    return <SignedOut auth={auth} setup={hash.setup} error={error} onSignedIn={refresh} />;
-  }
+  const use = useMemo(() => ({ auth, refresh, leave }), [auth, refresh, leave]);
   if (!client) return <div className="page" />;
   return (
     <ClientContext.Provider value={client}>
-      <AuthContext.Provider value={authCtx}>
-        <Signed />
+      <AuthContext.Provider value={use}>
+        <Signed onReady={onReady} />
       </AuthContext.Provider>
     </ClientContext.Provider>
   );
 }
 
-function SignedOut({
+function Outside({
   auth,
-  setup,
+  hash,
   error,
-  onSignedIn,
+  refresh,
 }: {
-  auth: AuthState;
-  setup?: string;
+  auth: AuthState | null;
+  hash: Hash;
   error: string;
-  onSignedIn: () => void;
+  refresh: () => Promise<void>;
 }) {
   const [codes, setCodes] = useState<string[]>();
-  if (codes) return <RecoveryCodes codes={codes} onContinue={onSignedIn} />;
-  if (!auth.setup) return <SignInScreen auth={auth} initialError={error} onSignedIn={onSignedIn} />;
-  if (!setup) return <NoOwnerScreen error={error} />;
+  if (!auth) return <div className="page" />;
+  const recover = sessionStorage.getItem("recover");
+  if (recover && !auth.setup) {
+    const done = () => {
+      sessionStorage.removeItem("recover");
+      void refresh();
+    };
+    return <RecoverScreen token={recover} onDone={done} />;
+  }
+  if (auth.needPasskey) return <PasskeyStep onDone={() => void refresh()} />;
+  if (codes) return <RecoveryCodes codes={codes} onContinue={() => void refresh()} />;
+  if (!hash.setup) return <NoOwnerScreen error={error} />;
   return (
     <WelcomeScreen
       auth={auth}
-      setup={setup}
+      setup={hash.setup}
       initialError={error}
-      onClaimed={(made) => (made.length > 0 ? setCodes(made) : onSignedIn())}
-      onSignedIn={onSignedIn}
+      onClaimed={(made) => (made.length > 0 ? setCodes(made) : void refresh())}
+      onSignedIn={() => void refresh()}
     />
   );
 }
 
-function Signed() {
+function Signed({ onReady }: { onReady: () => void }) {
   const c = useClient();
   const { s: settings, put } = useSettings();
   const loaded = !!settings;
@@ -219,6 +261,10 @@ function Signed() {
     () => ({ projects: list ?? [], archived: archivedList ?? [], reload: reloadProjects }),
     [list, archivedList, reloadProjects],
   );
+  const ready = loaded && !!list;
+  useEffect(() => {
+    if (ready) onReady();
+  }, [ready, onReady]);
   if (!settings || !list) return <div className="page" />;
   if (!settings.onboarded && list.length === 0) {
     return (

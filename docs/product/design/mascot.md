@@ -17,9 +17,9 @@ in dark and near-black in light.
 | `ship` | Something is on its way out: a push, a message to a thread |
 | `queue` | An agent at work waits for something that is not you |
 | `ask` | It waits for your answer |
-| `listen` | You dictate while it works |
-| `done`, `thanks` | A turn ended well; you answered |
-| `error` | Something failed |
+| `listen` | You dictate while it works; GitHub or another provider has the word at sign-in |
+| `done`, `thanks` | A turn ended well, you are signed in; you answered |
+| `error` | Something failed, also a sign-in |
 | `offline` | Its machine or the network is away |
 | `sleep` | Nothing waits, nothing runs |
 
@@ -49,7 +49,8 @@ with its item beside it.
 | The step in hand of a plan | Only while the thread works: what it does. Else a plain mark | 30, 24 |
 | A question's first line, an Inbox row | None | 26 and 44, 26 and 38 |
 | An empty page, a page that failed | What fits: `sleep`, `search`, `offline`, `error` | 128 to 150 |
-| The first run | `hello`, `offline`, by the step; it follows the pointer | 270 |
+| The sign-in page | `hello`, `listen`, `done`, `error`, by how far you are; it follows the pointer | 270, 210 |
+| The first run after it | `hello`, `offline`, by the step; it follows the pointer | 270, 250 |
 | A machine without a picture | Clear, whole tile high; `offline` when it is off, `ask` when it wants to join | |
 | Lock Screen, Dynamic Island, widgets | The mood of the thread it shows | 42 and 24 to 46 |
 | The menu bar | A one-color glyph, a second one while something waits | 18 |

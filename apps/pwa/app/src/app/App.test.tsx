@@ -2,6 +2,7 @@ import { type AuthState, authState, type Client } from "@app/client";
 import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { navigate } from "../lib/router.ts";
 import { FakeClient } from "../test/fakeClient.ts";
 import { settings } from "../test/settingsKit.ts";
 import { approvalVm, fleetView, inboxView, loginVm, machineVm, questionVm } from "../test/vm.ts";
@@ -12,7 +13,13 @@ const { openClient } = vi.hoisted(() => ({ openClient: vi.fn<() => Promise<Clien
 
 vi.mock("@app/client", async (orig) => {
   const real = await orig<typeof import("@app/client")>();
-  return { ...real, authState: vi.fn(), Client: { open: openClient } };
+  return {
+    ...real,
+    authState: vi.fn(),
+    signOut: vi.fn(() => Promise.resolve()),
+    passkeySignIn: vi.fn(),
+    Client: { open: openClient },
+  };
 });
 
 const authOf = (over: Partial<AuthState> = {}): AuthState => ({
@@ -59,6 +66,8 @@ function start(w: World = {}) {
   return client;
 }
 
+const door = () => document.querySelector<HTMLElement>(".inside")?.dataset.door;
+const gate = () => document.querySelector<HTMLElement>(".gate")?.dataset.phase;
 const press = (testId: string) => userEvent.click(screen.getByTestId(testId));
 
 const here = (timeZone: string) =>
@@ -176,6 +185,67 @@ describe("signed in on a phone", () => {
     expect(client.sentOf("projectList")).toHaveLength(4);
     await act(() => vi.advanceTimersByTimeAsync(30000));
     expect(client.sentOf("projectList")).toHaveLength(6);
+  });
+});
+
+describe("the window between the sign-in page and the app", () => {
+  const byGitHub = { providers: { email: false, github: true, apple: false } };
+
+  test("a page opened while signed in shows the app at once, without the sign-in window", async () => {
+    start();
+    await screen.findByTestId("projects");
+    expect(gate()).toBeUndefined();
+    expect(door()).toBe("in");
+  });
+
+  test("back from GitHub it waits, draws the check, and opens into the app once that is there", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    start({ path: "/#auth=ok", auth: byGitHub });
+    expect(gate()).toBe("waits");
+    expect(location.hash).toBe("");
+    await waitFor(() => expect(gate()).toBe("checks"));
+    await screen.findByTestId("projects");
+    await act(() => vi.advanceTimersByTimeAsync(800));
+    expect(gate()).toBe("enters");
+    await act(() => vi.advanceTimersByTimeAsync(800));
+    expect(gate()).toBeUndefined();
+    expect(door()).toBe("in");
+  });
+
+  test("it stays closed for as long as the app is not there", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    start({ path: "/#auth=ok", auth: byGitHub });
+    openClient.mockReturnValue(new Promise(() => {}));
+    await waitFor(() => expect(gate()).toBe("checks"));
+    await act(() => vi.advanceTimersByTimeAsync(5000));
+    expect(gate()).toBe("checks");
+  });
+
+  test("a passkey goes in the same way, and Sign Out comes back out to the first page", async () => {
+    vi.stubGlobal("PublicKeyCredential", () => {});
+    const client = start({ auth: { signedIn: false } });
+    await screen.findByTestId("signin");
+    vi.mocked(authState).mockResolvedValue(authOf({ signedIn: true }));
+    await press("passkey-signin");
+    await waitFor(() => expect(door()).toBe("in"), { timeout: 4000 });
+    act(() => navigate("/settings/account"));
+    vi.mocked(authState).mockResolvedValue(authOf());
+    await userEvent.click(await screen.findByTestId("sign-out"));
+    await waitFor(() => expect(gate()).toBe("leaves"));
+    expect(screen.getByTestId("sign-out")).toBeTruthy();
+    await waitFor(() => expect(gate()).toBe("rests"), { timeout: 2000 });
+    expect(location.pathname).toBe("/");
+    expect(client.closed).toBe(true);
+    vi.unstubAllGlobals();
+  });
+
+  test("a sign-in that ends on the passkey page goes straight in", async () => {
+    start({ auth: { signedIn: false, needPasskey: true } });
+    await screen.findByTestId("passkey");
+    vi.mocked(authState).mockResolvedValue(authOf({ signedIn: true }));
+    await press("passkey-go");
+    await screen.findByTestId("projects");
+    expect(gate()).toBeUndefined();
   });
 });
 

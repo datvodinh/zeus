@@ -1,10 +1,10 @@
 import { type AuthState, addPasskey } from "@app/client";
 import { useState } from "react";
 import { EmailSheet } from "./EmailSheet.tsx";
-import { Intro } from "./Intro.tsx";
+import { GateScreen } from "./gate/GateScreen.tsx";
+import { waysOf } from "./gate/ways.ts";
 import { useTries } from "./useTries.ts";
-import { Ways } from "./Ways.tsx";
-import { canPasskey, hello, noPasskeyHere } from "./words.ts";
+import { canPasskey, noPasskeyHere } from "./words.ts";
 
 export function WelcomeScreen({
   auth,
@@ -28,22 +28,19 @@ export function WelcomeScreen({
       onClaimed(r.recoveryCodes ?? []);
     });
   return (
-    <Intro
-      {...hello}
+    <GateScreen
       testId="welcome"
-      error={error || (canPasskey() || email || github ? "" : noPasskeyHere)}
-      foot={
-        <Ways
-          auth={auth}
-          setup={setup}
-          busy={busy}
-          onPasskey={() => void claim()}
-          passkeyId="claim-passkey"
-          onEmail={() => setMailing(true)}
-        />
-      }
+      ways={waysOf({
+        auth,
+        setup,
+        passkey: { go: () => void claim(), testId: "claim-passkey" },
+        onEmail: () => setMailing(true),
+      })}
+      busy={busy}
+      error={error}
+      note={canPasskey() || email || github ? undefined : noPasskeyHere}
     >
       {mailing && <EmailSheet setup={setup} onSignedIn={onSignedIn} onClose={() => setMailing(false)} />}
-    </Intro>
+    </GateScreen>
   );
 }

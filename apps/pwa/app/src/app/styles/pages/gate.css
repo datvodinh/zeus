@@ -1,0 +1,440 @@
+@property --gate-turn {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.inside {
+  position: fixed;
+  inset: 0;
+  transform-origin: 50% 46%;
+}
+.inside:is([data-door="rests"], [data-door="checks"]) {
+  opacity: 0;
+}
+.inside:not([data-door="in"]) .face.seat {
+  opacity: 0;
+}
+.gate-ground {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--page);
+}
+.gate-ground > i {
+  position: absolute;
+  width: 74vmax;
+  height: 74vmax;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--t1) var(--glow), transparent),
+    transparent
+  );
+  animation: gate-lights 1.2s ease backwards;
+}
+.gate-ground > i:first-child {
+  --glow: 11%;
+  left: -16vmax;
+  top: -34vmax;
+  animation:
+    gate-lights 1.2s ease backwards,
+    gate-drift 26s ease-in-out infinite alternate;
+}
+.gate-ground > i:last-child {
+  --glow: 8%;
+  right: -20vmax;
+  bottom: -38vmax;
+  animation:
+    gate-lights 1.2s ease backwards,
+    gate-drift 34s ease-in-out infinite alternate-reverse;
+}
+[data-theme="light"] .gate-ground > i:first-child {
+  --glow: 9%;
+}
+@keyframes gate-lights {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes gate-drift {
+  to {
+    transform: translate(16vmax, 9vmax) scale(1.14);
+  }
+}
+
+.gate {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  overflow: hidden auto;
+  scrollbar-width: none;
+  padding: calc(env(safe-area-inset-top, 0px) + 24px) 16px calc(var(--low) + 10px);
+}
+.gate:is([data-phase="enters"], [data-phase="leaves"]) {
+  overflow: visible;
+  pointer-events: none;
+}
+.gate-card {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: min-content;
+}
+.gate-pane {
+  display: none;
+}
+.gate-mid {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+.gate-mochi {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+}
+.gate-mochi > .face {
+  --s: 270px;
+}
+.gate-says {
+  display: grid;
+  width: 100%;
+  max-width: 420px;
+  margin-top: 30px;
+  text-align: center;
+}
+.gate-say {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition:
+    opacity 260ms ease,
+    transform 420ms var(--ease-settle),
+    filter 260ms ease;
+}
+.gate-say.off {
+  opacity: 0;
+  transform: translateY(8px);
+  filter: blur(5px);
+  pointer-events: none;
+}
+.gate-say > .t-body {
+  min-height: 2lh;
+  max-width: 310px;
+  margin-top: 10px;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.gate-foot {
+  position: relative;
+  z-index: 2;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 420px;
+}
+.gate-under {
+  display: grid;
+  min-height: calc(2 * var(--btn) + 10px);
+}
+.gate-set {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition:
+    opacity 220ms ease 90ms,
+    transform 420ms var(--ease-settle) 60ms,
+    visibility 0s;
+}
+.gate-set.off {
+  opacity: 0;
+  transform: translateY(-8px);
+  visibility: hidden;
+  transition:
+    opacity 160ms ease,
+    transform 260ms ease,
+    visibility 0s 200ms;
+}
+
+.btn.gate-hub {
+  position: relative;
+  align-self: center;
+  overflow: hidden;
+  padding: 0;
+  transition:
+    width 460ms var(--ease-settle),
+    background-color 260ms ease,
+    color 260ms ease,
+    transform var(--snap);
+}
+.gate-face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  white-space: nowrap;
+  transition:
+    opacity 200ms ease,
+    transform 380ms var(--ease-settle),
+    filter 200ms ease;
+}
+.gate-face:is(.waits, .yes) {
+  opacity: 0;
+  transform: translateY(9px);
+  filter: blur(4px);
+}
+.gate-hub[data-busy] {
+  background: var(--fill);
+  color: var(--t1);
+  cursor: default;
+}
+.gate-hub[data-busy] > .goes {
+  opacity: 0;
+  transform: translateY(-9px);
+  filter: blur(4px);
+}
+.gate-hub[data-busy]:not([data-done]) > .waits,
+.gate-hub[data-done] > .yes {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+.gate-hub[data-done] > .waits {
+  transform: translateY(-9px);
+}
+.gate-hub::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1.75px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--gate-turn),
+    transparent 0 52%,
+    color-mix(in srgb, var(--t1) 90%, transparent) 88%,
+    transparent 96%
+  );
+  mask:
+    linear-gradient(var(--page) 0 0) content-box exclude,
+    linear-gradient(var(--page) 0 0);
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+.gate-hub[data-busy]:not([data-done])::after {
+  opacity: 1;
+  animation: gate-turn 1.9s linear infinite;
+}
+@keyframes gate-turn {
+  to {
+    --gate-turn: 360deg;
+  }
+}
+.btn.gate-hub.wide[data-done] {
+  width: var(--btn);
+  background: var(--you);
+  color: var(--on-you);
+}
+.gate-face.yes path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.gate-hub[data-done] > .yes path {
+  animation: gate-draws 340ms ease-out 200ms forwards;
+}
+@keyframes gate-draws {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+[data-desk] .gate {
+  padding: 24px;
+}
+[data-desk] .gate-card {
+  flex: none;
+  justify-content: center;
+  width: 424px;
+  min-height: 550px;
+  margin: auto;
+  padding: 28px 52px;
+}
+[data-desk] .gate-pane {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: 40px;
+}
+[data-desk] .gate-mid {
+  flex: none;
+}
+[data-desk] .gate-mochi > .face {
+  --s: 210px;
+}
+[data-desk] .gate-says {
+  margin-top: 10px;
+}
+[data-desk] .gate-say > .t-body {
+  max-width: 290px;
+  margin-top: 6px;
+  font-size: 15px;
+  line-height: 22px;
+}
+[data-desk] .gate-foot {
+  --btn: 42px;
+  gap: 8px;
+  margin-top: 26px;
+}
+[data-desk] .gate-foot .btn {
+  height: var(--btn);
+  font-size: 14px;
+}
+[data-desk] .gate-hub {
+  width: 100%;
+}
+[data-desk] .gate-under {
+  min-height: calc(2 * var(--btn));
+}
+[data-desk] .gate-set {
+  gap: 0;
+}
+
+.gate-pane {
+  animation: gate-pane 720ms var(--ease-settle) backwards;
+}
+.gate-mochi {
+  animation: gate-comes 760ms var(--ease-settle) 80ms backwards;
+}
+.gate-says {
+  animation: gate-rises 560ms var(--ease-settle) 240ms backwards;
+}
+.gate-foot {
+  animation: gate-rises 560ms var(--ease-settle) 340ms backwards;
+}
+@keyframes gate-pane {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.965);
+  }
+}
+@keyframes gate-comes {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.82);
+  }
+}
+@keyframes gate-rises {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+    filter: blur(6px);
+  }
+}
+.gate[data-phase="fails"] .gate-mochi > .face {
+  animation: gate-no 520ms ease-in-out 120ms;
+}
+@keyframes gate-no {
+  20% {
+    translate: -9px;
+    rotate: -2deg;
+  }
+  45% {
+    translate: 8px;
+    rotate: 2deg;
+  }
+  70% {
+    translate: -5px;
+    rotate: -1deg;
+  }
+  88% {
+    translate: 3px;
+  }
+}
+.gate[data-phase="enters"] .gate-pane {
+  inset: calc((100% - 100vh) / 2) calc((100% - 100vw) / 2);
+  border-radius: 0;
+  opacity: 0;
+  transition:
+    inset 620ms var(--ease-settle),
+    border-radius 620ms ease,
+    opacity 420ms ease 80ms;
+}
+.gate[data-phase="enters"] :is(.gate-says, .gate-foot) {
+  opacity: 0;
+  transform: translateY(10px);
+  transition:
+    opacity 200ms ease,
+    transform 300ms ease;
+}
+.gate[data-phase="enters"][data-flight="none"] .gate-mochi {
+  opacity: 0;
+  transform: scale(0.82);
+  transition:
+    opacity 260ms ease,
+    transform 420ms ease;
+}
+.gate[data-phase="leaves"] :is(.gate-pane, .gate-says, .gate-foot),
+.gate[data-phase="leaves"][data-flight="none"] .gate-mochi {
+  opacity: 0;
+  animation: none;
+}
+.gate[data-flight="seat"] .gate-mochi {
+  animation: none;
+}
+.gate[data-flight] .gate-says {
+  animation-delay: 60ms;
+}
+.gate[data-flight] .gate-foot {
+  animation-delay: 140ms;
+}
+.gate[data-came] {
+  animation: gate-lights 200ms ease backwards;
+}
+.gate[data-came] :is(.gate-pane, .gate-mochi, .gate-says, .gate-foot) {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gate-ground > i,
+  .gate :is(.gate-pane, .gate-mochi, .gate-says, .gate-foot, .gate-hub, .gate-face, .gate-face path, .face) {
+    animation: none !important;
+  }
+  .gate-hub[data-busy]::after {
+    animation: none !important;
+  }
+  .gate :is(.gate-pane, .gate-mochi, .gate-says, .gate-say, .gate-foot, .gate-set, .gate-face) {
+    transform: none !important;
+    filter: none !important;
+    transition: opacity 180ms ease !important;
+  }
+  .gate:is([data-phase="enters"], [data-phase="leaves"]) .gate-mochi {
+    opacity: 0;
+  }
+  .gate[data-phase="enters"] .gate-pane {
+    inset: 0;
+    border-radius: 40px;
+  }
+  .gate-face.yes path {
+    stroke-dashoffset: 0;
+  }
+}

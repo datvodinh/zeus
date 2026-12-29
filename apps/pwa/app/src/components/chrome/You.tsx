@@ -10,7 +10,7 @@ export function You() {
       onClick={() => navigate("/settings")}
       data-testid="open-settings"
     >
-      <Face size={34} />
+      <Face size={34} className="seat" />
     </button>
   );
 }

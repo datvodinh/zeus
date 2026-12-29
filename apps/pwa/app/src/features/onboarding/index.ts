@@ -1,6 +1,8 @@
 export { AddPasskeyStep } from "./AddPasskeyStep.tsx";
 export { FirstAgent } from "./first/FirstAgent.tsx";
 export { FirstMachine } from "./first/FirstMachine.tsx";
+export { Doorway } from "./gate/Doorway.tsx";
+export { useDoor } from "./gate/useDoor.ts";
 export { NoOwnerScreen } from "./NoOwnerScreen.tsx";
 export { PasskeyStep } from "./PasskeyStep.tsx";
 export { RecoverScreen } from "./RecoverScreen.tsx";

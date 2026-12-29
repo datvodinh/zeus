@@ -1,7 +1,4 @@
-import type { Mood } from "../../components/glass/index.ts";
-
-export const hello: { mood: Mood; title: string; words: string } = {
-  mood: "hello",
+export const hello = {
   title: "Hi, I’m Mochi",
   words: "I run your agents on your own machines.",
 };
