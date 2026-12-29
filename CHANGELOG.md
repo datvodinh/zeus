@@ -5,6 +5,15 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.38.1 (2026-12-29)
+
+### Web and desktop
+
+- Making the window narrower or wider is smooth, also in a long chat with a thread open: the messages keep their lines while
+  you drag and what you read stays where it is.
+- Dragging the edge of the projects or of the right panel, and showing and hiding them, no longer stutters in a long chat.
+- In Safari the list of projects and the edges you drag stay together with the chat. They stood still while it moved.
+
 ## 1.38.0 (2026-12-29)
 
 ### Everywhere
