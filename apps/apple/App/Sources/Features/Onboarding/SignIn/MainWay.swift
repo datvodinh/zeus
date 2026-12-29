@@ -18,7 +18,7 @@ struct MainWay: View {
         Button(action: way.go) {
             ZStack {
                 if done {
-                    Tick().transition(turns)
+                    CheckMark().transition(turns)
                 } else if waits {
                     Text("Waiting for GitHub").transition(turns)
                 } else {
@@ -107,7 +107,7 @@ private struct Waits: View {
     }
 }
 
-private struct Tick: View {
+private struct CheckMark: View {
     private struct Line: Shape {
         func path(in box: CGRect) -> Path {
             Path { line in

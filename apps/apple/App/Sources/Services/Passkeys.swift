@@ -103,7 +103,7 @@ enum WebAuth {
     }
 
     /// The system may answer a session that was canceled here too, so only the first answer counts.
-    private static func end(_ id: UUID, _ result: Result<URL, any Error>) {
+    private static func end(_ id: UUID, _ result: Swift.Result<URL, any Error>) {
         guard let open = sheet, open.id == id else { return }
         sheet = nil
         open.answer.resume(with: result)
@@ -111,7 +111,7 @@ enum WebAuth {
 
     nonisolated private static func ended(_ id: UUID) -> @Sendable (URL?, (any Error)?) -> Void {
         { url, error in
-            let result: Result<URL, any Error> = if let url { .success(url) } else { .failure(error ?? BrokerError("Canceled")) }
+            let result: Swift.Result<URL, any Error> = if let url { .success(url) } else { .failure(error ?? BrokerError("Canceled")) }
             Task { @MainActor in end(id, result) }
         }
     }

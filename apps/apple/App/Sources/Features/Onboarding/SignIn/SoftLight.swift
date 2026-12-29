@@ -51,7 +51,7 @@ final class Lights {
             light.removeAllAnimations()
             guard on else { continue }
             let drift = CABasicAnimation(keyPath: "transform")
-            (drift.fromValue, drift.toValue) = (ways[i].0, ways[i].1)
+            (drift.fromValue, drift.toValue) = (NSValue(caTransform3D: ways[i].0), NSValue(caTransform3D: ways[i].1))
             drift.duration = Self.seconds[i]
             drift.autoreverses = true
             drift.repeatCount = .infinity
