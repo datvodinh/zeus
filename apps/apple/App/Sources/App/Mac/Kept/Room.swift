@@ -30,6 +30,10 @@
         /// The later a room was made, the higher.
         let number: Int
         var covered = false
+        /// Shows the page that a newer room still has.
+        var asks: (@MainActor () -> Void)?
+        /// What to do once a page has left this room.
+        var left: (@MainActor () -> Void)?
         private(set) weak var front: NSView?
         private weak var lane: Lane?
         private var stand: PageStand
@@ -56,14 +60,33 @@
 
         override func accessibilityChildren() -> [Any]? { front.map { NSAccessibility.unignoredChildren(from: [$0]) } }
 
+        /// The window says a size again in each pass of a layout. A page laid out anew for that asks for another pass, without end,
+        /// and AppKit ends the app.
         override func setFrameSize(_ size: NSSize) {
-            let was = bounds.width
+            guard size != frame.size else { return }
+            let (was, first) = (bounds.width, bounds.isEmpty)
             super.setFrameSize(size)
             if bounds.width != was {
                 if stand.wide == 0 { stands() } else { steps() }
                 waits()
             }
             lays()
+            if first { settles() }
+        }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            if window != nil { settles() }
+        }
+
+        /// A page gets its room while the window lays itself out, and what it asks for then can be lost: it would stand empty until
+        /// the window changes its size. So it is laid out once more when that is over.
+        private func settles() {
+            Task { [weak self] in
+                guard let self, window != nil, !bounds.isEmpty, let page = front, page.superview === self else { return }
+                page.needsLayout = true
+                page.layoutSubtreeIfNeeded()
+            }
         }
 
         /// The list or the pane comes or goes, and the page has its new room at once: what is in it goes there in one movement.
@@ -100,6 +123,8 @@
             let place = NSRect(x: (stand.x * scale).rounded() / scale, y: 0, width: stand.all, height: bounds.height)
             clipsToBounds = stand.x != 0
             for page in subviews { page.frame = place }
+            // A page that went on to another room has the width of that one.
+            guard front?.superview === self else { return }
             lane?.stands(stand)
             front?.needsLayout = true
         }
@@ -126,12 +151,18 @@
             (front, self.lane) = (view, lane)
             addSubview(view, positioned: place, relativeTo: nil)
             if !bounds.isEmpty { lays() }
+            settles()
         }
 
-        func clears() { for view in subviews where view !== front { view.removeFromSuperview() } }
+        func clears() {
+            for view in subviews where view !== front { view.removeFromSuperview() }
+            guard let left else { return }
+            self.left = nil
+            Task { left() }
+        }
 
         func empties() {
-            (front, lane) = (nil, nil)
+            (front, lane, asks) = (nil, nil, nil)
             clears()
         }
     }
