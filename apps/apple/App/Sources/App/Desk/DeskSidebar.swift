@@ -10,24 +10,35 @@ struct DeskSidebar: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
+    /// The place whose list you see, until that is out of sight.
+    @State private var seen: PhoneTab?
 
     var body: some View {
-        let other = DeskSide.turns(on: nav.tab)
+        let tab = nav.sideShown ? nav.tab : seen ?? nav.tab
+        let other = DeskSide.turns(on: tab)
+        // One list shows through the other. A list that slides in has its own rows from the start.
+        let turns: AnyTransition = seen == nil ? .identity : .opacity.animation(.place)
         ZStack {
             DeskProjects()
-                .opacity(other ? 0 : 1)
+                .animation(seen == nil ? nil : .place) { $0.opacity(other ? 0 : 1) }
                 .allowsHitTesting(!other)
                 .accessibilityHidden(true, isEnabled: other)
-            switch nav.tab {
-            case .inbox: InboxColumn()
-            case .agents: AgentsColumn()
-            case .keys: KeysColumn()
+            switch tab {
+            case .inbox: InboxColumn().transition(turns)
+            case .agents: AgentsColumn().transition(turns)
+            case .keys: KeysColumn().transition(turns)
             case .projects, .agenda, .machines, .search: EmptyView()
             }
         }
         .frame(maxHeight: .infinity, alignment: .top)
+        // Rows that are new as the list slides in would stand at their last place and not come along with it.
+        .geometryGroup()
         .environment(\.ground, .side)
         .region("sidebar")
+        .task(id: nav.sideShown ? nav.tab : nil) {
+            if !nav.sideShown { try? await Task.sleep(for: .milliseconds(500)) }
+            if !Task.isCancelled { seen = nav.sideShown ? nav.tab : nil }
+        }
         .keeps(Stores.credentials)
         .task(id: "side") { await client.watching([Streams.inbox, Streams.fleet]) }
         .task(id: model.projects.map(\.id)) { await client.watching(model.projects.map { Streams.chat($0.id) }) }
@@ -58,6 +69,8 @@ struct SideColumn<Rows: View, Buttons: View>: View {
     @Environment(\.deskTop) private var top
     /// None where the title stands still while the list comes and goes (`StandingTitle`).
     let title: String?
+    /// The name its place is kept by, for a list that is built again each time (`KeepsScroll`). The projects are always there.
+    var keeps: String?
     @ViewBuilder let rows: Rows
     @ViewBuilder let buttons: Buttons
 
@@ -94,13 +107,22 @@ struct SideColumn<Rows: View, Buttons: View>: View {
 
     private var list: some View {
         ScrollView {
-            LazyVStack(spacing: SideList.between) { rows }
+            stack
                 .padding(.horizontal, Kit.tileEdge)
                 .padding(.top, Kit.pick(11, pad: 11, mac: 4))
                 .padding(.bottom, 12)
         }
         .scrollIndicators(.never)
+        .modifier(KeepsScroll(page: keeps))
         .modifier(TopFade())
+    }
+
+    @ViewBuilder private var stack: some View {
+        if keeps == nil {
+            LazyVStack(spacing: SideList.between) { rows }
+        } else {
+            VStack(spacing: SideList.between) { rows }.frame(maxWidth: .infinity)
+        }
     }
 }
 
@@ -157,7 +179,7 @@ struct StandingTitle: View {
     }
 
     var body: some View {
-        Group { if nav.sideShown, let title { SideTitle(title: title).transition(.opacity) } }
+        Group { if nav.sideShown, let title { SideTitle(title: title).id(title).transition(.opacity) } }
             .frame(height: Kit.pointer ? SideList.head : BarLine.side)
             .padding(.top, top)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

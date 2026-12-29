@@ -3,6 +3,7 @@ import SwiftUI
 
 /// Up and Down go from one row of the list beside the strip to the next.
 struct ListKeys: ViewModifier {
+    @Environment(Nav.self) private var nav
     @FocusState private var focused: Bool
     let names: [String]
     let shown: String?
@@ -20,6 +21,7 @@ struct ListKeys: ViewModifier {
     }
 
     private func move(_ by: Int) -> KeyPress.Result {
+        guard nav.sideShown else { return .ignored }
         guard let shown, let at = names.firstIndex(of: shown), names.indices.contains(at + by) else { return .handled }
         opens(names[at + by])
         return .handled

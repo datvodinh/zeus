@@ -16,16 +16,12 @@ struct DeskStrip: View {
     static var step: CGFloat { Kit.pick(50, pad: 50, mac: 44) }
     /// From a Mac's bar to the first of them.
     static let under: CGFloat = 3
+    private static let order: [PhoneTab] = [.projects, .inbox, .agenda, .machines, .agents, .keys]
 
     var body: some View {
         VStack(spacing: 0) {
             head
-            place("tab-chats", "Projects", on: nav.tab == .projects, id: "side-chats") { nav.selectProjects() }
-            place("tab-inbox", "Inbox", on: nav.tab == .inbox, count: client.inbox().waiting, id: "side-inbox") { nav.select(.inbox) }
-            place("tab-calendar", "Agenda", on: nav.tab == .agenda, id: "side-schedules") { nav.select(.agenda) }
-            place("tab-monitor", "Machines", on: nav.tab == .machines, id: "side-machines") { nav.select(.machines) }
-            place("tab-agents", "Agents", on: nav.tab == .agents, id: "side-agents") { nav.select(.agents) }
-            place("tab-keys", "Keys", on: nav.tab == .keys, id: "side-keys") { nav.select(.credentials) }
+            places
             Spacer(minLength: 0)
             me
         }
@@ -35,6 +31,29 @@ struct DeskStrip: View {
         .environment(\.ground, .side)
         .modifier(DeskSidebarKeys(over: .places))
         .region("places")
+    }
+
+    private var places: some View {
+        VStack(spacing: 0) {
+            place("tab-chats", "Projects", on: nav.tab == .projects, id: "side-chats") { nav.selectProjects() }
+            place("tab-inbox", "Inbox", on: nav.tab == .inbox, count: client.inbox().waiting, id: "side-inbox") { nav.select(.inbox) }
+            place("tab-calendar", "Agenda", on: nav.tab == .agenda, id: "side-schedules") { nav.select(.agenda) }
+            place("tab-monitor", "Machines", on: nav.tab == .machines, id: "side-machines") { nav.select(.machines) }
+            place("tab-agents", "Agents", on: nav.tab == .agents, id: "side-agents") { nav.select(.agents) }
+            place("tab-keys", "Keys", on: nav.tab == .keys, id: "side-keys") { nav.select(.credentials) }
+        }
+        .background(alignment: .top) { mark }
+    }
+
+    /// Behind the icon of the place you are in. It is there once, and goes from one icon to the next.
+    @ViewBuilder private var mark: some View {
+        if let at = Self.order.firstIndex(of: nav.tab) {
+            StripTile(fill: Theme.lens)
+                .frame(height: Self.step)
+                .offset(y: CGFloat(at) * Self.step)
+                .animation(Animation.placeMoves, value: at)
+                .accessibilityHidden(true)
+        }
     }
 
     private var head: some View {
@@ -78,6 +97,15 @@ struct DeskStrip: View {
     }
 }
 
+private struct StripTile: View {
+    let fill: Color
+
+    var body: some View {
+        let side: CGFloat = Kit.pick(42, pad: 42, mac: 34)
+        Theme.rounded(Kit.pick(13, pad: 13, mac: 10)).fill(fill).frame(width: side, height: side)
+    }
+}
+
 /// With a pointer a place opens as you press it, like in every sidebar on a Mac.
 private struct StripPress: ButtonStyle {
     var on = false
@@ -93,17 +121,11 @@ private struct StripPress: ButtonStyle {
         let on: Bool
 
         var body: some View {
-            let side: CGFloat = Kit.pick(42, pad: 42, mac: 34)
-            let down = configuration.isPressed
             configuration.label
                 .foregroundStyle(on ? Theme.text : Theme.text2)
                 .frame(maxWidth: .infinity)
                 .frame(height: DeskStrip.step)
-                .background {
-                    Theme.rounded(Kit.pick(13, pad: 13, mac: 10))
-                        .fill(down ? Theme.down : on ? Theme.lens : over ? Theme.hover : .clear)
-                        .frame(width: side, height: side)
-                }
+                .background { StripTile(fill: on ? .clear : configuration.isPressed ? Theme.down : over ? Theme.hover : .clear) }
                 .contentShape(Rectangle())
                 .onHover { over = $0 && Kit.pointer }
                 .animation(.easeOut(duration: 0.12), value: over)

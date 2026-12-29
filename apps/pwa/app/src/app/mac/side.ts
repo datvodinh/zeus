@@ -48,6 +48,8 @@ interface SideNow {
   keyless: boolean;
 }
 
+export const isOpen = (side: ReturnType<typeof sideOf>): boolean => !side || side === "over";
+
 /** Only the projects are yours to hide, and only they give way for a pane or a page that needs the window. The Inbox and
  *  the keys have a list while something is in it. */
 export function sideOf(spot: Spot, projects: SideNow) {

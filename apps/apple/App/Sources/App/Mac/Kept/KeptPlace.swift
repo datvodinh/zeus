@@ -14,11 +14,13 @@
         @Environment(\.connecting) private var connecting
         @Environment(\.covered) private var covered
         @Environment(\.deskWidths) private var widths
+        @Environment(\.deskTab) private var tab
+        @State private var held = Held<DeskBeside?>()
         let pages: KeptPages<Page>
         let page: (Around) -> Page
 
         var body: some View {
-            let beside = Page.goesUnder ? widths?.beside(nav) : nil
+            let beside = Page.goesUnder ? held(widths?.beside(nav), while: tab == nil || tab == nav.tab) : nil
             GeometryReader { room in
                 let (top, bottom) = (room.safeAreaInsets.top, room.safeAreaInsets.bottom)
                 let around = Around(

@@ -15,6 +15,7 @@ import { asks, lastAt, lastWords, moodOf } from "../../lib/project.ts";
 import { match, navigate } from "../../lib/router.ts";
 import { arrowKeys } from "../../lib/window/arrowKeys.ts";
 import { addressOf } from "./pane.ts";
+import { Swap } from "./Swap.tsx";
 import { placeOf, sideTip } from "./side.ts";
 
 const goes = (home: string) => (e: MouseEvent) => {
@@ -80,21 +81,24 @@ function Archived({ count, on }: { count: number; on: boolean }) {
 export function MacSidebar({
   path,
   project,
+  slides,
   onNewProject,
   onHide,
 }: {
   path: string;
   project?: string;
+  /** The list comes or goes with its column, so it takes no other's place. */
+  slides?: boolean;
   onNewProject: () => void;
   onHide: () => void;
 }) {
   const { projects, archived = [] } = useProjects();
   const at = placeOf(path);
   return (
-    <div className="side" data-testid="sidebar">
+    <div className={cx("side", slides && "slides")} data-testid="sidebar">
       <SideList
         title="Projects"
-        away={at === "/inbox" || at === "/machines/agents" || at === "/machines/connections"}
+        away={at !== "/"}
         onKeyDown={arrowKeys}
         testId="side-projects"
         right={
@@ -125,11 +129,15 @@ export function MacSidebar({
           <ProjectRow key={p.id} p={p} on={p.id === project} />
         ))}
       </SideList>
-      {at === "/inbox" && <InboxColumn id={match("/inbox/:id", path)?.id} />}
-      {at === "/machines/agents" && <AgentsColumn id={match("/machines/agents/:id", path)?.id} />}
-      {at === "/machines/connections" && (
-        <ConnectionsColumn name={match("/machines/connections/:name", path)?.name} />
-      )}
+      <Swap back>
+        {at === "/inbox" ? (
+          <InboxColumn id={match("/inbox/:id", path)?.id} />
+        ) : at === "/machines/agents" ? (
+          <AgentsColumn id={match("/machines/agents/:id", path)?.id} />
+        ) : at === "/machines/connections" ? (
+          <ConnectionsColumn name={match("/machines/connections/:name", path)?.name} />
+        ) : null}
+      </Swap>
     </div>
   );
 }

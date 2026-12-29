@@ -50,7 +50,7 @@ sizes ([the iPad](#the-ipad)).
   page's own color.
 - **The projects stand beside the strip only in Projects.** The Inbox has the list of what waits there, while
   something does, Agents the agents, and Keys the keys, once there is one. The Agenda and Machines have no list and fill
-  the window. Another place is there at once, with its columns.
+  the window. How one place takes over from another is in [the rules of motion](06_interaction_and_states.md).
 - **One quiet line parts them, and nothing else does**: no gap between two columns, no frame. It is 1 wide in `line` and
   stands at each edge of a column. Only the strip's goes round its corners and along its foot
   ([The strip of icons](#the-strip-of-icons)), and there is none under the header. One thing floats: what you open in the

@@ -1,12 +1,12 @@
 import { Badge, cx, Icon, type IconName } from "@app/ui";
-import type { MouseEvent } from "react";
+import type { CSSProperties, MouseEvent } from "react";
 import { Face } from "../../components/glass/index.ts";
 import { useInboxCount } from "../../features/inbox/index.ts";
 import { useAuth } from "../../hooks/useAuth.ts";
 import { navigate } from "../../lib/router.ts";
 import { arrowKeys } from "../../lib/window/arrowKeys.ts";
 import { addressOf } from "./pane.ts";
-import { placeOf, sideTip } from "./side.ts";
+import { type Spot as Place, placeOf, sideTip } from "./side.ts";
 
 /** Its name beside the strip, while no list stands there. */
 const TabName = ({ name }: { name: string }) => (
@@ -55,6 +55,16 @@ function Spot({
   );
 }
 
+/** From the top, as the icons stand. */
+const order: Place[] = [
+  "/",
+  "/inbox",
+  "/schedules",
+  "/machines",
+  "/machines/agents",
+  "/machines/connections",
+];
+
 /** The places of the app, and you at the foot. They stand at the edge of the window in every state, on a strip as wide as
  *  they are. While the projects are hidden all of it that has no icon brings them back. */
 export function MacStrip({
@@ -75,6 +85,7 @@ export function MacStrip({
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the arrow keys move between its icons
     <nav className="rail" aria-label="Places" onKeyDown={arrowKeys} data-testid="places">
+      <span className="lit" style={{ "--n": order.indexOf(at) } as CSSProperties} aria-hidden="true" />
       <Spot
         icon="chats"
         name="Projects"

@@ -44,15 +44,24 @@
 .spot.on {
   color: var(--t1);
 }
-.spot.on::before {
+/* What marks the open place. It goes from icon to icon. */
+.rail > .lit {
+  position: absolute;
+  left: calc(var(--strip) / 2 - 17px);
+  top: calc(var(--bar) / 2 - var(--in) - 17px);
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
   background: var(--lens);
+  transform: translateY(calc(var(--n) * 44px));
+  transition: transform var(--place);
 }
 @media (hover: hover) {
   .spot:not(.on):hover::before {
     background: var(--hover);
   }
 }
-.spot:active::before {
+.spot:not(.on):active::before {
   background: var(--down);
 }
 .spot.you {
@@ -153,7 +162,23 @@
   flex-direction: column;
   animation: title-in var(--fade);
 }
+/* The list before stands over the next one while it fades, on the ground of the column. */
 .slist.away {
+  z-index: 1;
+  background: var(--panel);
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity var(--place),
+    visibility var(--place);
+}
+.side .goes > .slist {
+  background: var(--panel);
+}
+.side.slides .slist.away {
+  transition: none;
+}
+.side.slides .goes {
   visibility: hidden;
 }
 /* On the line of all bars, and of the strip's first icon. */

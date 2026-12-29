@@ -18,6 +18,7 @@ struct PageBar<Line: View, Buttons: View>: ViewModifier {
     @Environment(\.barHost) private var host
     @Environment(\.covered) private var covered
     @Environment(\.connecting) private var connecting
+    @Environment(\.deskTab) private var tab
     @Environment(Nav.self) private var nav
     let title: BarName
     @ViewBuilder let line: Line
@@ -57,7 +58,7 @@ struct PageBar<Line: View, Buttons: View>: ViewModifier {
 
     private var back: (() -> Void)? {
         if let back = title.back { return back }
-        return place == .pane && nav.paneGoesBack ? { nav.back() } : nil
+        return place == .pane && nav.paneGoesBack(on: tab ?? nav.tab) ? { nav.back() } : nil
     }
 
     #if os(iOS)

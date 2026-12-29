@@ -16,6 +16,10 @@ extension Animation {
     public static var settle: Animation { moves(Tokens.nativeMotionSettle, bounce: 0) }
     public static var snap: Animation { moves(Tokens.nativeMotionSnap, bounce: 0.3) }
     public static var fade: Animation { .easeOut(duration: Tokens.nativeMotionFade) }
+    /// The page of another place of the desk shows through the one of before. Its time begins once the new page is drawn.
+    public static var place: Animation { Animation(OnceDrawn(moves: .easeOut(duration: 0.2))) }
+    /// What goes along with that: the mark in the strip, the edge of the list and the pane.
+    public static var placeMoves: Animation? { still ? nil : place }
     public static var keyboard: Animation { .spring(duration: 0.344, bounce: 0) }
 
     /// The same movement, and over at one time for all that takes part in it. SwiftUI ends that of a short way sooner, and what
@@ -46,6 +50,27 @@ private struct Going: CustomAnimation {
         let at = since + time
         if at >= spring.duration { context.isLogicallyComplete = true }
         return at < spring.settlingDuration ? spring.value(target: value, time: at) : nil
+    }
+}
+
+/// A page takes a moment to be built, and the first picture comes late by that. The time until then does not count, or a short
+/// movement would be over before you saw any of it.
+private struct OnceDrawn: CustomAnimation {
+    private struct Clock: AnimationStateKey {
+        static let defaultValue = Self()
+        var last: TimeInterval = 0
+        var late: TimeInterval = 0
+    }
+
+    private static let picture = 1.0 / 60
+    let moves: Animation
+
+    func animate<V: VectorArithmetic>(value: V, time: TimeInterval, context: inout AnimationContext<V>) -> V? {
+        var clock = context.state[Clock.self]
+        if clock.last == 0, time > Self.picture { clock.late = time - Self.picture }
+        clock.last = time
+        context.state[Clock.self] = clock
+        return moves.animate(value: value, time: time - clock.late, context: &context)
     }
 }
 

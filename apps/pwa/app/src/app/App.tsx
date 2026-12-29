@@ -2,6 +2,7 @@ import { type AuthState, authState, Client } from "@app/client";
 import { Light, useDesk } from "@app/ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Face } from "../components/glass/index.ts";
+import { useAgentsAhead } from "../features/agents/index.ts";
 import { NewProject } from "../features/new-project/index.ts";
 import {
   NoOwnerScreen,
@@ -186,6 +187,7 @@ function Signed() {
     else if (loaded) keepZone();
   }, [zone, loaded, put]);
   useSchedulesAhead();
+  useAgentsAhead();
   const projects = useLoad((c) => c.call("projectList", {}, "projects"), []);
   const archived = useLoad((c) => c.call("projectList", { archived: true }, "projects"), []);
   const reloadActive = projects.reload;

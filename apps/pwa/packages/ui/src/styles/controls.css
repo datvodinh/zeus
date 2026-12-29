@@ -366,3 +366,7 @@
 [data-desk] .meter-line {
   height: 4px;
 }
+/* The lens is under the open tab from the first frame, and slides only from there. */
+.seg.tabs:not([data-stands]) > .lens {
+  transition: none;
+}

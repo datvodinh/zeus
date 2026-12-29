@@ -12,7 +12,9 @@ struct DeskBar<Title: View, Buttons: View>: ViewModifier {
     @Environment(\.barHost) private var host
     @Environment(\.covered) private var covered
     @Environment(\.deskTop) private var top
+    @Environment(\.deskTab) private var tab
     @Environment(Nav.self) private var nav
+    @State private var held = Held<BarRoom>()
     var name = ""
     var back: (() -> Void)?
     let hasButtons: Bool
@@ -54,7 +56,8 @@ struct DeskBar<Title: View, Buttons: View>: ViewModifier {
 
     /// The buttons of the projects and of the pane stand by themselves (`DeskTools`, `StandingSide`, `StandingToggle`).
     private var main: some View {
-        BarPlaces(start: start, end: end) {
+        let ends = held(BarRoom(start: start, end: end), while: tab == nil || tab == nav.tab)
+        return BarPlaces(ends: ends) {
             HStack(spacing: BarLine.gap) { if host == .cover { CloseButton() } }
             title.environment(\.titleRoom, 360)
             HStack(spacing: BarLine.gap) {
@@ -78,11 +81,15 @@ struct DeskBar<Title: View, Buttons: View>: ViewModifier {
     private var end: CGFloat { BarLine.inset + (host == .column && nav.hasPane && !nav.paneShown ? BarLine.side + BarLine.gap : 0) }
 }
 
+private struct BarRoom {
+    let start: CGFloat
+    let end: CGFloat
+}
+
 /// What stands in the bar of a page: a button that closes it, the title in the middle and the page's own buttons. The title
 /// moves aside only for buttons it would touch.
 private struct BarPlaces: Layout {
-    let start: CGFloat
-    let end: CGFloat
+    let ends: BarRoom
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize { proposal.replacingUnspecifiedDimensions() }
 
@@ -90,6 +97,7 @@ private struct BarPlaces: Layout {
         guard subviews.count == 3 else { return }
         let (close, title, tail) = (subviews[0], subviews[1], subviews[2])
         let (before, behind) = (close.sizeThatFits(.unspecified).width, tail.sizeThatFits(.unspecified).width)
+        let (start, end) = (ends.start, ends.end)
         let from = start + (before > 0 ? before + BarLine.gap : 0)
         let most = bounds.width - end - (behind > 0 ? behind + BarLine.gap : 0)
         let wide = title.sizeThatFits(ProposedViewSize(width: max(0, most - from), height: bounds.height)).width

@@ -3,12 +3,11 @@
     import DesignSystem
     import SwiftUI
 
-    /// The columns of an iPad. The strip of icons stands still at the window's edge, and the list comes out from under it.
-    /// Another place of the app is there at once, with its columns.
+    /// The columns of an iPad. The strip of icons and the room of the page stand still. The list comes out from under the strip and
+    /// the pane from the window's other edge, both over that room, and each page stands in what shows of it (`Shown`).
     struct PadColumns: View {
         @Environment(Nav.self) private var nav
         @Bindable var widths: DeskWidths
-        @State private var main = PageLines(widest: FeedStand.widest)
         @State private var beside = PageLines(widest: .infinity)
         let width: CGFloat
 
@@ -18,12 +17,12 @@
             let (strip, list, pane) = (CGFloat(places.strip), CGFloat(places.list), CGFloat(places.pane))
             let slides: Animation? = widths.drags ? nil : .travel.inStep
             ZStack(alignment: .leading) {
-                HStack(spacing: 0) {
+                ZStack(alignment: .trailing) {
                     DeskMain()
-                        .inRoom(main.room(CGFloat(places.page), ahead: CGFloat(places.ahead), under: CGFloat(places.under)))
                         .environment(\.barHost, .column)
                         .steady()
                         .overlay(alignment: .leading) { if nav.sideFolds, !nav.sideShown { EdgeDrag { nav.showSide(true) } } }
+                        .padding(.leading, strip)
                     if nav.paneShown {
                         PaneColumn()
                             .inRoom(beside.room(pane - (nav.paneFloats ? FloatingPane.edge : 0)))
@@ -40,7 +39,6 @@
                     }
                 }
                 .overlay(alignment: .topTrailing) { if nav.paneShown || nav.hasPane { StandingToggle() } }
-                .padding(.leading, CGFloat(places.lead))
                 .accessibilityHidden(true, isEnabled: nav.sideOver)
                 if nav.sideOver {
                     Color.clear.contentShape(Rectangle()).onTapGesture { nav.showSide(false) }.accessibilityHidden(true)
@@ -65,7 +63,7 @@
                 PadStrip().frame(width: strip)
             }
             .modifier(FromTheTop())
-            .transaction(value: nav.tab) { $0.animation = nil }
+            .transaction(value: nav.tab) { $0.animation = Animation.placeMoves }
             .animation(.travel.inStep, value: nav.sideShown)
             .animation(.travel.inStep, value: nav.paneShown)
             .animation(slides, value: list)

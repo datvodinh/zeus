@@ -11,12 +11,9 @@ export function forgetPane(path: string) {
 
 const firsts = mapStore<string>();
 
+/** It stays offered while another place is open, so its button is there at once when you come back. */
 export function useOfferFirst(home: string, path: string | undefined) {
-  useEffect(() => {
-    if (!path) return;
-    put(firsts, home, path);
-    return () => put(firsts, home, undefined);
-  }, [home, path]);
+  useEffect(() => put(firsts, home, path), [home, path]);
 }
 
 export const useFirst = (home: string | undefined): string | undefined => useStore(firsts).get(home ?? "");

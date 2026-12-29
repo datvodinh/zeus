@@ -1,3 +1,4 @@
+import AppRules
 import ClientKit
 import DesignSystem
 import Mochi
@@ -13,7 +14,7 @@ struct InboxColumn: View {
     var body: some View {
         let queue = InboxQueue(client.inbox().items, model: model, nav: nav)
         TimelineView(.periodic(from: .now, by: 30)) { _ in
-            SideColumn(title: nil) {
+            SideColumn(title: nil, keeps: "inbox") {
                 if let queue { ForEach(queue.items) { item in row(item, queue).transition(.opacity) } }
             } buttons: {
             }
@@ -25,7 +26,7 @@ struct InboxColumn: View {
         .onKeyPress(.downArrow) { move(1, queue) }
         .onKeyPress(.upArrow) { move(-1, queue) }
         .onKeyPress(keys: [.delete, .deleteForward]) { _ in
-            if let queue { queue.remove(queue.shown) }
+            if let queue, nav.tab == .inbox { queue.remove(queue.shown) }
             return .handled
         }
         .onAppear { focused = Kit.pointer }

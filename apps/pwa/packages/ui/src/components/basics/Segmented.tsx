@@ -31,6 +31,7 @@ export function Segmented<T extends string>({
       el.style.setProperty("--wide", `${on.offsetWidth}px`);
     };
     fit();
+    requestAnimationFrame(() => el.toggleAttribute("data-stands", true));
     if (typeof ResizeObserver === "undefined") return;
     const sized = new ResizeObserver(fit);
     sized.observe(el);

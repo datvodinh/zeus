@@ -28,12 +28,12 @@ test("opened again while it slides out, the new pane slides in", () => {
   expect(h.result.current).toEqual({ moving: "in" });
 });
 
-test("another place of the app is there at once, whatever its pane does, and the next move there is a move again", () => {
+test("another place of the app takes over in one way, whatever its pane does, and the next move there is a move again", () => {
   const h = move("/t/a", true);
   h.rerender({ p: "/machines", o: false, at: "/machines" });
-  expect(h.result.current).toEqual({ moving: "cut" });
+  expect(h.result.current).toEqual({ moving: "turn", from: "/t/a" });
   h.rerender({ p: "/machines/m1", o: true, at: "/machines" });
   expect(h.result.current).toEqual({ moving: "in" });
   h.rerender({ p: "/t/a", o: true });
-  expect(h.result.current).toEqual({ moving: "cut" });
+  expect(h.result.current).toEqual({ moving: "turn", from: "/machines/m1" });
 });

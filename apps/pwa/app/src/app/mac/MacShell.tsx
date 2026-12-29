@@ -35,7 +35,9 @@ import { type MacPlace, useMacRoute } from "./routes.tsx";
 import { Swap } from "./Swap.tsx";
 import {
   clampSide,
+  isOpen,
   placeOf,
+  type Spot,
   STRIP,
   setSideHidden,
   setSideWidth,
@@ -55,6 +57,8 @@ function useWindowWidth(): number {
   return w / rootZoom();
 }
 
+const before = (list: number, side?: string) => STRIP + (side ? 0 : list);
+
 export function MacShell({ path, onNewProject }: { path: string; onNewProject: () => void }) {
   const { projects } = useProjects();
   const [searching, setSearching] = useState(false);
@@ -71,8 +75,6 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
   const fallback = projects.find((p) => p.id === lastProject())?.id ?? projects[0]?.id;
   const start = <GettingStarted onNewProject={onNewProject} />;
   const r = useMacRoute(path, fallback);
-  const first = useFirst(r.home);
-  const beside = r.pane ? r.home : r.home && paneOf(r.home, first);
   useWindowTitle(r.chat ? projects.find((p) => p.id === r.project)?.name : undefined);
   useEffect(() => {
     if (r.project) setLastProject(r.project);
@@ -89,29 +91,37 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
   const at = (isSettingsPath(path) && pageUnderSettings()) || path;
   const spot = placeOf(at);
   const folds = spot === "/";
-  const { moving, from } = usePaneMove(path, spot, !!r.pane);
-  const left = useMacRoute(from ?? path, fallback);
-  const pane = r.pane ?? (moving === "out" ? left.pane : undefined);
+  const { moving, from = at } = usePaneMove(at, spot, !!r.pane);
+  const turns = moving === "turn";
+  const left = useMacRoute(from, fallback);
+  const pane = r.pane ?? (moving === "out" || turns ? left.pane : undefined);
+  const paneSpot = r.pane ? spot : placeOf(from);
+  const beside = useBeside(r);
+  const wasBeside = useBeside(left);
   const wide = r.pane ? !!r.wide : !!left.wide;
   const narrow = winW < TIGHT;
   const clear = useInboxClear();
   const keyless = useKeysClear();
-  const givesFor = (pane: ReactNode) => (narrow && !!pane) || !!r.focus;
-  const sideFor = (pane: ReactNode) => sideOf(spot, { hidden, gives: givesFor(pane), slid, clear, keyless });
-  const side = sideFor(r.pane);
+  const gives = (place: MacPlace) => (narrow && !!place.pane) || !!place.focus;
+  const sideAt = (spot: Spot, place: MacPlace) =>
+    sideOf(spot, { hidden, gives: gives(place), slid, clear, keyless });
+  const side = sideAt(spot, r);
+  const wasSide = sideAt(placeOf(from), left);
+  /** The list goes away with what is in it. */
+  const lists =
+    turns && !isOpen(side) && isOpen(wasSide) ? { path: from, place: left } : { path: at, place: r };
   const alone = !!side && side !== "over";
   const listed = (w: number) => clampSide(w, winW, !!r.pane && !narrow);
   const listW = listed(sideW);
-  const before = (list: number, pane: ReactNode) => STRIP + (sideFor(pane) ? 0 : list);
   /** A pane that leaves keeps its width, though the list is back by then. */
-  const fit = (w: number, list = listW) => clampPane(w, winW, before(list, pane));
-  const roomOf = (w: number, list = listW) => winW - before(list, r.pane) - (r.pane ? w : 0);
+  const fit = (w: number, list = listW) => clampPane(w, winW, before(list, r.pane ? side : wasSide));
+  const roomOf = (w: number, list = listW) => winW - before(list, side) - (r.pane ? w : 0);
   const width = fit(wide ? paneW.wide : paneW.base);
   /** In the order of the list, from the top. */
   const way = useWay(at === "/archived" ? projects.length : projects.findIndex((p) => p.id === r.project));
   const toggleSide = () => {
     if (!folds) return;
-    if (givesFor(r.pane)) return setSlid((s) => !s);
+    if (gives(r)) return setSlid((s) => !s);
     setSideHidden(!hidden);
     setHidden(!hidden);
   };
@@ -156,6 +166,14 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
     setSideW(listed(w));
     setSideWidth(listed(w));
   };
+  const room = roomOf(width);
+  const tools = beside && !r.pane ? "calc(var(--tool) + 8px)" : "0px";
+  const all = { "--way": way, "--tools": tools };
+  const edge = before(listW, side);
+  const stands = {
+    stage: { ...all, ...goalOf(room), left: `calc(${edge}px - var(--left))`, width: room },
+    pane: { ...all, ...goalOf(width), right: 0, width },
+  };
   return (
     <div
       ref={root}
@@ -171,8 +189,9 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
     >
       <MacStrip path={at} project={fallback} alone={alone} onShow={folds && alone ? fold : undefined} />
       <MacSidebar
-        path={at}
-        project={r.chat ? r.project : undefined}
+        path={lists.path}
+        project={lists.place.chat ? lists.place.project : undefined}
+        slides={turns && isOpen(side) !== isOpen(wasSide)}
         onNewProject={onNewProject}
         onHide={fold}
       />
@@ -183,23 +202,32 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
         onDone={(w) => resizeSide(w, true)}
       />
       {side === "over" && <div className="outside" aria-hidden="true" onPointerDown={() => setSlid(false)} />}
-      <main ref={stage} className="stage" style={goalOf(roomOf(width))} data-testid="main">
+      <main
+        ref={stage}
+        className="stage"
+        style={{ ...goalOf(room), "--left": `${edge}px` } as CSSProperties}
+        data-testid="main"
+      >
         <PlaceContext.Provider value="main">
-          <Swap key={spot}>{main}</Swap>
+          <Swap stands={stands.stage} holds={turns} back={turns && spot !== "/inbox"}>
+            {main}
+          </Swap>
         </PlaceContext.Provider>
       </main>
       {pane && (
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the arrow keys move between its rows
         <aside
           ref={aside}
-          className={cx("pane slim", !folds && "panel rim")}
+          className={cx("pane slim", paneSpot !== "/" && "panel rim")}
           style={goalOf(width)}
           data-testid="pane"
           inert={!r.pane}
           onKeyDown={paneArrowKeys}
         >
           <PlaceContext.Provider value="pane">
-            <Swap key={spot}>{pane}</Swap>
+            <Swap stands={stands.pane} holds={turns} back={turns}>
+              {pane}
+            </Swap>
           </PlaceContext.Provider>
         </aside>
       )}
@@ -211,7 +239,11 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
           onDone={(w) => resize(w, true)}
         />
       )}
-      {beside && <Inspector place={r} to={beside} />}
+      {beside ? (
+        <Inspector place={r} to={beside} />
+      ) : (
+        turns && wasBeside && <Inspector place={left} to={wasBeside} goes />
+      )}
       {r.over && <PlaceContext.Provider value="main">{r.over}</PlaceContext.Provider>}
       {searching && (
         <Palette
@@ -226,18 +258,25 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
   );
 }
 
-function Inspector({ place, to }: { place: MacPlace; to: string }) {
+/** Where the button beside a page leads: what its pane shows, or the page alone. */
+function useBeside({ pane, home }: MacPlace): string | undefined {
+  const first = useFirst(home);
+  return pane ? home : home && paneOf(home, first);
+}
+
+function Inspector({ place, to, goes }: { place: MacPlace; to: string; goes?: boolean }) {
   const open = !!place.pane;
   const label = `${open ? "Hide" : "Show"} ${place.chat ? "Threads" : "Details"}`;
   return (
     <button
       type="button"
-      className="ib press itog glass"
+      className={cx("ib press itog glass", goes && "goes")}
+      inert={goes}
       aria-label={label}
       aria-pressed={open}
       title={label}
       onClick={() => navigate(to)}
-      data-testid="open-threads"
+      data-testid={goes ? undefined : "open-threads"}
     >
       <Icon name="panel" size={15} weight={2.2} />
     </button>

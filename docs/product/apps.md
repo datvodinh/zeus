@@ -112,7 +112,7 @@ the same window in the browser. An iPad has the same parts at a finger's sizes.
 | The columns and their widths | `DeskRoot.swift`. How wide each may be and where it stands is `DeskColumns` and `DeskPlaces` (`AppRules`), what you dragged `DeskWidths.swift`. The app lays them out itself, the Mac's in `App/Mac/MacColumns.swift` and the iPad's in `PadColumns.swift`: macOS 27 ends an app whose split view has an inspector too, and iPadOS puts the bars of both into one. Each column draws its own bar (`DeskBar`), and on the Mac the buttons that belong to no page stand over them (`DeskTools`). Every edge you drag is a `ColumnEdge.swift` | `MacShell.tsx`, `side.ts`, `pane.ts`, `goals.ts`, `PaneEdge.tsx` |
 | The strip of icons | `DeskStrip.swift` | `MacStrip.tsx` |
 | The list beside it: the projects, what waits in the Inbox, the agents or the keys | `DeskSidebar.swift`, `DeskProjects.swift`, `Features/Inbox/InboxColumn.swift`, `Features/Agents/AgentsDesk.swift`, `Features/Connections/KeysDesk.swift` | `MacSidebar.tsx`, `features/inbox/InboxColumn.tsx`, `features/agents/AgentsColumn.tsx`, `features/connections/ConnectionsColumn.tsx` |
-| The main column | `DeskMain.swift` | `routes.tsx` |
+| The main column | `DeskMain.swift` | `routes.tsx`. How one page takes over from another is `Swap.tsx`, and where each was scrolled to `tops.ts` |
 | The pane | `Pane/PaneColumn.swift`, and `Pane/FloatingPane.swift` where it floats | `routes.tsx`, `paneMove.ts` |
 | Search, over the window with Command K | `DeskPalette.swift` | `Palette.tsx` |
 | Keys | `App/Commands`, `DeskSidebarKeys.swift`, `Feed/Keyboard` | `keys.ts`, `lib/window/arrowKeys.ts` |

@@ -17,15 +17,15 @@ struct KeysColumn: View {
     private static let many = 12
 
     @Environment(Nav.self) private var nav
-    @State private var query = ""
 
     var body: some View {
+        @Bindable var nav = nav
         let list = Stores.credentials.connections ?? []
-        let words = query.trimmingCharacters(in: .whitespaces)
+        let words = nav.keyWords.trimmingCharacters(in: .whitespaces)
         let found = words.isEmpty ? list : list.filter { $0.has(words) }
         let shown = nav.shown(of: list)
-        SideColumn(title: nil) {
-            if list.count > Self.many { SearchField(text: $query, prompt: "Search", id: "connections-search").padding(.bottom, 6) }
+        SideColumn(title: nil, keeps: "keys") {
+            if list.count > Self.many { SearchField(text: $nav.keyWords, prompt: "Search", id: "connections-search").padding(.bottom, 6) }
             ForEach(found, id: \.name) { SideKey(c: $0, on: $0.name == shown) }
         } buttons: {
             AddKey()
@@ -73,7 +73,7 @@ struct KeysDesk: View {
         Loading(ready: list != nil, failed: client.loadFailure("your keys", loaded: list != nil, model: model, place: .middle, bar: bar)) {
             ZStack {
                 if let key = nav.shown(of: list ?? []) {
-                    ConnectionPage(key: key).id(key).transition(.opacity)
+                    ConnectionPage(key: key).modifier(KeepsScroll(page: "key \(key)")).id(key).transition(.opacity)
                 } else {
                     NoKeys(place: .middle).bar(BarName(name: "Keys", plain: true)) {
                     } buttons: {

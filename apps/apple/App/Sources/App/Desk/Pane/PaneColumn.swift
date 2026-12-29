@@ -1,22 +1,76 @@
+import AppRules
 import ClientKit
 import DesignSystem
 import SwiftUI
 
+/// The pane. One that slides away does it with the pages it had, whatever place of the app comes in its stead.
 struct PaneColumn: View {
+    @Environment(AppModel.self) private var model
     @Environment(Nav.self) private var nav
+    @State private var held = Held<PaneStand>()
+    @State private var turns = Turns()
 
     var body: some View {
-        let pages = PanePages()
+        let stand = held(PaneStand(nav, project: nav.chat(of: model.projects)), while: nav.paneShown)
+        let turns = turns.turned(to: "\(stand.floats)", on: stand.tab)
+        ZStack {
+            PaneGround(stand: stand, shown: nav.paneShown)
+                .zIndex(-Double(turns.count))
+                .id(stand.floats)
+                .transition(Takeover(covers: true))
+        }
+        .transaction(value: stand.tab) { $0.animation = .place }
+        .region("pane")
+    }
+}
+
+/// What the pane has open, and the place of the app that is for.
+@MainActor
+private struct PaneStand {
+    let tab: PhoneTab
+    let home: String
+    let floats: Bool
+    let layers: [PaneLayer]
+
+    init(_ nav: Nav, project: String?) {
+        (tab, home, floats) = (nav.tab, nav.home, nav.paneFloats)
+        let root = project.map { [Route.overview($0)] } ?? []
+        layers = (root + nav.current).enumerated().map { PaneLayer(depth: $0, route: $1) }.suffix(3)
+    }
+
+    /// Beside the chats of a Mac, which are there at once, so is what belongs to them.
+    var place: String { tab == .projects && Kit.pointer ? "projects" : home }
+}
+
+private struct PaneLayer: Identifiable {
+    let depth: Int
+    let route: Route
+    /// The overviews of all projects are one page on a Mac, and so are its threads. It keeps those you were in (`KeptPages`).
+    var id: String {
+        switch route {
+        case .overview where Kit.pointer: "\(depth)"
+        case .thread where Kit.pointer: "\(depth) thread"
+        default: "\(depth) \(route)"
+        }
+    }
+}
+
+private struct PaneGround: View {
+    let stand: PaneStand
+    let shown: Bool
+
+    var body: some View {
+        let pages = PanePages(stand: stand, shown: shown)
             .modifier(TopFade())
             .environment(\.barPlace, .pane)
-            .environment(\.covered, !nav.paneShown)
+            .environment(\.deskTab, stand.tab)
+            .transformEnvironment(\.covered) { if !shown { $0 = true } }
             .environment(\.slim, true)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         Group {
-            if nav.paneFloats { pages.modifier(FloatingPane()) } else { pages.modifier(StandingPane()) }
+            if stand.floats { pages.modifier(FloatingPane()) } else { pages.modifier(StandingPane()) }
         }
         .background(Theme.bg.ignoresSafeArea())
-        .region("pane")
     }
 }
 
@@ -31,46 +85,23 @@ private struct StandingPane: ViewModifier {
 }
 
 private struct PanePages: View {
-    @Environment(AppModel.self) private var model
-    @Environment(Nav.self) private var nav
     @State private var stands = false
-
-    private struct Layer: Identifiable {
-        let depth: Int
-        let route: Route
-        /// The overviews of all projects are one page on a Mac, and so are its threads. It keeps those you were in
-        /// (`KeptPages`).
-        var id: String {
-            switch route {
-            case .overview where Kit.pointer: "\(depth)"
-            case .thread where Kit.pointer: "\(depth) thread"
-            default: "\(depth) \(route)"
-            }
-        }
-    }
-
-    private static let alive = 3
-
-    private var layers: [Layer] {
-        let root = nav.chat(of: model.projects).map { [Route.overview($0)] } ?? []
-        return (root + nav.current).enumerated().map { Layer(depth: $0, route: $1) }.suffix(Self.alive)
-    }
-
-    /// Beside the chats of a Mac, which are there at once, so is what belongs to them.
-    private var place: String { nav.tab == .projects && Kit.pointer ? "projects" : nav.home }
+    let stand: PaneStand
+    let shown: Bool
 
     var body: some View {
-        ZStack { pages(layers).id(place).transition(Takeover()) }
-            .animation(stands ? .settle : nil, value: place)
-            .task(id: nav.paneShown) {
+        ZStack { pages(stand.layers).id(stand.place).transition(Takeover()) }
+            .transaction(value: stand.tab) { $0.animation = .place }
+            .animation(stands ? .settle : nil, value: stand.place)
+            .task(id: shown) {
                 stands = false
-                guard nav.paneShown else { return }
+                guard shown else { return }
                 try? await Task.sleep(for: .milliseconds(450))
                 if !Task.isCancelled { stands = true }
             }
     }
 
-    private func pages(_ layers: [Layer]) -> some View {
+    private func pages(_ layers: [PaneLayer]) -> some View {
         ZStack {
             ForEach(layers) { layer in
                 let under = layer.id != layers.last?.id
@@ -85,7 +116,7 @@ private struct PanePages: View {
                     .transition(Deeper(by: layer.depth == 0 ? 0 : 24))
             }
         }
-        .transaction(value: nav.home) { $0.animation = nil }
+        .transaction(value: stand.home) { $0.animation = nil }
         .animation(stands ? .travel : nil, value: layers.map(\.id))
     }
 }
