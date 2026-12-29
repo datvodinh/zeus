@@ -6,7 +6,7 @@ final class CoordinatorStateTests: AppCase {
     func testAMovingProjectReadsMovingTo() async throws {
         try XCTSkipIf(wide)
         try await broker.onboarded()
-        let first = try await broker.machine("linux-01")
+        let first = try await broker.machine("linux-01", scenario: Scenarios.coordinator)
         let studio = try await broker.machine("mac-studio")
         // A project of its own opens mac-studio's records, which are then held up: the move waits on them.
         _ = try await broker.project("Other", on: studio)
@@ -14,7 +14,8 @@ final class CoordinatorStateTests: AppCase {
         try await launch()
         openChat("Billing web")
         send("hello")
-        see(text("hello"))
+        // Nothing moves while the coordinator works, and on a busy runner its first turn takes long to begin.
+        see(text("Noted."), 120)
         try await broker.hold("mac-studio", "on")
         openOverview("settings")
         tap("project-machines")

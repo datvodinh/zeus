@@ -71,27 +71,32 @@ sizes ([the iPad](#the-ipad)).
 
 ### The strip of icons
 
-- 52 wide, no wider than its icons need, and there in every state. Under the header stand Projects, Inbox, Agenda, Machines,
-  Agents and Keys, an icon of 20 each, 44 from one to the next. Your own Glass (28) stands at the foot and opens Settings.
+- 52 wide, no wider than its icons need, and there in every state. On it stand Projects, Inbox, Agenda, Machines, Agents
+  and Keys, an icon of 20 each, 44 from one to the next. Your own Glass (28) stands at the foot and opens Settings.
 - The chosen place lies on a tile of 34 (`lens`, corners of 10) and is `text`, the others are `text-2`. An icon says its
   name under the pointer, and always to VoiceOver.
 - The Inbox's count stands up right of its icon, in a ring of the strip's own gray.
-- The gray begins 60 under the window's top. **It is round at its right side, above and below**: a corner of 16 at its top
+- On the Mac the gray begins 60 under the window's top, below the window's own buttons. A browser's window has no such
+  buttons, so **on the web the gray begins 5 under the window's top**, as far from it as its foot is from the window's, and
+  the first icon stands on the header's middle line, level with the list's title. **It is round at its right side, above and below**: a corner of 16 at its top
   and at its foot. Its left side is straight and lies at the window's edge. One thin line goes all along, over the top,
   down and under the foot. **Its foot stands 5 above the window's**, level with a pane that floats, and below it shows the
   page's color, or the list's gray while the list is there. The list's gray is square and goes on behind the strip, from
-  the top of the window to its foot. The strip is the same whether the list is there or away, so nothing on it changes as
-  the list goes.
+  the top of the window to its foot. The strip is the same whether the list is there or away, so no icon on it moves
+  as the list goes.
+- **On the web the button that brings hidden projects back stands on the strip**, over your own Glass, as an icon like the
+  others. It is there only while the projects are away. At the top it would push every icon down, and up again in each
+  place that has no such button.
 
 ### The list beside it
 
-- 260 wide, its edge drags between 220 and 340. **Its title has a row of its own, 50 high, under the header**: Projects,
-  Inbox, Agents or Keys, in line with the strip's first icon and with the names below, and at the end of the row the
-  plus for a new project or a new key. The header over the list holds the window's own buttons, on the web the app's name, and, over the projects,
+- 260 wide, its edge drags between 220 and 340. **Its title has a row of its own**: Projects, Inbox,
+  Agents or Keys, in line with the strip's first icon and with the names below, and at the end of the row the plus for a new
+  project or a new key.
+- On the Mac that row is 50 high and stands under the header, which holds the window's own buttons and, over the projects,
   the button that hides them, right above the plus.
-- **On the web the app's name stands at the start of that header**, where the Mac's window has its three buttons: 17 bold in
-  `text`, on the header's middle line and in line with the strip's icons. It is a word alone, and it comes and goes with
-  the list: with the projects hidden, and in a place without a list, there is none. The Mac and the iPad have none.
+- **On the web that row is the header**, 60 high at the window's top, with nothing over it. The button that hides the
+  projects ends it, right of the plus, and goes away with the list.
 - Only the projects can be hidden. In another place there is nothing the button could hide, so it is not there.
 - A project is a row of 56 with corners of 12: its face (38), its name with the time of the last message, and under it the
   last words in one line, in `text` while it asks or has something new, else in `text-2`. A muted one is dimmed and says
@@ -125,7 +130,8 @@ sizes ([the iPad](#the-ipad)).
 - A button is a round glass with its icon (15) in `text`.
 - **Each button is there once, also while a column comes or goes.** The pane's stands still at the window's edge, and
   is absent where there is nothing to show. The one that hides the projects goes along with the edge of their list. While
-  they are away it stands at the head of the page: beside the window's own buttons, on the web 10 from the strip. A title
+  they are away it stands at the head of the page, beside the window's own buttons, and on the web
+  [on the strip](#the-strip-of-icons). A title
   and the other buttons go with their column.
 
 ### The message box

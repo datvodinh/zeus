@@ -6,7 +6,7 @@ import { useAuth } from "../../hooks/useAuth.ts";
 import { navigate } from "../../lib/router.ts";
 import { arrowKeys } from "../../lib/window/arrowKeys.ts";
 import { addressOf } from "./pane.ts";
-import { placeOf } from "./side.ts";
+import { placeOf, sideTip } from "./side.ts";
 
 function Spot({
   icon,
@@ -46,8 +46,8 @@ function Spot({
 }
 
 /** The places of the app, and you at the foot. They stand at the edge of the window in every state, on a strip as wide as
- *  they are. */
-export function MacStrip({ path, project }: { path: string; project?: string }) {
+ *  they are. The button that brings hidden projects back comes over you, so no place moves for it. */
+export function MacStrip({ path, project, onShow }: { path: string; project?: string; onShow?: () => void }) {
   const { auth } = useAuth();
   const count = useInboxCount();
   const at = placeOf(path);
@@ -91,6 +91,18 @@ export function MacStrip({ path, project }: { path: string; project?: string }) 
         to="/machines/connections"
         testId="side-keys"
       />
+      {onShow && (
+        <button
+          type="button"
+          className="spot shows"
+          aria-label="Show Sidebar"
+          title={sideTip("Show")}
+          onClick={onShow}
+          data-testid="show-sidebar"
+        >
+          <Icon name="sidebar" size={20} />
+        </button>
+      )}
       <button
         type="button"
         className="spot you"

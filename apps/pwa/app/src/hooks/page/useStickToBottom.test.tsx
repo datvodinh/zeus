@@ -50,6 +50,18 @@ test("stays put once the reader has scrolled up more than 80 px, and follows aga
   expect(el.scrollTop).toBe(1200);
 });
 
+// The page's own scroll is told a frame later. With the keyboard open by then, it looked as if you had left the end.
+test("follows on when the page gets longer before it is told of its own scroll", () => {
+  const { getByTestId, rerender } = render(<Box dep={0} />);
+  const el = getByTestId("box");
+  size(el, 500);
+  rerender(<Box dep={1} />);
+  size(el, 740);
+  el.dispatchEvent(new Event("scroll"));
+  rerender(<Box dep={2} />);
+  expect(el.scrollTop).toBe(740);
+});
+
 // With the panel open, what you had been reading stood 22 to 44 px lower (1.33.1): the lines that came above it had pushed
 // it down.
 const wide = { highs: [300, 100, 120, 90, 200, 80, 260, 40], lines: 720 };

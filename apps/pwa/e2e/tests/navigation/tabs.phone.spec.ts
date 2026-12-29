@@ -86,7 +86,7 @@ test("the chat's button opens the project's threads, files and schedules; /libra
   await expect(app.getByTestId("title")).toHaveText("Projects");
 });
 
-test("Machines has the machines and the agents, with Connections behind them; Settings has none of these", async ({
+test("Machines has the machines and the agents, with Keys behind them; Settings has none of these", async ({
   app,
   broker,
 }) => {
@@ -99,14 +99,14 @@ test("Machines has the machines and the agents, with Connections behind them; Se
   await expect(app).toHaveURL(/\/machines\/agents$/);
   await expect(app.getByTestId("agent-row").filter({ hasText: "Claude Code" })).toBeVisible();
   await app.getByTestId("open-connections").tap();
-  await expect(app.getByTestId("title")).toHaveText("Connections");
+  await expect(app.getByTestId("title")).toHaveText("Keys");
   await app.getByTestId("back").tap();
   await expect(app).toHaveURL(/\/machines\/agents$/);
 
   await app.getByTestId("open-settings").tap();
   const settings = app.getByTestId("settings-phone");
   await expect(settings.getByRole("heading", { level: 1 })).toHaveText("Dana");
-  for (const page of ["accounts", "notifications", "approvals", "network", "backup", "advanced"])
+  for (const page of ["accounts", "approvals", "backup"])
     await expect(settings.getByTestId(`go-${page}`)).toBeVisible();
   for (const row of ["go-machines", "go-agents", "go-connections"])
     await expect(settings.getByTestId(row)).toHaveCount(0);

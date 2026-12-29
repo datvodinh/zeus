@@ -15,6 +15,7 @@ export function unfolding(from: Element) {
 export function useStickToBottom(dep: unknown, loaded = true) {
   const ref = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
+  const followed = useRef(-1);
   const opened = useRef(Number.POSITIVE_INFINITY);
   const rows = useRef<Rows>(null);
   const pressed = useRef<{ line: Element; until: number; ends: boolean } | null>(null);
@@ -31,7 +32,10 @@ export function useStickToBottom(dep: unknown, loaded = true) {
       const zoom = box.height / el.offsetHeight || 1;
       const line = el.scrollTop + (p.line.getBoundingClientRect().top - box.top) / zoom;
       el.scrollTop = Math.min(endOf(el), line - ROOM);
-    } else if (!unfolds && atBottom.current && !gliding(el)) el.scrollTop = el.scrollHeight;
+    } else if (!unfolds && atBottom.current && !gliding(el)) {
+      el.scrollTop = el.scrollHeight;
+      followed.current = el.scrollTop;
+    }
     if (!(column instanceof HTMLElement)) return;
     if (!unfolds && !atBottom.current && !gliding(el)) rows.current?.keeps(el, NEAR);
     const rests = performance.now() - opened.current > RESTS;
@@ -43,6 +47,7 @@ export function useStickToBottom(dep: unknown, loaded = true) {
     if (!el) return;
     const column = el.firstElementChild;
     const scrolled = () => {
+      if (atBottom.current && el.scrollTop === followed.current) return;
       if (column instanceof HTMLElement && rows.current?.sees(el, column) === false) return;
       if (!gliding(el)) atBottom.current = endOf(el) - el.scrollTop < NEAR;
     };
