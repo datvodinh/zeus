@@ -5,6 +5,20 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.38.0 (2026-12-29)
+
+### Everywhere
+
+- The sign-in page is a window of glass that opens into the app: it waits for GitHub with you, draws a check when you
+  are in, and Mochi flies to your account button. Signing out goes the same way back.
+- A sign-in that fails says why where Mochi greets you, and offers another GitHub account when yours is not linked.
+  Cancel ends the wait and puts the page back as it was.
+
+### iPhone, iPad and Mac
+
+- What a refused sign-in says no longer has plus signs where its spaces belong.
+- The iPhone's question before signing in with GitHub and the Mac's menu name the app Zeus, not App.
+
 ## 1.37.0 (2026-12-29)
 
 ### Everywhere
