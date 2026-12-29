@@ -5,6 +5,22 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.36.4 (2026-12-29)
+
+### iPhone, iPad and Mac
+
+- On the Mac and the iPad, going from one icon of the strip to another is smooth: the new page shows through the old one, the mark
+  behind the icons slides along, and the edge of the list and the pane glide to their new places.
+- On the Mac and the iPad, the Agenda, Machines, Agents, Keys and the lists beside the strip are where you had scrolled to when you
+  come back.
+
+### Web and desktop
+
+- Going from one icon of the strip to another is smooth: the new page shows through the old one, the mark behind the icons slides
+  along, and the edge of the list and the pane glide to their new places.
+- Every page of the strip is whole as soon as you open it. Agents was empty until the server answered, each time.
+- A page or a list you come back to is where you had scrolled to, also a conversation you were reading further up.
+
 ## 1.36.3 (2026-12-29)
 
 ### iPhone, iPad and Mac
