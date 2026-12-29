@@ -126,7 +126,7 @@ both read the same one.
 | Settle | Something changes its size where it is: the message box, words that unfold, a row that leaves | 0.36 s, no bounce | `.settle`, `--settle` |
 | Snap | A control answers a finger: a press, a switch, a badge | 0.28 s, bounces | `.snap`, `--snap` |
 | Fade | Something appears or changes in place | 0.18 s, ease out | `.fade`, `--fade` |
-| Place | On the desk another place takes over: its page, the mark in the strip, the edge of the list, the pane | 0.2 s, ease out | `.place` |
+| Place | On the desk another place takes over: its page, the mark in the strip, the edge of the list, the pane | 0.2 s, ease out | `.place`, `--place` |
 
 A pointer gets each spring a quarter faster.
 
@@ -142,7 +142,7 @@ A pointer gets each spring a quarter faster.
   another: each moves with settle or fades. A list that changes keeps its other rows in one piece (`.geometryGroup()`).
 - **On the desk another place shows through the old one.** Its page is whole and at its last width in the first picture, where
   you left it, and nothing in it moves. The old page lies over it, keeps its own width and fades away in 0.2 s, so the window is
-  never empty between them, nor darker (`Takeover`, `useLeaves`). In the same time the mark behind the icon goes to the new
+  never empty between them, nor darker (`Takeover`, `Swap`). In the same time the mark behind the icon goes to the new
   one, the edge of the list glides over the page to where it belongs, and a pane goes out with what it had in it. The time
   begins once the new page is drawn. The place you press last wins at once, and nothing waits in a line.
 - **From one project to another** the new page comes from 10 below or above, as it lies in the list. In the pane a level deeper comes 24 from the right, a tab 28 from its side.

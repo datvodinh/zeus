@@ -91,6 +91,8 @@
   --settle: calc(var(--native-motion-settle) * var(--pace)) var(--ease-settle);
   --snap: calc(var(--native-motion-snap) * var(--pace)) var(--ease-snap);
   --fade: var(--native-motion-fade) ease-out;
+  /* On the desk another place of the app takes over. */
+  --place: 0.2s ease-out;
 }
 .unfold {
   align-self: stretch;

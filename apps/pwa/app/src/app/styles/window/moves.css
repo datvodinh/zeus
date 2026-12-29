@@ -12,7 +12,7 @@
 [data-desk] .pane .page > .foot {
   animation: come-x var(--settle);
 }
-.place.under {
+.place.beneath {
   isolation: isolate;
 }
 .stage > .came {
@@ -20,6 +20,20 @@
 }
 .place.goes {
   animation: title-out var(--fade) both;
+}
+.place.parked,
+.side .place.goes,
+.itog.goes {
+  animation: title-out var(--place) both;
+}
+/* Its column has another width by now, or is gone. */
+.place.parked {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.panel .parked > .page {
+  background: var(--float);
 }
 .tabbody {
   --by: 64px;
@@ -42,15 +56,38 @@
 .tabbody.left * {
   animation: none;
 }
-.window[data-moving] .pane .page > * {
+.window[data-moving] .pane .page > :is(.scroll, .foot) {
   animation-duration: 0s;
 }
-/* Another place of the app is there at once, with its columns. */
-.window[data-moving="cut"] {
+/* Another place of the app stands at once, as wide as it will be. Only the edges of the columns beside it go to theirs, over
+   it, and no line is laid out anew on the way. */
+.window[data-moving="turn"] {
   transition: none;
 }
-.window[data-moving="cut"] :is(.slist, .stage .page > *, .stage .tbar > .ttl) {
+.window[data-moving="turn"]
+  :is(.slist, .stage .page > .scroll, .stage .page > .dockwrap, .stage .tbar > .ttl) {
   animation-duration: 0s;
+}
+.window[data-moving="turn"] .side {
+  transition:
+    transform var(--place),
+    visibility var(--place);
+}
+.window[data-moving="turn"] .pane {
+  transition:
+    transform var(--place),
+    width var(--place);
+}
+[data-desk] .window[data-moving="turn"] > .itog {
+  transition: opacity var(--place);
+}
+@starting-style {
+  .window[data-moving="turn"] .pane {
+    transform: translateX(calc(100% + 24px));
+  }
+  [data-desk] .window[data-moving="turn"] > .itog {
+    opacity: 0;
+  }
 }
 @keyframes come-y {
   from {
@@ -220,6 +257,12 @@ html[data-ripple]::view-transition-new(root) {
 @media (prefers-reduced-motion: reduce) {
   .window {
     transition: none;
+  }
+  .place.goes {
+    animation-duration: 0.2s !important;
+  }
+  .slist.away {
+    transition-duration: 0.2s !important;
   }
   html[data-nav]::view-transition-old(page) {
     animation-name: part-out;

@@ -83,3 +83,13 @@ test("useModelNames asks once per listed harness, skipping duplicates and unlist
     { harness: "codex", refresh: false },
   ]);
 });
+
+test("a page opened again starts with the last list", async () => {
+  const client = new FakeClient().on("modelsList", () => models([{ id: "a", name: "A" }]));
+  const { Wrap } = wrapper({ client });
+  const first = renderHook(() => useModels("codex"), { wrapper: Wrap });
+  await waitFor(() => expect(first.result.current.models).toHaveLength(1));
+  first.unmount();
+  const again = renderHook(() => useModels("codex"), { wrapper: Wrap });
+  expect([again.result.current.loading, again.result.current.models.length]).toEqual([false, 1]);
+});

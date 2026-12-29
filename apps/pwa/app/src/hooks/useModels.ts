@@ -1,3 +1,4 @@
+import type { Client } from "@app/client";
 import type { ModelInfo, Models } from "@app/protocol";
 import { useCallback, useEffect, useState } from "react";
 import { listedHarnesses } from "../lib/names.ts";
@@ -6,10 +7,17 @@ import { useClient } from "./useClient.ts";
 // Model names come from the lists each harness's CLI gave (models.list); nothing here names a model.
 const modelNames = new Map<string, string>();
 
-function named(m: Models): Models {
+/** The last list of each harness, so a page opened again has it at once. */
+const lists = new WeakMap<Client, Map<string, Models>>();
+
+const lastOf = (c: Client, harness = "") => lists.get(c)?.get(harness);
+
+function named(c: Client, harness: string, m: Models): Models {
   const models = m.models.map((x) => ({ ...x, name: x.name.replace(" (recommended)", "") }));
   for (const x of models) modelNames.set(x.id, x.name);
-  return { ...m, models };
+  const now = { ...m, models };
+  lists.set(c, (lists.get(c) ?? new Map<string, Models>()).set(harness, now));
+  return now;
 }
 
 export const knownModel = (m: string): string | undefined => modelNames.get(m);
@@ -37,13 +45,13 @@ export function useModelNames(harnesses: string[]): void {
   const key = [...new Set(harnesses.filter((h) => listedHarnesses.has(h)))].toSorted().join(",");
   useEffect(() => {
     let live = true;
-    const loaded = (m: Models) => {
-      named(m);
+    const loaded = (harness: string) => (m: Models) => {
+      named(c, harness, m);
       if (live) bump((n) => n + 1);
     };
     for (const harness of key.split(",").filter(Boolean))
       c.call("modelsList", { harness, refresh: false }, "models")
-        .then(loaded)
+        .then(loaded(harness))
         .catch(() => {});
     return () => {
       live = false;
@@ -54,14 +62,14 @@ export function useModelNames(harnesses: string[]): void {
 /** A harness's model list as its CLI listed it, updated in place when the broker says it changed. */
 export function useModels(harness: string | undefined): ModelList {
   const c = useClient();
-  const [list, setList] = useState<Models>();
+  const [list, setList] = useState(() => lastOf(c, harness));
   const [error, setError] = useState("");
   const load = useCallback(
     (refresh: boolean) => {
       if (!harness || !listedHarnesses.has(harness)) return;
       c.call("modelsList", { harness, refresh }, "models")
         .then((m) => {
-          setList(named(m));
+          setList(named(c, harness, m));
           setError(m.error);
         })
         .catch((e: Error) => setError(e.message));
@@ -70,7 +78,7 @@ export function useModels(harness: string | undefined): ModelList {
   );
   useEffect(() => c.watch(["fleet"]), [c]);
   useEffect(() => {
-    setList(undefined);
+    setList(lastOf(c, harness));
     setError("");
     load(false);
     return c.onModels((h) => h === harness && load(false));

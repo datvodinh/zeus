@@ -12,6 +12,12 @@ export function unfolding(from: Element) {
   from.dispatchEvent(new CustomEvent("unfolds", { bubbles: true }));
 }
 
+/** Puts a page as far down as it was, and tells a conversation that it is not at its end. */
+export function scrollBack(box: HTMLElement, top: number) {
+  box.scrollTop = top;
+  box.dispatchEvent(new CustomEvent("scrolledback"));
+}
+
 export function useStickToBottom(dep: unknown, loaded = true) {
   const ref = useRef<HTMLDivElement>(null);
   const atBottom = useRef(true);
@@ -68,6 +74,14 @@ export function useStickToBottom(dep: unknown, loaded = true) {
       for (const stop of off) stop?.();
     };
   }, [follow]);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const back = () => {
+      atBottom.current = false;
+    };
+    el?.addEventListener("scrolledback", back);
+    return () => el?.removeEventListener("scrolledback", back);
+  }, []);
   useLayoutEffect(() => {
     if (loaded) opened.current = performance.now();
   }, [loaded]);

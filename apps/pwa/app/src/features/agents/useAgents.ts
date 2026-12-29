@@ -1,5 +1,5 @@
 import type { Agent, CoordinatorHost } from "@app/protocol";
-import { useMachines } from "../../hooks/machines/useMachines.ts";
+import { useMachines, useMachinesAhead } from "../../hooks/machines/useMachines.ts";
 import { agentRecords, saveAgent } from "../../hooks/useAgentRecords.ts";
 import { useClient, useView } from "../../hooks/useClient.ts";
 import { modelName, useModelNames } from "../../hooks/useModels.ts";
@@ -15,6 +15,13 @@ export interface Agents {
   save: (a: AgentVm, patch: Partial<Agent>) => void;
   spendCap: number;
   setSpendCap: (usd: number) => void;
+}
+
+/** Reads the agents before they are opened, so their page is whole in its first frame. */
+export function useAgentsAhead() {
+  const { s } = useSettings();
+  useMachinesAhead();
+  useModelNames([...(agentRecords.useNow() ?? []), ...(s?.coordinatorHosts ?? [])].map((x) => x.harness));
 }
 
 export function useAgents(): Agents {
