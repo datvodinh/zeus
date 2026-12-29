@@ -16,7 +16,7 @@ One test run per item. Authoritative for test state. Designs and commands are in
 - [x] T.8 P1.4, unit: `tests/test_methods.py`, `mise run //worker/sandbox:test`. Result: pass 2026-12-11, 126 tests.
 - [ ] T.9 P1.5, e2e:web and unit: `screen.spec.ts`, `ThreadScreen.test.tsx`. Result:
 - [ ] T.10 P1.6, e2e:apple: `LiveScreenTests.testTheLiveScreenIsFramesAndOnlyWatched`,
-      `DesktopTests.testOpenTheRealScreenControlItAndHandBack`,
+      `DesktopTests.testTurnOnTheRealScreenControlItAndHandBack`,
       `gh workflow run apple.yml --ref main -f only=AppUITests/DesktopTests`. Result:
 - [ ] T.11 P1.7, e2e:go: `TestStackHasNoLiveKit` in `e2e/go/stack`. Result:
 - [ ] T.12 P1.8, docs: `mise run docs`; every lane's check from the plan's P1 row at the phase's last commit. Result:

@@ -17,13 +17,10 @@ which agent does the work, and you follow along and answer from your phone.
 </div>
 
 <p align="center">
-  <img src="docs/readme/iphone-projects.png" width="24%" alt="Projects: one chat per project, each with its own Mochi, and what needs you">
-  <img src="docs/readme/iphone-chat.png" width="24%" alt="A project chat: the coordinator starts a thread, and what it asks stands where you write">
-  <img src="docs/readme/iphone-thread.png" width="24%" alt="A thread: an agent at work, with its plan's step in the title">
-  <img src="docs/readme/iphone-settings.png" width="24%" alt="Project settings: its look, its repository, the machine it runs on and the machines it may use">
+  <img src="docs/readme/web-chat.webp" width="100%" alt="A project's chat in the web app: the projects at the left, the chat in the middle with a question from the coordinator where you write, and the project's threads at the right, three at work and three done">
 </p>
 
-<p align="center"><sub>Real screens of the iPhone app, taken by the end-to-end tests on a simulator against a real broker.</sub></p>
+<p align="center"><sub>A project's chat, with its threads beside it. The coordinator asks its question where you write.</sub></p>
 
 ## What it is
 
@@ -104,46 +101,26 @@ The full picture is in [docs/product/infrastructure/README.md](docs/product/infr
 
 ## Screens
 
-Every picture here is the real app, driven by the end-to-end tests against a real broker and daemons, with fake
-agent CLIs standing in for the models.
-
-### iPhone
+These are the real apps, showing a made-up workspace. The Mac app has the same layout as the web app in a wide window.
 
 <p align="center">
-  <img src="docs/readme/iphone-machines.png" width="24%" alt="Machines: each with its screen, what runs there, and the one that is off">
-  <img src="docs/readme/iphone-pair.png" width="24%" alt="The Inbox: a new machine, the code it shows, and No or Yes, Add It">
-  <img src="docs/readme/iphone-all-clear.png" width="24%" alt="The Inbox with nothing in it: Mochi asleep">
+  <img src="docs/readme/web-inbox.webp" width="100%" alt="The Inbox in the web app: four things that wait for you, from four projects, and beside them the chat that asks, with two answers to choose from">
 </p>
 
-<p align="center"><sub>Machines · adding one · nothing needs you</sub></p>
-
-### Mac
+<p align="center"><sub>The Inbox: what needs you, from every project, and beside it the chat that asks.</sub></p>
 
 <p align="center">
-  <img src="docs/readme/mac-thread.png" width="100%" alt="The Mac app: projects in the sidebar, the project's chat in the middle, a thread beside it">
+  <img src="docs/readme/web-machines.webp" width="100%" alt="Machines in the web app: a home server that runs six projects, two Linux machines with the live screens of the agents on them, a Mac at work, and a Windows PC that is offline">
 </p>
 
-<p align="center"><sub>Drawn for a pointer and a keyboard: projects in the sidebar, the chat in the middle, a thread beside it.</sub></p>
+<p align="center"><sub>Your machines: what runs on each one, with the live screen where an agent uses a desktop.</sub></p>
 
 <p align="center">
-  <img src="docs/readme/mac-inbox.png" width="100%" alt="The Mac app's Inbox: a list, and beside it the question that is open over the chat that asks">
+  <img src="docs/readme/iphone-chat.webp" width="36%" alt="A project's chat on the iPhone, with a question and its two answers where you write">
+  <img src="docs/readme/iphone-thread.webp" width="36%" alt="A thread on the iPhone: an agent at work, with its plan's step in the title">
 </p>
 
-<p align="center"><sub>The Inbox: what needs you, in one list, and beside it the chat that asks.</sub></p>
-
-### Web
-
-<p align="center">
-  <img src="docs/readme/web-demo.webp" width="100%" alt="Recording of the web app: asking for refunds, the coordinator's question coming up where you write, the answer standing in the chat, then a thread started and opened beside it">
-</p>
-
-<p align="center"><sub>A recording: the coordinator asks where you write, your answer stands in the chat, and the thread it starts opens beside it.</sub></p>
-
-<p align="center">
-  <img src="docs/readme/web-chat.png" width="100%" alt="The web app: the project chat in the middle, with what a thread asks where you write, and a finished thread beside it with its steps and its pull request">
-</p>
-
-<p align="center"><sub>The web app, reached through the broker, at the Mac's sizes. It is also the frontend of the Windows and Linux desktop app.</sub></p>
+<p align="center"><sub>On the iPhone: a question to answer, and an agent at work.</sub></p>
 
 ## Meet Mochi
 
@@ -151,12 +128,6 @@ Mochi is a cat's head of clear glass with two pixel eyes, and says everything wi
 one color with a hat, and you see from its eyes and the tool in its hand what an agent is doing: thinking, searching,
 running a command, waiting for you. Mochi is also the app icon, the menu bar item on the Mac, and every empty or
 failed page.
-
-<p align="center">
-  <img src="docs/readme/mochi-moods.webp" width="100%" alt="Five Mochis in the colors of five projects: running a command, writing, asking you, done, asleep">
-</p>
-
-<p align="center"><sub>Running a command · writing · asking you · done · asleep</sub></p>
 
 Mochi's artwork is not part of the open license: a fork brings its own mascot ([NOTICE](NOTICE)).
 

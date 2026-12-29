@@ -1,7 +1,7 @@
 import XCTest
 
-/// A machine's own screen on iPhone: turned on with the passkey (the device key stands in for Face ID), watched and
-/// driven (trackpad, full screen, keys), then left with End Control; and New Thread from a thread's menu.
+/// A machine's own screen on iPhone, which approving the machine turned on: opened, watched and driven (trackpad, full
+/// screen, keys), then left with End Control; and New Thread from a thread's menu.
 final class DesktopTests: AppCase {
     func testTurnOnTheRealScreenControlItAndHandBack() async throws {
         try XCTSkipIf(wide)
@@ -13,11 +13,8 @@ final class DesktopTests: AppCase {
         try await deviceKey()
         tap("machine-screen")
         see(el("desktop-page"))
-        tap("desktop-turn-on")
-        see(el("host-sheet"))
-        tap("host-continue")
-        try await eventually("the real screen is on") { try await self.screen(machine)["hostOn"] as? Bool == true }
-        gone(el("host-sheet"))
+        let host = try await screen(machine)
+        XCTAssertEqual(host["hostOn"] as? Bool, true, "a machine you approve has its screen on")
         try await eventually("the screen can be opened") { self.el("desktop-open").exists || self.el("desktop-control").exists }
         if el("desktop-open").exists { tap("desktop-open") }
         let control = el("desktop-control")

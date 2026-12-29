@@ -42,8 +42,7 @@ test("the projects hide by their button and their key, stay hidden over a reload
     await app.mouse.up();
   };
   await drag(344);
-  await expect.poll(width).toBeGreaterThan(285);
-  expect(await width()).toBeLessThan(300);
+  await expect.poll(width).toBe(344);
   await drag(700);
   await expect.poll(width).toBe(whole + 80);
   await drag(20);

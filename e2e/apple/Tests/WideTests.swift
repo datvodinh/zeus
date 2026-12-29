@@ -23,7 +23,9 @@ final class WideTests: AppCase {
         press(option("Allow"))
         see(el("toast-action"))
         see(el("inbox-clear"))
-        gone(el("inbox-list"))
+        // The list goes away with its name, which the page then has in its bar. The list's mark stays, as all that is hidden.
+        gone(all("side-title").matching(NSPredicate(format: "label == 'Inbox'")).firstMatch)
+        XCTAssertEqual(el("title").label, "Inbox")
         try await eventually("allowed", 30) { try await broker.approvals().isEmpty }
         gone(el("inbox-badge"))
     }
