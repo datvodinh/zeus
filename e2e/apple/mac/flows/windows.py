@@ -54,4 +54,5 @@ def back(app):
     app.see("live-frame", 30, page)
     app.click("desktop-thread", window=page)
     app.see("thread-capsule", 20)
+    app.see("thread-feed", 5)
     app.shot("threadFromScreen", 3)

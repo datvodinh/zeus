@@ -149,7 +149,8 @@ and a screen is built from the parts below.
       (`PageStand`, `PageMoves`). `KeepsWidth` does the same for the page under another one in the pane. Any other page is
       laid out at each step. It is the same while the window changes its size. As the list or the pane comes or goes the
       page has its new room at once, and what is in it goes there in one movement (`Room`). A size it has already lays out
-      nothing: AppKit ends an app whose window is asked for a layout in each of its passes.
+      nothing: AppKit ends an app whose window is asked for a layout in each of its passes. A page that was just put in is
+      laid out once more after that pass. While a newer room still has the page, an older one waits until it has left.
     - A page that nobody sees is not in the window, or keeps its width. One that is only hidden is laid out with the others.
     - Nothing is looked up under the pointer meanwhile (`Edges`, `NotFound`, `Quieted`).
     - The line at the edge of a column is a plain fill as thin as it shows (`Seam`). One around the whole column, or with

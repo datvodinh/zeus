@@ -52,8 +52,14 @@
         private var all: [String: One] = [:]
 
         func shows(_ next: Page, in room: Room) {
-            guard !stands(next.id, after: room) else {
-                Task { if room.window != nil, !room.covered, !stands(next.id, after: room) { shows(next, in: room) } }
+            room.asks = nil
+            if let other = newer(than: room, with: next.id) {
+                room.asks = { [weak self, weak room] in
+                    guard let self, let room, room.window != nil, !room.covered else { return }
+                    self.shows(next, in: room)
+                }
+                other.left = { [weak room] in room?.asks?() }
+                Task { if newer(than: room, with: next.id) == nil { room.asks?() } }
                 return
             }
             let (old, today) = (room.front, Calendar.current.startOfDay(for: Date()))
@@ -75,15 +81,18 @@
             }
         }
 
-        /// Whether a newer room shows the page, one that is not on its way out. The window makes its columns twice as the app
-        /// starts, and the first of them still ask for their page then.
-        private func stands(_ id: String, after room: Room) -> Bool {
-            guard let other = all[id]?.host.superview as? Room else { return false }
-            return other.number > room.number && !other.covered
+        /// The newer room that shows the page, if it is not on its way out. The window makes its columns twice as the app starts,
+        /// and the first of them still ask for their page then.
+        private func newer(than room: Room, with id: String) -> Room? {
+            guard let other = all[id]?.host.superview as? Room, other.number > room.number, !other.covered else { return nil }
+            return other
         }
 
         /// A covered room goes on showing its page, which another one may still move over, but never the page of before.
-        func clears(_ room: Room, unless id: String) { if let front = room.front, all[id]?.host !== front { room.empties() } }
+        func clears(_ room: Room, unless id: String) {
+            room.asks = nil
+            if let front = room.front, all[id]?.host !== front { room.empties() }
+        }
 
         /// It is all you see at once. The others leave the window when it has been drawn, which takes them a while.
         private func returns(_ one: One, in room: Room) {
