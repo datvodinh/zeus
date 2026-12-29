@@ -56,7 +56,7 @@
             if let other = newer(than: room, with: next.id) {
                 room.asks = { [weak self, weak room] in
                     guard let self, let room, room.window != nil, !room.covered else { return }
-                    self.shows(next, in: room)
+                    shows(next, in: room)
                 }
                 other.left = { [weak room] in room?.asks?() }
                 Task { if newer(than: room, with: next.id) == nil { room.asks?() } }
