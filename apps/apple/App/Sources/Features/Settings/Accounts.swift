@@ -52,6 +52,7 @@ struct Accounts: View {
             Button("Connect") {
                 Task {
                     do {
+                        try await Passkeys.stepUp(model: model)
                         try await OAuth.signIn(provider, model: model, connect: true)
                         await model.refresh()
                     } catch {
