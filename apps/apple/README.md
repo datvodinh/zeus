@@ -105,10 +105,11 @@ and a screen is built from the parts below.
   - **Another place takes over in 0.2 s** (`.place`), and nothing of it is laid out on the way. The new page stands below the
     old one at its last width, and the old one fades over it (`Takeover`). What leaves keeps what the window said while it was
     there (`Held`): its width, the ends of its bar, the pages of its pane. A list that slides away takes its rows along, and
-    is gone half a second later. The columns get their animation from `.transaction(value: nav.tab)`, since the usual ones of a list or a
+    is gone half a second later. One that comes moves as one group (`.geometryGroup()`): what is new in it has no place to come from. The columns get their animation from `.transaction(value: nav.tab)`, since the usual ones of a list or a
     pane that comes are slower. The 0.2 s begin with the second picture (`OnceDrawn`): the first waits until the page is built.
   - **A place is built again each time**, all but the chats on the Mac, so nothing you do not see takes work. What scrolls
-    writes down where it stands and begins there (`KeepsScroll`). A chat on an iPad opens at its end. What needs its width to
+    writes down how much of its way it has gone and begins there (`KeepsScroll`). A lazy stack only guesses its height from the
+    first row, so the lists of the Inbox, the agents and the keys are none, and the Agenda's has only its rows in it, all of one height. A chat on an iPad opens at its end. What needs its width to
     say how many columns it has reads it from `pageRoom`, which is known before the first picture: measured, it comes a
     picture late, and the page jumps.
   - **Each column draws its own bar** (`DeskBar`, the list's `SideColumn`), so the bar goes along with its column in every

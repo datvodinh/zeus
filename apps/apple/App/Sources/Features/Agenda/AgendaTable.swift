@@ -24,9 +24,9 @@ struct AgendaTable: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(spacing: 0) {
+            VStack(spacing: 0) {
                 head
-                ForEach(list, id: \.id) { row($0) }
+                LazyVStack(spacing: 0) { ForEach(list, id: \.id) { row($0) } }
             }
             .padding(.horizontal, Kit.tileEdge)
             .padding(.top, Kit.paneTop - (Self.titles - Role.small.line) / 2 - Role.small.above)

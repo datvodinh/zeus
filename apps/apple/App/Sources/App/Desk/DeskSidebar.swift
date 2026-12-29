@@ -16,21 +16,23 @@ struct DeskSidebar: View {
     var body: some View {
         let tab = nav.sideShown ? nav.tab : seen ?? nav.tab
         let other = DeskSide.turns(on: tab)
+        // One list shows through the other. A list that slides in has its own rows from the start.
+        let turns: AnyTransition = seen == nil ? .identity : .opacity.animation(.place)
         ZStack {
             DeskProjects()
-                .opacity(other ? 0 : 1)
+                .animation(seen == nil ? nil : .place) { $0.opacity(other ? 0 : 1) }
                 .allowsHitTesting(!other)
                 .accessibilityHidden(true, isEnabled: other)
             switch tab {
-            case .inbox: InboxColumn().transition(.opacity)
-            case .agents: AgentsColumn().transition(.opacity)
-            case .keys: KeysColumn().transition(.opacity)
+            case .inbox: InboxColumn().transition(turns)
+            case .agents: AgentsColumn().transition(turns)
+            case .keys: KeysColumn().transition(turns)
             case .projects, .agenda, .machines, .search: EmptyView()
             }
         }
-        // One list shows through the other. A list that slides in has its own rows from the start.
-        .transaction(value: tab) { $0.animation = seen == nil ? nil : .place }
         .frame(maxHeight: .infinity, alignment: .top)
+        // Rows that are new as the list slides in would stand at their last place and not come along with it.
+        .geometryGroup()
         .environment(\.ground, .side)
         .region("sidebar")
         .task(id: nav.sideShown ? nav.tab : nil) {
@@ -67,8 +69,8 @@ struct SideColumn<Rows: View, Buttons: View>: View {
     @Environment(\.deskTop) private var top
     /// None where the title stands still while the list comes and goes (`StandingTitle`).
     let title: String?
-    /// The name its place is kept by, for a list that is built again each time (`KeepsScroll`).
-    let keeps: String
+    /// The name its place is kept by, for a list that is built again each time (`KeepsScroll`). The projects are always there.
+    var keeps: String?
     @ViewBuilder let rows: Rows
     @ViewBuilder let buttons: Buttons
 
@@ -105,7 +107,7 @@ struct SideColumn<Rows: View, Buttons: View>: View {
 
     private var list: some View {
         ScrollView {
-            LazyVStack(spacing: SideList.between) { rows }
+            stack
                 .padding(.horizontal, Kit.tileEdge)
                 .padding(.top, Kit.pick(11, pad: 11, mac: 4))
                 .padding(.bottom, 12)
@@ -113,6 +115,14 @@ struct SideColumn<Rows: View, Buttons: View>: View {
         .scrollIndicators(.never)
         .modifier(KeepsScroll(page: keeps))
         .modifier(TopFade())
+    }
+
+    @ViewBuilder private var stack: some View {
+        if keeps == nil {
+            LazyVStack(spacing: SideList.between) { rows }
+        } else {
+            VStack(spacing: SideList.between) { rows }.frame(maxWidth: .infinity)
+        }
     }
 }
 
