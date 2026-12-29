@@ -143,8 +143,8 @@ A pointer gets each spring a quarter faster.
 - **Signing in opens the window.** The sign-in page is one pane of glass over two slow, soft lights (no pane on a phone).
   Mochi comes first, then its words, then the ways in. While GitHub has the word, the button turns to glass with a
   light round its edge (1.9 s a turn) and only Cancel stands under it. Once you are in it shrinks to a circle and draws a
-  check; after 0.8 s the pane grows over the window as it fades, the app comes out of the depth, and Mochi flies to its
-  seat on the account button (0.72 s). Signing out is the same way back. What fails is said where Mochi greets, and it
+  check; after 0.8 s the pane grows over the window as it fades, the app comes out of the depth (on Apple devices from behind a
+  blur that clears, for scaling the app would move its bars), and Mochi flies to its seat on the account button (0.72 s). Signing out is the same way back. What fails is said where Mochi greets, and it
   shakes its head once; Cancel says nothing. A page opened while signed in shows none of it. Under Reduce Motion all of
   it only fades (`features/onboarding/gate`, `Features/Onboarding/SignIn`).
 - **On the desk another place shows through the old one.** Its page is whole and at its last width in the first picture, where
