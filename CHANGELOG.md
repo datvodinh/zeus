@@ -5,6 +5,20 @@ version covers every part: the iPhone, iPad and Mac apps, the web app, the broke
 `main` that changes one of them is released as the next version, by itself, and what it says here comes from the
 files in [`changes/`](changes/README.md) ([how versions work](docs/engineering/development.md#releases)).
 
+## 1.36.3 (2026-12-29)
+
+### iPhone, iPad and Mac
+
+- On the Mac, "Open Thread" in the window of a screen no longer ends the app.
+
+### Web and desktop
+
+- The end of a chat stays above the message box when the keyboard opens right after the box has changed its size.
+- The sidebar begins at the top of a wide window: the app's name and the empty row it stood in are gone, and the button that
+  hides the projects stands right of the plus.
+- While the projects are hidden, the strip of icons brings them back: over its empty part the pointer is an arrow, and a
+  click there opens the list. Each icon shows its name beside the strip.
+
 ## 1.36.2 (2026-12-28)
 
 ### Everywhere
