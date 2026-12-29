@@ -121,7 +121,7 @@ the same window in the browser. An iPad has the same parts at a finger's sizes.
   or the archived projects.
   An icon of the strip opens each, and Projects goes back to the project you were in.
 - **The projects stand beside the strip only in Projects**, and only there can you hide them (the button over the list, on
-  the web in its title's row and then at the strip's foot; Control-Command-S on the Mac). The Inbox has what waits there, Agents the agents and Keys the keys. The Inbox and
+  the web in its title's row, where a press on the empty strip brings them back; Control-Command-S on the Mac). The Inbox has what waits there, Agents the agents and Keys the keys. The Inbox and
   Keys have no list while nothing is in it. The Agenda and Machines have the whole window (`DeskSide` in Swift, `sideOf` in `side.ts`).
 - **The pane is that place's second page.** Beside a chat it is the project's [Overview](#threads-files-and-schedules)
   and whatever opens from it or from the chat: a thread, a file, a change. Beside the Agenda it is a schedule or a
@@ -133,7 +133,7 @@ the same window in the browser. An iPad has the same parts at a finger's sizes.
   from anywhere lands on its project's chat with that page in the pane.
 - **A narrow window with a project's pane open** (under 1,040 px, on an iPad under 1,100 pt) has no room for the projects,
   the page and the pane: the projects are away while the pane is open and come back as it closes, both in one movement
-  (`DeskSide`). The strip stays, and with it the Inbox's count. On an iPad and on the web the button brings the projects
+  (`DeskSide`). The strip stays, and with it the Inbox's count. On an iPad the button, and on the web the strip, brings the projects
   over the page, and a press beside them or a choice in them puts them away again. On the Mac it closes the pane. The
   Agenda's table leaves out Repeats and then the day as its column gets narrower, so the names keep their room.
 - **What is remembered**: the last project, whether the pane was open, whether the projects were, and every width. The
