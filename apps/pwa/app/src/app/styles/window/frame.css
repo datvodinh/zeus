@@ -42,13 +42,11 @@
 }
 .window {
   --strip: 52px;
-  /* How far the strip's foot and a pane that floats stand from the edges of the window. */
+  /* How far the strip and a pane that floats stand from the edges of the window above and below them. */
   --in: 5px;
   --side-in: 1;
   --room: 1;
   --pane-in: 0;
-  /* What the bar of a page keeps free at its start for the button of the projects while they are away. */
-  --clear: calc((1 - var(--room)) * (var(--tool) + 8px));
   transition:
     --side-in var(--travel),
     --room var(--travel),
@@ -60,9 +58,6 @@
 .window:is([data-side="hidden"], [data-side="tucked"], [data-side="none"]) {
   --side-in: 0;
   --room: 0;
-}
-.window[data-side="none"] {
-  --clear: 0px;
 }
 .window[data-side="over"] {
   --room: 0;
@@ -102,7 +97,7 @@
   transform: translateX(calc((1 - var(--pane-in)) * (100% + 24px)));
 }
 
-/* The lines at the edges of the columns. The strip's goes round it: over its first icon, down and along its foot. */
+/* The lines at the edges of the columns. The strip's goes round it: over its top, down and along its foot. */
 .rail::after,
 .side::after,
 .pane:not(.panel)::after {
@@ -125,7 +120,7 @@
   left: 0;
 }
 .rail::after {
-  inset: var(--bar) -1px 0 0;
+  inset: 0 -1px 0 0;
   border: solid var(--line);
   border-width: 1px 1px 1px 0;
   border-radius: 0 16px 16px 0;
@@ -180,35 +175,13 @@
   -webkit-user-select: none;
 }
 
-/* These two stand still while a column comes or goes, or go along with its edge. Over a page they are glass, on the list the
-   button of the projects is plain. */
-[data-desk] .window > :is(.stog, .itog) {
+/* It stands still while the pane comes or goes. */
+[data-desk] .window > .itog {
   position: absolute;
   top: calc((var(--bar) - var(--tool)) / 2);
+  right: var(--ends);
+  z-index: 40;
   width: var(--tool);
   height: var(--tool);
   color: var(--t1);
-}
-[data-desk] .window > .stog {
-  left: calc(
-    var(--strip) +
-    var(--ends) +
-    var(--side-in) *
-    (var(--side-w) - 2 * var(--ends) - var(--tool) - 1px)
-  );
-  z-index: 46;
-}
-[data-desk] .window > .itog {
-  right: var(--ends);
-  z-index: 40;
-}
-[data-desk] .window:not([data-side]) > .stog,
-[data-desk] .window[data-side="over"] > .stog {
-  color: var(--t2);
-}
-.stog > .glass {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  opacity: calc(1 - var(--side-in));
 }

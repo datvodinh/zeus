@@ -1,22 +1,22 @@
 .rail {
   position: absolute;
   left: 0;
-  top: 0;
+  top: var(--in);
   bottom: var(--in);
   z-index: 46;
   width: var(--strip);
   display: flex;
   flex-direction: column;
-  padding: calc(var(--bar) + 3px) 0 8px;
+  padding: calc(var(--bar) / 2 - var(--in) - 22px) 0 8px;
 }
-/* The strip's own ground, from the bar down. With the list open it lies on the list's, which goes up to the top. */
+/* The strip's own ground. With the list open it lies on the list's, which goes from edge to edge. */
 .rail::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
+  border-radius: 0 16px 16px 0;
   background: var(--panel);
-  clip-path: inset(var(--bar) 0 0 round 0 16px 16px 0);
 }
 .spot {
   position: relative;
@@ -55,8 +55,14 @@
 .spot:active::before {
   background: var(--down);
 }
-.spot.you {
+.spot:is(.shows, .you) {
   margin-top: auto;
+}
+.spot.shows {
+  animation: title-in var(--fade);
+}
+.spot.shows + .you {
+  margin-top: 0;
 }
 .spot:focus-visible {
   outline: none;
@@ -101,17 +107,6 @@
   z-index: 45;
   box-shadow: var(--over);
 }
-/* In line with the icons below it, on the line of all bars. */
-.brand {
-  position: absolute;
-  left: 16px;
-  top: 0;
-  font-size: 17px;
-  line-height: var(--bar);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  pointer-events: none;
-}
 .outside {
   position: absolute;
   inset: 0;
@@ -127,14 +122,13 @@
 .slist.away {
   visibility: hidden;
 }
-/* As high as an icon of the strip with the room around the first of them. */
+/* On the line of all bars, and of the strip's first icon. */
 .slist-top {
   flex: none;
   display: flex;
   align-items: center;
   gap: 9px;
-  height: 50px;
-  margin-top: var(--bar);
+  height: var(--bar);
   padding: 0 17px 0 16px;
 }
 .plist > .hunt {

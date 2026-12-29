@@ -7,7 +7,6 @@ import { PlaceContext } from "../../hooks/page/usePlace.ts";
 import { useWay } from "../../hooks/page/useWay.ts";
 import { useProjects } from "../../hooks/useProjects.ts";
 import { isSettingsPath, navigate, pageUnderSettings } from "../../lib/router.ts";
-import { isApple } from "../../lib/window/appearance.ts";
 import { paneArrowKeys } from "../../lib/window/arrowKeys.ts";
 import { useFirst } from "../../lib/window/inspector.ts";
 import { rootZoom } from "../../lib/window/textSize.ts";
@@ -100,6 +99,7 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
   const givesFor = (pane: ReactNode) => (narrow && !!pane) || !!r.focus;
   const sideFor = (pane: ReactNode) => sideOf(spot, { hidden, gives: givesFor(pane), slid, clear, keyless });
   const side = sideFor(r.pane);
+  const away = folds && !!side && side !== "over";
   const listed = (w: number) => clampSide(w, winW, !!r.pane && !narrow);
   const listW = listed(sideW);
   const before = (list: number, pane: ReactNode) => STRIP + (sideFor(pane) ? 0 : list);
@@ -114,6 +114,11 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
     if (givesFor(r.pane)) return setSlid((s) => !s);
     setSideHidden(!hidden);
     setHidden(!hidden);
+  };
+  /** The button you press goes with the list, and the keyboard goes on from the one that undoes it. */
+  const fold = () => {
+    toggleSide();
+    requestAnimationFrame(() => root.current?.querySelector<HTMLElement>(".shows, .hides")?.focus());
   };
   useDeskKeys({
     projects: projects.map((p) => p.id),
@@ -164,9 +169,13 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
       style={{ "--pane-w": `${width}px`, "--side-w": `${listW}px`, "--way": way } as CSSProperties}
       data-testid="mac-window"
     >
-      <MacStrip path={at} project={fallback} />
-      {folds && <SideToggle open={!side || side === "over"} onPress={toggleSide} />}
-      <MacSidebar path={at} project={r.chat ? r.project : undefined} onNewProject={onNewProject} />
+      <MacStrip path={at} project={fallback} onShow={away ? fold : undefined} />
+      <MacSidebar
+        path={at}
+        project={r.chat ? r.project : undefined}
+        onNewProject={onNewProject}
+        onHide={fold}
+      />
       <PaneEdge
         of="side"
         width={listW}
@@ -214,24 +223,6 @@ export function MacShell({ path, onNewProject }: { path: string; onNewProject: (
         />
       )}
     </div>
-  );
-}
-
-/** It goes along with the edge of the projects, and stands at the head of the page while they are away. */
-function SideToggle({ open, onPress }: { open: boolean; onPress: () => void }) {
-  const label = `${open ? "Hide" : "Show"} Sidebar`;
-  return (
-    <button
-      type="button"
-      className="ib press stog"
-      aria-label={label}
-      title={`${label} (${isApple() ? "⌃⌘S" : "Ctrl Alt S"})`}
-      onClick={onPress}
-      data-testid={open ? "hide-sidebar" : "show-sidebar"}
-    >
-      <span className="glass" />
-      <Icon name="sidebar" size={15} weight={2.2} />
-    </button>
   );
 }
 

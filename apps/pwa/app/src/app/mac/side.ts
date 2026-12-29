@@ -1,3 +1,4 @@
+import { isApple } from "../../lib/window/appearance.ts";
 import { PANE } from "./pane.ts";
 
 /** The icons of the app's places, which stand at the window's edge in every state. */
@@ -26,6 +27,8 @@ export const sideHidden = (): boolean => localStorage.getItem("sideHidden") === 
 export function setSideHidden(hidden: boolean) {
   localStorage.setItem("sideHidden", hidden ? "1" : "0");
 }
+
+export const sideTip = (does: "Hide" | "Show") => `${does} Sidebar (${isApple() ? "⌃⌘S" : "Ctrl Alt S"})`;
 
 /** The agents and the keys keep the addresses they had under Machines, so they come before it. */
 const homes = ["/inbox", "/schedules", "/machines/agents", "/machines/connections", "/machines"] as const;

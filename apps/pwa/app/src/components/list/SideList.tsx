@@ -11,8 +11,7 @@ interface SideListProps {
   testId?: string;
 }
 
-/** A list beside the strip of icons. The line of all bars is the window's own over it, so its title has a row below that, in
- *  line with the first icon. */
+/** A list beside the strip of icons. Its title stands on the line of all bars, and of the first icon. */
 export function SideList({ title, right, foot, children, away, onKeyDown, testId }: SideListProps) {
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the arrow keys move between its rows
