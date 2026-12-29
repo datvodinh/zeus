@@ -97,11 +97,20 @@ and a screen is built from the parts below.
     moves.
   - **The app lays the columns out itself**: the Mac with a `Layout` of its own (`MacColumns`), an iPad in `PadColumns`.
     macOS 27 ends an app whose split view also has an inspector when its window changes size, a split view moves its
-    column an update after the rest, and iPadOS puts the bars of both into one. On the Mac the strip and the page stand
+    column an update after the rest, and iPadOS puts the bars of both into one. The strip and the room of the page stand
     still: the list and the pane lie over the page's room, so what comes or goes there builds nothing in it. A chat goes on
-    under them (`Room`), any other page is no wider than what shows of it (`Shown`). The strip's gray is a round shape of its
+    under them (`Room`), any other page is no wider than what shows of it (`Shown`, on an iPad for every page). The strip's gray is a round shape of its
     own, on the iPad too, and ends as far above the window's edge as the card that floats on the other side (`StripGround`). The
     list's gray is square and goes on behind it, from the top of the window to its foot.
+  - **Another place takes over in 0.2 s** (`.place`), and nothing of it is laid out on the way. The new page stands below the
+    old one at its last width, and the old one fades over it (`Takeover`). What leaves keeps what the window said while it was
+    there (`Held`): its width, the ends of its bar, the pages of its pane. A list that slides away takes its rows along, and
+    is gone half a second later. The columns get their animation from `.transaction(value: nav.tab)`, since the usual ones of a list or a
+    pane that comes are slower. The 0.2 s begin with the second picture (`OnceDrawn`): the first waits until the page is built.
+  - **A place is built again each time**, all but the chats on the Mac, so nothing you do not see takes work. What scrolls
+    writes down where it stands and begins there (`KeepsScroll`). A chat on an iPad opens at its end. What needs its width to
+    say how many columns it has reads it from `pageRoom`, which is known before the first picture: measured, it comes a
+    picture late, and the page jumps.
   - **Each column draws its own bar** (`DeskBar`, the list's `SideColumn`), so the bar goes along with its column in every
     movement. On the Mac nothing stands in the window's toolbar: AppKit fades an item that goes while it moves it, beside
     the one that comes, never moves one along with a page, and lays out the whole toolbar at each step of an edge. The

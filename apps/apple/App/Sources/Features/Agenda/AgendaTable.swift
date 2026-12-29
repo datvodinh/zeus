@@ -10,8 +10,10 @@ struct AgendaTable: View {
     @Environment(Nav.self) private var nav
     let list: [Schedule]
     let now: Int64
-    @State private var width: CGFloat = 900
+    @Environment(\.pageRoom) private var room
+    @State private var measured: CGFloat?
 
+    private var width: CGFloat { measured ?? room?.wide ?? 900 }
     private var day: Bool { width >= 600 }
     private var repeats: Bool { width >= 732 }
     private var next: CGFloat { Fmt.halves() ? Kit.pick(132, pad: 152, mac: 132) : Kit.pick(108, pad: 124, mac: 108) }
@@ -30,10 +32,11 @@ struct AgendaTable: View {
             .padding(.top, Kit.paneTop - (Self.titles - Role.small.line) / 2 - Role.small.above)
             .padding(.bottom, 40)
         }
+        .modifier(KeepsScroll(page: "agenda"))
         .onGeometryChange(for: CGFloat.self) {
             $0.size.width
         } action: {
-            width = $0
+            measured = $0
         }
         .refreshable { await ScheduleStore.shared.load("", client) }
     }

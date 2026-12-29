@@ -40,7 +40,7 @@
                 DeskTools(widths: widths, window: window).layoutValue(key: ColumnPart.self, value: .bar)
             }
             .ignoresSafeArea(.container, edges: .top)
-            .transaction(value: nav.tab) { $0.animation = nil }
+            .transaction(value: nav.tab) { $0.animation = Animation.placeMoves }
             .animation(.travel.inStep, value: nav.sideBeside)
             .animation(.travel.inStep, value: nav.paneShown)
             .animation(.travel.inStep, value: nav.paneWide)

@@ -25,11 +25,18 @@ final class DeskWidths {
     private static func kept(_ key: String) -> Double? { UserDefaults.standard.object(forKey: key) as? Double }
 
     var drags: Bool { listDragged != nil || paneDragged != nil }
+    /// How wide the room of a page was last, from the strip to the window's other edge. A page that comes knows it before it is
+    /// laid out.
+    @ObservationIgnored var room: CGFloat = 0
+    /// How wide the pane was as it left, and it is not made narrower on its way.
+    @ObservationIgnored private let left = Held<Double>()
+
     /// The room of the bar over the pane.
     var bar: CGFloat { paneDragged.map { CGFloat($0) } ?? paneNow }
 
     func beside(_ nav: Nav) -> DeskBeside {
-        DeskBeside(listed: nav.sideBeside, paned: nav.paneShown, list: listDragged ?? list, pane: paneDragged ?? (nav.paneWide ? paneWide : pane))
+        let pane = left(paneDragged ?? (nav.paneWide ? paneWide : pane), while: nav.paneShown)
+        return DeskBeside(listed: nav.sideBeside, paned: nav.paneShown, list: listDragged ?? list, pane: pane)
     }
 
     /// Or its own width again.

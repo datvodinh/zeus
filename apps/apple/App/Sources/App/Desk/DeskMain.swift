@@ -6,18 +6,22 @@ import SwiftUI
 struct DeskMain: View {
     @Environment(AppModel.self) private var model
     @Environment(Nav.self) private var nav
-    @State private var way = Way()
+    @State private var turns = Turns()
     #if os(macOS)
         @Environment(\.kept) private var kept
     #endif
 
     var body: some View {
-        let way = way.turned(to: at)
+        let turns = turns.turned(to: key, on: nav.tab, at: at)
         ZStack {
-            page.modifier(ComesAsOne()).zIndex(-Double(way.turns)).id(key).transition(Takeover(from: way.sign * 10, covers: true))
+            page
+                .environment(\.deskTab, nav.tab)
+                .modifier(ComesAsOne())
+                .zIndex(-Double(turns.count))
+                .id(key)
+                .transition(Takeover(from: turns.rises, covers: true))
         }
-        // Another place of the app has other columns, so its page is there at once with them.
-        .transaction(value: nav.tab) { $0.animation = nil }
+        .transaction(value: nav.tab) { $0.animation = .place }
         .animation(.settle, value: key)
     }
 
@@ -39,10 +43,10 @@ struct DeskMain: View {
                 if nav.tab == .projects, !nav.archived, let chat, let kept {
                     KeptPlace(pages: kept.chats) { MacChat(id: chat, around: $0) }
                 }
-                shown.modifier(Shown())
+                shown.modifier(Shown(tab: nav.tab))
             }
         #else
-            shown
+            shown.modifier(Shown(tab: nav.tab))
         #endif
     }
 
@@ -67,6 +71,24 @@ struct DeskMain: View {
         case .agents: AgentsDesk().modifier(TopFade())
         case .keys: KeysDesk().modifier(TopFade())
         }
+    }
+}
+
+/// The pages that take over from each other in one part of the window, each below the one before it. From one project to another
+/// a page comes from where that stands in the list. In another place of the app it stands still from the first picture.
+@MainActor
+final class Turns {
+    private(set) var count = 0
+    private(set) var rises: CGFloat = 0
+    private var last: (key: String, tab: PhoneTab, at: Int)?
+
+    func turned(to key: String, on tab: PhoneTab, at: Int = 0) -> Turns {
+        if let last, last.key != key {
+            count += 1
+            rises = last.tab != tab ? 0 : at < last.at ? -10 : 10
+        }
+        last = (key, tab, at)
+        return self
     }
 }
 

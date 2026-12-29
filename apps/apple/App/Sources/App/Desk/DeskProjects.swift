@@ -11,7 +11,7 @@ struct DeskProjects: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            SideColumn(title: "Projects") {
+            SideColumn(title: "Projects", keeps: "projects") {
                 ForEach(model.projects, id: \.id) { SideProject(project: $0) }
             } buttons: {
                 Button {

@@ -10,24 +10,33 @@ struct DeskSidebar: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
+    /// The place whose list you see, until that is out of sight.
+    @State private var seen: PhoneTab?
 
     var body: some View {
-        let other = DeskSide.turns(on: nav.tab)
+        let tab = nav.sideShown ? nav.tab : seen ?? nav.tab
+        let other = DeskSide.turns(on: tab)
         ZStack {
             DeskProjects()
                 .opacity(other ? 0 : 1)
                 .allowsHitTesting(!other)
                 .accessibilityHidden(true, isEnabled: other)
-            switch nav.tab {
-            case .inbox: InboxColumn()
-            case .agents: AgentsColumn()
-            case .keys: KeysColumn()
+            switch tab {
+            case .inbox: InboxColumn().transition(.opacity)
+            case .agents: AgentsColumn().transition(.opacity)
+            case .keys: KeysColumn().transition(.opacity)
             case .projects, .agenda, .machines, .search: EmptyView()
             }
         }
+        // One list shows through the other. A list that slides in has its own rows from the start.
+        .transaction(value: tab) { $0.animation = seen == nil ? nil : .place }
         .frame(maxHeight: .infinity, alignment: .top)
         .environment(\.ground, .side)
         .region("sidebar")
+        .task(id: nav.sideShown ? nav.tab : nil) {
+            if !nav.sideShown { try? await Task.sleep(for: .milliseconds(500)) }
+            if !Task.isCancelled { seen = nav.sideShown ? nav.tab : nil }
+        }
         .keeps(Stores.credentials)
         .task(id: "side") { await client.watching([Streams.inbox, Streams.fleet]) }
         .task(id: model.projects.map(\.id)) { await client.watching(model.projects.map { Streams.chat($0.id) }) }
@@ -58,6 +67,8 @@ struct SideColumn<Rows: View, Buttons: View>: View {
     @Environment(\.deskTop) private var top
     /// None where the title stands still while the list comes and goes (`StandingTitle`).
     let title: String?
+    /// The name its place is kept by, for a list that is built again each time (`KeepsScroll`).
+    let keeps: String
     @ViewBuilder let rows: Rows
     @ViewBuilder let buttons: Buttons
 
@@ -100,6 +111,7 @@ struct SideColumn<Rows: View, Buttons: View>: View {
                 .padding(.bottom, 12)
         }
         .scrollIndicators(.never)
+        .modifier(KeepsScroll(page: keeps))
         .modifier(TopFade())
     }
 }
@@ -157,7 +169,7 @@ struct StandingTitle: View {
     }
 
     var body: some View {
-        Group { if nav.sideShown, let title { SideTitle(title: title).transition(.opacity) } }
+        Group { if nav.sideShown, let title { SideTitle(title: title).id(title).transition(.opacity) } }
             .frame(height: Kit.pointer ? SideList.head : BarLine.side)
             .padding(.top, top)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

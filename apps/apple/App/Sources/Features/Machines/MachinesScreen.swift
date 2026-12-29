@@ -58,7 +58,6 @@ private struct MachineGrid: View {
     @Environment(AppModel.self) private var model
     @Environment(Client.self) private var client
     @Environment(Nav.self) private var nav
-    @State private var query = ""
 
     var body: some View {
         let fleet = client.fleet()
@@ -81,13 +80,14 @@ private struct MachineGrid: View {
     }
 
     private func tiles(_ all: [MachineVm]) -> some View {
-        let words = query.trimmingCharacters(in: .whitespaces)
+        @Bindable var nav = nav
+        let words = nav.machineWords.trimmingCharacters(in: .whitespaces)
         let shown = words.isEmpty ? all : all.filter { $0.name.localizedCaseInsensitiveContains(words) }
         let threads = model.threadsOn(client)
         return ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 if all.count > Self.many {
-                    SearchField(text: $query, prompt: "Search", id: "machines-search").frame(maxWidth: Kit.wide ? 256 : nil)
+                    SearchField(text: $nav.machineWords, prompt: "Search", id: "machines-search").frame(maxWidth: Kit.wide ? 256 : nil)
                 }
                 MachineTiles {
                     ForEach(shown, id: \.id) { MachineTile(m: $0, threads: threads[$0.id] ?? []) }
@@ -98,6 +98,7 @@ private struct MachineGrid: View {
             .padding(.bottom, 24)
             .animation(.settle, value: shown.map(\.id))
         }
+        .modifier(KeepsScroll(page: "machines"))
         .screen()
         .scrollDismissesKeyboard(.interactively)
         .refreshable { await client.refresh([Streams.fleet]) }
@@ -108,11 +109,18 @@ private struct MachineGrid: View {
 private enum MachineSpace {
     static var side: CGFloat { Kit.paneSide }
     static var top: CGFloat { Kit.wide ? Kit.paneTop : 0 }
+
+    /// How many stand side by side.
+    static func fit(_ width: CGFloat) -> Int { max(2, Int((width + 18) / 268)) }
 }
 
 struct MachineTiles<Tiles: View>: View {
     @ViewBuilder let tiles: Tiles
-    @State private var fit = Kit.wide ? 3 : 2
+    @Environment(\.pageRoom) private var room
+    @State private var measured: Int?
+
+    /// A page of the desk knows its room before it is laid out.
+    private var fit: Int { measured ?? room.map { MachineSpace.fit($0.wide - 2 * MachineSpace.side) } ?? (Kit.wide ? 3 : 2) }
 
     var body: some View {
         let across = TextScale.shared.roomy && !Kit.wide ? 1 : fit
@@ -121,9 +129,9 @@ struct MachineTiles<Tiles: View>: View {
             alignment: .leading, spacing: Kit.pick(20, pad: 26, mac: 24)
         ) { tiles }
         .onGeometryChange(for: Int.self) {
-            max(2, Int(($0.size.width + 18) / 268))
+            MachineSpace.fit($0.size.width)
         } action: {
-            fit = $0
+            measured = $0
         }
     }
 }

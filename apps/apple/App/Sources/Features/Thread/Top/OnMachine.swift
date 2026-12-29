@@ -7,6 +7,7 @@ struct OnMachine: View {
     @Environment(Nav.self) private var nav
     @Environment(\.barPlace) private var place
     @Environment(\.deskWidths) private var widths
+    @Environment(\.deskTab) private var tab
     let tv: ThreadView
     @State private var words: CGFloat = 0
     @State private var over = false
@@ -86,7 +87,7 @@ struct OnMachine: View {
     /// What the two names have in the pane's bar, beside all that stands there (`PaneRow`).
     private var room: CGFloat? {
         guard place == .pane, let widths else { return nil }
-        let icons: CGFloat = nav.paneGoesBack ? 2 : 1
+        let icons: CGFloat = nav.paneGoesBack(on: tab ?? nav.tab) ? 2 : 1
         return widths.bar - BarLine.inset - icons * (BarLine.side + BarLine.gap) - BarLine.gap - BarLine.ends
     }
 

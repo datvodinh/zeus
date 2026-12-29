@@ -21,7 +21,7 @@ struct AgentsColumn: View {
     var body: some View {
         let list = model.agents(client) ?? []
         let shown = nav.shown(of: list)?.harness
-        SideColumn(title: nil) {
+        SideColumn(title: nil, keeps: "agents") {
             ForEach(list) { SideAgent(a: $0, on: $0.harness == shown) }
         } buttons: {
         }
@@ -72,7 +72,7 @@ struct AgentsDesk: View {
         let bar = BarName(name: "", plain: true)
         Loading(ready: list != nil, failed: client.loadFailure("your agents", loaded: list != nil, model: model, place: .middle, bar: bar)) {
             ZStack {
-                if let a = nav.shown(of: list ?? []) { AgentPage(id: a.harness).id(a.harness).transition(.opacity) }
+                if let a = nav.shown(of: list ?? []) { AgentPage(id: a.harness).modifier(KeepsScroll(page: "agent \(a.harness)")).id(a.harness).transition(.opacity) }
             }
         } skeleton: {
             RowBones(groups: [3, 2, 3]).bar(bar)

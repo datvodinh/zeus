@@ -58,6 +58,9 @@ final class Nav {
     var archived = false
     var query = ""
     var searching = false
+    /// What you look for among the machines and among the keys.
+    var machineWords = ""
+    var keyWords = ""
 
     var account = false
     var settingsPath: [SettingsPage] = []
@@ -374,7 +377,9 @@ extension Nav {
         pane = true
     }
 
-    var paneGoesBack: Bool { tab == .projects ? !current.isEmpty : current.count > 1 }
+    var paneGoesBack: Bool { paneGoesBack(on: tab) }
+
+    func paneGoesBack(on tab: PhoneTab) -> Bool { path(tab).wrappedValue.count > (tab == .projects ? 0 : 1) }
 
     /// What belongs to a project stands in a column of the window. What you open of any other page floats beside it.
     var paneFloats: Bool { tab != .projects }
