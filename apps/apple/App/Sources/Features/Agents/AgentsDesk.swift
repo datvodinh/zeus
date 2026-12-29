@@ -22,7 +22,7 @@ struct AgentsColumn: View {
         let list = model.agents(client) ?? []
         let shown = nav.shown(of: list)?.harness
         SideColumn(title: nil, keeps: "agents") {
-            ForEach(list) { SideAgent(a: $0, on: $0.harness == shown) }
+            ForEach(list) { SideAgent(a: $0, on: $0.harness == shown).comesIntoSight() }
         } buttons: {
         }
         .modifier(ListKeys(names: list.map(\.harness), shown: shown) { nav.open(.harness($0)) })

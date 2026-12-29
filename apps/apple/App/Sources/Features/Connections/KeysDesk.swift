@@ -26,7 +26,7 @@ struct KeysColumn: View {
         let shown = nav.shown(of: list)
         SideColumn(title: nil, keeps: "keys") {
             if list.count > Self.many { SearchField(text: $nav.keyWords, prompt: "Search", id: "connections-search").padding(.bottom, 6) }
-            ForEach(found, id: \.name) { SideKey(c: $0, on: $0.name == shown) }
+            ForEach(found, id: \.name) { SideKey(c: $0, on: $0.name == shown).comesIntoSight() }
         } buttons: {
             AddKey()
         }

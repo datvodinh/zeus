@@ -126,6 +126,12 @@ struct SideColumn<Rows: View, Buttons: View>: View {
     }
 }
 
+extension View {
+    /// A row of a stack that knows its whole height (`KeepsScroll`). SwiftUI brings a row into sight for VoiceOver and the like
+    /// only out of a lazy stack, so each has one of its own, whose height is that of the row.
+    func comesIntoSight() -> some View { LazyVStack(spacing: 0) { self } }
+}
+
 /// The rows of a Mac's list end at its title. What goes on above that fades there, and a list at its beginning stands clear.
 private struct SoftHead: ViewModifier {
     @State private var under = false

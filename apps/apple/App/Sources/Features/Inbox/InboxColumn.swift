@@ -15,7 +15,7 @@ struct InboxColumn: View {
         let queue = InboxQueue(client.inbox().items, model: model, nav: nav)
         TimelineView(.periodic(from: .now, by: 30)) { _ in
             SideColumn(title: nil, keeps: "inbox") {
-                if let queue { ForEach(queue.items) { item in row(item, queue).transition(.opacity) } }
+                if let queue { ForEach(queue.items) { item in row(item, queue).comesIntoSight().transition(.opacity) } }
             } buttons: {
             }
             .animation(.settle, value: queue?.items.map(\.id))

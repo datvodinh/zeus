@@ -109,7 +109,8 @@ and a screen is built from the parts below.
     pane that comes are slower. The 0.2 s begin with the second picture (`OnceDrawn`): the first waits until the page is built.
   - **A place is built again each time**, all but the chats on the Mac, so nothing you do not see takes work. What scrolls
     writes down how much of its way it has gone and begins there (`KeepsScroll`). A lazy stack only guesses its height from the
-    first row, so the lists of the Inbox, the agents and the keys are none, and the Agenda's has only its rows in it, all of one height. A chat on an iPad opens at its end. What needs its width to
+    first row, so the lists of the Inbox, the agents and the keys are none, and the Agenda's has only its rows in it, all of one height. SwiftUI answers "scroll to visible" only for what is in a lazy stack,
+    so each row of those lists has one of its own (`comesIntoSight`). A chat on an iPad opens at its end. What needs its width to
     say how many columns it has reads it from `pageRoom`, which is known before the first picture: measured, it comes a
     picture late, and the page jumps.
   - **Each column draws its own bar** (`DeskBar`, the list's `SideColumn`), so the bar goes along with its column in every
