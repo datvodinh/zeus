@@ -30,7 +30,7 @@ test("a tree on another machine takes the editor there, as the title's menu does
   await at.click({ timeout: 20_000 });
   await expect(app.getByRole("menuitemradio")).toHaveText(["dev-box", "lab-box"]);
   await app.getByRole("menuitemradio", { name: "dev-box" }).click();
-  await expect(at).toContainText("VS Code on dev-box");
+  await expect(at).toContainText("On dev-box");
   await expect(panel.getByTestId("tree")).toHaveText([/start: fix Safari checkout/]);
   await expect(panel.getByTestId("tree-away")).toContainText("lab-box");
   const inside = app.getByTestId("editor-frame").contentFrame();
@@ -42,7 +42,7 @@ test("a tree on another machine takes the editor there, as the title's menu does
   await panel.getByTestId("show-finished").click();
 
   await panel.getByTestId("tree-away").click();
-  await expect(at).toContainText("VS Code on lab-box");
+  await expect(at).toContainText("On lab-box");
   await expect(panel.getByTestId("tree")).toHaveText([/start: fix the refund/]);
   await expect(inside.locator("#trees")).toHaveText("start: fix the refund");
 });

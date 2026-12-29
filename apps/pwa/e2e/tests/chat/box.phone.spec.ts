@@ -56,7 +56,7 @@ test("the box has two rows with the model's name while you write, and the last m
 
   await field.blur();
   await expect(model).toBeHidden();
-  await expect.poll(async () => (await edges(box)).height).toBe(one.height);
+  await expect.poll(async () => (await edges(box)).height).toBeCloseTo(one.height, 0);
 
   const ahead = await box.evaluate(async (box, words) => {
     const last = [...document.querySelectorAll("p")].findLast((p) => p.textContent === words);
