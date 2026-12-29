@@ -21,20 +21,27 @@ export function Ways({
   const { email, github, apple } = auth.providers;
   return (
     <>
+      {github && (
+        <a className="btn press main wide" href={oauthURL("github", { setup })} data-testid="github">
+          Continue with GitHub
+        </a>
+      )}
       {passkey && (
-        <Button main wide disabled={busy} onClick={onPasskey} testId={passkeyId}>
+        <Button main={!github} clear={github} wide disabled={busy} onClick={onPasskey} testId={passkeyId}>
           Continue with a Passkey
         </Button>
       )}
       {email && (
-        <Button main={!passkey} clear={passkey} wide disabled={busy} onClick={onEmail} testId="use-email">
+        <Button
+          main={!passkey && !github}
+          clear={passkey || github}
+          wide
+          disabled={busy}
+          onClick={onEmail}
+          testId="use-email"
+        >
           {passkey ? "Use Email Instead" : "Continue with Email"}
         </Button>
-      )}
-      {github && (
-        <a className="btn press clear wide" href={oauthURL("github", { setup })} data-testid="github">
-          Continue with GitHub
-        </a>
       )}
       {apple && (
         <a className="btn press clear wide" href={oauthURL("apple", { setup })} data-testid="apple">

@@ -19,7 +19,9 @@ type oauthState struct {
 	provider string
 	setup    string
 	connect  bool
-	userID   string
+	// userID is the signed-in owner who links the account, "" for a sign-in; stepped is whether they confirmed first.
+	userID  string
+	stepped bool
 	// native is the app's URL scheme when an app started the sign-in in a browser sheet.
 	native  string
 	expires time.Time
@@ -35,6 +37,24 @@ func (a *Auth) finishSignIn(w http.ResponseWriter, r *http.Request, uid, method 
 		return false, err
 	}
 	return n > 0, a.startSessionMFA(w, r, uid, method, n == 0)
+}
+
+// enteredCookie marks a browser sheet that opened an app's session with a ticket.
+const enteredCookie = "app_entered"
+
+// notConfirmed refuses to link an account to a session that did not confirm: whoever holds a stolen one could
+// otherwise link their own account and keep the way in.
+const notConfirmed = "confirm it's you, then connect again"
+
+// linking makes st a link of an account to the signed-in owner, when that is what the browser asked for. An app's
+// sign-in runs in the person's own browser, which may be signed in to this broker too: it is a link only when the
+// app entered with its session.
+func (a *Auth) linking(r *http.Request, st *oauthState) {
+	id, ok := a.Check(r)
+	if _, err := r.Cookie(enteredCookie); !ok || st.native != "" && err != nil {
+		return
+	}
+	st.userID, st.stepped = id.UserID, a.SteppedUp(r.Context(), id)
 }
 
 // claim is the workspace a setup token claims, when it is one nobody signs in to yet.

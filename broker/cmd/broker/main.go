@@ -139,9 +139,10 @@ func main() {
 	cfg.APNsTeamID = os.Getenv("BROKER_APNS_TEAM_ID")
 	cfg.APNsURL = os.Getenv("BROKER_APNS_URL")
 	version := flag.Bool("version", false, "print the version")
-	command := flag.String("cmd", "", "run one operator command (setup-link, owner-link, firstrun, github-app) and exit; a broker that does not know this flag exits too")
+	command := flag.String("cmd", "", "run one operator command (setup-link, owner-link, firstrun, github-app, github-sign-in) and exit; a broker that does not know this flag exits too")
 	ghOrg := flag.String("github-org", "", "with -cmd github-app: the organization the App is made in (your own account when empty)")
-	ghName := flag.String("github-app-name", "", "with -cmd github-app: the App's name (GitHub's page lets you change it)")
+	ghName := flag.String("github-app-name", "", "with -cmd github-app and github-sign-in: the App's name (GitHub's page lets you change it)")
+	ghLogin := flag.String("github-login", "", "with -cmd github-sign-in: the only GitHub account that may make the App and be linked to the owner")
 	flag.Parse()
 	if *version {
 		fmt.Println("broker", common.Version)
@@ -229,6 +230,15 @@ func main() {
 		}
 		return
 	}
+	if cmd == "github-sign-in" {
+		err := workspaces.GitHubSignIn(ctx, cfg, *ghLogin, *ghName, os.Stdout, os.Stderr)
+		stop()
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "broker:", err)
+			os.Exit(1)
+		}
+		return
+	}
 	if flag.Arg(0) == "workspace" && flag.Arg(1) == "add" {
 		// The operator makes a workspace: the link it prints claims it, once.
 		link, err := workspaces.Add(ctx, cfg, flag.Arg(2))
@@ -255,7 +265,7 @@ func main() {
 		if name == "" {
 			name = strings.Join(flag.Args(), " ")
 		}
-		fmt.Fprintf(os.Stderr, "broker: unknown command %q (health, workspace add, workspace list, workspace remove, setup-link, owner-link, firstrun, github-app)\n", name)
+		fmt.Fprintf(os.Stderr, "broker: unknown command %q (health, workspace add, workspace list, workspace remove, setup-link, owner-link, firstrun, github-app, github-sign-in)\n", name)
 		stop()
 		os.Exit(2)
 	}

@@ -84,3 +84,6 @@ UPDATE web_sessions SET device_key = $2 WHERE token_hash = $1 AND device_key IS 
 
 -- name: GetSessionDeviceKey :one
 SELECT device_key FROM web_sessions WHERE token_hash = $1 AND expires_at > now();
+
+-- name: RenewWebSession :execrows
+UPDATE web_sessions SET expires_at = sqlc.arg(expires_at) WHERE token_hash = sqlc.arg(token_hash) AND mfa_ok AND expires_at < sqlc.arg(before);

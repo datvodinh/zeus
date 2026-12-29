@@ -65,7 +65,8 @@ private final class Ceremony: NSObject, ASAuthorizationControllerDelegate, ASAut
     }
 }
 
-/// A browser sheet that ends on the app's scheme. Ephemeral: its cookies never outlive it.
+/// A browser sheet that ends on the app's scheme. Private unless `remembers`: a sheet that carries the app's session
+/// must not leave it in the browser's cookies.
 @MainActor
 enum WebAuth {
     private final class Context: NSObject, ASWebAuthenticationPresentationContextProviding {
@@ -76,10 +77,10 @@ enum WebAuth {
 
     private static let context = Context()
 
-    static func open(_ url: URL) async throws -> URL {
+    static func open(_ url: URL, remembers: Bool = false) async throws -> URL {
         try await withCheckedThrowingContinuation { k in
             let s = ASWebAuthenticationSession(url: url, callback: .customScheme(AppInfo.scheme), completionHandler: ended(k))
-            s.prefersEphemeralWebBrowserSession = true
+            s.prefersEphemeralWebBrowserSession = !remembers
             s.presentationContextProvider = context
             s.start()
         }
@@ -213,11 +214,12 @@ enum OAuth {
     static func signIn(_ provider: String, model: AppModel, setup: String? = nil, connect: Bool = false) async throws -> Bool {
         guard let auth = model.auth else { throw BrokerError("No broker") }
         var url = auth.oauthURL(provider, setup: setup, connect: connect, native: AppInfo.scheme)
-        if model.authState?.signedIn == true {
+        let signedIn = model.authState?.signedIn == true
+        if signedIn {
             let path = url.path() + (url.query().map { "?\($0)" } ?? "")
             url = auth.enterURL(ticket: try await auth.ticket(), next: path)
         }
-        let back = try await WebAuth.open(url)
+        let back = try await WebAuth.open(url, remembers: !signedIn && !connect)
         let q = URLComponents(url: back, resolvingAgainstBaseURL: false)?.queryItems ?? []
         let result = q.first { $0.name == "result" }?.value ?? ""
         if result.hasPrefix("error:") { throw BrokerError(String(result.dropFirst(6))) }

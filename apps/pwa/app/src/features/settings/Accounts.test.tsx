@@ -1,4 +1,4 @@
-import { type AuthState, addPasskey, signOut } from "@app/client";
+import { type AuthState, addPasskey, signOut, stepUp } from "@app/client";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
@@ -14,11 +14,13 @@ vi.mock("@app/client", async (orig) => ({
   ...(await orig<typeof import("@app/client")>()),
   signOut: vi.fn(() => Promise.resolve()),
   addPasskey: vi.fn(),
+  stepUp: vi.fn(),
 }));
 
 beforeEach(() => {
   vi.mocked(addPasskey).mockReset().mockResolvedValue({});
   vi.mocked(signOut).mockClear();
+  vi.mocked(stepUp).mockReset().mockResolvedValue();
 });
 afterEach(() => {
   clearLater();
@@ -56,20 +58,25 @@ function show(over: Partial<AuthState> = {}, client = noTokens()) {
   return refresh;
 }
 
-const to = (id: string) => screen.getByTestId(id).getAttribute("href");
-
 describe("the providers", () => {
-  test("only those the broker has are offered, each with its own way in", () => {
+  test.each(["github", "apple"])("%s is connected once the owner confirmed", async (name) => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", { host: window.location.host, assign });
+    vi.mocked(stepUp).mockRejectedValueOnce(new Error("No passkey was used"));
     show({ providers: everyone });
-    expect(to("connect-github")).toBe("/v1/auth/github/start");
-    expect(to("connect-apple")).toBe("/v1/auth/apple/start");
+    await userEvent.click(screen.getByTestId(`connect-${name}`));
+    expect(screen.getByTestId("said").textContent).toBe("No passkey was used");
+    expect(assign).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByTestId(`connect-${name}`));
+    expect(assign).toHaveBeenCalledWith(`/v1/auth/${name}/start`);
   });
 
   test("a connected one is named, with nothing to press", () => {
     show({ github: "samhub", apple: true, providers: everyone });
     expect(screen.getByText("samhub")).toBeTruthy();
     expect(screen.getByText("Connected")).toBeTruthy();
-    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.queryByTestId("connect-github")).toBeNull();
+    expect(screen.queryByTestId("connect-apple")).toBeNull();
   });
 });
 

@@ -327,6 +327,24 @@ func (q *Queries) PutEmailCode(ctx context.Context, arg PutEmailCodeParams) erro
 	return err
 }
 
+const renewWebSession = `-- name: RenewWebSession :execrows
+UPDATE web_sessions SET expires_at = $1 WHERE token_hash = $2 AND mfa_ok AND expires_at < $3
+`
+
+type RenewWebSessionParams struct {
+	ExpiresAt pgtype.Timestamptz
+	TokenHash []byte
+	Before    pgtype.Timestamptz
+}
+
+func (q *Queries) RenewWebSession(ctx context.Context, arg RenewWebSessionParams) (int64, error) {
+	result, err := q.db.Exec(ctx, renewWebSession, arg.ExpiresAt, arg.TokenHash, arg.Before)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const setSessionDeviceKey = `-- name: SetSessionDeviceKey :execrows
 UPDATE web_sessions SET device_key = $2 WHERE token_hash = $1 AND device_key IS NULL
 `

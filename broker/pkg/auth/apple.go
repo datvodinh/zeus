@@ -47,9 +47,7 @@ func (a *Auth) appleStart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	st := oauthState{provider: "apple", setup: r.URL.Query().Get("setup"), native: a.scheme(r.URL.Query().Get("native"))}
-	if id, ok := a.Check(r); ok {
-		st.userID = id.UserID
-	}
+	a.linking(r, &st)
 	sid := a.newState(st)
 	// Apple posts the answer back cross-site, so this cookie must be SameSite=None (and needs https).
 	http.SetCookie(w, &http.Cookie{Name: "app_oauth", Value: sid, Path: "/v1/auth/", MaxAge: 600, HttpOnly: true, Secure: true, SameSite: http.SameSiteNoneMode})
@@ -80,6 +78,10 @@ func (a *Auth) appleCallback(w http.ResponseWriter, r *http.Request) {
 	if st.userID != "" {
 		if u, err := a.q.UserByApple(ctx, ptext(sub)); err == nil && u.ID != st.userID {
 			a.back(w, r, "error:that Apple ID belongs to someone else")
+			return
+		}
+		if !st.stepped {
+			a.back(w, r, "error:"+notConfirmed)
 			return
 		}
 		_ = a.q.LinkApple(ctx, store.LinkAppleParams{ID: st.userID, AppleSub: ptext(sub)})

@@ -10,7 +10,7 @@ struct SignInScreen: View {
     @State private var mailing = false
     @State private var recovering = false
 
-    private var onlyPasskey: Bool { !state.providers.email && !state.providers.github && !state.providers.apple }
+    private var needsCode: Bool { !state.setup && !state.providers.email && !state.providers.apple }
 
     var body: some View {
         if !codes.isEmpty {
@@ -22,20 +22,22 @@ struct SignInScreen: View {
                 id: state.setup ? "welcome" : "signin", mood: .hello, title: "Hi, I\u{2019}m Mochi", words: "I run your agents on your own machines.",
                 error: tries.error, back: { model.forgetBroker() }
             ) {
+                if state.providers.github {
+                    Button("Continue with GitHub") { enter("github") }
+                        .buttonStyle(Capsules.main.first)
+                        .accessibilityIdentifier("github")
+                }
                 Button("Continue with a Passkey", action: passkey)
-                    .buttonStyle(Capsules.main.first)
+                    .buttonStyle((state.providers.github ? Capsules.bare : Capsules.main).first)
                     .accessibilityIdentifier(state.setup ? "claim-passkey" : "passkey-signin")
                 Group {
                     if state.providers.email {
                         Button("Use Email Instead") { mailing = true }.accessibilityIdentifier("use-email")
                     }
-                    if state.providers.github {
-                        Button("Continue with GitHub") { enter("github") }.accessibilityIdentifier("github")
-                    }
                     if state.providers.apple {
                         Button("Continue with Apple") { enter("apple") }.accessibilityIdentifier("apple")
                     }
-                    if onlyPasskey, !state.setup {
+                    if needsCode {
                         Button("Use a Recovery Code") { recovering = true }.accessibilityIdentifier("use-recovery-code")
                     }
                 }

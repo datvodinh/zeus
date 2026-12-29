@@ -189,25 +189,22 @@ func TestNativeAppSignIn(t *testing.T) {
 		t.Fatalf("ticket without a session: %d", st)
 	}
 
-	// A second sign-in with GitHub now needs the passkey; the app finishes it on the page in "login" mode.
+	// A second sign-in with GitHub is the whole sign-in, also for an owner with a passkey.
 	phone := b.NewBrowser()
 	back = newSheet(t, b).open("/v1/auth/github/start?native=" + appScheme)
-	if back.Query().Get("result") != "passkey" || !redeem(t, b, phone, back) {
-		t.Fatalf("second sign-in did not ask for the passkey: %s", back)
-	}
-	if _, err := phone.TryOpen(); err == nil {
-		t.Fatal("the app socket opened before the second factor")
-	}
-	loginSheet := newSheet(t, b)
-	if r, err := loginSheet.http.Get(b.URL + "/v1/auth/web/passkey?mode=login&scheme=" + appScheme + "&ticket=" + ticket(t, phone)); err != nil || r.StatusCode != http.StatusOK {
-		t.Fatalf("login page %v %v", err, r)
-	}
-	if st := loginSheet.browser(pk).SignIn(); st != 200 {
-		t.Fatalf("second factor on the page: %d", st)
+	if back.Query().Get("result") != "ok" || redeem(t, b, phone, back) {
+		t.Fatalf("second sign-in: %s", back)
 	}
 	phoneApp, err := phone.TryOpen()
 	if err != nil {
-		t.Fatalf("app socket after the second factor: %v", err)
+		t.Fatalf("app socket after GitHub: %v", err)
+	}
+
+	// Connecting an account needs the passkey first.
+	next := "/v1/auth/github/start?connect=1&native=" + appScheme
+	back = newSheet(t, b).open("/v1/auth/native/enter?ticket=" + ticket(t, phone) + "&next=" + url.QueryEscape(next))
+	if !strings.HasPrefix(back.Query().Get("result"), "error:") {
+		t.Fatalf("connected without the passkey: %s", back)
 	}
 	phoneApp.Do(&pb.Request_ProjectList{ProjectList: &pb.ProjectList{}})
 
@@ -266,7 +263,6 @@ func TestNativeAppSignIn(t *testing.T) {
 
 	// Connect GitHub from the signed-in app: the ticket enters the sheet, the broker keeps the repository token.
 	connect := newSheet(t, b)
-	next := "/v1/auth/github/start?connect=1&native=" + appScheme
 	back = connect.open("/v1/auth/native/enter?ticket=" + ticket(t, phone) + "&next=" + url.QueryEscape(next))
 	if back.Scheme != appScheme || back.Query().Get("result") != "linked:github" {
 		t.Fatalf("connect GitHub came back %s", back)

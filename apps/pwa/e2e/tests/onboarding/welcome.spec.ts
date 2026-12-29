@@ -29,11 +29,16 @@ test("with the setup link a passkey claims the broker, with no email code, and s
   await expect(page.getByTestId("pair")).toBeVisible();
 });
 
-test("with the setup link: email, GitHub and Apple stay below the passkey", async ({ page, newBroker }) => {
+test("with the setup link: GitHub leads, then the passkey, email and Apple", async ({ page, newBroker }) => {
   const b = await newBroker({ github: true, apple: true });
   await page.goto(`${b.url}/#setup=${b.setupToken}`);
   const welcome = page.getByTestId("welcome");
-  await expect(welcome.getByRole("button").first()).toHaveText("Continue with a Passkey");
+  await expect(welcome.locator(".btn")).toHaveText([
+    "Continue with GitHub",
+    "Continue with a Passkey",
+    "Use Email Instead",
+    "Continue with Apple",
+  ]);
   await expect(welcome.getByTestId("github")).toHaveAttribute(
     "href",
     `/v1/auth/github/start?setup=${b.setupToken}`,

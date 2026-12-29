@@ -655,14 +655,14 @@ last backup was.
 `features/onboarding`, `Features/Onboarding`, with `app/FirstSteps.tsx` and `OnboardingFlow.swift` for the steps after
 signing in. Every page is Mochi, one line and at most one main button.
 
-1. **Welcome**: "Hi, I’m Mochi", "I run your agents on your own machines." Continue with a Passkey, then email, GitHub
-   or Apple where the broker offers them. From the setup link (`#setup=`) this claims the broker and shows the
+1. **Welcome**: "Hi, I’m Mochi", "I run your agents on your own machines." Continue with GitHub where the
+   broker has it, then a passkey, email or Apple; a recovery code where there is neither email nor Apple. From the setup link (`#setup=`) this claims the broker and shows the
    recovery codes once. A browser with no WebAuthn leads with email. The passkey claim of the Apple apps needs a host
    with a verified association; on another broker the owner claims with email.
 2. **No owner yet**: a broker nobody claimed, opened without its link, shows the command that prints it
    (`mise run setup-link`).
 3. **A passkey**: an owner with none is asked for one, or gets the recovery codes ("Not on This Device"). Signing in
-   on a new device asks for the passkey or a recovery code. The owner's link (`#recover=`, web only) adds a new
+   on a new device with GitHub asks for nothing more; email and Apple ask for the passkey or a recovery code too. The owner's link (`#recover=`, web only) adds a new
    passkey.
 4. **Add your first machine**, then **Who does the work?**, the agents found on it with where each signs in, then
    [New Project](#new-project). Not Now on the first page ends the first run with no project (`onboarded`).
@@ -760,7 +760,9 @@ is `apps/apple/mac-install.sh`. The targets need iOS 26 and macOS 26, and bundle
   change, and when it leaves. Chat sends wait in an outbox while offline, and each try carries the message's own id so
   the chat posts it once. See "Screen states" in `apps/apple/README.md`.
 - **Sign-in:** the same endpoints as the web. Provider sign-in runs in `ASWebAuthenticationSession`, and the callback
-  hands the app a one-time redeem code on its URL scheme. Passkeys run natively for the hosts listed at build time
+  hands the app a one-time redeem code on its URL scheme. From a signed-out app the sheet shares the browser's
+  cookies, so GitHub or Apple knows the person from the last time; a sheet that carries the app's session (connecting
+  an account, the passkey page) is private and leaves nothing behind. Passkeys run natively for the hosts listed at build time
   (`brokerHosts` in `Project.swift`, associated domains `webcredentials:` and `applinks:`); for any other broker the
   passkey step runs on the broker's passkey page in a browser sheet. The same happens when the system refuses the
   passkey because the host's association isn't verified yet (a tailnet name Apple's CDN can't fetch). The page

@@ -16,9 +16,9 @@ Code: `broker/pkg/auth`.
   first factor. Anyone who can read the log or the data folder can claim the workspace, so keep both private.
   The token is deleted at the owner's first sign-in (and at any start that finds an owner); with `-bao` it is
   kept sealed by OpenBao as `owner-setup-token.sealed` ([run-a-broker.md](run-a-broker.md#openbao)).
-  The apps lead with a passkey: Welcome, opened from the link, offers Create a Passkey first, which registers the
-  owner's first passkey with the token (`register/begin` with `setupToken`) and needs no email code; email, GitHub
-  and Apple stay below it. Without the token, or once the workspace has an owner, the registration is refused
+  Welcome, opened from the link, leads with Continue with GitHub where the broker has it, then a passkey, which
+  registers the owner's first passkey with the token (`register/begin` with `setupToken`) and needs no email code;
+  email and Apple stay below. Without the token, or once the workspace has an owner, the registration is refused
   ("the setup token is wrong", "this workspace already has an owner"). Opened without the link, a broker with no
   owner says so and shows no sign-in field: there is nothing to sign in to until its owner claims it. On a broker
   with no mail the passkey, GitHub and Apple are the only ways to claim.
@@ -35,22 +35,32 @@ Code: `broker/pkg/auth`.
   each run replaces it. Opened in the web app, Add a New Passkey registers a passkey for the existing owner
   (`register/begin` with `recoverToken`): the token is spent when the passkey is made, and the session is a full
   one. A wrong, used, replaced or expired token is refused, and no second person is ever made. The trust is the setup
-  link's: whoever can run commands on the server controls the broker already. Recovery codes stay the way back
-  after a GitHub or Apple sign-in.
-- **Second factor: passkey** (WebAuthn, relying party = the public URL's host). Once the owner has a passkey, a first
-  factor only opens a *partial* session (10 minutes) that the passkey step completes. The first passkey comes with
+  link's: whoever can run commands on the server controls the broker already. Recovery codes stay a way back too.
+- **GitHub is a whole sign-in.** GitHub checks the password and the second factor of its own account, so the broker
+  asks for nothing after it, also when the owner has a passkey. The account is found by its number, not its name. An
+  account nobody linked is refused by name, and the next try has GitHub ask which account to use.
+- **Linking an account.** The owner's GitHub or Apple account is linked in Settings, Accounts, and only right after a
+  step-up: a stolen session could otherwise link the thief's own account and keep the way in. A sign-in an app starts
+  runs in the person's own browser, which may be signed in here too; it links only when the app entered with its
+  session's ticket. The operator can do both at once: `mise run configure --github-sign-in`
+  ([run-a-broker.md](run-a-broker.md#the-stack)) makes the GitHub App that signs people in and links the account that
+  made it to the first workspace's owner, if they have none.
+- **Second factor: passkey** (WebAuthn, relying party = the public URL's host). Once the owner has a passkey, an
+  email code or Apple only opens a *partial* session (10 minutes) that the passkey step completes. The first passkey comes with
   8 one-time recovery codes (stored hashed). An owner who claimed another way meets Add a Passkey as the first step
   of onboarding; on a device that cannot make one, Not on This Device gives the 8 recovery codes instead
   (`POST /v1/auth/recovery/new`: a full session, no passkey and no unused codes, so once), and the passkey stays an
   item to do. A first passkey added after that keeps those codes and makes no more. `/v1/auth/state` reports
   `passkeys` and `recoveryCodes` (unused) for the signed-in owner.
 - **Sessions:** a random 32-byte token in the `app_session` cookie (HttpOnly, SameSite=Lax, Secure on HTTPS), stored
-  as a SHA-256 hash, valid 30 days. `Require` admits only full (MFA-complete) sessions to `/v1/ws`. While the
+  as a SHA-256 hash. It ends 400 days after its last use, the longest a browser keeps a cookie: opening an app
+  (`/v1/auth/state`) gives the session and its cookie the whole time again, at most once a day. So a device stays
+  signed in until someone signs out there. `Require` admits only full (MFA-complete) sessions to `/v1/ws`. While the
   broker's database does not answer, nobody is told that they are signed out: the answer is a 503, and an app keeps what
   it has and tries again.
 - **Sign-in audit:** each step of a known person signing in is a row in their workspace's `audit` table, with the
-  person as actor: `auth.sign_in` (a session starts with both factors; `method` passkey, email, github, apple or
-  recovery, `ip`, `user_agent`), `auth.first_factor` (an email, GitHub or Apple sign-in that still owes the
+  person as actor: `auth.sign_in` (a full session starts; `method` passkey, email, github, apple or
+  recovery, `ip`, `user_agent`), `auth.first_factor` (an email or Apple sign-in that still owes the
   passkey), `auth.refused` (a wrong passkey, email code or device key for a known person, with `reason`),
   `auth.passkey_added` (one more passkey made in a browser that is signed in, whose session goes on; `ip`,
   `user_agent`), `auth.step_up` (`method` passkey or device, `ip`) and `auth.sign_out` (`ip`). A try for nobody

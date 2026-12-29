@@ -88,6 +88,33 @@ func (a *Auth) emailRefused(r *http.Request, email, reason string) {
 	}
 }
 
+// sessionLife is how long a session lasts without use, the longest a browser keeps a cookie. Opening an app renews it.
+const sessionLife = 400 * 24 * time.Hour
+
+// renewEvery keeps an app that opens often from writing its session each time.
+const renewEvery = 24 * time.Hour
+
+// renew gives a session that is in use its whole life again. It is no reason to fail a request when it cannot.
+func (a *Auth) renew(w http.ResponseWriter, r *http.Request, session []byte) {
+	c, err := r.Cookie(CookieName)
+	if err != nil {
+		return
+	}
+	exp := time.Now().Add(sessionLife)
+	n, err := a.q.RenewWebSession(r.Context(), store.RenewWebSessionParams{
+		TokenHash: session, ExpiresAt: pgtype.Timestamptz{Time: exp, Valid: true},
+		Before: pgtype.Timestamptz{Time: exp.Add(-renewEvery), Valid: true},
+	})
+	if err == nil && n > 0 {
+		a.keepSession(w, c.Value, exp)
+	}
+}
+
+// keepSession sets the cookie of a session until exp.
+func (a *Auth) keepSession(w http.ResponseWriter, token string, exp time.Time) {
+	http.SetCookie(w, &http.Cookie{Name: CookieName, Value: token, Path: "/", Expires: exp, HttpOnly: true, Secure: a.secure, SameSite: http.SameSiteLaxMode})
+}
+
 func (a *Auth) startSession(w http.ResponseWriter, r *http.Request, uid, method string) error {
 	return a.startSessionMFA(w, r, uid, method, true)
 }
@@ -97,7 +124,7 @@ func (a *Auth) startSessionMFA(w http.ResponseWriter, r *http.Request, uid, meth
 	b := make([]byte, 32)
 	_, _ = rand.Read(b)
 	tok := base64.RawURLEncoding.EncodeToString(b)
-	exp := time.Now().Add(30 * 24 * time.Hour)
+	exp := time.Now().Add(sessionLife)
 	if !mfaOK {
 		exp = time.Now().Add(10 * time.Minute)
 	}
@@ -106,7 +133,7 @@ func (a *Auth) startSessionMFA(w http.ResponseWriter, r *http.Request, uid, meth
 	}); err != nil {
 		return err
 	}
-	http.SetCookie(w, &http.Cookie{Name: CookieName, Value: tok, Path: "/", Expires: exp, HttpOnly: true, Secure: a.secure, SameSite: http.SameSiteLaxMode})
+	a.keepSession(w, tok, exp)
 	action := ActSignIn
 	if !mfaOK {
 		action = ActFirstFactor

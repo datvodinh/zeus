@@ -216,7 +216,7 @@ func TestAKeyThatCannotBeKeptIsNeverShownAndTheAppIsToBeDeleted(t *testing.T) {
 func TestTheCommandsLinkStillHandsTheCodeToTheCommand(t *testing.T) {
 	a := newApp(t, "")
 	a.serve()
-	state, _, err := begin(a.cfg.DataDir, "", "app", false, timeNow())
+	state, _, err := begin(a.cfg.DataDir, link{Name: "app"}, timeNow())
 	if err != nil {
 		t.Fatal(err)
 	}

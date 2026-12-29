@@ -1,4 +1,4 @@
-import { addPasskey, oauthURL } from "@app/client";
+import { addPasskey, oauthURL, stepUp } from "@app/client";
 import { Button, Row, Rows, useDesk } from "@app/ui";
 import { useState } from "react";
 import { CodesSheet } from "../../components/backup/CodesSheet.tsx";
@@ -14,15 +14,15 @@ import { SignOut } from "./SignOut.tsx";
 const token = "github-access";
 
 function Connect({ to, name }: { to: "github" | "apple"; name: string }) {
+  const connect = () =>
+    stepUp().then(
+      () => window.location.assign(oauthURL(to)),
+      (e: Error) => toast(e.message),
+    );
   return (
-    <a
-      className="btn s press"
-      href={oauthURL(to)}
-      aria-label={`Connect ${name}`}
-      data-testid={`connect-${to}`}
-    >
+    <Button small onClick={() => void connect()} label={`Connect ${name}`} testId={`connect-${to}`}>
       Connect
-    </a>
+    </Button>
   );
 }
 

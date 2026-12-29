@@ -32,12 +32,12 @@ func Run(ctx context.Context, cfg Config, org, name string, out, msg io.Writer) 
 		return fmt.Errorf("%q is not a GitHub organization name", org)
 	}
 	if name == "" {
-		name = defaultName(cfg.PublicURL)
+		name = defaultName("broker", cfg.PublicURL)
 	}
 	if !nameRE.MatchString(name) {
 		return fmt.Errorf("%q is not a GitHub App name: letters, digits, spaces, dots, dashes; at most 34", name)
 	}
-	state, l, err := begin(cfg.DataDir, org, name, false, time.Now())
+	state, l, err := begin(cfg.DataDir, link{Org: org, Name: name}, time.Now())
 	if err != nil {
 		return err
 	}
@@ -46,10 +46,10 @@ func Run(ctx context.Context, cfg Config, org, name string, out, msg io.Writer) 
 	if org != "" {
 		where = "the organization " + org
 	}
-	link := strings.TrimRight(cfg.PublicURL, "/") + NewPath + "?" + url.Values{"state": {state}}.Encode()
+	open := address(cfg.PublicURL, state)
 	_, _ = fmt.Fprintf(msg, "Open this link in a browser signed in to GitHub, and press Create on GitHub's page.\n"+
 		"It makes the GitHub App %q in %s:\n\n  %s\n\n(one use; expires in %d minutes)\nWaiting for GitHub…\n",
-		name, where, link, int(TTL.Minutes()))
+		name, where, open, int(TTL.Minutes()))
 	code, err := wait(ctx, cfg.DataDir, l.Expires)
 	if err != nil {
 		return err
@@ -97,14 +97,19 @@ func wait(ctx context.Context, dir string, until time.Time) (string, error) {
 	}
 }
 
+// address is the link the operator opens for a state.
+func address(publicURL, state string) string {
+	return strings.TrimRight(publicURL, "/") + NewPath + "?" + url.Values{"state": {state}}.Encode()
+}
+
 // defaultName is an App name from the broker's host, as GitHub wants it unique: the operator can change it on
 // GitHub's page.
-func defaultName(publicURL string) string {
+func defaultName(kind, publicURL string) string {
 	host := "broker"
 	if u, err := url.Parse(publicURL); err == nil && u.Hostname() != "" {
 		host = u.Hostname()
 	}
-	name := "broker " + strings.ReplaceAll(host, ".", "-")
+	name := kind + " " + strings.ReplaceAll(host, ".", "-")
 	if len(name) > 34 {
 		name = strings.TrimRight(name[:34], "-")
 	}

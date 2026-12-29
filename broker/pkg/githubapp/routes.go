@@ -69,7 +69,7 @@ var startPage = template.Must(template.New("start").Parse(`<!DOCTYPE html>
 var donePage = template.Must(template.New("done").Parse(`<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GitHub App created</title></head><body>
-<p>GitHub created the App. Go back to the terminal: the command there finishes the setup.</p>
+<p>GitHub created the App. {{if .SignIn}}In a minute you can choose Continue with GitHub in every app.{{else}}Go back to the terminal: the command there finishes the setup.{{end}}</p>
 </body></html>
 `))
 
@@ -80,7 +80,11 @@ func (s *Service) start(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	m, err := manifest(s.cfg.PublicURL, l.Name)
+	build := manifest
+	if l.SignIn {
+		build = signInManifest
+	}
+	m, err := build(s.cfg.PublicURL, l.Name)
 	if err != nil {
 		http.Error(w, "could not make the manifest: "+err.Error(), http.StatusInternalServerError)
 		return
@@ -113,12 +117,12 @@ func (s *Service) callback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
-	page(w, donePage, nil)
+	page(w, donePage, l)
 }
 
 // usable answers the refusal when the state is not the waiting link's; with a code, it uses the link up.
 func (s *Service) usable(w http.ResponseWriter, state, code string) (link, bool) {
-	if s.cfg.Configured {
+	if waits, err := readLink(s.cfg.DataDir); s.cfg.Configured && (err != nil || !waits.SignIn) {
 		http.Error(w, "this server has a GitHub App already", http.StatusConflict)
 		return link{}, false
 	}

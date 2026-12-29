@@ -19,6 +19,8 @@ class AppCase: XCTestCase {
     var cookie = ""
     /// A stand-in GitHub with acme/web, and its App on this case's broker.
     var codeHost: Bool { false }
+    /// Whether this case's broker offers Continue with GitHub, against a stand-in GitHub.
+    var gitHubSignIn: Bool { false }
     /// Whether this case's broker can send mail, so people can sign in with their email.
     var mail: Bool { true }
     /// Flags for this case's broker.
@@ -30,7 +32,7 @@ class AppCase: XCTestCase {
 
     override func setUp() async throws {
         Stop.clear()
-        broker = try await Broker.start(codeHost: codeHost, mail: mail, args: brokerArgs)
+        broker = try await Broker.start(github: gitHubSignIn, codeHost: codeHost, mail: mail, args: brokerArgs)
         if !claims { cookie = try await broker.owner() }
     }
 

@@ -1,11 +1,11 @@
 import { expect, test, virtualPasskey } from "../support/stack.ts";
 
-test("GitHub claims the account; after a passkey is added, GitHub sign-in asks for it, and a recovery code works once", async ({
+test("GitHub claims the account and signs in alone, also with a passkey there; a recovery code works once", async ({
   page,
   context,
   newBroker,
 }) => {
-  const b = await newBroker({ github: true });
+  const b = await newBroker({ github: true, noMail: true });
   const pk = await virtualPasskey(page);
   await page.goto(`${b.url}/#setup=${b.setupToken}`);
   await page.getByTestId("github").click();
@@ -27,16 +27,14 @@ test("GitHub claims the account; after a passkey is added, GitHub sign-in asks f
     await expect(page.getByTestId("signin")).toBeVisible();
   };
   const recover = async () => {
-    await page.getByTestId("github").click();
     await page.getByTestId("use-recovery-code").click();
     await page.getByTestId("recovery-code").fill(code);
     await page.getByTestId("recovery-go").click();
   };
 
-  // Sign out, then GitHub again: the passkey is the second step.
+  // Sign out, then GitHub again: nothing else is asked.
   await signOut();
   await page.getByTestId("github").click();
-  await page.getByTestId("passkey").getByTestId("passkey-go").click();
   await expect(page.getByTestId("project-name-capsule")).toContainText("Billing web");
 
   // Without the passkey: a recovery code, once.
