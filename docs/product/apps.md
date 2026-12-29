@@ -760,7 +760,9 @@ is `apps/apple/mac-install.sh`. The targets need iOS 26 and macOS 26, and bundle
   change, and when it leaves. Chat sends wait in an outbox while offline, and each try carries the message's own id so
   the chat posts it once. See "Screen states" in `apps/apple/README.md`.
 - **Sign-in:** the same endpoints as the web. Provider sign-in runs in `ASWebAuthenticationSession`, and the callback
-  hands the app a one-time redeem code on its URL scheme. Passkeys run natively for the hosts listed at build time
+  hands the app a one-time redeem code on its URL scheme. From a signed-out app the sheet shares the browser's
+  cookies, so GitHub or Apple knows the person from the last time; a sheet that carries the app's session (connecting
+  an account, the passkey page) is private and leaves nothing behind. Passkeys run natively for the hosts listed at build time
   (`brokerHosts` in `Project.swift`, associated domains `webcredentials:` and `applinks:`); for any other broker the
   passkey step runs on the broker's passkey page in a browser sheet. The same happens when the system refuses the
   passkey because the host's association isn't verified yet (a tailnet name Apple's CDN can't fetch). The page
