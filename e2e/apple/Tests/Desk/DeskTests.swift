@@ -60,6 +60,9 @@ final class DeskTests: AppCase {
         gone(projectRow("Billing web"))
         XCTAssertFalse(el("show-sidebar").exists || el("hide-sidebar").exists, "the Inbox's list is not yours to hide")
         tap("side-chats")
+        see(el("chat-feed"))
+        // The question still stands in the place of the message box.
+        tap("question-fold")
         see(el("composer"))
         tap("show-sidebar")
         see(projectRow("Billing web"))
