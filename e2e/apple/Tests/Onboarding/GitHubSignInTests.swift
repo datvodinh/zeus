@@ -24,6 +24,8 @@ final class GitHubSignInTests: AppCase {
         see(el("signin"))
         see(el("github"))
         gone(el("open-settings"))
-        XCTAssertFalse(el("error").exists)
+        // XCTest also finds the hidden line for a refusal, which has no words until there is one.
+        let refusal = all("error").matching(NSPredicate(format: "label != ''")).firstMatch
+        XCTAssertFalse(refusal.exists, "the window comes back with its greeting")
     }
 }

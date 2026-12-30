@@ -152,7 +152,8 @@ A pointer gets each spring a quarter faster.
   you left it, and nothing in it moves. The old page lies over it, keeps its own width and fades away in 0.2 s, so the window is
   never empty between them, nor darker (`Takeover`, `Swap`). In the same time the mark behind the icon goes to the new
   one, the edge of the list glides over the page to where it belongs, and a pane goes out with what it had in it. The time
-  begins once the new page is drawn. The place you press last wins at once, and nothing waits in a line.
+  begins once the new page is drawn. The place you press last wins at once, and nothing waits in a line. The old page
+  stays as it was when you left: one you delete does not say that it is gone while it fades (`StillContext`).
 - **From one project to another** the new page comes from 10 below or above, as it lies in the list. In the pane a level deeper comes 24 from the right, a tab 28 from its side.
 - **On a Mac** a place opens as you press its icon or its row in the sidebar, not as you let go. A chat you were in lately needs no
   movement: it is there in the next picture, at its end, as you left it.
