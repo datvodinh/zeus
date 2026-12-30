@@ -79,7 +79,7 @@ test("Inbox is a list beside the item it has open, in the place of the projects,
   await expect(app).toHaveURL(/\/machines$/);
   // Machines has no list beside it, and nothing to hide.
   await expect(app.getByTestId("sidebar")).toBeHidden();
-  await expect(app.getByTestId("hide-sidebar")).toHaveCount(0);
+  await expect(app.getByTestId("hide-sidebar")).toBeHidden();
   // Down and up go through the projects in the order of their list.
   const title = app.getByTestId("project-name-capsule").getByTestId("title");
   for (const [key, name] of [
@@ -255,8 +255,15 @@ test("another project fades in over the one before it, which nobody can reach an
     document.querySelector<HTMLElement>('[data-testid="side-inbox"]')?.click();
     await new Promise(requestAnimationFrame);
     await new Promise(requestAnimationFrame);
-    return document.querySelectorAll(".stage > .place").length;
+    return [...document.querySelectorAll<HTMLElement>(".stage > .place")].map((place) => ({
+      inbox: !!place.querySelector('[data-testid="inbox"]'),
+      inert: place.inert,
+    }));
   });
-  expect(pages).toBe(1);
+  expect(pages).toEqual([
+    { inbox: true, inert: false },
+    { inbox: false, inert: true },
+  ]);
   await expect(app).toHaveURL(/\/inbox/);
+  await expect(app.locator(".stage > .place")).toHaveCount(1);
 });

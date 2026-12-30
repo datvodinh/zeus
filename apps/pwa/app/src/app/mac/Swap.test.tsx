@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { type ReactElement, useEffect } from "react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { mapStore, put, useStore } from "../../lib/store.ts";
 import { Swap } from "./Swap.tsx";
 
 const left = vi.fn();
@@ -115,4 +116,18 @@ test("when the columns change, the page before keeps the place and the width it 
   );
   expect([was?.style.width, was?.classList.contains("parked")]).toEqual(["700px", true]);
   expect(screen.getByTestId("chat").closest<HTMLElement>(".place")?.style.width).toBe("");
+});
+
+test("a page you delete and leave in one step fades as it was, and does not say that it is gone", () => {
+  const names = mapStore<string>();
+  put(names, "a", "Nightly backup");
+  const Schedule = () => <p>{useStore(names).get("a") ?? "This schedule is gone"}</p>;
+  const { container, rerender } = render(<Swap>{<Schedule />}</Swap>);
+  act(() => {
+    put(names, "a", undefined);
+    rerender(<Swap>{<Inbox />}</Swap>);
+  });
+  expect(container.textContent).toBe("InboxNightly backup");
+  act(() => put(names, "a", "Weekly backup"));
+  expect(container.textContent).toBe("InboxNightly backup");
 });

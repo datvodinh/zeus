@@ -1,5 +1,6 @@
 import type { Client } from "@app/client";
 import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore } from "react";
+import { useStill } from "../lib/store.ts";
 
 // App plumbing: the client context, a small history router, view hooks and formatting.
 export const ClientContext = createContext<Client | null>(null);
@@ -36,7 +37,7 @@ export function useView<T>(streams: string[], read: (c: Client) => T): T {
     [c, key],
   );
   useSyncExternalStore(subscribe, () => streams.reduce((n, s) => n + c.rev(s), 0));
-  return read(c);
+  return useStill(read(c));
 }
 
 const answers = new WeakMap<Client, Map<string, unknown>>();
@@ -82,7 +83,7 @@ export function useLoad<T>(load: (c: Client) => Promise<T>, deps: unknown[], kee
     setError("");
     setN((x) => x + 1);
   }, []);
-  return { data, loaded, error, reload };
+  return useStill({ data, loaded, error, reload });
 }
 
 export function useConnection() {

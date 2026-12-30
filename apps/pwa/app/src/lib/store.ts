@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { createContext, useContext, useRef, useSyncExternalStore } from "react";
 
 export interface Store<T> {
   get: () => T;
@@ -22,7 +22,20 @@ export function store<T>(first: T): Store<T> {
   };
 }
 
-export const useStore = <T>(s: Store<T>): T => useSyncExternalStore(s.listen, s.get);
+/** A page on its way out. The object stays the same, so nothing in the page renders when `now` turns. */
+export const StillContext = createContext({ now: false });
+
+/** What a page on its way out shows stays as it was when you left, whatever happens to it since. */
+export function useStill<T>(value: T): T {
+  const still = useContext(StillContext);
+  const last = useRef(value);
+  // oxlint-disable-next-line react/refs -- an effect is too late: the page can lose what it shows in the render that leaves it
+  if (!still.now) last.current = value;
+  // oxlint-disable-next-line react/refs -- as above
+  return last.current;
+}
+
+export const useStore = <T>(s: Store<T>): T => useStill(useSyncExternalStore(s.listen, s.get));
 
 export const mapStore = <T>() => store<ReadonlyMap<string, T>>(new Map());
 

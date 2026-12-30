@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { StillContext } from "../../lib/store.ts";
 import { goBack, keepTop } from "./tops.ts";
 
 /** Behind another tab of the browser no fade ends, so the page before is gone by then at the latest. */
@@ -85,6 +86,9 @@ function Place({ n, page, under, held, back, onGone }: PlaceProps) {
   const now = useRef(page);
   const comes = useRef(back);
   const left = useRef(false);
+  const [still] = useState(() => ({ now: false }));
+  // oxlint-disable-next-line react/immutability -- a new value would render every part of the old page that reads it
+  still.now = !!onGone;
   useLayoutEffect(() => {
     now.current = page;
   });
@@ -120,7 +124,7 @@ function Place({ n, page, under, held, back, onGone }: PlaceProps) {
       inert={!!onGone}
       aria-hidden={!!onGone || undefined}
     >
-      {page}
+      <StillContext.Provider value={still}>{page}</StillContext.Provider>
     </div>
   );
 }
