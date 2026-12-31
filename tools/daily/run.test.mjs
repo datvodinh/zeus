@@ -3,7 +3,7 @@ import { chmodSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { test } from "node:test";
 import { repo, tempDir } from "../testkit/fixture.mjs";
-import { failures, text } from "./run.mjs";
+import { failures, firstMachine, text, waitedEnough } from "./run.mjs";
 
 // A `gh` that writes down what it is asked, and whose list has the runs of runs.json once their workflow was started.
 const GH = `#!${process.execPath}
@@ -17,18 +17,20 @@ const workflow = args[args.indexOf("--workflow") + 1];
 const runs = JSON.parse(fs.readFileSync(at("runs.json"), "utf8"));
 if (args[1] === "list")
   console.log(JSON.stringify(started.includes(workflow) ? runs.filter((r) => r.workflow === workflow) : []));
-if (args[1] === "view") console.log(runs.find((r) => r.url.endsWith("/" + args[2])).conclusion);
+if (args[1] === "view") console.log(JSON.stringify(runs.find((r) => r.url.endsWith("/" + args[2]))));
 `;
 const VERIFY = `import { appendFileSync } from "node:fs";
 if (process.env.BREAK) { console.log("//e2e/go:group:chat FAILED\\n--- FAIL: TestA"); process.exit(1); }
 appendFileSync(process.env.RAN, process.argv.slice(2).join(" ") + "\\n");
 `;
 
+// A run without a conclusion still goes, on a machine it has had for longer than anybody waits.
 const run = (workflow, displayTitle, conclusion) => ({
   workflow,
   displayTitle,
   conclusion,
-  status: "completed",
+  status: conclusion ? "completed" : "in_progress",
+  jobs: [{ name: "build", status: "in_progress", conclusion: "", startedAt: "2000-01-01T00:00:00Z" }],
   createdAt: "2999-01-01T00:00:00Z",
   headBranch: "main",
   headSha: "0".repeat(40),
@@ -107,6 +109,53 @@ test("without GitHub the suites here still run, and the report says that the oth
   assert.equal(out.code, 1);
   assert.equal(r.ran(), "--all --e2e\n");
   assert.match(out.stdout, /GitHub: no run started, Command failed/);
+});
+
+test("a run that had not ended is looked at again the next day, and is not started again once it has", () => {
+  const r = seeded();
+  r.runs("");
+  assert.match(r.daily().stdout, /FAILED[\s\S]*GitHub: apple, not ended/);
+  const asked = r.asked();
+
+  r.runs("failure");
+  const next = r.daily();
+  assert.equal(next.code, 1);
+  assert.match(next.stdout, /GitHub: apple, failure/);
+  assert.match(r.daily().stdout, /main has not changed[\s\S]*apple, failure/);
+  assert.equal(r.ran(), "--all --e2e\n");
+  assert.equal(r.asked(), asked);
+});
+
+test("a commit is tested again while its run still goes, or when none was started", () => {
+  for (const first of [{}, { OFFLINE: "1" }]) {
+    const r = seeded();
+    r.runs("");
+    assert.equal(r.daily([], first).code, 1);
+    assert.equal(r.daily().code, 1);
+    assert.equal(r.ran(), "--all --e2e\n--all --e2e\n");
+  }
+});
+
+const at = (hour) => Date.UTC(2026, 11, 30, 18) + hour * 3600 * 1000;
+
+test("a run has five hours from its first machine on, however late that is, and a day has ten", () => {
+  const job = (name, status, hour, conclusion = "") => {
+    return { name, status, conclusion, startedAt: new Date(at(hour)).toISOString() };
+  };
+  const waiting = [
+    job("plan", "completed", 0, "success"),
+    job("check", "completed", 0, "skipped"),
+    job("build", "queued", 0),
+  ];
+  assert.equal(firstMachine(waiting), undefined);
+  assert.equal(waitedEnough(at(0), undefined, at(9)), false);
+  assert.equal(waitedEnough(at(0), undefined, at(11)), true);
+
+  const machine = firstMachine([...waiting, job("build", "in_progress", 5), job("build", "completed", 4)]);
+  assert.equal(machine, at(4));
+  assert.equal(waitedEnough(at(0), machine, at(8)), false);
+  assert.equal(waitedEnough(at(0), machine, at(9.5)), true);
+  assert.equal(waitedEnough(at(0), at(8), at(11)), true);
 });
 
 test("the daily run is of main alone", () => {

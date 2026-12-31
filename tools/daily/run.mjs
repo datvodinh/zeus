@@ -10,7 +10,12 @@ import { covered, dispatches, runsOf, WHOLE } from "../verify/github.mjs";
 import { git, ON_GITHUB, repoRoot, stateDir, uncommitted } from "../verify/lanes.mjs";
 
 const POLL = Number(process.env.DAILY_POLL ?? 300) * 1000;
-const LONGEST = 5 * 3600 * 1000;
+const HOUR = 3600 * 1000;
+// A run ends well within five hours of its first machine, and the timer's service gives a day twelve (install.sh).
+const LONGEST = 5 * HOUR;
+const WHOLE_WAIT = 10 * HOUR;
+const NOT_ENDED = "not ended";
+const NOT_STARTED = "no run started";
 
 // The names verify prints of what failed: a rule, a check or a group.
 export function failures(log) {
@@ -30,6 +35,39 @@ export function text(report) {
   return lines.join("\n");
 }
 
+// When a run got its first machine; the plan of apple.yml only picks the tests, on a machine of another kind.
+export function firstMachine(jobs) {
+  const at = jobs
+    .filter((j) => j.name !== "plan" && j.conclusion !== "skipped")
+    .filter((j) => j.status === "in_progress" || j.status === "completed")
+    .map((j) => Date.parse(j.startedAt));
+  return at.length > 0 ? Math.min(...at) : undefined;
+}
+
+// GitHub can be hours late with a machine, so a run's own time begins with it.
+export const waitedEnough = (began, machine, now) =>
+  now > began + WHOLE_WAIT || (machine !== undefined && now > machine + LONGEST);
+
+const unfinished = ({ github }) => github.some((l) => l.conclusion === NOT_ENDED || l.lane === NOT_STARTED);
+
+function ask(root, url) {
+  const args = ["run", "view", url.split("/").at(-1), "--json", "conclusion,jobs"];
+  const { conclusion, jobs } = JSON.parse(execFileSync("gh", args, { cwd: root, encoding: "utf8" }));
+  return { conclusion: conclusion || NOT_ENDED, machine: firstMachine(jobs) };
+}
+
+// The report with what its runs on GitHub ended with since; nothing when one still goes or cannot be asked.
+function endedSince(root, { log, failed, github: before }) {
+  try {
+    const github = before.map((l) =>
+      l.conclusion === NOT_ENDED ? { ...l, conclusion: ask(root, l.url).conclusion } : l,
+    );
+    return unfinished({ github }) ? undefined : { log, failed, github };
+  } catch {
+    return undefined;
+  }
+}
+
 function here(root, log) {
   const out = openSync(log, "w");
   const args = ["tools/verify/verify.mjs", "--all", "--e2e"];
@@ -41,29 +79,32 @@ function here(root, log) {
 
 // Starts what no run covers yet, and gives a function that waits for the end of every lane.
 function onGitHub(root, commit) {
-  const started = new Date(Date.now() - 60_000).toISOString();
+  const began = Date.now();
+  const started = new Date(began - 60_000).toISOString();
   const lanes = covered(root, ON_GITHUB, commit, WHOLE).map(({ lane, run }) => ({
     lane,
     url: run?.url,
-    conclusion: run?.conclusion || "not ended",
+    conclusion: run?.conclusion || NOT_ENDED,
   }));
   const missing = lanes.filter((l) => !l.url).map((l) => l.lane);
   for (const args of dispatches(missing, WHOLE))
     execFileSync("gh", [...args, "--ref", "main"], { cwd: root, stdio: "inherit" });
 
+  const machines = new Map();
   const look = (l) => {
     const { workflow, covers } = WHOLE[l.lane];
     const mine = (r) => r.headBranch === "main" && r.createdAt >= started && covers.test(r.displayTitle);
     l.url ??= runsOf(root, [l.lane]).find((r) => r.workflow === workflow && mine(r))?.url;
     if (!l.url) return;
-    const args = ["run", "view", l.url.split("/").at(-1), "--json", "conclusion", "--jq", ".conclusion"];
-    l.conclusion = execFileSync("gh", args, { cwd: root, encoding: "utf8" }).trim() || "not ended";
+    const { conclusion, machine } = ask(root, l.url);
+    l.conclusion = conclusion;
+    machines.set(l.lane, machine);
   };
+  const waits = (l) => l.conclusion === NOT_ENDED && !waitedEnough(began, machines.get(l.lane), Date.now());
   return async () => {
-    const until = Date.now() + LONGEST;
     for (;;) {
-      const open = lanes.filter((l) => l.conclusion === "not ended");
-      if (open.length === 0 || Date.now() > until) return lanes;
+      const open = lanes.filter(waits);
+      if (open.length === 0) return lanes;
       for (const l of open) {
         try {
           look(l);
@@ -72,7 +113,7 @@ function onGitHub(root, commit) {
           console.error(error.message);
         }
       }
-      if (open.some((l) => l.conclusion === "not ended")) await sleep(POLL);
+      if (open.some(waits)) await sleep(POLL);
     }
   };
 }
@@ -92,9 +133,21 @@ async function main(argv) {
   const commit = git(root, "rev-parse", "HEAD");
   if (commit !== git(root, "rev-parse", "origin/main") || uncommitted(root).length > 0)
     throw new Error("The daily run tests main as it is on GitHub: use a folder with origin/main checked out");
+  const save = (report) => {
+    const ok = report.failed.length === 0 && report.github.every((l) => l.conclusion === "success");
+    const passed = ok ? commit : last?.passed;
+    const full = { ok, commit, passed, ended: new Date().toISOString(), ...report };
+    writeFileSync(file, `${JSON.stringify(full, undefined, 2)}\n`);
+    console.log(text(full));
+    return ok;
+  };
   if (last?.commit === commit && !argv.includes("--force")) {
-    console.log(`main has not changed since the last run. ${text(last)}`);
-    return true;
+    if (!unfinished(last)) {
+      console.log(`main has not changed since the last run. ${text(last)}`);
+      return true;
+    }
+    const since = endedSince(root, last);
+    if (since) return save(since);
   }
   mkdirSync(dir, { recursive: true });
   const log = join(dir, `${new Date().toISOString().slice(0, 10)}-${commit.slice(0, 8)}.log`);
@@ -103,23 +156,10 @@ async function main(argv) {
     ends = onGitHub(root, commit);
   } catch (error) {
     // The suites here do not need GitHub, and the report says what is missing.
-    ends = () => [{ lane: "no run started", conclusion: error.message.split("\n")[0] }];
+    ends = () => [{ lane: NOT_STARTED, conclusion: error.message.split("\n")[0] }];
   }
   const failed = here(root, log);
-  const github = await ends();
-  const ok = failed.length === 0 && github.every((l) => l.conclusion === "success");
-  const report = {
-    ok,
-    commit,
-    passed: ok ? commit : last?.passed,
-    ended: new Date().toISOString(),
-    log,
-    failed,
-    github,
-  };
-  writeFileSync(file, `${JSON.stringify(report, undefined, 2)}\n`);
-  console.log(text(report));
-  return ok;
+  return save({ log, failed, github: await ends() });
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

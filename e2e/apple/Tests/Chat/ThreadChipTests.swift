@@ -26,7 +26,7 @@ final class ThreadChipTests: AppCase {
     /// (the first points only start it), so each try adds what the last one fell short by.
     private func park(_ chip: XCUIElement, at y: CGFloat) {
         var short: CGFloat = 0
-        for _ in 0..<8 {
+        for _ in 0..<8 where !Stop.on {
             let before = chip.frame.midY
             let want = y - before
             if abs(want) <= 6 { return }
@@ -67,9 +67,9 @@ final class ThreadChipTests: AppCase {
         let titles = ["alpha", "bravo", "charlie", "delta", "echo", "foxtrot"]
         for t in titles {
             try await broker.chat(pid, "start: \(t) and some more words")
-            try await Task.sleep(for: .seconds(2))
+            // On a slow Mac the next message would come before this answer, and less would stand below the first chip.
+            see(chip(t), 60)
         }
-        see(chip("foxtrot"), 60)
 
         // Six threads fill more than the feed: the first chip is above it.
         let first = chip("alpha")
