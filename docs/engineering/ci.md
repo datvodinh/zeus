@@ -224,7 +224,11 @@ nothing for a release; its title says what it was.
   of the contract. Groups that passed for the same files are skipped ([What is remembered](#what-is-remembered)).
 - **On GitHub**: `apple.yml` with `full` and `pad` (the iPhone suite in six parts and the iPad's tests) and
   `native.yml`, on standard runners. A lane whose files passed there already is not started again.
-- **Nothing** on a day when `main` has not changed since the last run (`--force` runs it all the same).
+  A run there has five hours from its first machine on, however late GitHub gives it one, and the whole wait ends ten
+  hours after the start. What still goes then is in the report as "not ended".
+- **Nothing** on a day when `main` has not changed since a report that is finished, passed or failed (`--force` runs it
+  all the same). When a run on GitHub had not ended by then, the next day puts its result in the report, and tests
+  the commit again if it still has none or if no run was started.
 
 `tools/daily/install.sh [HH:MM]` sets it up on a computer that stays on: a systemd timer of your user (01:30 when no
 time is named, never made up for later when the computer was off), with a checkout of its own in
