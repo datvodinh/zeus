@@ -4,7 +4,7 @@ extension AppCase {
     /// Opens a thread from its chip once the chip rests inside the feed, and taps again only when the chip moved under
     /// the tap (the coordinator streaming, a new message). A tap on a still chip that opens nothing fails the test.
     func openThread(_ chip: XCUIElement, _ timeout: TimeInterval = 60, file: StaticString = #filePath, line: UInt = #line) {
-        see(chip, timeout, file: file, line: line)
+        guard see(chip, timeout, file: file, line: line) else { return }
         let page = el("thread-feed")
         for _ in 0..<4 {
             let at = still(chip)
@@ -34,7 +34,7 @@ extension AppCase {
         var last = chip.frame
         var end = Date().addingTimeInterval(8)
         let limit = Date().addingTimeInterval(40)
-        while Date() < min(end, limit) {
+        while !Stop.on, Date() < min(end, limit) {
             let band = feedBand()
             let inside = last.minY >= band.lowerBound && last.maxY <= band.upperBound
             if !inside { reveal(last, in: band) }
