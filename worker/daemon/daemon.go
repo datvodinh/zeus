@@ -130,8 +130,8 @@ type Daemon struct {
 
 // New prepares a paired daemon.
 func New(st *State, cfg Config, log *slog.Logger) (*Daemon, error) {
-	if !st.Paired() {
-		return nil, errors.New("this machine is not paired yet; run the pair command from the app first")
+	if err := st.pairing(); err != nil {
+		return nil, err
 	}
 	if cfg.Self == "" {
 		cfg.Self, _ = os.Executable()
@@ -203,8 +203,10 @@ func osName() string {
 }
 
 // Run keeps the broker connection up until ctx ends, or returns ErrUpdated once a new version took over (ErrRestart
-// under a service manager, which starts the new version).
+// under a service manager, which starts the new version), or ErrRemoved once the broker removed this computer.
 func (d *Daemon) Run(ctx context.Context) error {
+	ctx, stop := context.WithCancel(ctx)
+	defer stop()
 	d.SetLife(ctx)
 	defer d.records.Close()
 	defer d.editors.StopAll()
@@ -249,6 +251,11 @@ func (d *Daemon) Run(ctx context.Context) error {
 			d.updater.Reset()
 			continue
 		}
+		if errors.Is(err, ErrRemoved) {
+			d.unpair()
+			stop() // what waits for the broker waits no more
+			return err
+		}
 		wait = nextWait(wait, time.Since(start))
 		d.log.Warn("broker connection ended", "err", err, "retry_in", wait)
 		select {
@@ -290,10 +297,10 @@ func (d *Daemon) session(ctx context.Context, next **update.Release) error {
 		return err
 	}
 	dctx, cancel := context.WithTimeout(ctx, 20*time.Second)
-	ws, _, err := websocket.Dial(dctx, reach.SocketURL(d.st.DaemonURL)+"/v1/daemon", &websocket.DialOptions{HTTPClient: &http.Client{Transport: reach.Transport(d.st.DaemonURL, tc)}}) //nolint:bodyclose // the websocket owns the response body
+	ws, res, err := websocket.Dial(dctx, reach.SocketURL(d.st.DaemonURL)+"/v1/daemon", &websocket.DialOptions{HTTPClient: &http.Client{Transport: reach.Transport(d.st.DaemonURL, tc)}}) //nolint:bodyclose // the websocket owns the response body
 	cancel()
 	if err != nil {
-		return err
+		return refused(res, err)
 	}
 	conn := wire.New(ws)
 	sctx, stop := context.WithCancel(ctx)
@@ -487,8 +494,5 @@ func (d *Daemon) watch(ctx context.Context, conn *wire.Conn, every time.Duration
 	}
 }
 
-// ErrUpdated is what Run returns once a new version took over.
-var ErrUpdated = update.ErrUpdated
-
-// ErrRestart is what Run returns under a service manager once the new version proved healthy.
-var ErrRestart = update.ErrRestart
+// ErrUpdated is what Run returns once a new version took over, and ErrRestart the same under a service manager.
+var ErrUpdated, ErrRestart = update.ErrUpdated, update.ErrRestart

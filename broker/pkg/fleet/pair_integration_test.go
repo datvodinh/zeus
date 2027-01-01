@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/ed25519"
 	"encoding/base64"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -183,8 +184,13 @@ func TestPairJoinRefusals(t *testing.T) {
 		if err := r.machines.Decide(ctx, "u_me", m.ID, "revoke"); err != nil {
 			t.Fatal(err)
 		}
-		if err := r.dial(t, key).join(r.code(t, &pb.SetupCodeCreate{})); !refused(err, "conflict") {
+		code := r.code(t, &pb.SetupCodeCreate{})
+		err := r.dial(t, key).join(code)
+		if we, _ := errors.AsType[*wire.Error](err); we == nil || we.Code != "conflict" || we.Reason != "removed" {
 			t.Fatalf("got %v", err)
+		}
+		if err := r.dial(t, nil).join(code); err != nil {
+			t.Fatalf("the code it came with is spent: %v", err)
 		}
 	})
 }
@@ -272,5 +278,38 @@ func TestPairingCutOffGoesOnWithTheSameComputer(t *testing.T) {
 	case <-r.host.asked:
 		t.Fatal("you were asked again for a computer you approved")
 	default:
+	}
+}
+
+// Only a computer you removed hears so, since it unpairs itself then.
+func TestOnlyARemovedComputerIsToldSo(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	j := r.dial(t, nil)
+	if err := j.join(r.code(t, &pb.SetupCodeCreate{})); err != nil {
+		t.Fatal(err)
+	}
+	m, err := r.q.GetMachineByKey(ctx, j.pub)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cert := func(id string, key ed25519.PublicKey) *http.Request {
+		b, err := r.pairing.ca.ClientCert(id, key)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return withCert(parsePEM(t, b))
+	}
+	other, _, _ := ed25519.GenerateKey(nil)
+	for status, want := range map[string]int{machinePending: 403, machineApproved: 0, machineExpired: 403, machineRemoved: 410} {
+		if _, err := r.q.SetMachineStatus(ctx, store.SetMachineStatusParams{ID: m.ID, Status: status}); err != nil {
+			t.Fatal(err)
+		}
+		if _, _, code, why := r.pairing.CertMachine(cert(m.ID, j.pub)); code != want {
+			t.Errorf("%s: %d %q, want %d", status, code, why, want)
+		}
+		if _, _, code, _ := r.pairing.CertMachine(cert(m.ID, other)); code != 403 {
+			t.Errorf("a key that no computer has: %d", code)
+		}
 	}
 }

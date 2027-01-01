@@ -153,8 +153,12 @@ sequenceDiagram
 - The setup code carries the pairing's progress for the app that made it (`setup_codes.state`, `failure`,
   `machine_id`): each stage and refusal is recorded only forward, and the event that tells the apps names the code by
   an id, never by the code itself. What the daemon is told is unchanged.
-- Revoking a machine (`machine.decide revoke`) closes its socket, moves its runs off, and makes `fleet.Pairing.CertMachine` refuse
-  it on every later connect.
+- Revoking a machine (`machine.decide revoke`) closes its socket, moves its runs off, and makes `fleet.Pairing.CertMachine` answer
+  it `410` on every later connect, which no other status of a computer gets (`403`). The daemon then ends its agents and
+  the project side, writes `removed` into `machine.json` and never connects again, also when it was off while you removed
+  it (`worker/daemon/removed.go`). `daemon paired` and `daemon run` say so and exit 1; under a service manager `run` stays
+  and does nothing, so it is not started again and again. Its records, work folders and key stay on it. It pairs again
+  only as a new computer ([onboarding.md](onboarding.md)).
 - Each daemon also has a **box key**, X25519, `<state>/box.key` (0600), made on first start. At hello it sends the
   public key and its machine key's Ed25519 signature over `box-key-v1\n` followed by the key; the broker checks the
   signature and holds the key in memory with the machine certificate it just issued (`BoxKey {machine, cert, key,

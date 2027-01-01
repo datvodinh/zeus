@@ -48,7 +48,7 @@ a crash and a reboot: on Linux with no login, on macOS and Windows once someone 
 | Command | What |
 | --- | --- |
 | `daemon pair <daemon-url> <code#fingerprint>` | Pair this machine |
-| `daemon paired` | Exit 0 when this computer is paired; the install script asks it before `--service` |
+| `daemon paired` | Exit 0 when this computer is paired, 1 when it is not or the broker removed it; the install script asks it before `--service` |
 | `daemon setup [-install-url <url>]` | Print what is left to finish on this computer ([Finish setup](onboarding.md#finish-setup)); the install script ends with it |
 | `daemon reach <daemon-url>` | Change the URL a paired machine reaches the broker at (restart it after). Key, certificate and identity stay |
 | `daemon run` | Connect and take work |

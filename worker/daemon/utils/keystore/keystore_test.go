@@ -148,3 +148,28 @@ func TestLoadOrCreateBoxRefusesAKeyOfTheWrongLength(t *testing.T) {
 		}
 	}
 }
+
+// A new machine key takes the place of the last one, whether that was in a file, in the keystore or in both.
+func TestReplaceKeepsOnlyTheNewKey(t *testing.T) {
+	t.Parallel()
+	for name, b := range map[string]Backend{"files": nil, "a keystore": newMemory()} {
+		dir := t.TempDir()
+		if _, err := New(dir, nil).MachineKey(); err != nil {
+			t.Fatal(err)
+		}
+		s := New(dir, b)
+		if _, err := s.MachineKey(); err != nil {
+			t.Fatal(err)
+		}
+		k, err := NewKey()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := s.Replace(k); err != nil {
+			t.Fatal(err)
+		}
+		if got, err := New(dir, b).MachineKey(); err != nil || !got.Equal(k) {
+			t.Errorf("%s: another key is kept (%v)", name, err)
+		}
+	}
+}

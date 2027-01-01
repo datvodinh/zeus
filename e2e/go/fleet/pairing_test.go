@@ -77,21 +77,33 @@ func TestPairingCutOffBeforeApprovalCanBeFinished(t *testing.T) {
 	}
 }
 
-// A computer you removed stays out: pairing its key again is refused.
-func TestRemovedComputerCannotPairAgain(t *testing.T) {
+// A computer you removed is paired no more and ends. A new setup code lets it in as a new computer, once you approve it.
+func TestRemovedComputerUnpairsAndPairsAsANewOne(t *testing.T) {
 	b := stack.StartBroker(t, stack.Options{})
 	_, app := b.Owner()
 	app.Subscribe("fleet", "inbox")
 	m := b.Pair(app, stack.MachineOpts{Name: "gone-box", Role: "code"})
-	for _, mc := range app.Do(&pb.Request_MachineList{MachineList: &pb.MachineList{}}).GetMachines().GetMachines() {
-		if mc.Name == "gone-box" {
-			app.Do(&pb.Request_MachineDecide{MachineDecide: &pb.MachineDecide{Machine: mc.Id, Decision: "revoke"}})
+	id := func() string {
+		for _, mc := range app.Do(&pb.Request_MachineList{MachineList: &pb.MachineList{}}).GetMachines().GetMachines() {
+			if mc.Name == "gone-box" {
+				return mc.Id
+			}
 		}
+		return ""
 	}
-	m.Proc.Kill()
+	old := id()
+	app.Do(&pb.Request_MachineDecide{MachineDecide: &pb.MachineDecide{Machine: old, Decision: "revoke"}})
+	if err := m.Proc.Wait(30 * time.Second); err == nil || !strings.Contains(m.Proc.Output(), "was removed from the broker") {
+		t.Fatalf("the daemon of a removed computer: %v\n%s", err, m.Proc.Output())
+	}
 	m.PairAgain(b, app.Do(&pb.Request_SetupCodeCreate{SetupCodeCreate: &pb.SetupCodeCreate{Name: "gone-box", Role: "code"}}).GetSetupCode().Code)
-	if err := m.PairWait(20 * time.Second); err == nil {
-		t.Fatalf("a removed computer paired again:\n%s", m.PairOutput())
+	waitPairCard(t, app)
+	b.ApprovePairing(app, "gone-box")
+	if err := m.PairWait(20 * time.Second); err != nil {
+		t.Fatalf("a removed computer pairs again: %v\n%s", err, m.PairOutput())
+	}
+	if now := id(); now == "" || now == old {
+		t.Fatalf("it is computer %q, and was %q", now, old)
 	}
 }
 
