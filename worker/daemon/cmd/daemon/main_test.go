@@ -10,9 +10,11 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"example.com/app/shared/common"
 	"example.com/app/shared/common/toolsock"
+	"example.com/app/worker/daemon"
 )
 
 // mainVar makes the test binary the daemon command itself: main runs with the arguments it was given.
@@ -178,10 +180,10 @@ func TestGitIsToldWhyARepositoryHasNoSignIn(t *testing.T) {
 // `daemon paired` answers the install script's --service: a sentence and exit 1 on a computer that has not paired,
 // and no key made there; exit 0 once machine.json and the certificate are in place.
 func TestPairedAnswersWithoutMakingAKey(t *testing.T) {
-	t.Parallel()
+	t.Setenv("DAEMON_SERVICE", "")
 	dir := t.TempDir()
 	_, stderr, code := daemonCmd(t, "", "paired", "-state", dir)
-	if code != 1 || strings.TrimSpace(stderr) != notPaired {
+	if code != 1 || !strings.Contains(stderr, daemon.ErrNotPaired.Error()) {
 		t.Fatalf("unpaired: exit %d, %q", code, stderr)
 	}
 	if entries, _ := os.ReadDir(dir); len(entries) != 0 {
@@ -198,6 +200,37 @@ func TestPairedAnswersWithoutMakingAKey(t *testing.T) {
 	}
 	if _, stderr, code := daemonCmd(t, "", "paired", "-state", dir); code != 0 {
 		t.Fatalf("paired: exit %d %s", code, stderr)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "machine.json"), []byte(`{"machine_id":"m_1","daemon_url":"wss://x","removed":true}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, sub := range []string{"paired", "run"} {
+		if _, stderr, code := daemonCmd(t, "", sub, "-state", dir); code != 1 || !strings.Contains(stderr, daemon.ErrRemoved.Error()) {
+			t.Fatalf("%s on a removed computer: exit %d %s", sub, code, stderr)
+		}
+	}
+}
+
+// A service manager would start a removed computer's daemon again each time it ended, so there it stays.
+func TestUnderAServiceARemovedComputersDaemonStays(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "machine.json"), []byte(`{"machine_id":"m_1","removed":true}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(os.Args[0], "run", "-state", dir)
+	cmd.Env = append(os.Environ(), mainVar+"=1", "DAEMON_SERVICE=systemd")
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	ended := make(chan error, 1)
+	go func() { ended <- cmd.Wait() }()
+	select {
+	case err := <-ended:
+		t.Fatalf("it ended: %v", err)
+	case <-time.After(2 * time.Second):
+		_ = cmd.Process.Kill()
+		<-ended
 	}
 }
 

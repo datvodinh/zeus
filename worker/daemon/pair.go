@@ -17,6 +17,7 @@ import (
 	"example.com/app/shared/common/reach"
 	"example.com/app/shared/common/wire"
 	pb "example.com/app/shared/gen/protocolv1"
+	"example.com/app/worker/daemon/utils/keystore"
 )
 
 // Pair redeems a setup code ("CODE#fingerprint") at the broker's daemon URL and waits for your approval in the Inbox.
@@ -55,7 +56,22 @@ func Pair(ctx context.Context, st *State, daemonURL, code string, facts *pb.Mach
 	}
 	go func() { _ = conn.Serve(ctx) }()
 	defer conn.Close("done")
-	if _, err := conn.Call(ctx, &pb.Request{Params: &pb.Request_PairJoin{PairJoin: &pb.PairJoin{Code: code, PublicKey: st.publicKey(), Facts: facts}}}); err != nil {
+	join := func() error {
+		_, err := conn.Call(ctx, &pb.Request{Params: &pb.Request_PairJoin{PairJoin: &pb.PairJoin{Code: code, PublicKey: st.publicKey(), Facts: facts}}})
+		return err
+	}
+	err = join()
+	// Removed from this broker before: its key stays out for good, so it joins as a new computer. The last key is
+	// written over only once you approved the new one.
+	we, _ := errors.AsType[*wire.Error](err)
+	renewed := we != nil && we.Reason == "removed"
+	if renewed {
+		if st.key, err = keystore.NewKey(); err != nil {
+			return err
+		}
+		err = join()
+	}
+	if err != nil {
 		return err
 	}
 	var n string
@@ -74,7 +90,12 @@ func Pair(ctx context.Context, st *State, daemonURL, code string, facts *pb.Mach
 	if pr == nil {
 		return errors.New("no pairing result")
 	}
-	st.MachineID, st.DaemonURL = pr.MachineId, pr.DaemonUrl
+	if renewed {
+		if err := keystore.Replace(st.Dir, st.key); err != nil {
+			return err
+		}
+	}
+	st.MachineID, st.DaemonURL, st.Removed = pr.MachineId, pr.DaemonUrl, false
 	if st.DaemonURL == "" {
 		st.DaemonURL = daemonURL
 	}

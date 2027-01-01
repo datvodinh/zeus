@@ -344,12 +344,28 @@ func (s *Service) Online() {
 	}
 }
 
-// Forget ends the agents of a deleted project and deletes their journals.
-func (s *Service) Forget(project string) {
+// End ends every agent here for good, with the keepers that Close leaves: nobody takes what they do any more. Their
+// journals stay.
+func (s *Service) End() {
+	s.over(func(*stay) bool { return true })
+	s.Close()
+	boxes, err := keeper.Boxes(s.boxes())
+	if err != nil {
+		s.log.Warn("the boxes that are left here", "err", err)
+	}
+	var ends sync.WaitGroup
+	for _, b := range boxes {
+		ends.Go(func() { s.remove(b) })
+	}
+	ends.Wait()
+}
+
+// over ends the stays that which picks, and says whether they are gone.
+func (s *Service) over(which func(*stay) bool) bool {
 	s.mu.Lock()
 	var its []*stay
 	for _, y := range s.stays {
-		if y.a.Thread.GetProject() == project {
+		if which(y) {
 			its = append(its, y)
 			y.replaced()
 		}
@@ -360,9 +376,17 @@ func (s *Service) Forget(project string) {
 		select {
 		case <-y.gone:
 		case <-end:
-			s.log.Warn("an agent of a deleted project does not end", "run", y.id)
-			return
+			s.log.Warn("an agent does not end", "run", y.id)
+			return false
 		}
+	}
+	return true
+}
+
+// Forget ends the agents of a deleted project and deletes their journals.
+func (s *Service) Forget(project string) {
+	if !s.over(func(y *stay) bool { return y.a.Thread.GetProject() == project }) {
+		return
 	}
 	if _, err := os.Stat(s.journals()); err != nil {
 		return

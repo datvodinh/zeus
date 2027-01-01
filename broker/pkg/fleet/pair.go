@@ -83,6 +83,10 @@ func (s *Pairing) Serve(w http.ResponseWriter, r *http.Request) {
 			if err != nil || len(key) != ed25519.PublicKeySize {
 				return nil, wire.Errf("bad_request", "bad public key")
 			}
+			// A removed computer joins again with this same code, under a key that is new.
+			if old, err := s.q.GetMachineByKey(ctx, key); err == nil && old.Status == machineRemoved {
+				return nil, &wire.Error{Code: "conflict", Message: removedWhy, Reason: "removed"}
+			}
 			raw := p.PairJoin.Code
 			if i := strings.Index(raw, "#"); i >= 0 {
 				raw = raw[:i]
@@ -111,7 +115,7 @@ func (s *Pairing) Serve(w http.ResponseWriter, r *http.Request) {
 				// it stopped, with the name and role it joined with; the key is proved below like any other. A
 				// computer you removed stays out.
 				old, gerr := s.q.GetMachineByKey(ctx, key)
-				if gerr != nil || old.Status == "revoked" {
+				if gerr != nil || old.Status == machineRemoved {
 					s.move(ctx, code, pairState{State: stateFailed, Failure: failDenied}, old.ID)
 					return nil, wire.Errf("conflict", "this machine is already paired")
 				}
@@ -224,7 +228,10 @@ func (s *Pairing) CertMachine(r *http.Request) (store.Machine, ed25519.PublicKey
 	switch {
 	case err != nil && !errors.Is(err, pgx.ErrNoRows):
 		return store.Machine{}, nil, http.StatusServiceUnavailable, "the server's database does not answer"
-	case err != nil || m.ID != leaf.Subject.CommonName || m.Status != "approved":
+	case err == nil && m.ID == leaf.Subject.CommonName && m.Status == machineRemoved:
+		// Only this status says so: a computer that hears it unpairs itself for good.
+		return store.Machine{}, nil, http.StatusGone, removedWhy
+	case err != nil || m.ID != leaf.Subject.CommonName || m.Status != machineApproved:
 		return store.Machine{}, nil, http.StatusForbidden, "machine not approved"
 	}
 	return m, pub, 0, ""

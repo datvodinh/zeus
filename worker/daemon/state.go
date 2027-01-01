@@ -24,7 +24,9 @@ type State struct {
 	Dir       string `json:"-"`
 	MachineID string `json:"machine_id"`
 	DaemonURL string `json:"daemon_url"`
-	key       ed25519.PrivateKey
+	// Removed says that the broker removed this computer: it is paired no more, and keeps what it has.
+	Removed bool `json:"removed,omitempty"`
+	key     ed25519.PrivateKey
 	// box is the key this computer takes sealed messages on.
 	box *ecdh.PrivateKey
 }
@@ -49,19 +51,30 @@ func Open(dir string) (*State, error) {
 	return s, nil
 }
 
-// IsPaired reports whether the state folder holds a finished pairing, without making a key where there is none.
-func IsPaired(dir string) bool {
+// PairedIn is nil when the state folder holds a finished pairing, ErrRemoved when the broker ended it, and else
+// ErrNotPaired. It makes no key where there is none.
+func PairedIn(dir string) error {
 	s := &State{Dir: dir}
 	if b, err := os.ReadFile(filepath.Join(dir, "machine.json")); err == nil {
 		_ = json.Unmarshal(b, s)
 	}
-	return s.Paired()
+	return s.pairing()
+}
+
+func (s *State) pairing() error {
+	switch {
+	case s.Removed:
+		return ErrRemoved
+	case !s.Paired():
+		return ErrNotPaired
+	}
+	return nil
 }
 
 // Paired reports whether pairing finished.
 func (s *State) Paired() bool {
 	_, err := os.Stat(filepath.Join(s.Dir, "cert.pem"))
-	return s.MachineID != "" && err == nil
+	return s.MachineID != "" && !s.Removed && err == nil
 }
 
 // save replaces each file whole (write, then rename), so a reader such as a download running beside a reconnect
@@ -84,8 +97,8 @@ func (s *State) save(certPEM, caPEM string) error {
 // Reach changes the URL this machine reaches the broker at. Its certificate and the broker it trusts stay the same,
 // so a wrong URL only fails to connect.
 func (s *State) Reach(daemonURL string) error {
-	if !s.Paired() {
-		return errors.New("this machine is not paired yet")
+	if err := s.pairing(); err != nil {
+		return err
 	}
 	if !strings.Contains(daemonURL, "://") {
 		return errors.New("the daemon URL needs its scheme, for example https://agents.example.com:8443 or via+https://agents.example.com")
