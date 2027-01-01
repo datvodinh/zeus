@@ -293,6 +293,38 @@ func TestADeletedProject(t *testing.T) {
 	y.end()
 }
 
+// On a computer that was removed the agents end though nobody is there to hear it, and the next daemon has none of them.
+func TestEveryAgentEndsForGood(t *testing.T) {
+	t.Parallel()
+	for _, connected := range []bool{false, true} {
+		y := one(t)
+		y.say(message("i1", harnesstest.Say("one"), step{Do: "sleep", Ms: 60_000}))
+		y.until("one")
+		if !connected {
+			y.at.drop()
+		}
+		s := y.at.now.s
+		from := time.Now()
+		s.End()
+		if took := time.Since(from); took > 30*time.Second {
+			t.Errorf("connected %v: it took %v", connected, took)
+		}
+		if left := y.at.boxes(); len(left) > 0 {
+			t.Errorf("connected %v: %v are left", connected, left)
+		}
+		if err := s.Open(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+		if ids := s.IDs(); len(ids) > 0 {
+			t.Errorf("connected %v: %v go on", connected, ids)
+		}
+		if has, err := s.db.Has(y.thread.Id); !has || err != nil {
+			t.Errorf("connected %v: its journal is here: %v (%v)", connected, has, err)
+		}
+		s.Close()
+	}
+}
+
 // A journal goes to the project side in pieces that a connection takes.
 func TestALongJournalGoesInPieces(t *testing.T) {
 	t.Parallel()

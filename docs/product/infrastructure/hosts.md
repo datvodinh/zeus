@@ -364,7 +364,8 @@ project's chat in your time zone (`worker/daemon/host/restoredline.go`). That ti
 
 Removing a computer (`machine.decide` `revoke`) closes its socket at once, since it may be lost or stolen, moves its
 runs, and then has the standby pass hand on each project whose records it held at once, not at its next tick
-(`broker/internal/worker/standby/removed.go`). A removed computer never connects again, so nothing waits for it:
+(`broker/internal/worker/standby/removed.go`). A removed computer never connects again
+(it comes back only as a new one, [onboarding.md](onboarding.md)), so nothing waits for it:
 
 ```mermaid
 flowchart TD

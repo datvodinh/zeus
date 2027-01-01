@@ -55,7 +55,11 @@ const (
 	machinePending  = "pending"
 	machineApproved = "approved"
 	machineExpired  = "expired"
+	machineRemoved  = "revoked"
 )
+
+// removedWhy is what a computer you removed is told.
+const removedWhy = "this computer was removed from the broker"
 
 // approvable says whether approving a computer with this status lets it in: only one that is waiting for you, or
 // already in. A computer whose pairing ended is never approved; it pairs again with a new code.

@@ -45,6 +45,15 @@ func LoadOrCreate(dir string) (ed25519.PrivateKey, error) { return Open(dir).Mac
 // LoadOrCreateBox returns the key this computer takes sealed messages on (X25519), creating it on first use.
 func LoadOrCreateBox(dir string) (*ecdh.PrivateKey, error) { return Open(dir).BoxKey() }
 
+// NewKey makes a machine key that is kept nowhere yet.
+func NewKey() (ed25519.PrivateKey, error) {
+	_, k, err := ed25519.GenerateKey(rand.Reader)
+	return k, err
+}
+
+// Replace keeps k as the machine key in place of the last one, which no broker takes any more.
+func Replace(dir string, k ed25519.PrivateKey) error { return Open(dir).Replace(k) }
+
 // Settle deletes the key files whose keys the keystore holds, once the daemon that moved them is healthy.
 func Settle(dir string) ([]string, error) { return Open(dir).Settle() }
 
@@ -70,6 +79,27 @@ func (s *Store) BoxKey() (*ecdh.PrivateKey, error) {
 		return nil, err
 	}
 	return ecdh.X25519().NewPrivateKey(b)
+}
+
+// Replace writes the machine key over the last one.
+func (s *Store) Replace(k ed25519.PrivateKey) error {
+	b, err := machineKeyPEM(k)
+	if err != nil {
+		return err
+	}
+	path := filepath.Join(s.dir, "machine.key")
+	if s.b == nil {
+		tmp := path + ".tmp"
+		if err := os.WriteFile(tmp, b, 0o600); err != nil {
+			return err
+		}
+		return os.Rename(tmp, path)
+	}
+	// The file goes first: one that differs from the keystore would have both refused.
+	if err := os.Remove(path); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	return s.b.Put("machine.key", b)
 }
 
 // Settle removes machine.key and box.key where the keystore holds the same bytes, and names what it removed.
@@ -164,11 +194,15 @@ func keyWord(name string) string {
 }
 
 func newMachineKey() ([]byte, error) {
-	_, priv, err := ed25519.GenerateKey(rand.Reader)
+	k, err := NewKey()
 	if err != nil {
 		return nil, err
 	}
-	der, err := x509.MarshalPKCS8PrivateKey(priv)
+	return machineKeyPEM(k)
+}
+
+func machineKeyPEM(k ed25519.PrivateKey) ([]byte, error) {
+	der, err := x509.MarshalPKCS8PrivateKey(k)
 	if err != nil {
 		return nil, err
 	}

@@ -24,7 +24,9 @@ How a computer is paired with the broker and the daemon installed.
    `daemon pair` again with a new code: the broker knows the computer by its key, keeps the name and role it
    first joined with, asks for the key proof again, and does not ask you twice if you already
    approved it. Until then the computer is `expired`: its Inbox card is resolved, no app offers it, and approving it
-   is refused. A computer you removed stays out until its key file is deleted.
+   is refused. A computer you removed (or refused) comes
+   back the same way, as a new computer: its old key stays out for good, so `daemon pair` makes a new one, joins
+   with the same code, and writes the key down once you approve it. What it kept stays on it.
 
 The app follows each pairing on the code it made (contract v1.62, `setup_code.updated`): waiting, the computer joining
 with its name and system, waiting for your approval, approved, online; or the failure and what to do (code used, code
@@ -111,7 +113,8 @@ $env:INSTALL_SERVICE_ONLY=1; irm <public-url>/v1/install.ps1 | iex          # Wi
 It downloads and checks the daemon as the pairing command does, asks it whether this computer is paired
 (`daemon paired`; one that is not is refused and nothing is installed), and writes and starts the service.
 
-Removing the computer does not remove the service. To remove it by hand:
+Removing the computer does not remove the service: its daemon stays idle under it
+([identity.md](identity.md#machine-identity)). To remove it by hand:
 
 ```sh
 launchctl bootout gui/$(id -u)/<label>; rm ~/Library/LaunchAgents/<label>.plist      # macOS

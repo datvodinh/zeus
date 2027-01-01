@@ -78,9 +78,6 @@ func usage() {
 // exitRestart (EX_TEMPFAIL) tells a service manager to start the binary again: it is the new version now.
 const exitRestart = 75
 
-// notPaired is what `daemon paired` says on a computer that has not paired.
-const notPaired = "This computer is not paired yet: pair it with the command from Machines, then run this again"
-
 // noSignIn is what git's user reads when the broker gives no sign-in for a repository.
 const noSignIn = "The app gave no sign-in for this repository. If it is the project's own, try again in a minute. If it is another: " +
 	"the person can let this project read it, under Also reads in the project's settings. A change to it is work for the project that has it."
@@ -153,10 +150,7 @@ func main() {
 		check(daemon.Pair(ctx, st, fs.Arg(0), fs.Arg(1), daemon.Facts(cfg()), func(s string) { fmt.Println(s) }))
 	case "paired":
 		_ = fs.Parse(args)
-		if !daemon.IsPaired(*state) {
-			fmt.Fprintln(os.Stderr, notPaired)
-			os.Exit(1)
-		}
+		check(daemon.PairedIn(*state))
 	case "setup":
 		installURL := fs.String("install-url", "", "the broker's public address, for the command that installs the service")
 		_ = fs.Parse(args)
@@ -175,8 +169,15 @@ func main() {
 		check(err)
 		check(st.PinReleaseKey(*releaseKey))
 		d, err := daemon.New(st, cfg(), log)
-		check(err)
-		err = d.Run(ctx)
+		if err == nil {
+			err = d.Run(ctx)
+		}
+		if errors.Is(err, daemon.ErrRemoved) && os.Getenv("DAEMON_SERVICE") != "" {
+			// A service manager would start it again and again: it stays, and does nothing until it pairs again.
+			log.Warn(err.Error())
+			<-ctx.Done()
+			return
+		}
 		if errors.Is(err, daemon.ErrRestart) {
 			os.Exit(exitRestart)
 		}
