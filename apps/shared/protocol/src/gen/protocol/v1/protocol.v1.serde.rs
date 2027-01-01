@@ -29477,6 +29477,9 @@ impl serde::Serialize for Project {
         if !self.closed.is_empty() {
             len += 1;
         }
+        if !self.readable_repositories.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.Project", len)?;
         if !self.id.is_empty() {
             struct_ser.serialize_field("id", &self.id)?;
@@ -29570,6 +29573,9 @@ impl serde::Serialize for Project {
         if !self.closed.is_empty() {
             struct_ser.serialize_field("closed", &self.closed)?;
         }
+        if !self.readable_repositories.is_empty() {
+            struct_ser.serialize_field("readableRepositories", &self.readable_repositories)?;
+        }
         struct_ser.end()
     }
 }
@@ -29626,6 +29632,8 @@ impl<'de> serde::Deserialize<'de> for Project {
             "machines_once",
             "machinesOnce",
             "closed",
+            "readable_repositories",
+            "readableRepositories",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -29660,6 +29668,7 @@ impl<'de> serde::Deserialize<'de> for Project {
             LostWith,
             MachinesOnce,
             Closed,
+            ReadableRepositories,
             __SkipField__,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
@@ -29712,6 +29721,7 @@ impl<'de> serde::Deserialize<'de> for Project {
                             "lostWith" | "lost_with" => Ok(GeneratedField::LostWith),
                             "machinesOnce" | "machines_once" => Ok(GeneratedField::MachinesOnce),
                             "closed" => Ok(GeneratedField::Closed),
+                            "readableRepositories" | "readable_repositories" => Ok(GeneratedField::ReadableRepositories),
                             _ => Ok(GeneratedField::__SkipField__),
                         }
                     }
@@ -29761,6 +29771,7 @@ impl<'de> serde::Deserialize<'de> for Project {
                 let mut lost_with__ = None;
                 let mut machines_once__ = None;
                 let mut closed__ = None;
+                let mut readable_repositories__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Id => {
@@ -29957,6 +29968,12 @@ impl<'de> serde::Deserialize<'de> for Project {
                             }
                             closed__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::ReadableRepositories => {
+                            if readable_repositories__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("readableRepositories"));
+                            }
+                            readable_repositories__ = Some(map_.next_value()?);
+                        }
                         GeneratedField::__SkipField__ => {
                             let _ = map_.next_value::<serde::de::IgnoredAny>()?;
                         }
@@ -29993,6 +30010,7 @@ impl<'de> serde::Deserialize<'de> for Project {
                     lost_with: lost_with__.unwrap_or_default(),
                     machines_once: machines_once__.unwrap_or_default(),
                     closed: closed__.unwrap_or_default(),
+                    readable_repositories: readable_repositories__.unwrap_or_default(),
                 })
             }
         }
@@ -31166,6 +31184,12 @@ impl serde::Serialize for ProjectUpdate {
         if !self.revoke_machines.is_empty() {
             len += 1;
         }
+        if !self.add_readable.is_empty() {
+            len += 1;
+        }
+        if !self.remove_readable.is_empty() {
+            len += 1;
+        }
         let mut struct_ser = serializer.serialize_struct("protocol.v1.ProjectUpdate", len)?;
         if !self.id.is_empty() {
             struct_ser.serialize_field("id", &self.id)?;
@@ -31209,6 +31233,12 @@ impl serde::Serialize for ProjectUpdate {
         if !self.revoke_machines.is_empty() {
             struct_ser.serialize_field("revokeMachines", &self.revoke_machines)?;
         }
+        if !self.add_readable.is_empty() {
+            struct_ser.serialize_field("addReadable", &self.add_readable)?;
+        }
+        if !self.remove_readable.is_empty() {
+            struct_ser.serialize_field("removeReadable", &self.remove_readable)?;
+        }
         struct_ser.end()
     }
 }
@@ -31238,6 +31268,10 @@ impl<'de> serde::Deserialize<'de> for ProjectUpdate {
             "allowMachines",
             "revoke_machines",
             "revokeMachines",
+            "add_readable",
+            "addReadable",
+            "remove_readable",
+            "removeReadable",
         ];
 
         #[allow(clippy::enum_variant_names)]
@@ -31256,6 +31290,8 @@ impl<'de> serde::Deserialize<'de> for ProjectUpdate {
             Repository,
             AllowMachines,
             RevokeMachines,
+            AddReadable,
+            RemoveReadable,
             __SkipField__,
         }
         impl<'de> serde::Deserialize<'de> for GeneratedField {
@@ -31292,6 +31328,8 @@ impl<'de> serde::Deserialize<'de> for ProjectUpdate {
                             "repository" => Ok(GeneratedField::Repository),
                             "allowMachines" | "allow_machines" => Ok(GeneratedField::AllowMachines),
                             "revokeMachines" | "revoke_machines" => Ok(GeneratedField::RevokeMachines),
+                            "addReadable" | "add_readable" => Ok(GeneratedField::AddReadable),
+                            "removeReadable" | "remove_readable" => Ok(GeneratedField::RemoveReadable),
                             _ => Ok(GeneratedField::__SkipField__),
                         }
                     }
@@ -31325,6 +31363,8 @@ impl<'de> serde::Deserialize<'de> for ProjectUpdate {
                 let mut repository__ = None;
                 let mut allow_machines__ = None;
                 let mut revoke_machines__ = None;
+                let mut add_readable__ = None;
+                let mut remove_readable__ = None;
                 while let Some(k) = map_.next_key()? {
                     match k {
                         GeneratedField::Id => {
@@ -31411,6 +31451,18 @@ impl<'de> serde::Deserialize<'de> for ProjectUpdate {
                             }
                             revoke_machines__ = Some(map_.next_value()?);
                         }
+                        GeneratedField::AddReadable => {
+                            if add_readable__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("addReadable"));
+                            }
+                            add_readable__ = Some(map_.next_value()?);
+                        }
+                        GeneratedField::RemoveReadable => {
+                            if remove_readable__.is_some() {
+                                return Err(serde::de::Error::duplicate_field("removeReadable"));
+                            }
+                            remove_readable__ = Some(map_.next_value()?);
+                        }
                         GeneratedField::__SkipField__ => {
                             let _ = map_.next_value::<serde::de::IgnoredAny>()?;
                         }
@@ -31431,6 +31483,8 @@ impl<'de> serde::Deserialize<'de> for ProjectUpdate {
                     repository: repository__.unwrap_or_default(),
                     allow_machines: allow_machines__.unwrap_or_default(),
                     revoke_machines: revoke_machines__.unwrap_or_default(),
+                    add_readable: add_readable__.unwrap_or_default(),
+                    remove_readable: remove_readable__.unwrap_or_default(),
                 })
             }
         }

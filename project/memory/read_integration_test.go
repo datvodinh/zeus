@@ -150,3 +150,16 @@ func TestAKeptFileIsTheEntryAPersonVouchedFor(t *testing.T) {
 		t.Error("a file that does not parse was taken in")
 	}
 }
+
+func TestTheBriefNamesTheRepositoriesAProjectMayRead(t *testing.T) {
+	w := newWorld(t)
+	ctx := context.Background()
+	const line = "Repositories this project may also read, never push to: "
+	if got := w.s.Brief(ctx, "p1", nil, false); strings.Contains(got, line) {
+		t.Fatalf("with none:\n%s", got)
+	}
+	w.exec(`UPDATE projects SET readable = '{acme/lib,acme/docs}' WHERE id = 'p1'`)
+	if got := w.s.Brief(ctx, "p1", &store.Thread{ID: "t1", ProjectID: "p1"}, false); !strings.Contains(got, line+"acme/lib, acme/docs\n") {
+		t.Fatalf("a worker's brief:\n%s", got)
+	}
+}

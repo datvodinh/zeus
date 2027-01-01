@@ -146,3 +146,8 @@ func (h artifactsHost) Envelope(kind, id, from, trust, name, text string) string
 func (h projectsHost) Repository(ctx context.Context, repo string, makeIt bool) error {
 	return h.s.Forge.Repository(ctx, repo, makeIt)
 }
+
+// Readable checks a GitHub repository a project's agents are to read.
+func (h projectsHost) Readable(ctx context.Context, repo string) error {
+	return h.s.Forge.Readable(ctx, repo)
+}

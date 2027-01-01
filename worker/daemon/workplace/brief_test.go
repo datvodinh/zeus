@@ -31,7 +31,7 @@ func TestTheBriefPutsDocumentsInTheRepository(t *testing.T) {
 
 func TestTheBriefSaysWhatToDoAboutAnotherRepository(t *testing.T) {
 	t.Parallel()
-	for _, want := range []string{"A project has one repository", "never ask the person to connect another", "a submodule's too", "message_coordinator which repository"} {
+	for _, want := range []string{"A project has one repository", "the project memory lists as ones this project may also read", "a submodule's too", "message_coordinator which repository"} {
 		if !strings.Contains(workerBrief, want) {
 			t.Errorf("the brief does not say %q", want)
 		}

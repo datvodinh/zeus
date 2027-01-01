@@ -66,6 +66,10 @@ message ProjectUpdate {
   // Machines (Machine ids) the project asks for again from now on: they leave its list and every Allow Once of them
   // ends. A thread running there stops and moves to a machine the project may use, or waits for one.
   repeated string revoke_machines = 15;
+  // Repositories (owner/name) the project's agents may read from now on, and ones they no longer may (v1.113). One the
+  // GitHub App does not reach for this workspace is refused.
+  repeated string add_readable = 16;
+  repeated string remove_readable = 17;
 }
 
 // RepositoryList lists the GitHub repositories a new project may name: every one the broker's GitHub App reaches

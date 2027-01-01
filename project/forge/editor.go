@@ -3,7 +3,6 @@ package forge
 import (
 	"context"
 	"net/url"
-	"slices"
 	"strings"
 
 	"example.com/app/shared/computers"
@@ -11,8 +10,8 @@ import (
 	"example.com/app/shared/seam"
 )
 
-// editorCredential answers the git of an editor a person opened on a computer: an installation token for a task
-// repository of one of the threads whose trees it shows, written down with that person; else nothing. The broker
+// editorCredential answers the git of an editor a person opened on a computer: a token that reads a
+// repository one of the threads whose trees it shows may read, written down with that person; else nothing. The broker
 // filled in the threads and the person from its own record of the session.
 func (s *Service) editorCredential(ctx context.Context, d *computers.Machine, g *pb.GitCredentialGet) (*pb.GitCredential, error) {
 	webURL, ghHost, ok := s.gh.App()
@@ -30,7 +29,7 @@ func (s *Service) editorCredential(ctx context.Context, d *computers.Machine, g 
 	detail := map[string]string{"editor": g.EditorSession, "machine": d.ID, "repo": repo, "threads": strings.Join(g.Threads, ",")}
 	mine := false
 	for _, id := range g.Threads {
-		if t, err := s.q.GetThread(ctx, id); err == nil && slices.Contains(s.taskRepos(ctx, t), repo) {
+		if t, err := s.q.GetThread(ctx, id); err == nil && s.mayRead(ctx, t, repo) {
 			mine = true
 			break
 		}

@@ -92,8 +92,7 @@ public nonisolated struct Protocol_V1_Project: @unchecked Sendable {
     set {_uniqueStorage()._needsYou = newValue}
   }
 
-  /// Repositories the project works in (owner/name). Kept for apps not yet updated: it holds `repository` alone
-  /// once the project has one.
+  /// Repositories the project works in (owner/name), for older apps: `repository` alone once the project has one.
   public var repos: [String] {
     get {_storage._repos}
     set {_uniqueStorage()._repos = newValue}
@@ -252,6 +251,12 @@ public nonisolated struct Protocol_V1_Project: @unchecked Sendable {
   public var closed: [String] {
     get {_storage._closed}
     set {_uniqueStorage()._closed = newValue}
+  }
+
+  /// GitHub repositories (owner/name) beside its own that its agents may read and never push to (v1.113).
+  public var readableRepositories: [String] {
+    get {_storage._readableRepositories}
+    set {_uniqueStorage()._readableRepositories = newValue}
   }
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
@@ -1420,7 +1425,7 @@ nonisolated extension Protocol_V1_Needs: SwiftProtobuf.Message, SwiftProtobuf._M
 
 nonisolated extension Protocol_V1_Project: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Project"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}instructions\0\u{3}created_ms\0\u{3}needs_you\0\u{1}repos\0\u{1}machines\0\u{4}\u{2}open_threads\0\u{3}session_visibility\0\u{1}icon\0\u{1}color\0\u{3}active_threads\0\u{1}avatar\0\u{3}last_message\0\u{1}unread\0\u{3}open_questions\0\u{1}pinned\0\u{1}muted\0\u{1}archived\0\u{3}coordinator_machine\0\u{3}coordinator_state\0\u{3}coordinator_standby\0\u{3}standby_for\0\u{3}restoring_on\0\u{2}\u{5}repository\0\u{3}integration_branch\0\u{3}state_unpushed\0\u{3}lost_with\0\u{3}machines_once\0\u{1}closed\0\u{b}env\0\u{c}\u{8}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}instructions\0\u{3}created_ms\0\u{3}needs_you\0\u{1}repos\0\u{1}machines\0\u{4}\u{2}open_threads\0\u{3}session_visibility\0\u{1}icon\0\u{1}color\0\u{3}active_threads\0\u{1}avatar\0\u{3}last_message\0\u{1}unread\0\u{3}open_questions\0\u{1}pinned\0\u{1}muted\0\u{1}archived\0\u{3}coordinator_machine\0\u{3}coordinator_state\0\u{3}coordinator_standby\0\u{3}standby_for\0\u{3}restoring_on\0\u{2}\u{5}repository\0\u{3}integration_branch\0\u{3}state_unpushed\0\u{3}lost_with\0\u{3}machines_once\0\u{1}closed\0\u{3}readable_repositories\0\u{b}env\0\u{c}\u{8}\u{1}")
 
   fileprivate class _StorageClass {
     var _id: String = String()
@@ -1453,6 +1458,7 @@ nonisolated extension Protocol_V1_Project: SwiftProtobuf.Message, SwiftProtobuf.
     var _lostWith: String = String()
     var _machinesOnce: [String] = []
     var _closed: [String] = []
+    var _readableRepositories: [String] = []
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -1493,6 +1499,7 @@ nonisolated extension Protocol_V1_Project: SwiftProtobuf.Message, SwiftProtobuf.
       _lostWith = source._lostWith
       _machinesOnce = source._machinesOnce
       _closed = source._closed
+      _readableRepositories = source._readableRepositories
     }
   }
 
@@ -1541,6 +1548,7 @@ nonisolated extension Protocol_V1_Project: SwiftProtobuf.Message, SwiftProtobuf.
         case 33: try { try decoder.decodeSingularStringField(value: &_storage._lostWith) }()
         case 34: try { try decoder.decodeRepeatedStringField(value: &_storage._machinesOnce) }()
         case 35: try { try decoder.decodeRepeatedStringField(value: &_storage._closed) }()
+        case 36: try { try decoder.decodeRepeatedStringField(value: &_storage._readableRepositories) }()
         default: break
         }
       }
@@ -1643,6 +1651,9 @@ nonisolated extension Protocol_V1_Project: SwiftProtobuf.Message, SwiftProtobuf.
       if !_storage._closed.isEmpty {
         try visitor.visitRepeatedStringField(value: _storage._closed, fieldNumber: 35)
       }
+      if !_storage._readableRepositories.isEmpty {
+        try visitor.visitRepeatedStringField(value: _storage._readableRepositories, fieldNumber: 36)
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -1682,6 +1693,7 @@ nonisolated extension Protocol_V1_Project: SwiftProtobuf.Message, SwiftProtobuf.
         if _storage._lostWith != rhs_storage._lostWith {return false}
         if _storage._machinesOnce != rhs_storage._machinesOnce {return false}
         if _storage._closed != rhs_storage._closed {return false}
+        if _storage._readableRepositories != rhs_storage._readableRepositories {return false}
         return true
       }
       if !storagesAreEqual {return false}

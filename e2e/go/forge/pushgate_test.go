@@ -38,7 +38,7 @@ func TestPushGateAllowsOwnBranch(t *testing.T) {
 	th := kit.StartThread(t, app, pr.Id, "start: gate")
 	kit.WaitFinished(t, app, th.Id, 1)
 	branch := "thread/" + th.Id
-	tc := toolsBy(app, th.Id, "Bash")
+	tc := bashBy(app, th.Id)
 	if len(tc) != 3 || !strings.Contains(tc[0].Output, "pushed") {
 		t.Fatalf("the thread's push: %+v", tc)
 	}

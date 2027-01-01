@@ -47,7 +47,7 @@ func TestGitHubPushAndPullRequest(t *testing.T) {
 		}
 	}
 
-	if tc := toolsBy(app, th.Id, "Bash"); len(tc) != 3 || !strings.HasPrefix(tc[1].Output, "0\n") || !strings.Contains(tc[1].Output, "pushed") {
+	if tc := bashBy(app, th.Id); len(tc) != 3 || !strings.HasPrefix(tc[1].Output, "0\n") || !strings.Contains(tc[1].Output, "pushed") {
 		t.Fatalf("push output %+v", tc)
 	} else if !strings.Contains(tc[2].Output, "exit=128") {
 		t.Fatalf("push outside the task: %q", tc[2].Output)
@@ -95,11 +95,11 @@ func TestGitHubPushAndPullRequest(t *testing.T) {
 	}
 }
 
-func toolsBy(app *stack.App, thread, native string) []*pb.ToolCall {
+func bashBy(app *stack.App, thread string) []*pb.ToolCall {
 	byID := map[string]*pb.ToolCall{}
 	var order []string
 	for _, ev := range app.Events("thread:" + thread) {
-		if tc := ev.GetToolCall(); tc != nil && tc.Tool.GetNative() == native {
+		if tc := ev.GetToolCall(); tc != nil && tc.Tool.GetNative() == "Bash" {
 			if _, ok := byID[ev.Id]; !ok {
 				order = append(order, ev.Id)
 			}

@@ -187,6 +187,10 @@ type ProjectUpdate struct {
 	// Machines (Machine ids) the project asks for again from now on: they leave its list and every Allow Once of them
 	// ends. A thread running there stops and moves to a machine the project may use, or waits for one.
 	RevokeMachines []string `protobuf:"bytes,15,rep,name=revoke_machines,json=revokeMachines,proto3" json:"revoke_machines,omitempty"`
+	// Repositories (owner/name) the project's agents may read from now on, and ones they no longer may (v1.113). One the
+	// GitHub App does not reach for this workspace is refused.
+	AddReadable    []string `protobuf:"bytes,16,rep,name=add_readable,json=addReadable,proto3" json:"add_readable,omitempty"`
+	RemoveReadable []string `protobuf:"bytes,17,rep,name=remove_readable,json=removeReadable,proto3" json:"remove_readable,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -315,6 +319,20 @@ func (x *ProjectUpdate) GetAllowMachines() []string {
 func (x *ProjectUpdate) GetRevokeMachines() []string {
 	if x != nil {
 		return x.RevokeMachines
+	}
+	return nil
+}
+
+func (x *ProjectUpdate) GetAddReadable() []string {
+	if x != nil {
+		return x.AddReadable
+	}
+	return nil
+}
+
+func (x *ProjectUpdate) GetRemoveReadable() []string {
+	if x != nil {
+		return x.RemoveReadable
 	}
 	return nil
 }
@@ -1183,7 +1201,7 @@ const file_protocol_v1_projects_proto_rawDesc = "" +
 	"\n" +
 	"repository\x18\v \x01(\tR\n" +
 	"repository\x12'\n" +
-	"\x0fmake_repository\x18\f \x01(\bR\x0emakeRepositoryJ\x04\b\x05\x10\x06R\x03env\"\xd7\x03\n" +
+	"\x0fmake_repository\x18\f \x01(\bR\x0emakeRepositoryJ\x04\b\x05\x10\x06R\x03env\"\xa3\x04\n" +
 	"\rProjectUpdate\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\"\n" +
@@ -1201,7 +1219,9 @@ const file_protocol_v1_projects_proto_rawDesc = "" +
 	"repository\x18\r \x01(\tR\n" +
 	"repository\x12%\n" +
 	"\x0eallow_machines\x18\x0e \x03(\tR\rallowMachines\x12'\n" +
-	"\x0frevoke_machines\x18\x0f \x03(\tR\x0erevokeMachinesJ\x04\b\x06\x10\aR\x03env\"\x10\n" +
+	"\x0frevoke_machines\x18\x0f \x03(\tR\x0erevokeMachines\x12!\n" +
+	"\fadd_readable\x18\x10 \x03(\tR\vaddReadable\x12'\n" +
+	"\x0fremove_readable\x18\x11 \x03(\tR\x0eremoveReadableJ\x04\b\x06\x10\aR\x03env\"\x10\n" +
 	"\x0eRepositoryList\"u\n" +
 	"\fRepositories\x12\x10\n" +
 	"\x03app\x18\x01 \x01(\bR\x03app\x12;\n" +

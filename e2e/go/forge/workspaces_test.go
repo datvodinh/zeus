@@ -54,7 +54,7 @@ func TestTheGitHubAppAcrossWorkspaces(t *testing.T) {
 
 	th := kit.StartThread(t, app, pr.Id, "start: with a connection that pushes")
 	kit.WaitFinished(t, app, th.Id, 1)
-	tc := toolsBy(app, th.Id, "Bash")
+	tc := bashBy(app, th.Id)
 	if len(tc) != 1 {
 		t.Fatalf("tool calls %+v", tc)
 	}

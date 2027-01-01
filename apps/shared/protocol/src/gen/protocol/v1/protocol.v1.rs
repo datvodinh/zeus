@@ -1107,8 +1107,7 @@ pub struct Project {
     /// Thread states waiting on you, for the sidebar badge.
     #[prost(int32, tag="5")]
     pub needs_you: i32,
-    /// Repositories the project works in (owner/name). Kept for apps not yet updated: it holds `repository` alone
-    /// once the project has one.
+    /// Repositories the project works in (owner/name), for older apps: `repository` alone once the project has one.
     #[prost(string, repeated, tag="6")]
     pub repos: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
     /// Machines the project may always use (Machine ids), beside the one its coordinator runs on. Any other machine
@@ -1190,6 +1189,9 @@ pub struct Project {
     /// app shows a closed one again; what it offered stays in the project's settings.
     #[prost(string, repeated, tag="35")]
     pub closed: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// GitHub repositories (owner/name) beside its own that its agents may read and never push to (v1.113).
+    #[prost(string, repeated, tag="36")]
+    pub readable_repositories: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 /// LastMessage is a project row's preview. The apps write the prefix ("You: ", "Fix currency: ").
 #[derive(Clone, PartialEq, Eq, Hash, ::prost::Message)]
@@ -3955,6 +3957,12 @@ pub struct ProjectUpdate {
     /// ends. A thread running there stops and moves to a machine the project may use, or waits for one.
     #[prost(string, repeated, tag="15")]
     pub revoke_machines: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    /// Repositories (owner/name) the project's agents may read from now on, and ones they no longer may (v1.113). One the
+    /// GitHub App does not reach for this workspace is refused.
+    #[prost(string, repeated, tag="16")]
+    pub add_readable: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
+    #[prost(string, repeated, tag="17")]
+    pub remove_readable: ::prost::alloc::vec::Vec<::prost::alloc::string::String>,
 }
 /// RepositoryList lists the GitHub repositories a new project may name: every one the broker's GitHub App reaches
 /// for this workspace. Answers Repositories.

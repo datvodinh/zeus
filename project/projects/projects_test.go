@@ -95,6 +95,11 @@ func (h *fakeHost) Repository(_ context.Context, repo string, makeIt bool) error
 	return h.repoErr
 }
 
+func (h *fakeHost) Readable(_ context.Context, repo string) error {
+	h.repos = append(h.repos, repo+" (read)")
+	return h.repoErr
+}
+
 func (h *fakeHost) WriteInstructions(_ context.Context, project, text string) error {
 	h.written = append(h.written, project+":"+text)
 	return h.writeErr

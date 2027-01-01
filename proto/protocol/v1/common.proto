@@ -42,8 +42,7 @@ message Project {
   int64 created_ms = 4;
   // Thread states waiting on you, for the sidebar badge.
   int32 needs_you = 5;
-  // Repositories the project works in (owner/name). Kept for apps not yet updated: it holds `repository` alone
-  // once the project has one.
+  // Repositories the project works in (owner/name), for older apps: `repository` alone once the project has one.
   repeated string repos = 6;
   // Machines the project may always use (Machine ids), beside the one its coordinator runs on. Any other machine
   // asks first (a question with action "machine").
@@ -102,6 +101,8 @@ message Project {
   // The cards in the project's chat you closed (v1.101): `repository`, which asks for the project's repository. No
   // app shows a closed one again; what it offered stays in the project's settings.
   repeated string closed = 35;
+  // GitHub repositories (owner/name) beside its own that its agents may read and never push to (v1.113).
+  repeated string readable_repositories = 36;
 }
 
 // LastMessage is a project row's preview. The apps write the prefix ("You: ", "Fix currency: ").
