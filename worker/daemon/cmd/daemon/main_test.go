@@ -230,7 +230,9 @@ func TestUnderAServiceARemovedComputersDaemonStays(t *testing.T) {
 		t.Fatalf("it ended: %v", err)
 	case <-time.After(2 * time.Second):
 		_ = cmd.Process.Kill()
-		<-ended
+		if err := <-ended; err == nil {
+			t.Error("it had ended by itself before it was killed")
+		}
 	}
 }
 

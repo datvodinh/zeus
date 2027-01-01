@@ -24,7 +24,7 @@ type State struct {
 	Dir       string `json:"-"`
 	MachineID string `json:"machine_id"`
 	DaemonURL string `json:"daemon_url"`
-	// Removed says that the broker removed this computer: it is paired no more, and keeps what it has.
+	// Removed: its broker refuses this key for good. The computer has to pair as a new one.
 	Removed bool `json:"removed,omitempty"`
 	key     ed25519.PrivateKey
 	// box is the key this computer takes sealed messages on.

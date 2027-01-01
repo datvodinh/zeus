@@ -61,8 +61,8 @@ func Pair(ctx context.Context, st *State, daemonURL, code string, facts *pb.Mach
 		return err
 	}
 	err = join()
-	// Removed from this broker before: its key stays out for good, so it joins as a new computer. The last key is
-	// written over only once you approved the new one.
+	// The key of a removed computer stays out for good, so it joins as a new one. The kept key is written over only
+	// once you approve that.
 	we, _ := errors.AsType[*wire.Error](err)
 	renewed := we != nil && we.Reason == "removed"
 	if renewed {
