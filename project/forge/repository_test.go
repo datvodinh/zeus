@@ -49,3 +49,16 @@ func TestRepositoriesPassesOnAFailureToList(t *testing.T) {
 		t.Errorf("Repositories = %v, %v", out, err)
 	}
 }
+
+func TestReadableNeedsAnAppThatReadsTheRepository(t *testing.T) {
+	t.Parallel()
+	none, _ := bare(newGitHub(false), fakeLeases{})
+	wantCode(t, none.Readable(context.Background(), "acme/lib"), "no_github_app")
+	gh := newGitHub(true)
+	s, _ := bare(gh, fakeLeases{})
+	if err := s.Readable(context.Background(), "acme/lib"); err != nil || len(gh.tokens) != 0 {
+		t.Errorf("Readable = %v, write tokens %v", err, gh.tokens)
+	}
+	gh.tokenErr = errors.New("not installed")
+	wantCode(t, s.Readable(context.Background(), "acme/lib"), "repository_unreachable")
+}

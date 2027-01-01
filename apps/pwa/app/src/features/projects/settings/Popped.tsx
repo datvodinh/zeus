@@ -12,9 +12,10 @@ import {
 import { match, navigate, usePath } from "../../../lib/router.ts";
 import { Machines } from "./Machines.tsx";
 import { Main, type Part } from "./Main.tsx";
+import { Reads } from "./Reads.tsx";
 import { useProjectEdit } from "./useProjectEdit.ts";
 
-const titles: Record<Part, string> = { look: "Appearance", machines: "Machines" };
+const titles: Record<Part, string> = { look: "Appearance", machines: "Machines", reads: "Also reads" };
 
 export function ProjectSettingsHost() {
   const project = useProjectSettings();
@@ -24,7 +25,7 @@ export function ProjectSettingsHost() {
   const [first, setFirst] = useState<Part>();
   const address = match("/p/:project/settings", path) ?? match("/p/:project/settings/:part", path);
   const asked = useDesk() ? address?.project : undefined;
-  const part = address?.part === "machines" ? address.part : undefined;
+  const part = address?.part === "machines" || address?.part === "reads" ? address.part : undefined;
   useLayoutEffect(() => {
     if (!asked) return;
     setFirst(part);
@@ -81,6 +82,7 @@ function Parts({ p, first }: { p: Project; first: Part | undefined }) {
       )}
       {part === "look" && <LookPicker look={edit.look} onLook={edit.wear} />}
       {part === "machines" && <Machines p={p} />}
+      {part === "reads" && <Reads p={p} />}
     </div>
   );
 }

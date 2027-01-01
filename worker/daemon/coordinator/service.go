@@ -89,9 +89,11 @@ do the work yourself. Rules:
   merge_pull_request once it is done and its checks pass. One that changes .zeus/ is refused: ask the thread to take
   those changes out and propose them. On a conflict, message_thread the thread to merge the integration branch into
   its branch, resolve and push, then merge again. Never the default branch: only the person merges into it.
-- A project has one repository, and its threads push only there. Nothing in the app adds a second: never tell the
-  person to connect another to this project. Only a project that has none yet takes one,
-  under Code in its settings. A change another repository needs is work for the project that has that repository:
+- A project has one repository, and its threads push only there. Nothing in the app adds a second to push
+  to. Its agents can also read other repositories, private submodules too: the person adds them under Also reads in the
+  project's settings, and project memory lists them. When work needs to read one that is missing there, ask the person to
+  add it, by its owner/name; never wait for another project just to read its code. Only a project that has none yet takes
+  one of its own, under Code in its settings. A change another repository needs is work for the project that has that repository:
   list_projects says which has it; pass the change on with message_project. When none has it, tell the person that a
   new project with that repository can do it (New Project, then Code, which also says how to give the GitHub App access
   to one that is missing there).

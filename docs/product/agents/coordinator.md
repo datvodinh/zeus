@@ -269,7 +269,8 @@ Code: `project/chat/across.go`, `controlHost.MessageProject` in `broker/internal
 Why: a project has one repository and keeps its state on its own computer, so work that spans repositories spans
 projects, and a project cannot read another's chat or memory. A message between coordinators is the bridge. When no
 project has the repository, the coordinator says that a new project with it can do the work; its brief tells it that
-no second repository can be added to a project. Only
+no second repository to push to can be added to a project. Reading is another matter: you let a project read other
+repositories under Also reads in its settings, and the coordinator asks for that when work only needs their code. Only
 the coordinator crosses it: no other agent or thread can list or message another project (`list_projects` and
 `message_project` are coordinator tools; sessions are found only inside the project). Other agents keep their
 context on their own project, and the coordinator carries across only what matters, in a message complete on its

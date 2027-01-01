@@ -150,8 +150,7 @@ type Project struct {
 	CreatedMs    int64                  `protobuf:"varint,4,opt,name=created_ms,json=createdMs,proto3" json:"created_ms,omitempty"`
 	// Thread states waiting on you, for the sidebar badge.
 	NeedsYou int32 `protobuf:"varint,5,opt,name=needs_you,json=needsYou,proto3" json:"needs_you,omitempty"`
-	// Repositories the project works in (owner/name). Kept for apps not yet updated: it holds `repository` alone
-	// once the project has one.
+	// Repositories the project works in (owner/name), for older apps: `repository` alone once the project has one.
 	Repos []string `protobuf:"bytes,6,rep,name=repos,proto3" json:"repos,omitempty"`
 	// Machines the project may always use (Machine ids), beside the one its coordinator runs on. Any other machine
 	// asks first (a question with action "machine").
@@ -207,9 +206,11 @@ type Project struct {
 	MachinesOnce []string `protobuf:"bytes,34,rep,name=machines_once,json=machinesOnce,proto3" json:"machines_once,omitempty"`
 	// The cards in the project's chat you closed (v1.101): `repository`, which asks for the project's repository. No
 	// app shows a closed one again; what it offered stays in the project's settings.
-	Closed        []string `protobuf:"bytes,35,rep,name=closed,proto3" json:"closed,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Closed []string `protobuf:"bytes,35,rep,name=closed,proto3" json:"closed,omitempty"`
+	// GitHub repositories (owner/name) beside its own that its agents may read and never push to (v1.113).
+	ReadableRepositories []string `protobuf:"bytes,36,rep,name=readable_repositories,json=readableRepositories,proto3" json:"readable_repositories,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *Project) Reset() {
@@ -448,6 +449,13 @@ func (x *Project) GetMachinesOnce() []string {
 func (x *Project) GetClosed() []string {
 	if x != nil {
 		return x.Closed
+	}
+	return nil
+}
+
+func (x *Project) GetReadableRepositories() []string {
+	if x != nil {
+		return x.ReadableRepositories
 	}
 	return nil
 }
@@ -3030,7 +3038,7 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\agranted\x18\t \x03(\tR\agranted\x12\x1f\n" +
 	"\vreal_screen\x18\n" +
 	" \x01(\bR\n" +
-	"realScreenJ\x04\b\x04\x10\x05R\x03env\"\xee\a\n" +
+	"realScreenJ\x04\b\x04\x10\x05R\x03env\"\xa3\b\n" +
 	"\aProject\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\"\n" +
@@ -3066,7 +3074,8 @@ const file_protocol_v1_common_proto_rawDesc = "" +
 	"\x0estate_unpushed\x18  \x01(\x05R\rstateUnpushed\x12\x1b\n" +
 	"\tlost_with\x18! \x01(\tR\blostWith\x12#\n" +
 	"\rmachines_once\x18\" \x03(\tR\fmachinesOnce\x12\x16\n" +
-	"\x06closed\x18# \x03(\tR\x06closedJ\x04\b\b\x10\tR\x03env\"\x85\x01\n" +
+	"\x06closed\x18# \x03(\tR\x06closed\x123\n" +
+	"\x15readable_repositories\x18$ \x03(\tR\x14readableRepositoriesJ\x04\b\b\x10\tR\x03env\"\x85\x01\n" +
 	"\vLastMessage\x12\x12\n" +
 	"\x04text\x18\x01 \x01(\tR\x04text\x12\x12\n" +
 	"\x04from\x18\x02 \x01(\tR\x04from\x12\x16\n" +

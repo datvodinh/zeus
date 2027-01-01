@@ -39,9 +39,10 @@ What the daemon gives every worker (`worker/daemon/workplace`):
   restored from its checkpoint first, and a folder that was only half made when its computer stopped is made again
   ([placement.md](../infrastructure/placement.md#moves-and-checkpoints)). Its git reads with a token that cannot push, and pushes go through the
   broker's gate, which takes only that branch ([secrets.md](../infrastructure/secrets.md#the-push-gate)); the brief
-  says so. The repository is one of the project's: `start_thread` naming another project's is refused. The brief also
-  says what to do when the work needs another repository, a submodule's too: tell the coordinator, and never ask you to
-  connect it ([coordinator.md](coordinator.md#coordinators-messaging-each-other)).
+  says so. The repository is one of the project's: `start_thread` naming another project's is refused. Its git
+  also reads the repositories you added under Also reads in the project's settings, private submodules too, and the
+  project memory it starts with lists them; it never pushes there. The brief also says what to do when the work needs
+  a change in another repository, or to read one that is not listed: tell the coordinator ([coordinator.md](coordinator.md#coordinators-messaging-each-other)).
 - **The project's files** at `<work>/projects/<project>/<thread id>/`, also in `$PROJECT_FILES` and named in the
   brief: one folder the whole project shares (`README.md` maps it, `memory/` renders project memory read-only,
   `uploads/`, `outputs/`, topic folders, `.trash/`). The daemon pulls it before every turn, 16 files at a time, a file

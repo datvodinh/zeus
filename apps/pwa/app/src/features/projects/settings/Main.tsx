@@ -12,7 +12,7 @@ import { navigate } from "../../../lib/router.ts";
 import { Integration } from "./Integration.tsx";
 import type { ProjectEdit } from "./useProjectEdit.ts";
 
-export type Part = "look" | "machines";
+export type Part = "look" | "machines" | "reads";
 
 const seen = [
   { value: "project", label: "Every thread" },
@@ -38,6 +38,7 @@ export function Main({
   const code =
     p.repository ||
     (p.repos.length === 1 ? p.repos[0] : p.repos.length ? `${p.repos.length} repositories` : "None");
+  const reads = p.readableRepositories;
   const asks = !p.repository && !p.lostWith;
   return (
     <>
@@ -65,7 +66,18 @@ export function Main({
         testId="project-instructions"
       />
       {p.repository ? (
-        <Integration project={p.id} repository={p.repository} />
+        <>
+          <Integration project={p.id} repository={p.repository} />
+          <Rows>
+            <Row
+              label="Also reads"
+              value={reads.length > 1 ? `${reads.length} repositories` : reads[0] || "None"}
+              go
+              onClick={() => onOpen("reads")}
+              testId="project-reads"
+            />
+          </Rows>
+        </>
       ) : (
         <Rows>
           <Row

@@ -111,6 +111,12 @@ public nonisolated struct Protocol_V1_ProjectUpdate: Sendable {
   /// ends. A thread running there stops and moves to a machine the project may use, or waits for one.
   public var revokeMachines: [String] = []
 
+  /// Repositories (owner/name) the project's agents may read from now on, and ones they no longer may (v1.113). One the
+  /// GitHub App does not reach for this workspace is refused.
+  public var addReadable: [String] = []
+
+  public var removeReadable: [String] = []
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -509,7 +515,7 @@ nonisolated extension Protocol_V1_ProjectCreate: SwiftProtobuf.Message, SwiftPro
 
 nonisolated extension Protocol_V1_ProjectUpdate: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".ProjectUpdate"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}instructions\0\u{1}repos\0\u{1}machines\0\u{4}\u{2}session_visibility\0\u{1}icon\0\u{1}color\0\u{1}avatar\0\u{3}coordinator_machine\0\u{3}coordinator_standby\0\u{1}repository\0\u{3}allow_machines\0\u{3}revoke_machines\0\u{b}env\0\u{c}\u{6}\u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}id\0\u{1}name\0\u{1}instructions\0\u{1}repos\0\u{1}machines\0\u{4}\u{2}session_visibility\0\u{1}icon\0\u{1}color\0\u{1}avatar\0\u{3}coordinator_machine\0\u{3}coordinator_standby\0\u{1}repository\0\u{3}allow_machines\0\u{3}revoke_machines\0\u{3}add_readable\0\u{3}remove_readable\0\u{b}env\0\u{c}\u{6}\u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -531,6 +537,8 @@ nonisolated extension Protocol_V1_ProjectUpdate: SwiftProtobuf.Message, SwiftPro
       case 13: try { try decoder.decodeSingularStringField(value: &self.repository) }()
       case 14: try { try decoder.decodeRepeatedStringField(value: &self.allowMachines) }()
       case 15: try { try decoder.decodeRepeatedStringField(value: &self.revokeMachines) }()
+      case 16: try { try decoder.decodeRepeatedStringField(value: &self.addReadable) }()
+      case 17: try { try decoder.decodeRepeatedStringField(value: &self.removeReadable) }()
       default: break
       }
     }
@@ -579,6 +587,12 @@ nonisolated extension Protocol_V1_ProjectUpdate: SwiftProtobuf.Message, SwiftPro
     if !self.revokeMachines.isEmpty {
       try visitor.visitRepeatedStringField(value: self.revokeMachines, fieldNumber: 15)
     }
+    if !self.addReadable.isEmpty {
+      try visitor.visitRepeatedStringField(value: self.addReadable, fieldNumber: 16)
+    }
+    if !self.removeReadable.isEmpty {
+      try visitor.visitRepeatedStringField(value: self.removeReadable, fieldNumber: 17)
+    }
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -597,6 +611,8 @@ nonisolated extension Protocol_V1_ProjectUpdate: SwiftProtobuf.Message, SwiftPro
     if lhs.repository != rhs.repository {return false}
     if lhs.allowMachines != rhs.allowMachines {return false}
     if lhs.revokeMachines != rhs.revokeMachines {return false}
+    if lhs.addReadable != rhs.addReadable {return false}
+    if lhs.removeReadable != rhs.removeReadable {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

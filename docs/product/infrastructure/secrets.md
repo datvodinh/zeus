@@ -164,7 +164,8 @@ Code: `broker/pkg/vault`, `broker/pkg/lease`, `broker/pkg/credentials`
   environment stays there until the process ends. Revoking or deleting a connection ends every run holding it.
 - **Git.** The broker holds a GitHub App key (`BROKER_GITHUB_APP_KEY_FILE`, or `BROKER_GITHUB_APP_KEY_B64` for an App made in the app). The daemon sets itself as git's only
   credential helper (`GIT_CONFIG_*`, user helpers cleared, `GIT_TERMINAL_PROMPT=0`); on each request the broker mints a
-  one-hour installation token that only reads (`contents: read`), for the run's task repositories only. A token that
+  one-hour installation token that only reads (`contents: read`), for the run's task repositories and those the person lets its project read
+  (`Project.readable_repositories`) only. A token that
   writes never leaves the broker: a push passes its gate ([The push gate](#the-push-gate)). Pull
   requests are opened by the broker (`open_pull_request` agent tool), so agents never get a `GH_TOKEN`.
   Checks are read with a second token that can only read checks and commit statuses. Merging (`pr.merge`) is a request

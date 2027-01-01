@@ -425,6 +425,7 @@ type Project struct {
 	Repository         string
 	PolicyFrom         string
 	Closed             []string
+	Readable           []string
 }
 
 type ProjectAside struct {

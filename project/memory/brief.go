@@ -15,6 +15,9 @@ import (
 func (s *Service) Brief(ctx context.Context, project string, t *store.Thread, withNow bool) string {
 	var sb strings.Builder
 	fmt.Fprintf(&sb, "# Project memory (as of %s UTC)\n", time.Now().UTC().Format("2006-01-02 15:04"))
+	if pr, err := s.q.GetProject(ctx, project); err == nil && len(pr.Readable) > 0 {
+		fmt.Fprintf(&sb, "Repositories this project may also read, never push to: %s\n", strings.Join(pr.Readable, ", "))
+	}
 	if withNow {
 		sb.WriteString(s.StateBoard(ctx, project, t))
 	}

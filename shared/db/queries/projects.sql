@@ -36,6 +36,12 @@ WHERE id = sqlc.arg(id) AND NOT (sqlc.arg(machine)::text = ANY (machines));
 UPDATE projects SET machines = ARRAY(SELECT m FROM unnest(machines) m WHERE NOT (m = ANY (sqlc.arg(machines)::text[])))
 WHERE id = sqlc.arg(id) RETURNING *;
 
+-- name: SetProjectReadable :one
+-- The list without the removed ones, then with the added ones at its end.
+UPDATE projects SET readable = ARRAY(SELECT r FROM unnest(readable) r
+  WHERE NOT (r = ANY (sqlc.arg(removed)::text[])) AND NOT (r = ANY (sqlc.arg(added)::text[]))) || sqlc.arg(added)::text[]
+WHERE id = sqlc.arg(id) RETURNING *;
+
 -- name: MachinesOnceIn :many
 -- The machines a project's open threads were allowed once (Needs.granted).
 SELECT DISTINCT g.id::text AS id FROM threads t,

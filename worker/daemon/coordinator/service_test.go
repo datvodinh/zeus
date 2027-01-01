@@ -120,7 +120,7 @@ func TestTheBriefHasTheCoordinatorSayEveryFailure(t *testing.T) {
 
 func TestTheBriefSendsWorkInAnotherRepositoryToItsProject(t *testing.T) {
 	t.Parallel()
-	for _, want := range []string{"A project has one repository", "never tell the\n  person to connect another", "has none yet takes one", "message_project", "New Project, then Code"} {
+	for _, want := range []string{"A project has one repository", "Also reads in the\n  project's settings", "has none yet takes\n  one of its own", "message_project", "New Project, then Code"} {
 		if !strings.Contains(Brief, want) {
 			t.Errorf("the brief does not say %q", want)
 		}

@@ -38,6 +38,17 @@ func (s *Service) Repository(ctx context.Context, repo string, makeIt bool) erro
 	return nil
 }
 
+// Readable checks that a project's agents can be given repo to read: the App reaches it for this workspace.
+func (s *Service) Readable(ctx context.Context, repo string) error {
+	if _, _, ok := s.gh.App(); !ok {
+		return wire.Errf("no_github_app", "this server has no GitHub App: agents read a private repository through it, so set one up first")
+	}
+	if _, _, err := s.gh.ReadToken(ctx, []string{repo}); err != nil {
+		return wire.Errf("repository_unreachable", "the GitHub App cannot read %s: give it access on GitHub (%v)", repo, err)
+	}
+	return nil
+}
+
 // Repositories is what New Project lists: the repositories the App reaches for this workspace. The broker marks
 // the ones a project has already, since it alone sees every project.
 func (s *Service) Repositories(ctx context.Context) (*pb.Repositories, error) {

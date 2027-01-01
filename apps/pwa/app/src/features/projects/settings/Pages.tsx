@@ -7,12 +7,19 @@ import { useProjects } from "../../../hooks/useProjects.ts";
 import { backTo, navigate } from "../../../lib/router.ts";
 import { Machines } from "./Machines.tsx";
 import { Main } from "./Main.tsx";
+import { Reads } from "./Reads.tsx";
 import { useProjectEdit } from "./useProjectEdit.ts";
 
 export function ProjectSettingsPage({ project, part }: { project: string; part?: string }) {
   const p = useProjects().projects.find((x) => x.id === project);
   const home = `/p/${project}`;
   if (!p) return <Gone what="Project" home="/" />;
+  if (part === "reads")
+    return (
+      <Page title="Also reads" back={backTo(`${home}/settings`)} testId="project-reads-list">
+        <Reads p={p} />
+      </Page>
+    );
   if (part !== "machines") return <Front p={p} />;
   return (
     <Page title="Machines" back={backTo(`${home}/settings`)} testId="project-machine-list">

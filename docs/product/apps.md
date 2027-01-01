@@ -475,6 +475,7 @@ project's row and a thread's row say only that something waits.
 - Its name, and "How should I work here?", what the coordinator reads before everything else.
 - Code (the repository) with, on the web, how far its integration branch is ahead ("3 commits not in main yet") and "Open
   a pull request into main", or the pull request that is open.
+- Also reads (on the web): other repositories the agents may read and never push to.
 - Machines, what threads can read ("Every thread" or "Only their own"), Mute, Archive.
 - **Machines** is one page: a row for each of your machines. One of them says "Runs this project"; the others say what
   threads may do there, "Allowed" or "Ask me first", and the same menu moves the project there (`project.update` with

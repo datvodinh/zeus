@@ -78,6 +78,18 @@ func (s *Service) taskRepos(ctx context.Context, t store.Thread) []string {
 	return out
 }
 
+// mayRead says whether a thread's git may read repo: a task repository, or one the person lets its project read.
+func (s *Service) mayRead(ctx context.Context, t store.Thread, repo string) bool {
+	if repo == "" {
+		return false
+	}
+	if slices.Contains(s.taskRepos(ctx, t), repo) {
+		return true
+	}
+	pr, err := s.q.GetProject(ctx, t.ProjectID)
+	return err == nil && slices.Contains(pr.Readable, repo)
+}
+
 // projectRepos are the project's own repositories.
 func (s *Service) projectRepos(ctx context.Context, project string) []string {
 	pr, err := s.q.GetProject(ctx, project)
@@ -123,8 +135,8 @@ func (s *Service) repo(ctx context.Context, repo string) (seam.Repo, error) {
 	return nil, errors.New("GitHub is not connected: install the GitHub App or connect GitHub in Settings")
 }
 
-// GitCredential answers the daemon's git credential helper: an installation token for one of the run's task
-// repositories on the app's forge, else nothing (git then fails without prompting).
+// GitCredential answers the daemon's git credential helper: an installation token that reads one of the
+// run's task repositories or one its project may read, on the app's forge, else nothing (git then fails without prompting).
 func (s *Service) GitCredential(ctx context.Context, d *computers.Machine, g *pb.GitCredentialGet) (*pb.GitCredential, error) {
 	if g.Project != "" {
 		return s.projectCredential(ctx, d, g.Project)
@@ -154,7 +166,7 @@ func (s *Service) GitCredential(ctx context.Context, d *computers.Machine, g *pb
 	if !clone && (!strings.EqualFold(g.Host, ghHost) || (web != nil && g.Protocol != web.Scheme)) {
 		return &pb.GitCredential{}, nil
 	}
-	if !slices.Contains(s.taskRepos(ctx, t), repo) {
+	if !s.mayRead(ctx, t, repo) {
 		s.host.Audit(ctx, "machine:"+d.ID, "git.credential_refused", map[string]string{"run": r.ID, "repo": repo})
 		return &pb.GitCredential{}, nil
 	}
@@ -204,7 +216,7 @@ func (s *Service) OpenPullRequest(ctx context.Context, d *computers.Machine, c *
 	case repo == "":
 		return refuse("name the repository (owner/name)")
 	case !slices.Contains(repos, repo):
-		return refuse(repo + " is not one of this task's repositories: a project has one, and nothing in the app adds another. " +
+		return refuse(repo + " is not one of this task's repositories: a project pushes to one, and nothing in the app adds another. " +
 			"Tell the coordinator what " + repo + " needs, as that is work for a project of its own")
 	}
 	// A pull request on the project's own repository merges into its integration branch unless the thread names
