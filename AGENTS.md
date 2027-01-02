@@ -13,6 +13,9 @@ How every agent writes to the owner: chat replies, reports and pull request desc
 - **Short.** The answer first, then only what is needed to act on it. No long paragraphs.
 - **Bullet points and tables** wherever they fit, instead of flat paragraphs.
 - **A picture when it helps** (a flow, a structure, a timeline): a Mermaid diagram, never ASCII art.
+- **Ask open questions directly,** with the question tool (`AskUserQuestion` in Claude Code), never as a line in a reply
+  where it gets lost. Each question gives its context, so it reads on its own, and one clear recommendation.
+- **Ask only when you are less than 80% sure of the answer you recommend.** Otherwise take that answer and say so.
 
 ## Building and testing a change
 
