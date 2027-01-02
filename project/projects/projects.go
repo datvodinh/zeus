@@ -30,6 +30,8 @@ type Host interface {
 	Repository(ctx context.Context, repo string, makeIt bool) error
 	// Readable checks that the broker's GitHub App reads repo for this workspace.
 	Readable(ctx context.Context, repo string) error
+	// ReadableSet follows repositories added in the settings: readable is all the project may read now.
+	ReadableSet(ctx context.Context, who who.Identity, project string, readable []string)
 	// WriteInstructions keeps the project's instructions in its repository's .zeus/instructions.md.
 	WriteInstructions(ctx context.Context, project, text string) error
 	// SteppedUp says the person confirmed with their passkey a moment ago; always allowing a machine needs it.

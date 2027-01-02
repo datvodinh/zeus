@@ -180,6 +180,13 @@ func Tools() []m.Tool {
 			Schema: m.Obj(map[string]any{"machines": m.Arr(m.Str("machine name"), "1 to 4 names, as fleet names them")}, "machines"),
 		},
 		{
+			Name: "request_repository", Description: "Ask the person to let this project's agents read other GitHub repositories, private submodules too: one prompt in the chat and their Inbox, with Allow and Don't Allow, for all you name. They are only read: a push still goes only to the project's own repository. Name every one the work needs in one call, nested submodules included. A public one needs no permission. skipped says why one is not asked for; one the GitHub App does not reach needs the person to give the App access on GitHub first. After a Don't Allow, do not ask for it again unless the person brings it up.",
+			Schema: m.Obj(map[string]any{
+				"repositories": m.Arr(m.Str("owner/name"), "1 to 50 repositories"),
+				"why":          m.Str("what the work needs them for, in one short sentence"),
+			}, "repositories", "why"),
+		},
+		{
 			Name: "connections", Description: "The outside systems your threads may use (a payment provider, a database, a site's login): what each is for, and the variables its values reach a run as. Never the values.",
 			Schema: m.Obj(map[string]any{}),
 		},

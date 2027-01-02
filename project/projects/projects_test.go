@@ -32,6 +32,7 @@ type fakeHost struct {
 	notStepped bool
 	once       []string
 	machines   []string
+	readable   []string
 }
 
 func (h *fakeHost) SteppedUp(context.Context, who.Identity) bool { return !h.notStepped }
@@ -93,6 +94,10 @@ func (h *fakeHost) Repository(_ context.Context, repo string, makeIt bool) error
 	}
 	h.repos = append(h.repos, repo)
 	return h.repoErr
+}
+
+func (h *fakeHost) ReadableSet(_ context.Context, _ who.Identity, _ string, readable []string) {
+	h.readable = readable
 }
 
 func (h *fakeHost) Readable(_ context.Context, repo string) error {

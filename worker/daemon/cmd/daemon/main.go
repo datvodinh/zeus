@@ -80,7 +80,7 @@ const exitRestart = 75
 
 // noSignIn is what git's user reads when the broker gives no sign-in for a repository.
 const noSignIn = "The app gave no sign-in for this repository. If it is the project's own, try again in a minute. If it is another: " +
-	"the person can let this project read it, under Also reads in the project's settings. A change to it is work for the project that has it."
+	"the coordinator can ask the person to let this project read it: tell it the owner/name. A change to it is work for the project that has it."
 
 func main() {
 	if len(os.Args) < 2 {

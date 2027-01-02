@@ -81,15 +81,20 @@ func is(machine string) func(*pb.QuestionMachine) bool {
 // open ones last. Looked up one after the other, what you say in between would be in one of them and not in the next.
 type MachineAsks []machineAsk
 
-// machineAsk is a question about machines and when it was answered.
+// machineAsk is a question about machines (or repositories) and when it was answered.
 type machineAsk struct {
 	*pb.Question
 	answered time.Time
 }
 
 func (s *Service) MachineAsks(ctx context.Context, project string) (MachineAsks, error) {
+	return s.asksAbout(ctx, project, MachineAction)
+}
+
+// asksAbout are the project's questions with this action, in the order of MachineAsks.
+func (s *Service) asksAbout(ctx context.Context, project, action string) ([]machineAsk, error) {
 	rows, err := s.pool.Query(ctx, `SELECT body, state, answered_at FROM questions WHERE project_id = $1 AND body->>'action' = $2
-		ORDER BY answered_at NULLS LAST, created_at`, project, MachineAction)
+		ORDER BY answered_at NULLS LAST, created_at`, project, action)
 	if err != nil {
 		return nil, err
 	}
@@ -230,13 +235,7 @@ func (s *Service) answerMachines(ctx context.Context, who who.Identity, q *pb.Qu
 	if always && !s.host.SteppedUp(ctx, who) {
 		return &wire.Error{Code: "forbidden", Message: "Confirm with your passkey to always allow a machine", Reason: "passkey"}
 	}
-	from := ans.From
-	switch from {
-	case "chat", "inbox", "thread":
-	default:
-		from = "inbox"
-	}
-	q.State, q.Answers, q.AnsweredFrom, q.AnsweredBy = "answered", ans.Answers, from, who.Name
+	q.State, q.Answers, q.AnsweredFrom, q.AnsweredBy = "answered", ans.Answers, answeredFrom(ans.From), who.Name
 	hears := ""
 	if q.From == "coordinator" {
 		hears = "About using machines. " + machinesSaid(q) + "."

@@ -15,19 +15,26 @@ const dismissedNote = "The person deleted your question without answering. Go on
 // machinesDeleted is what the coordinator hears when you delete its ask to use machines.
 const machinesDeleted = "Deleted without an answer: the machines are not allowed. Do not ask for them again unless the person brings it up."
 
+// answeredFrom is where a person answered, the Inbox when an app does not say.
+func answeredFrom(from string) string {
+	switch from {
+	case "chat", "inbox", "thread":
+		return from
+	}
+	return "inbox"
+}
+
 // dismissQuestion closes an open question without an answer: you swiped it away in the Inbox. Every copy folds to
 // "Deleted", whoever asked goes on by itself, and a confirmation from policy is denied, never allowed.
 func (s *Service) dismissQuestion(ctx context.Context, who who.Identity, q *pb.Question, row store.Question, from string) error {
-	switch from {
-	case "chat", "inbox", "thread":
-	default:
-		from = "inbox"
-	}
+	from = answeredFrom(from)
 	q.State, q.Answers, q.AnsweredFrom, q.AnsweredBy = "closed", nil, from, who.Name
 	hears := dismissedNote
 	switch {
 	case q.From == "coordinator" && q.Action == MachineAction:
 		hears = machinesDeleted
+	case q.Action == RepositoryAction:
+		hears = repositoriesDeleted
 	case q.From == "coordinator":
 		hears = "Deleted without an answer: go on with your own judgement."
 	case q.From == "policy", q.Action == MachineAction:

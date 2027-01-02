@@ -1,6 +1,6 @@
 public enum Housekeeping {
     private static let drawn: Set<String> = [
-        "start_thread", "message_thread", "request_decision", "request_machine", "post_message", "forward_message", "react"
+        "start_thread", "message_thread", "request_decision", "request_machine", "request_repository", "post_message", "forward_message", "react"
     ]
 
     public static func hides(_ native: String, failed: Bool = false) -> Bool {

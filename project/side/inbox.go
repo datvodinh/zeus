@@ -4,6 +4,7 @@ import (
 	"context"
 	"slices"
 
+	"example.com/app/project/projects"
 	"example.com/app/project/schedules"
 	"example.com/app/project/threads"
 	"example.com/app/shared/common/who"
@@ -117,6 +118,16 @@ func (h inboxHost) MachineView(ctx context.Context, m store.Machine) *pb.Machine
 
 func (h inboxHost) OwnRun(ctx context.Context, d *computers.Machine, run string) (store.Run, error) {
 	return h.s.OwnRun(ctx, d, run)
+}
+
+func (h inboxHost) RepositoryName(name string) string { return projects.RepositoryName(name) }
+
+func (h inboxHost) Readable(ctx context.Context, repo string) error {
+	return h.s.Forge.Readable(ctx, repo)
+}
+
+func (h inboxHost) ProjectChanged(ctx context.Context, project string) {
+	h.s.Projects.Changed(ctx, project, true)
 }
 
 // MachinesChanged places the threads that waited for a machine again, away from the request that answered the ask.

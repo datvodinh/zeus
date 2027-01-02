@@ -117,6 +117,7 @@ What reaches you from a thread is a question (contract 16), never a request to a
 | Coordinator | `request_decision {question, options, recommended}` (or `questions` in the same shape) | `from: coordinator` |
 | Policy | A step on the short list ([Approvals and policy](#approvals-and-policy)) waits on its approval and shows as a question with `action`, `detail` and the options Allow and Don't allow; the approval carries `question` so the apps draw only the question, which comes before its approval and goes after it | `from: policy` |
 | A project that needs a machine | A thread that fits only a machine its project may not use, or the coordinator's `request_machine` ([A project asks to use a machine](#a-project-asks-to-use-a-machine)): a question with `action: machine`, `machines`, and for each machine the options Allow Once, Always Allow and Don't Allow | `from: policy` for a thread, `from: coordinator` for the tool |
+| A project that needs to read a repository | The coordinator's `request_repository` ([A project asks to read a repository](#a-project-asks-to-read-a-repository)): one question with `action: repository`, the repositories in `detail`, and the options Allow and Don't Allow | `from: coordinator` |
 
 - **One item, three places.** `question.asked` with id `q:<id>` on `chat:<project>`, `thread:<id>` and `inbox`;
   `question.answer {id, answers[{chosen[], text}], from: chat | inbox | thread}` from any of them; the first answer
@@ -214,3 +215,24 @@ sequenceDiagram
     B->>T: paused, "You did not allow linux-02 for this project"
   end
 ```
+
+### A project asks to read a repository
+
+A project's agents read its own repository and those you allowed it (`Project.readable_repositories`), private
+submodules above all; they push only to its own ([secrets.md](../infrastructure/secrets.md)). When the work needs
+another, the coordinator asks. Code: `project/inbox/repositories.go`.
+
+- **How it gets there.** A thread whose git is refused is told to tell the coordinator, which calls
+  `request_repository {repositories[1-50], why}`: one question for all of them, in the chat and the Inbox.
+- **What is never asked.** A repository the project reads already, one with an ask still open, one you refused (until
+  you have written in the chat since), and one the GitHub App does not reach: `skipped` says which and why, and the
+  coordinator tells you to give the App access on GitHub.
+
+| Answer | What it does | Audit |
+| --- | --- | --- |
+| Allow | All of them join the project's list, together with the answer, and every thread can read them. No step-up, as in settings: it lets the project read and nothing more | `project.readable.add` for each |
+| Don't Allow, or deleting the ask | Nothing is added, and the coordinator is told not to ask again unless you bring it up | `question.answer` or `question.dismiss` |
+| Your own words, with or without Allow | Nothing is added. The coordinator reads them and asks again for just what you want ("only the docs") | `question.answer` |
+
+**Settings** do the same without an ask: Also reads adds one or takes it back. Adding all that an open ask names folds it
+as allowed.

@@ -7,6 +7,7 @@ import (
 	"io"
 	"log/slog"
 	"strconv"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -50,6 +51,8 @@ type fakeHost struct {
 	notStepped bool
 	// onEmit runs after each event that went out.
 	onEmit func(ev *pb.StreamEvent)
+	// unread is what Readable answers for a repository the GitHub App does not read.
+	unread map[string]error
 }
 
 func newHost() *fakeHost {
@@ -211,6 +214,19 @@ func (h *fakeHost) SteppedUp(context.Context, who.Identity) bool {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	return !h.notStepped
+}
+
+func (h *fakeHost) RepositoryName(name string) string {
+	if strings.Count(name, "/") != 1 {
+		return ""
+	}
+	return strings.ToLower(strings.TrimSuffix(name, ".git"))
+}
+
+func (h *fakeHost) Readable(_ context.Context, repo string) error { return h.unread[repo] }
+
+func (h *fakeHost) ProjectChanged(_ context.Context, project string) {
+	h.record("project_changed", project, "", "")
 }
 
 func (h *fakeHost) MachinesChanged(_ context.Context, project string) {

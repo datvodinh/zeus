@@ -32,6 +32,9 @@ func TestAProjectIsGivenRepositoriesToReadAndLosesThem(t *testing.T) {
 	if !slices.Equal(got.Repos, []string{"acme/web"}) || got.Repository != "acme/web" {
 		t.Errorf("what the project pushes to changed: %q, %v", got.Repository, got.Repos)
 	}
+	if !slices.Equal(w.h.readable, got.ReadableRepositories) {
+		t.Errorf("the asks heard of %v", w.h.readable)
+	}
 	if !slices.Equal(w.h.repos, []string{"acme/lib (read)", "acme/docs (read)"}) {
 		t.Errorf("checked %v", w.h.repos)
 	}
