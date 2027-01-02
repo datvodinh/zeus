@@ -36,7 +36,8 @@ and push, and then merges again.
 It can: reply in chat, start threads, message or steer a thread, read threads, merge its threads' pull requests
 into the integration branch, put a decision card in front of you, change a thread's model to one its CLI lists, resolve, reopen or resume threads, read and write
 project memory, read usage, the fleet and the connections, ask you to let the project use a computer
-(`request_machine`, [approvals.md](approvals.md#a-project-asks-to-use-a-machine)), create, update, run or pause schedules, show an
+(`request_machine`, [approvals.md](approvals.md#a-project-asks-to-use-a-machine)) or read a repository
+(`request_repository`, [approvals.md](approvals.md#a-project-asks-to-read-a-repository)), create, update, run or pause schedules, show an
 artifact a thread published in a box under its message, decide a thread's proposal for another thread's artifact,
 and retract an artifact when you ask.
 
@@ -84,7 +85,7 @@ the journal.
 | Wake kind | Raised when | Trust |
 | --- | --- | --- |
 | `chat.message` | You post in the project chat | `principal` |
-| `decision.answered` | You answer a question from `request_decision` (the text is your answer in words) or `request_machine` (what each machine is now allowed for) | `principal` |
+| `decision.answered` | You answer a question from `request_decision` (the text is your answer in words), `request_machine` (what each machine is now allowed for) or `request_repository` | `principal` |
 | `thread.message` | A worker calls `message_coordinator` | `relay` |
 | `question` | A worker calls `ask_user` (or `message_coordinator` with `question: true`); the question is already in the chat and the Inbox | `relay` |
 | `thread.idle` | A thread's turn ended | `relay` |
@@ -245,6 +246,7 @@ Defined in `worker/daemon/coordinator/tools.go`, executed by the project side in
 | `list_projects`, `message_project` | Your other projects by id, name and repository; a message to the coordinator of one, wherever that project is kept. It shows in that project's chat under this project's name and wakes its coordinator as information, never as your word or an approval. At most 4,000 characters, 10 a minute, and 5 to one project until you speak in this chat again. When that project's computer is away the answer says `held`: the message goes when the computer is back, within 7 days |
 | `request_decision` | A question from the coordinator (2 to 4 options and a recommendation) in the chat and the Inbox ([approvals.md](approvals.md#questions)); your answer comes back as `decision.answered` |
 | `request_machine` | Ask you to let the project use 1 to 4 computers whose access is `ask` (`machines`, by name): a prompt in the chat and the Inbox with Allow Once, Always Allow and Don't Allow ([approvals.md](approvals.md#a-project-asks-to-use-a-machine)). The answer says which were asked and which were skipped and why; yours comes back as `decision.answered`. A machine you refused is not asked for again until you write in the chat |
+| `request_repository` | Ask you to let the project's agents read 1 to 50 other repositories (`repositories`, by owner/name, and `why`): one prompt in the chat and the Inbox with Allow and Don't Allow ([approvals.md](approvals.md#a-project-asks-to-read-a-repository)). It answers what it asked for and what it skipped, and why; your answer comes back as `decision.answered` |
 | `pull_request_files` | What a pull request of the project changes (`number`, optional `repo`, `page`): each file with its status, line counts and patch (4 KB a file, 64 KB in all), `.zeus/` files marked, with a note to have them proposed instead |
 | `merge_pull_request` | Merge a pull request of the project (`number`, optional `repo`) into its integration branch. Refused when it merges anywhere else, is not open, a check failed, or it changes `.zeus/` (the answer names the files and says to have the thread propose them); a conflict answers `conflict` for the thread that opened it to resolve |
 | `set_thread_model` | Change a thread's model to one its CLI lists, from the next turn. The thread keeps its agent; only you move it to another, by the model in its message box |
@@ -269,8 +271,9 @@ Code: `project/chat/across.go`, `controlHost.MessageProject` in `broker/internal
 Why: a project has one repository and keeps its state on its own computer, so work that spans repositories spans
 projects, and a project cannot read another's chat or memory. A message between coordinators is the bridge. When no
 project has the repository, the coordinator says that a new project with it can do the work; its brief tells it that
-no second repository to push to can be added to a project. Reading is another matter: you let a project read other
-repositories under Also reads in its settings, and the coordinator asks for that when work only needs their code. Only
+no second repository to push to can be added to a project. Reading is another matter: when work only
+needs the code of other repositories, the coordinator asks you to let the project read them (`request_repository`), and
+Also reads in its settings lists them. Only
 the coordinator crosses it: no other agent or thread can list or message another project (`list_projects` and
 `message_project` are coordinator tools; sessions are found only inside the project). Other agents keep their
 context on their own project, and the coordinator carries across only what matters, in a message complete on its

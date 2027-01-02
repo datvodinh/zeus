@@ -108,6 +108,9 @@ func (s *Service) AnswerQuestion(ctx context.Context, who who.Identity, ans *pb.
 	if q.Action == MachineAction {
 		return s.answerMachines(ctx, who, q, ans)
 	}
+	if q.Action == RepositoryAction {
+		return s.answerRepositories(ctx, who, q, ans)
+	}
 	if err := checkAnswers(q, ans.Answers); err != nil {
 		return err
 	}
@@ -121,12 +124,7 @@ func (s *Service) AnswerQuestion(ctx context.Context, who who.Identity, ans *pb.
 			return err
 		}
 	}
-	from := ans.From
-	switch from {
-	case "chat", "inbox", "thread":
-	default:
-		from = "inbox"
-	}
+	from := answeredFrom(ans.From)
 	q.State, q.Answers, q.AnsweredFrom, q.AnsweredBy = "answered", ans.Answers, from, who.Name
 	hears := "Answered: " + AnswerWords(q)
 	switch q.From {

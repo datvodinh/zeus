@@ -57,6 +57,12 @@ type Host interface {
 	MachineView(ctx context.Context, m store.Machine) *pb.Machine
 	// MachinesChanged places the project's threads that wait for a machine again: an ask about one was answered.
 	MachinesChanged(ctx context.Context, project string)
+	// RepositoryName is owner/name in its one spelling, empty when it is none, and Readable checks that the GitHub App
+	// reads it for this workspace.
+	RepositoryName(name string) string
+	Readable(ctx context.Context, repo string) error
+	// ProjectChanged shows the apps the project's row again.
+	ProjectChanged(ctx context.Context, project string)
 	// OwnRun is a run, when it is on that computer.
 	OwnRun(ctx context.Context, d *computers.Machine, run string) (store.Run, error)
 }
@@ -87,6 +93,9 @@ type Service struct {
 	// machines is held by who asks for a machine or takes an Allow Once: threads that begin in one moment ask once for it, and
 	// one of them has it.
 	machines sync.Mutex
+
+	// repositories is held by who asks to read repositories, so that one is asked for once.
+	repositories sync.Mutex
 
 	// out is held while a card and its question go out, and while its end does. A card can be answered the moment it is
 	// there, and the answer has to be the last that the apps hear of both.

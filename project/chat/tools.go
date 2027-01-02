@@ -205,6 +205,8 @@ func (s *Coordinator) coordTool(ctx context.Context, w *store.Wake, tool, argsJS
 		})
 	case "request_machine":
 		return outErr(s.Inbox.RequestMachines(ctx, project, anyStrings(args["machines"])))
+	case "request_repository":
+		return outErr(s.Inbox.RequestRepositories(ctx, project, anyStrings(args["repositories"]), str("why")))
 	case "connections":
 		var list []map[string]any
 		for _, c := range s.host.Connections(ctx) {

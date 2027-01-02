@@ -87,6 +87,7 @@ func TestCoordToolTitleNamesEachCoordinatorTool(t *testing.T) {
 		{"memory_supersede", nil, "Save to project memory"},
 		{"memory_review", nil, "Review project memory"},
 		{"request_machine", nil, "Ask to use a machine"},
+		{"request_repository", nil, "Ask to read a repository"},
 		{"files_review", nil, "Review proposed files"},
 		{"resume_thread", nil, "Resume a thread"},
 		{"memory_read", nil, "Read project memory"},

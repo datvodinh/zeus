@@ -51,5 +51,8 @@ func (s *Service) setReadable(ctx context.Context, who who.Identity, pr *store.P
 	for _, repo := range removed {
 		s.host.Audit(ctx, who.UserID, "project.readable.remove", map[string]string{"project": pr.ID, "repo": repo})
 	}
+	if len(added) > 0 {
+		s.host.ReadableSet(ctx, who, pr.ID, pr.Readable)
+	}
 	return nil
 }

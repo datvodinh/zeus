@@ -147,6 +147,11 @@ func (h projectsHost) Repository(ctx context.Context, repo string, makeIt bool) 
 	return h.s.Forge.Repository(ctx, repo, makeIt)
 }
 
+// ReadableSet follows repositories added to what the project reads in its settings.
+func (h projectsHost) ReadableSet(ctx context.Context, who who.Identity, project string, readable []string) {
+	h.s.Inbox.RepositoriesAllowed(ctx, who, project, readable)
+}
+
 // Readable checks a GitHub repository a project's agents are to read.
 func (h projectsHost) Readable(ctx context.Context, repo string) error {
 	return h.s.Forge.Readable(ctx, repo)
