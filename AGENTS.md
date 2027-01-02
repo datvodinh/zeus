@@ -5,6 +5,15 @@ code uses neutral names. Status: the broker, the daemon (with the
 coordinator's turns), the web app and the iPhone, iPad and Mac apps are built, and `docs/engineering/gaps.md` lists what is not;
 every module has unit and integration tests, and the end-to-end suites are in `e2e/`.
 
+## Talking to the owner
+
+How every agent writes to the owner: chat replies, reports and pull request descriptions.
+
+- **Plain and simple words.** The owner is a senior developer: technical terms are fine, long explanations are not.
+- **Short.** The answer first, then only what is needed to act on it. No long paragraphs.
+- **Bullet points and tables** wherever they fit, instead of flat paragraphs.
+- **A picture when it helps** (a flow, a structure, a timeline): a Mermaid diagram, never ASCII art.
+
 ## Building and testing a change
 
 The owner's rules, for every agent and every change. Where another page or a habit says more, these win.
